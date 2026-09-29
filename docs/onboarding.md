@@ -84,7 +84,7 @@ tools/              ← batch scripts (triage, db-doctor); reuse core, never the
 | Unit (pure) | `packages/*/src/**/*.test.ts`, `tools/*/src/**/*.test.ts` | no | `bun run test` |
 | API structure | `apps/api/src/tiers.test.ts` | no | `bun run test` |
 | Service integration | `packages/core/src/**/*.test.ts` | yes (`DATABASE_URL`, skipped otherwise) | `bun run test` with infra up |
-| Browser | none automated yet; the core loop in §1 is the manual smoke test | | |
+| Browser smoke | `apps/web/e2e/core-loop.spec.ts` (Playwright, Chromium) | yes + both servers (started for you) | `bun run e2e` (once: `bunx playwright install chromium` in `apps/web`) |
 
 Integration tests create their own rows with a unique prefix and delete them in `afterAll`; copy
 `packages/core/src/suggestions/service.test.ts` as the template.

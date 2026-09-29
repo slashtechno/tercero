@@ -16,7 +16,9 @@
 			"!mobile/ios",
 			"!mobile/android",
 			"!**/*.css",
-			"!**/*.svg"
+			"!**/*.svg",
+			"!**/test-results",
+			"!**/playwright-report"
 		]
 	},
 	"formatter": {

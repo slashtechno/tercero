@@ -1,7 +1,5 @@
+// Vercel zero-config entry: `src/index.ts` must default-export the Hono app.
+// For Bun / Docker use `src/serve.ts` (adds the port).
 import { app } from './app.ts';
-import { env } from './env.ts';
 
-export default { port: env.API_PORT, fetch: app.fetch };
-console.log(
-	`tercero api listening on http://localhost:${env.API_PORT} (auth=${env.AUTH_PROVIDER}, storage=${env.STORAGE_PROVIDER})`,
-);
+export default app;

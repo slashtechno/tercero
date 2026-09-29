@@ -20,7 +20,8 @@ With Clerk: the subject is the Clerk user id.
 |---|---|
 | `check` | typecheck all packages + biome + vitest (CI runs this) |
 | `db:migrate` / `db:deploy` / `db:studio` / `db:seed` / `db:generate` | Prisma |
-| `db:grant-admin <subject>` | bootstrap global admin |
+| `db:grant-admin <subject> [--create-dev]` | bootstrap global admin (`--create-dev` also creates a dev-provider user; local/e2e only) |
+| `e2e` | Playwright smoke test of the core loop (needs Postgres; starts api + web itself) |
 | `db:doctor [--fix]` | consistency report (stale queues, communities without admin, …) |
 | `api:routes` | print every route with its tier |
 | `triage [--dry] [--limit N]`, `db:export-labels` | AI triage batch |
@@ -52,7 +53,7 @@ With Clerk: the subject is the Clerk user id.
 1. Neon: create DB → `DATABASE_URL`. Run `bun run db:deploy` from your machine (or a CI step).
 2. Cloudflare R2: bucket + public access → `STORAGE_PROVIDER=s3`, `S3_*` (endpoint `https://<account>.r2.cloudflarestorage.com`, region `auto`).
 3. Clerk: app → keys; add webhook for `user.deleted`/`user.updated`.
-4. Vercel project for `apps/api` (framework: Hono/other, Bun runtime) and one for `apps/web` (SvelteKit). Set env vars per table above; `API_CORS_ORIGINS` = web origin.
+4. Vercel project for `apps/api`: Root Directory `apps/api`, enable *Include source files outside of the Root Directory*, framework auto-detects Hono (`src/index.ts` default-exports the app; the `build` script runs `prisma generate`). Second project for `apps/web` (SvelteKit, Root Directory `apps/web`). Set env vars per table above; `API_CORS_ORIGINS` = web origin.
 </details>
 
 <details><summary>Self-hosted (Coolify / VPS)</summary>

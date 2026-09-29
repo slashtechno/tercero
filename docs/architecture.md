@@ -28,7 +28,7 @@ flowchart LR
 | Domain | `packages/core` | services (apply suggestion, delete image + object…). API **and** tools call these |
 | Policy | `packages/authz` | pure `can()`; used by API handlers and web UI |
 | Seams | `packages/auth`, `packages/storage`, `packages/decisions` | interface + `providers/*` + `factory.ts` selecting by env |
-| API | `apps/api` | four tier routers → feature route files → core |
+| API | `apps/api` | four tier routers → feature route files → core. `src/index.ts` = Vercel entry (default export), `src/serve.ts` = Bun/Docker entry |
 | Web | `apps/web` | `$lib/ui` primitives → `$lib/features/*` → routes |
 | Batch | `tools/*` | scripts run on a dev machine or cron; reuse core |
 

@@ -9,4 +9,4 @@ COPY apps/api ./apps/api
 RUN bun run db:generate
 ENV NODE_ENV=production
 EXPOSE 8787
-CMD ["bun", "apps/api/src/index.ts"]
+CMD ["bun", "apps/api/src/serve.ts"]

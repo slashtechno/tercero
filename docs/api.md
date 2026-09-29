@@ -34,6 +34,7 @@ payload after submission (reject and resubmit instead).
 ## Conventions
 - Validation: `validate(target, zodSchema)` from `http/validate.ts`; schemas live in `@tercero/shared`.
 - Parent-router params: `param(c, 'communityId')` (asserts) instead of `c.req.param()`.
+- **Scope rule:** any id a staff route accepts (path *or* body) must be checked against `:communityId` before use — load the resource and 404 if it belongs elsewhere (see `inCommunity` helpers). `requireCan` proves the caller may act in that community; it cannot know which resource they named.
 - Errors: throw `DomainError` from core or `HTTPException` from handlers; never hand-build error JSON.
 - Responses: return DB rows through `serializePlace`/`serializeImage` so storage keys become URLs.
 - Uploads: multipart through the API (`bodyLimit` ≈ 3 MB); see [features/images.md](features/images.md).
