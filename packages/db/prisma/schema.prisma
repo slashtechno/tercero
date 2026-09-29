@@ -21,39 +21,41 @@ generator client {
 
 // ── Identity ────────────────────────────────────────────────────────────────
 
-enum GlobalRole {
-  MEMBER
-  ADMIN
-}
-
-enum CommunityRole {
+/// One role for the whole app. MODERATOR looks after content in every community (/staff);
+/// ADMIN also manages structure and people (/admin). See docs/api.md.
+enum Role {
   MEMBER
   MODERATOR
   ADMIN
 }
 
 model User {
-  id           String     @id @default(uuid())
+  id                 String    @id @default(uuid())
   /// Which AuthProvider issued `authSubject` ("clerk", "dev", later "better-auth").
-  authProvider String
+  authProvider       String
   /// Provider-side user id. Never referenced by other tables — always FK to `id`.
-  authSubject  String
-  email        String?
-  displayName  String
-  avatarUrl    String?
-  globalRole   GlobalRole @default(MEMBER)
+  authSubject        String
+  email              String?
+  displayName        String
+  avatarUrl          String?
+  role               Role      @default(MEMBER)
   /// Incremented on approved suggestions; drives auto-approve thresholds in triage policy.
-  trustScore   Int        @default(0)
-  createdAt    DateTime   @default(now())
-  updatedAt    DateTime   @updatedAt
-  deletedAt    DateTime?
+  trustScore         Int       @default(0)
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+  deletedAt          DateTime?
+  /// Email me when my suggestions/photos are reviewed. In-app notifications are always kept.
+  emailNotifications Boolean   @default(true)
 
-  memberships         CommunityMembership[]
-  suggestions         Suggestion[]          @relation("SuggestionSubmitter")
-  reviewedSuggestions Suggestion[]          @relation("SuggestionReviewer")
+  follows             CommunityFollow[]
+  suggestions         Suggestion[]      @relation("SuggestionSubmitter")
+  reviewedSuggestions Suggestion[]      @relation("SuggestionReviewer")
   images              PlaceImage[]
   favorites           Favorite[]
   createdPlaces       Place[]
+  checkIns            CheckIn[]
+  notifications       Notification[]
+  placeEvents         PlaceEvent[]
 
   @@unique([authProvider, authSubject])
 }
@@ -68,26 +70,27 @@ model Community {
   lat         Float
   lng         Float
   radiusKm    Float    @default(25)
+  /// IANA zone (e.g. "America/New_York"); opening hours are local to it.
+  timezone    String   @default("UTC")
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  memberships CommunityMembership[]
+  followers   CommunityFollow[]
   places      Place[]
   suggestions Suggestion[]
 }
 
-model CommunityMembership {
-  id          String        @id @default(uuid())
+/// A user following a community ("my cities"). Carries no permissions.
+model CommunityFollow {
   userId      String
   communityId String
-  role        CommunityRole @default(MEMBER)
-  createdAt   DateTime      @default(now())
+  createdAt   DateTime @default(now())
 
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   community Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
 
-  @@unique([userId, communityId])
-  @@index([communityId, role])
+  @@id([userId, communityId])
+  @@index([communityId])
 }
 
 // ── Taxonomy ────────────────────────────────────────────────────────────────
@@ -117,35 +120,91 @@ enum PlaceStatus {
 }
 
 model Place {
-  id          String      @id @default(uuid())
-  communityId String
-  categoryId  String
-  slug        String
-  name        String
-  description String      @default("")
-  address     String      @default("")
-  lat         Float
-  lng         Float
-  website     String      @default("")
-  phone       String      @default("")
+  id           String                   @id @default(uuid())
+  communityId  String
+  categoryId   String
+  slug         String
+  name         String
+  description  String                   @default("")
+  address      String                   @default("")
+  lat          Float
+  lng          Float
+  website      String                   @default("")
+  phone        String                   @default("")
   /// Amenities; shape defined by the registry in @tercero/shared (amenitiesSchema).
-  attributes  Json        @default("{}")
-  status      PlaceStatus @default(PUBLISHED)
-  createdById String?
-  createdAt   DateTime    @default(now())
-  updatedAt   DateTime    @updatedAt
+  attributes   Json                     @default("{}")
+  /// Weekly opening hours (weeklyHoursSchema in @tercero/shared); null = unknown.
+  hours        Json?
+  status       PlaceStatus              @default(PUBLISHED)
+  /// Last time a human confirmed the data (approved change, staff edit, or check-in).
+  verifiedAt   DateTime?
+  /// Set when staff merged this duplicate into another place; the source is ARCHIVED and links redirect.
+  mergedIntoId String?
+  createdById  String?
+  createdAt    DateTime                 @default(now())
+  updatedAt    DateTime                 @updatedAt
+  /// Full-text search document, GENERATED by Postgres (see the migration). Read only via placesRepo.search.
+  /// The dbgenerated() text must equal Postgres' own rendering of the expression, or migrate sees drift.
+  searchVector Unsupported("tsvector")? @default(dbgenerated("((setweight(to_tsvector('simple'::regconfig, COALESCE(name, ''::text)), 'A'::\"char\") || setweight(to_tsvector('simple'::regconfig, COALESCE(description, ''::text)), 'B'::\"char\")) || setweight(to_tsvector('simple'::regconfig, COALESCE(address, ''::text)), 'C'::\"char\"))"))
 
   community   Community    @relation(fields: [communityId], references: [id], onDelete: Restrict)
   category    Category     @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   createdBy   User?        @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  mergedInto  Place?       @relation("PlaceMerge", fields: [mergedIntoId], references: [id], onDelete: SetNull)
+  mergedFrom  Place[]      @relation("PlaceMerge")
   images      PlaceImage[]
   tags        PlaceTag[]
   favorites   Favorite[]
   suggestions Suggestion[]
+  checkIns    CheckIn[]
+  events      PlaceEvent[]
 
   @@unique([communityId, slug])
   @@index([communityId, status])
   @@index([lat, lng])
+  @@index([searchVector], type: Gin)
+}
+
+/// "I was here and the info is still accurate." One per user per place per day (core enforces).
+model CheckIn {
+  id        String   @id @default(uuid())
+  userId    String
+  placeId   String
+  createdAt DateTime @default(now())
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  place Place @relation(fields: [placeId], references: [id], onDelete: Cascade)
+
+  @@index([placeId, createdAt])
+  @@index([userId, placeId, createdAt])
+}
+
+enum PlaceEventKind {
+  CREATED
+  UPDATED
+  STATUS_CHANGED
+  MERGED
+}
+
+/// Audit log of catalog changes, written only by packages/core place services. Drives place history and the
+/// community activity feed. `detail` shape per kind is documented in core/places/events.ts.
+model PlaceEvent {
+  id           String         @id @default(uuid())
+  placeId      String
+  kind         PlaceEventKind
+  detail       Json           @default("{}")
+  /// Who performed it (reviewer for approved suggestions, staff for direct edits).
+  actorId      String?
+  /// The approved suggestion that caused it, if any (its submitter gets the credit).
+  suggestionId String?
+  createdAt    DateTime       @default(now())
+
+  place      Place       @relation(fields: [placeId], references: [id], onDelete: Cascade)
+  actor      User?       @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  suggestion Suggestion? @relation(fields: [suggestionId], references: [id], onDelete: SetNull)
+
+  @@index([placeId, createdAt])
+  @@index([createdAt])
 }
 
 model PlaceTag {
@@ -231,6 +290,7 @@ model Suggestion {
   submittedBy User?         @relation("SuggestionSubmitter", fields: [submittedById], references: [id], onDelete: SetNull)
   reviewedBy  User?         @relation("SuggestionReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
   triage      TriageResult?
+  events      PlaceEvent[]
 
   @@index([communityId, status, createdAt])
   @@index([submittedById, status])
@@ -257,4 +317,21 @@ model TriageResult {
   ranAt          DateTime             @default(now())
 
   suggestion Suggestion @relation(fields: [suggestionId], references: [id], onDelete: Cascade)
+}
+
+// ── Notifications ───────────────────────────────────────────────────────────
+
+/// In-app inbox. `kind` + `payload` are validated by notificationSchema in @tercero/shared.
+/// Email (if enabled) is sent by packages/notify at creation time; this row is the durable record.
+model Notification {
+  id        String    @id @default(uuid())
+  userId    String
+  kind      String
+  payload   Json
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt, createdAt])
 }

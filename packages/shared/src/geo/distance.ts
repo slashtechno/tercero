@@ -30,3 +30,21 @@ export function parseLatLng(s: string): LatLng | null {
 	if (lat === undefined || lng === undefined || Number.isNaN(lat) || Number.isNaN(lng)) return null;
 	return { lat, lng };
 }
+
+/**
+ * The community whose circle contains `point`, closest center first; otherwise the closest one overall
+ * (with `inside: false`). Null when there are no communities.
+ */
+export function nearestCommunity<T extends LatLng & { radiusKm: number }>(
+	communities: T[],
+	point: LatLng,
+) {
+	let best: { community: T; distanceKm: number; inside: boolean } | null = null;
+	for (const c of communities) {
+		const d = distanceKm(point, c);
+		const inside = d <= c.radiusKm;
+		if (!best || (inside && !best.inside) || (inside === best.inside && d < best.distanceKm))
+			best = { community: c, distanceKm: d, inside };
+	}
+	return best;
+}

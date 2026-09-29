@@ -1,9 +1,16 @@
 <script lang="ts">
 // Editable amenities, driven entirely by the registry. Adding a registry entry adds a field here.
-import { type Amenities, amenities, amenityGroups } from '@tercero/shared';
+import {
+	type Amenities,
+	type AmenityDef,
+	amenityGroups,
+	amenities as registry,
+} from '@tercero/shared';
 import { Field, Input, Select, Toggle } from '$ui';
 
 let { value = $bindable<Amenities>({}) }: { value?: Amenities } = $props();
+// Widened so every kind (including ones no entry currently uses, like `text`) keeps rendering.
+const amenities: readonly AmenityDef[] = registry;
 const set = (key: string, v: string | boolean | undefined) => {
 	value = { ...value, [key]: v === '' ? undefined : v };
 };

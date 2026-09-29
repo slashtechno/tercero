@@ -1,22 +1,22 @@
 import type { Api, Data } from './client.ts';
 
 /** Response types derived from the API — never hand-written DTOs. */
-export type PlaceSummary = Data<
-	Api['public']['communities'][':communitySlug']['places']['$get']
->['items'][number];
-export type PlaceDetail = Data<
-	Api['public']['communities'][':communitySlug']['places'][':placeSlug']['$get']
->;
+type PlacesApi = Api['public']['communities'][':communitySlug']['places'];
+export type PlaceSummary = Data<PlacesApi['$get']>['items'][number];
+export type PlaceDetail = Data<PlacesApi[':placeSlug']['$get']>;
 export type Community = Data<Api['public']['communities']['$get']>[number];
+export type CommunityDetail = Data<Api['public']['communities'][':slug']['$get']>;
+export type ActivityItem = Data<
+	Api['public']['communities'][':slug']['activity']['$get']
+>['items'][number];
+export type Leaderboard = Data<Api['public']['communities'][':slug']['leaderboard']['$get']>;
 export type Category = Data<Api['public']['categories']['$get']>[number];
 export type Tag = Data<Api['public']['tags']['$get']>[number];
 export type Suggestion = Data<Api['me']['suggestions']['$get']>[number];
-export type StaffSuggestion = Data<
-	Api['staff']['communities'][':communityId']['suggestions'][':id']['$get']
->;
-export type StaffPlace = Data<Api['staff']['communities'][':communityId']['places'][':id']['$get']>;
-export type PendingImage = Data<
-	Api['staff']['communities'][':communityId']['images']['pending']['$get']
->[number];
 export type Favorite = Data<Api['me']['favorites']['$get']>[number];
+export type Notification = Data<Api['me']['notifications']['$get']>['items'][number];
+export type StaffSuggestion = Data<Api['staff']['suggestions'][':id']['$get']>;
+export type StaffPlace = Data<Api['staff']['places'][':id']['$get']>;
+export type PlaceHistoryEvent = Data<Api['staff']['places'][':id']['history']['$get']>[number];
+export type PendingImage = Data<Api['staff']['images']['pending']['$get']>[number];
 export type AdminUser = Data<Api['admin']['users']['$get']>[number];

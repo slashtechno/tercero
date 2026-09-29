@@ -1,4 +1,4 @@
-import type { GlobalRole } from '@tercero/shared';
+import type { Role } from '@tercero/shared';
 import type { Db } from '../client.ts';
 
 export type ExternalIdentity = {
@@ -14,7 +14,6 @@ export function usersRepo(db: Db) {
 		findByIdentity(provider: string, subject: string) {
 			return db.user.findUnique({
 				where: { authProvider_authSubject: { authProvider: provider, authSubject: subject } },
-				include: { memberships: { select: { communityId: true, role: true } } },
 			});
 		},
 		/** Called on first sight of a token subject. `hydrate` fetches profile details lazily. */
@@ -33,17 +32,19 @@ export function usersRepo(db: Db) {
 					displayName: details.displayName ?? 'Member',
 					avatarUrl: details.avatarUrl,
 				},
-				include: { memberships: { select: { communityId: true, role: true } } },
 			});
 		},
 		findById(id: string) {
-			return db.user.findUnique({ where: { id }, include: { memberships: true } });
+			return db.user.findUnique({
+				where: { id },
+				include: { follows: { select: { communityId: true } } },
+			});
 		},
-		updateProfile(id: string, data: { displayName?: string }) {
+		updateProfile(id: string, data: { displayName?: string; emailNotifications?: boolean }) {
 			return db.user.update({ where: { id }, data });
 		},
-		setGlobalRole(id: string, globalRole: GlobalRole) {
-			return db.user.update({ where: { id }, data: { globalRole } });
+		setRole(id: string, role: Role) {
+			return db.user.update({ where: { id }, data: { role } });
 		},
 		softDeleteByIdentity(provider: string, subject: string) {
 			return db.user.updateMany({
@@ -66,7 +67,7 @@ export function usersRepo(db: Db) {
 					: undefined,
 				take: args.limit,
 				orderBy: { createdAt: 'desc' },
-				include: { memberships: true },
+				include: { _count: { select: { follows: true } } },
 			});
 		},
 	};

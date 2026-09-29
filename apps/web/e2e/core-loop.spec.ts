@@ -21,10 +21,9 @@ test('suggest → approve → published', async ({ page }) => {
 	await expect(page).toHaveURL('/c/demo');
 
 	await page.goto('/staff');
-	await page.getByRole('link', { name: /Demo City/ }).click();
 	await page.getByRole('link', { name: new RegExp(placeName) }).click();
 	await page.getByRole('button', { name: 'Approve & apply' }).click();
-	await expect(page).toHaveURL(/\/staff\/[0-9a-f-]+$/);
+	await expect(page).toHaveURL('/staff');
 
 	await page.goto('/c/demo');
 	await page.getByRole('searchbox').fill(String(stamp));

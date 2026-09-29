@@ -17,11 +17,6 @@ export const attachContext = createMiddleware<AppEnv>(async (c, next) => {
 	const user = await ctx.repos.users.findOrCreateByIdentity(subject, () =>
 		auth.fetchIdentity(subject.subject),
 	);
-	c.set(
-		'principal',
-		user.deletedAt
-			? null
-			: { userId: user.id, globalRole: user.globalRole, memberships: user.memberships },
-	);
+	c.set('principal', user.deletedAt ? null : { userId: user.id, role: user.role });
 	await next();
 });

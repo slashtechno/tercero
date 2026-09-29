@@ -22,11 +22,11 @@ flowchart LR
 ```
 
 Where each layer lives is the tree in the README. Two rules the tree cannot show: `packages/shared` has no I/O
-imports, and the seams (`auth`, `storage`, `decisions`) import vendor SDKs only inside `providers/` and pick one in
+imports, and the seams (`auth`, `storage`, `notify`, `decisions`) import vendor SDKs only inside `providers/` and pick one in
 `factory.ts` from config. <a id="seams"></a>
 
 ## Request flow (API)
-`cors → attachContext (ctx + principal) → tier router (requireAuth / requireGlobalAdmin) → requireCan(action) → validate(zod) → handler → core service → repo`.
+`cors → attachContext (ctx + principal) → tier router (requireAuth / requireRole) → validate(zod) → handler → core service → repo`.
 Errors of any kind are mapped once in `apps/api/src/http/errors.ts` to `{ error: { code, message, details? } }`.
 
 ## Build targets (web)

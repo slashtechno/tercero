@@ -1,20 +1,25 @@
 import {
+	checkInsRepo,
 	communitiesRepo,
 	type Db,
 	favoritesRepo,
 	getDb,
 	imagesRepo,
+	notificationsRepo,
+	placeEventsRepo,
 	placesRepo,
 	suggestionsRepo,
 	taxonomyRepo,
 	usersRepo,
 } from '@tercero/db';
+import { createEmailProvider, type EmailProvider } from '@tercero/notify';
 import { createStorageProvider, type StorageProvider } from '@tercero/storage';
 
 /** Everything a service needs. Built once per process; tests can pass fakes. */
 export type Ctx = {
 	db: Db;
 	storage: StorageProvider;
+	email: EmailProvider;
 	repos: ReturnType<typeof buildRepos>;
 };
 
@@ -24,13 +29,21 @@ function buildRepos(db: Db) {
 		communities: communitiesRepo(db),
 		taxonomy: taxonomyRepo(db),
 		places: placesRepo(db),
+		placeEvents: placeEventsRepo(db),
+		checkIns: checkInsRepo(db),
 		images: imagesRepo(db),
 		favorites: favoritesRepo(db),
 		suggestions: suggestionsRepo(db),
+		notifications: notificationsRepo(db),
 	};
 }
 
-export function createCtx(overrides: Partial<Pick<Ctx, 'db' | 'storage'>> = {}): Ctx {
+export function createCtx(overrides: Partial<Pick<Ctx, 'db' | 'storage' | 'email'>> = {}): Ctx {
 	const db = overrides.db ?? getDb();
-	return { db, storage: overrides.storage ?? createStorageProvider(), repos: buildRepos(db) };
+	return {
+		db,
+		storage: overrides.storage ?? createStorageProvider(),
+		email: overrides.email ?? createEmailProvider(),
+		repos: buildRepos(db),
+	};
 }

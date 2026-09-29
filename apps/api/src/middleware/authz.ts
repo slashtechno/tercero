@@ -1,4 +1,5 @@
-import { type Action, can } from '@tercero/authz';
+import { canRemovePending, hasRole } from '@tercero/authz';
+import type { Role } from '@tercero/shared';
 import { createMiddleware } from 'hono/factory';
 import { HTTPException } from 'hono/http-exception';
 import type { AppEnv, AuthedEnv } from '../http/context.ts';
@@ -9,28 +10,16 @@ export const requireAuth = createMiddleware<AppEnv>(async (c, next) => {
 	await next();
 });
 
-/** Tier gate: global admin only. */
-export const requireGlobalAdmin = createMiddleware<AuthedEnv>(async (c, next) => {
-	if (c.get('principal').globalRole !== 'ADMIN')
-		throw new HTTPException(403, { message: 'Admin only' });
-	await next();
-});
-
-/**
- * Route gate for community-scoped staff actions. Reads `:communityId` from the path, so every
- * staff route must be mounted under `/communities/:communityId/...`.
- */
-export function requireCan(action: Action) {
+/** Tier gate: /staff uses MODERATOR, /admin uses ADMIN. Not for use on individual routes. */
+export function requireRole(role: Role) {
 	return createMiddleware<AuthedEnv>(async (c, next) => {
-		const communityId = c.req.param('communityId');
-		if (!communityId) throw new Error(`requireCan(${action}) used on a route without :communityId`);
-		if (!can(c.get('principal'), action, { communityId }))
+		if (!hasRole(c.get('principal'), role))
 			throw new HTTPException(403, { message: 'Not allowed' });
 		await next();
 	});
 }
 
-/** Inline check for ownership-style rules inside member handlers. */
-export function assertCan(...args: Parameters<typeof can>) {
-	if (!can(...args)) throw new HTTPException(403, { message: 'Not allowed' });
+/** Inline ownership check in /me handlers (withdraw a suggestion, delete a photo). */
+export function assertCanRemovePending(...args: Parameters<typeof canRemovePending>) {
+	if (!canRemovePending(...args)) throw new HTTPException(403, { message: 'Not allowed' });
 }

@@ -1,6 +1,7 @@
 import { imageLimits } from '@tercero/shared';
 import type { Ctx } from '../context.ts';
 import { DomainError } from '../errors.ts';
+import { notify } from '../notifications/service.ts';
 
 const MAGIC: Array<{ type: (typeof imageLimits.acceptedTypes)[number]; bytes: number[] }> = [
 	{ type: 'image/jpeg', bytes: [0xff, 0xd8, 0xff] },
@@ -57,6 +58,33 @@ export async function deleteImage(ctx: Ctx, imageId: string) {
 	if (!img) throw new DomainError('NOT_FOUND', 'Image not found');
 	await ctx.storage.delete(img.storageKey);
 	await ctx.repos.images.delete(imageId);
+}
+
+/** Staff decision on a pending photo; tells the uploader. */
+export async function moderateImage(
+	ctx: Ctx,
+	imageId: string,
+	status: 'APPROVED' | 'REJECTED',
+	moderatorId: string,
+) {
+	const img = await ctx.repos.images.findById(imageId);
+	if (!img) throw new DomainError('NOT_FOUND', 'Image not found');
+	const updated = await ctx.repos.images.setStatus(imageId, status);
+	if (img.uploadedById && img.uploadedById !== moderatorId && img.status !== status) {
+		const place = await ctx.repos.places.findById(img.placeId);
+		if (place)
+			await notify(ctx, img.uploadedById, {
+				kind: 'image_reviewed',
+				payload: {
+					imageId,
+					decision: status,
+					communitySlug: place.community.slug,
+					placeSlug: place.slug,
+					placeName: place.name,
+				},
+			});
+	}
+	return updated;
 }
 
 export function imageUrl(ctx: Ctx, storageKey: string) {

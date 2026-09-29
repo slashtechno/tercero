@@ -69,7 +69,7 @@ Then the change map:
 |---|---|
 | `schema.prisma` | migration; ERD/deletion table in [data-model](docs/data-model.md) |
 | API route | CRUD matrix in [api](docs/api.md) (route list itself is `bun run api:routes`) |
-| `authz/policy.ts` | `actionWho` in the same file, then `bun run docs:generate` |
+| roles (`registries/roles.ts`) | `bun run docs:generate` (roles table in api.md) |
 | env var | `packages/config/src/spec.ts`, then `bun run docs:generate` |
 | a provider (auth/storage/AI) | [operations](docs/operations.md) + [decisions](docs/decisions.md) |
 | triage thresholds/questions | [ai-triage](docs/ai-triage.md) |

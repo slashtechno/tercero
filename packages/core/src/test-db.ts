@@ -1,4 +1,5 @@
 import { getDb } from '@tercero/db';
+import type { EmailMessage } from '@tercero/notify';
 import { type Ctx, createCtx } from './context.ts';
 
 /**
@@ -9,7 +10,11 @@ import { type Ctx, createCtx } from './context.ts';
 export const hasDb = Boolean(process.env.DATABASE_URL);
 
 export async function fixture(prefix: string) {
-	const ctx: Ctx = createCtx();
+	/** Emails "sent" during the test, instead of printing them. */
+	const outbox: EmailMessage[] = [];
+	const ctx: Ctx = createCtx({
+		email: { name: 'test', send: async (m) => void outbox.push(m) },
+	});
 	const db = getDb();
 	const community = await db.community.create({
 		data: { slug: `${prefix}-community`, name: `${prefix} town`, lat: 0, lng: 0 },
@@ -20,14 +25,22 @@ export async function fixture(prefix: string) {
 		update: {},
 	});
 	const user = await db.user.create({
-		data: { authProvider: 'test', authSubject: `${prefix}-user`, displayName: prefix },
+		data: {
+			authProvider: 'test',
+			authSubject: `${prefix}-user`,
+			displayName: prefix,
+			email: `${prefix}@example.test`,
+		},
+	});
+	const staff = await db.user.create({
+		data: { authProvider: 'test', authSubject: `${prefix}-staff`, displayName: `${prefix} staff` },
 	});
 	const cleanup = async () => {
 		await db.place.deleteMany({ where: { communityId: community.id } });
 		await db.suggestion.deleteMany({ where: { communityId: community.id } });
 		await db.community.delete({ where: { id: community.id } });
 		await db.category.delete({ where: { id: category.id } });
-		await db.user.delete({ where: { id: user.id } });
+		await db.user.deleteMany({ where: { id: { in: [user.id, staff.id] } } });
 	};
-	return { ctx, db, community, category, user, cleanup };
+	return { ctx, db, community, category, user, staff, outbox, cleanup };
 }

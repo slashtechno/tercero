@@ -2,14 +2,13 @@
 import { suggestionTypeLabels } from '@tercero/shared';
 import { goto } from '$app/navigation';
 import { page } from '$app/state';
+import { toDetails } from '$features/places/details.ts';
+import { staffApi } from '$features/staff/api.ts';
 import SuggestionDiff from '$features/suggestions/SuggestionDiff.svelte';
 import type { StaffSuggestion } from '$lib/api/types.ts';
 import { Badge, Button, Field, PageHeader, Spinner, Textarea, toasts } from '$ui';
-import { staffFor } from '../../queue.svelte.ts';
 
-const communityId = $derived(page.params.communityId ?? '');
 const id = $derived(page.params.id ?? '');
-const staff = $derived(staffFor(communityId));
 
 let s = $state<StaffSuggestion | null>(null);
 let current = $state<Record<string, unknown> | null>(null);
@@ -17,38 +16,26 @@ let note = $state('');
 let busy = $state(false);
 
 $effect(() => {
-	staff.suggestion(id).then(async (data) => {
+	staffApi.suggestion(id).then(async (data) => {
 		s = data;
-		if (data.placeId) {
-			const p = await staff.place(data.placeId);
-			current = {
-				name: p.name,
-				categorySlug: p.category.slug,
-				description: p.description,
-				address: p.address,
-				website: p.website,
-				phone: p.phone,
-				location: { lat: p.lat, lng: p.lng },
-				attributes: p.attributes,
-				tagSlugs: p.tags.map((t) => t.slug),
-			};
-		}
+		if (data.placeId && data.type !== 'NEW_PLACE')
+			current = toDetails(await staffApi.place(data.placeId));
 	});
 });
 
 async function decide(decision: 'APPROVED' | 'REJECTED') {
 	busy = true;
 	try {
-		await staff.review(id, decision, note);
+		await staffApi.review(id, decision, note);
 		toasts.push('success', decision === 'APPROVED' ? 'Applied' : 'Rejected');
-		goto(`/staff/${communityId}`);
+		goto('/staff');
 	} finally {
 		busy = false;
 	}
 }
 </script>
 
-<PageHeader title={s ? suggestionTypeLabels[s.type] : 'Suggestion'} subtitle={s?.place?.name} back="/staff/{communityId}" />
+<PageHeader title={s ? suggestionTypeLabels[s.type] : 'Suggestion'} subtitle={s ? `${s.place?.name ?? ''} · ${s.community.name}` : undefined} back="/staff" />
 
 {#if !s}<Spinner />
 {:else}
@@ -68,7 +55,9 @@ async function decide(decision: 'APPROVED' | 'REJECTED') {
 		{#if s.duplicates.length}
 			<div class="rounded-xl bg-warn-soft p-3 text-sm text-warn">
 				<p class="font-medium">Possible duplicates</p>
-				<ul class="mt-1 list-inside list-disc">{#each s.duplicates as d (d.id)}<li>{d.name} ({Math.round(d.distanceKm * 1000)} m)</li>{/each}</ul>
+				<ul class="mt-1 list-inside list-disc">
+					{#each s.duplicates as d (d.id)}<li><a class="underline" href="/staff/places/{d.id}">{d.name}</a> ({Math.round(d.distanceKm * 1000)} m)</li>{/each}
+				</ul>
 			</div>
 		{/if}
 

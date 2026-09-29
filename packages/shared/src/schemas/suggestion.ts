@@ -32,6 +32,7 @@ export const suggestionReviewSchema = z.object({
 export type SuggestionReview = z.infer<typeof suggestionReviewSchema>;
 
 export const suggestionQueueQuerySchema = z.object({
+	communityId: idSchema.optional(),
 	status: z.enum(['PENDING', 'APPROVED', 'REJECTED', 'WITHDRAWN']).default('PENDING'),
 	cursor: z.string().optional(),
 	limit: z.coerce.number().int().min(1).max(100).default(30),

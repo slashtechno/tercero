@@ -10,7 +10,7 @@ callers, so a later swap touches one package.
 ## 0002 — Clerk behind an auth seam <a id="0002"></a>
 Users have internal ids; the only vendor link is `(authProvider, authSubject)`. Providers implement
 `AuthProvider`; the web wraps the SDK in a `session` store + bridge components. Cost: no Clerk organizations
-(community roles live in our DB instead).
+(roles live in our DB instead).
 
 ## 0003 — Members change data only through suggestions <a id="0003"></a>
 Keeps the catalog trustworthy with tiny staff, gives one review surface for humans and AI, and every change is
@@ -25,10 +25,34 @@ presigned S3 uploads if images become large or numerous.
 The SSR path never needs a user token, so one set of route files works on Vercel, in Docker and inside the
 native shell. `/me`, `/staff`, `/admin`, `/sign-in`, `/sign-up` set `ssr = false`. No `+page.server.ts` or form actions anywhere.
 
-## 0006 — Community-scoped roles from day one <a id="0006"></a>
+## 0006 — Community-scoped roles from day one (superseded by 0008) <a id="0006"></a>
 Owner's call: upfront complexity over later rework. `User.globalRole` + `CommunityMembership.role`; staff routes
 carry `:communityId` in the URL so scope is explicit and enforced.
 
 ## 0007 — Docs: one README, few topic docs <a id="0007"></a>
 Audience is one returning developer and maybe a friend. Entry point is the README (run, mental model, worked
 examples, change map); `docs/` holds one file per topic. Docs point at code for anything the code declares.
+
+## 0008 — One global role; communities carry no permissions <a id="0008"></a>
+Supersedes 0006. Per-community roles meant every staff route had to prove each id belonged to the URL's community
+(one IDOR slipped through), plus a members UI and join/leave rules. Owner's call: multiple cities, but moderators
+are trusted everywhere. `User.role` = MEMBER/MODERATOR/ADMIN; `/staff` = reversible content work,
+`/admin` = structure, people, irreversible. Following communities is a plain `CommunityFollow` table. If per-city
+moderators are ever needed, add an optional community list checked only in the `/staff` tier.
+
+## 0009 — Full-text search via a generated column <a id="0009"></a>
+`Place.searchVector` is a Postgres `GENERATED … STORED` tsvector (name > description > address, `simple` config,
+prefix matching) with a GIN index. Prisma can't express generated columns, so the migration is hand-edited and the
+schema declares it `Unsupported` with `dbgenerated(<Postgres's own rendering>)` to avoid drift. It is the app's one
+raw query (`placesRepo.search`). Ranked modes return one page (no cursor); fine below a few thousand places.
+
+## 0010 — Place history is an event log, not suggestion rows <a id="0010"></a>
+Staff edit places directly and merge/close them, which never produce suggestions. `PlaceEvent` (written only by
+core place services) records CREATED/UPDATED (before/after of changed fields)/STATUS_CHANGED/MERGED, links the
+suggestion that caused it, and powers both the staff history view and the public activity feed.
+
+## 0011 — Email via Resend behind a seam; no push yet <a id="0011"></a>
+`notify()` always writes an in-app `Notification` row, then emails through `EmailProvider` (`log` locally,
+`resend` in production; add providers as files). Native push is deferred: APNs needs a paid Apple Developer
+account and sideloaded builds can't hold the push entitlement. When that changes, push is another delivery
+channel inside `notify()`.

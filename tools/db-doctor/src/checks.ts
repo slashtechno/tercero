@@ -34,15 +34,6 @@ export const checks: Check[] = [
 		// db-doctor only reports them because it has no storage credentials by default.
 	},
 	{
-		name: 'memberships of soft-deleted users',
-		run: async (db) => ({
-			count: await db.communityMembership.count({ where: { user: { deletedAt: { not: null } } } }),
-		}),
-		fix: async (db) => {
-			await db.communityMembership.deleteMany({ where: { user: { deletedAt: { not: null } } } });
-		},
-	},
-	{
 		name: 'favorites of soft-deleted users',
 		run: async (db) => ({
 			count: await db.favorite.count({ where: { user: { deletedAt: { not: null } } } }),
@@ -52,13 +43,18 @@ export const checks: Check[] = [
 		},
 	},
 	{
-		name: 'communities with no admin',
-		run: async (db) => {
-			const all = await db.community.findMany({
-				select: { id: true, name: true, memberships: { where: { role: 'ADMIN' }, take: 1 } },
-			});
-			const missing = all.filter((c) => c.memberships.length === 0);
-			return { count: missing.length, detail: missing.map((c) => c.name).join(', ') || undefined };
+		name: 'no admin at all (run db:grant-admin)',
+		run: async (db) => ({
+			count: (await db.user.count({ where: { role: 'ADMIN' } })) === 0 ? 1 : 0,
+		}),
+	},
+	{
+		name: 'follows by soft-deleted users',
+		run: async (db) => ({
+			count: await db.communityFollow.count({ where: { user: { deletedAt: { not: null } } } }),
+		}),
+		fix: async (db) => {
+			await db.communityFollow.deleteMany({ where: { user: { deletedAt: { not: null } } } });
 		},
 	},
 	{
