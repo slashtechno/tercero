@@ -32,5 +32,7 @@ export default {
 		adapter: adapters[target](),
 		alias: { $features: 'src/lib/features', $ui: 'src/lib/ui' },
 		env: { dir: '../../' }, // one .env at the repo root
+		// The PWA service worker is for the website; the native app already has its files on the device.
+		serviceWorker: { register: target !== 'capacitor' },
 	},
 };

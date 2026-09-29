@@ -56,3 +56,11 @@ suggestion that caused it, and powers both the staff history view and the public
 `resend` in production; add providers as files). Native push is deferred: APNs needs a paid Apple Developer
 account and sideloaded builds can't hold the push entitlement. When that changes, push is another delivery
 channel inside `notify()`.
+
+## 0012 — Native projects are generated, configured from TS/YAML <a id="0012"></a>
+The owner doesn't use Xcode/Android Studio. `mobile/ios` and `mobile/android` stay git-ignored and are recreated
+by `mobile:prepare`: `cap add` → Trapeze applies `native.yaml` (permissions, URL scheme) → `@capacitor/assets`
+renders icons/splash from `logo.svg` → `cap sync`. Both tools are the ones Capacitor's docs recommend. Revisit
+only if a native change can't be expressed in Trapeze; then committing the folders is the fallback.
+PWA: Capacitor suggests a manifest + a service worker library (Workbox); SvelteKit's built-in service worker
+covers the same app-shell caching without another dependency.

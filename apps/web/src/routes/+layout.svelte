@@ -1,13 +1,20 @@
 <script lang="ts">
 import '../app.css';
 import { hasRole } from '@tercero/authz';
+import { onMount } from 'svelte';
+import { goto } from '$app/navigation';
 import { page } from '$app/state';
 import { inbox } from '$features/notifications/inbox.svelte.ts';
 import { AuthProvider, session } from '$lib/auth';
 import { me } from '$lib/auth/me.svelte.ts';
-import { Icon, Toaster } from '$ui';
+import { initNativeShell } from '$lib/platform';
+import { Icon, OfflineBanner, Toaster } from '$ui';
 
 const { children } = $props();
+
+onMount(() => {
+	initNativeShell((path) => goto(path));
+});
 
 // Load the API-side principal whenever auth state flips to signed-in.
 $effect(() => {
@@ -38,6 +45,7 @@ const isActive = (href: string) =>
 <svelte:document onvisibilitychange={onVisible} />
 
 <AuthProvider>
+	<OfflineBanner />
 	<div class="mx-auto flex min-h-dvh max-w-2xl flex-col">
 		<main class="flex-1 px-4 pb-24 pt-4">{@render children()}</main>
 		<nav class="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 backdrop-blur safe-bottom">

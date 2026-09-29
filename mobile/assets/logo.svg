@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- Tercero mark: an open doorway (a third place) with a warm light inside. Brand colors from apps/web/src/app.css. -->
+  <path d="M332 792V472a180 180 0 0 1 360 0v320" fill="none" stroke="#ffffff" stroke-width="84" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="512" cy="560" r="62" fill="#f2c14e"/>
+  <path d="M252 792h520" stroke="#ffffff" stroke-width="84" stroke-linecap="round"/>
+</svg>

@@ -4,13 +4,17 @@ import { type ClientResponse, hc } from 'hono/client';
 import type { ResponseFormat } from 'hono/types';
 import { PUBLIC_API_BASE_URL } from '$env/static/public';
 import { authHeaders } from '$lib/auth/session.svelte.ts';
+import { withOfflineCache } from './offline-cache.ts';
 
 /**
  * Hono RPC client: `api.public.communities.$get()` is typed end-to-end from apps/api.
  * Pass SvelteKit's `fetch` from load functions so SSR requests are traced and relative.
  */
 export function createApi(fetchImpl: typeof fetch = fetch) {
-	return hc<AppType>(PUBLIC_API_BASE_URL, { fetch: fetchImpl, headers: authHeaders });
+	return hc<AppType>(PUBLIC_API_BASE_URL, {
+		fetch: withOfflineCache(fetchImpl),
+		headers: authHeaders,
+	});
 }
 
 export const api = createApi();

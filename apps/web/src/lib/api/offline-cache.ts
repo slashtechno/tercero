@@ -1,0 +1,65 @@
+/**
+ * Keeps the last successful response of public GET requests in localStorage, and serves it when the network
+ * is down. Enough to reopen a community or place you looked at recently on a subway. Small on purpose:
+ * at most MAX_ENTRIES responses of at most MAX_BYTES each, oldest evicted first. Browser only.
+ */
+const PREFIX = 'tercero:cache:';
+const INDEX = 'tercero:cache-index';
+const MAX_ENTRIES = 40;
+const MAX_BYTES = 200_000;
+
+function readIndex(): string[] {
+	try {
+		return JSON.parse(localStorage.getItem(INDEX) ?? '[]');
+	} catch {
+		return [];
+	}
+}
+
+function remember(url: string, body: string) {
+	if (body.length > MAX_BYTES) return;
+	try {
+		const index = readIndex().filter((u) => u !== url);
+		index.push(url);
+		while (index.length > MAX_ENTRIES) localStorage.removeItem(PREFIX + index.shift());
+		localStorage.setItem(PREFIX + url, body);
+		localStorage.setItem(INDEX, JSON.stringify(index));
+	} catch {
+		// Storage full or unavailable: caching is best effort.
+	}
+}
+
+function recall(url: string): string | null {
+	try {
+		return localStorage.getItem(PREFIX + url);
+	} catch {
+		return null;
+	}
+}
+
+/** Wraps fetch. Only same-API public GETs are cached; everything else passes straight through. */
+export function withOfflineCache(inner: typeof fetch): typeof fetch {
+	if (typeof window === 'undefined') return inner; // server-side rendering: no cache
+	const wrapped = async (input: RequestInfo | URL, init?: RequestInit) => {
+		const req = new Request(input, init);
+		if (req.method !== 'GET' || !new URL(req.url).pathname.startsWith('/public/'))
+			return inner(input, init);
+		try {
+			const res = await inner(input, init);
+			if (res.ok)
+				res
+					.clone()
+					.text()
+					.then((body) => remember(req.url, body));
+			return res;
+		} catch (err) {
+			const body = recall(req.url);
+			if (body === null) throw err;
+			return new Response(body, {
+				status: 200,
+				headers: { 'content-type': 'application/json', 'x-tercero-offline': '1' },
+			});
+		}
+	};
+	return wrapped as typeof fetch;
+}

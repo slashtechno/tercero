@@ -7,4 +7,5 @@ export const isNative = () => Capacitor.isNativePlatform();
 export const platform = () => Capacitor.getPlatform() as 'web' | 'ios' | 'android';
 
 export { currentPosition } from './geolocation.ts';
+export { APP_SCHEME, initNativeShell } from './native-shell.ts';
 export { share } from './share.ts';
