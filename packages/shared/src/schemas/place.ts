@@ -6,24 +6,39 @@ import { idSchema, latLngSchema, paginationSchema, slugSchema } from './common.t
 export const placeStatuses = ['PUBLISHED', 'ARCHIVED', 'CLOSED'] as const;
 export type PlaceStatus = (typeof placeStatuses)[number];
 
-/** Fields a human fills in. Used for NEW_PLACE suggestions and staff edits. */
-export const placeDetailsSchema = z.object({
+/** Field rules without defaults: shared by the full and the partial schema. */
+const placeFields = {
 	name: z.string().trim().min(2).max(120),
 	categorySlug: slugSchema,
-	description: z.string().trim().max(2000).default(''),
-	address: z.string().trim().max(240).default(''),
+	description: z.string().trim().max(2000),
+	address: z.string().trim().max(240),
 	location: latLngSchema,
-	website: z.string().trim().url().max(300).or(z.literal('')).default(''),
-	phone: z.string().trim().max(40).default(''),
-	attributes: amenitiesSchema.default({}),
+	website: z.string().trim().url().max(300).or(z.literal('')),
+	phone: z.string().trim().max(40),
+	attributes: amenitiesSchema,
 	/** null = unknown. */
-	hours: weeklyHoursSchema.nullable().default(null),
-	tagSlugs: z.array(slugSchema).max(20).default([]),
+	hours: weeklyHoursSchema.nullable(),
+	tagSlugs: z.array(slugSchema).max(20),
+};
+
+/** Fields a human fills in. Used for NEW_PLACE suggestions; optional fields default to empty. */
+export const placeDetailsSchema = z.object({
+	...placeFields,
+	description: placeFields.description.default(''),
+	address: placeFields.address.default(''),
+	website: placeFields.website.default(''),
+	phone: placeFields.phone.default(''),
+	attributes: placeFields.attributes.default({}),
+	hours: placeFields.hours.default(null),
+	tagSlugs: placeFields.tagSlugs.default([]),
 });
 export type PlaceDetails = z.infer<typeof placeDetailsSchema>;
 
-/** Partial update used by UPDATE_PLACE suggestions and staff PATCH. */
-export const placePatchSchema = placeDetailsSchema.partial();
+/**
+ * Partial update (UPDATE_PLACE suggestions, staff PATCH). Built from the default-free rules on purpose:
+ * `placeDetailsSchema.partial()` would fill every omitted field with its default and blank real data.
+ */
+export const placePatchSchema = z.object(placeFields).partial();
 export type PlacePatch = z.infer<typeof placePatchSchema>;
 
 export const placeSorts = ['name', 'distance', 'relevance'] as const;

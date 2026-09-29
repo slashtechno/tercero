@@ -1,6 +1,7 @@
 <script lang="ts">
-import type { Amenities } from '@tercero/shared';
 import { goto } from '$app/navigation';
+import { page } from '$app/state';
+import { toDetails } from '$features/places/details.ts';
 import PlaceForm from '$features/places/PlaceForm.svelte';
 import { api, unwrap } from '$lib/api/client.ts';
 import { session } from '$lib/auth';
@@ -49,17 +50,8 @@ async function submitClosed(e: SubmitEvent) {
 			categories={data.categories}
 			tags={data.tags}
 			partial
-			initial={{
-				name: place.name,
-				categorySlug: place.category.slug,
-				description: place.description,
-				address: place.address,
-				website: place.website,
-				phone: place.phone,
-				location: { lat: place.lat, lng: place.lng },
-				attributes: place.attributes as Amenities,
-				tagSlugs: place.tags.map((t) => t.slug),
-			}}
+			initial={toDetails(place)}
+			focus={page.url.searchParams.get('focus') === 'location' ? 'location' : undefined}
 			defaultCenter={{ lat: place.lat, lng: place.lng }}
 			submitLabel="Submit update"
 			onsubmit={submitUpdate}

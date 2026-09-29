@@ -5,3 +5,6 @@ import { PUBLIC_BUILD_TARGET } from '$env/static/public';
 export const isCapacitorBuild = PUBLIC_BUILD_TARGET === 'capacitor';
 export const isNative = () => Capacitor.isNativePlatform();
 export const platform = () => Capacitor.getPlatform() as 'web' | 'ios' | 'android';
+
+export { currentPosition } from './geolocation.ts';
+export { share } from './share.ts';

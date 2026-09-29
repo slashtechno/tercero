@@ -29,3 +29,18 @@ test('suggest → approve → published', async ({ page }) => {
 	await page.getByRole('searchbox').fill(String(stamp));
 	await expect(page.getByRole('link', { name: new RegExp(placeName) })).toBeVisible();
 });
+
+test('follow a community and confirm a place', async ({ page }) => {
+	await page.goto('/sign-in');
+	await page.getByRole('textbox', { name: 'Name' }).fill(`e2e-member-${stamp}`);
+	await page.getByRole('button', { name: 'Continue' }).click();
+	await expect(page).toHaveURL('/');
+
+	await page.goto('/c/demo');
+	await page.getByRole('button', { name: 'Follow' }).click();
+	await expect(page.getByRole('button', { name: 'Following' })).toBeVisible();
+
+	await page.goto('/c/demo/p/dolores-park');
+	await page.getByRole('button', { name: 'I was here, still accurate' }).click();
+	await expect(page.getByText(/confirmed by \d+ (person|people) recently/)).toBeVisible();
+});

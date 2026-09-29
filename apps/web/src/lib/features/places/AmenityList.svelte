@@ -26,8 +26,10 @@ const groups = $derived(
 					{#each g.items as a (a.key)}
 						<div class="flex items-center gap-2 rounded-xl bg-surface-muted px-3 py-2 text-sm">
 							<Icon name={a.icon} class="size-4 shrink-0 text-ink-muted" />
-							<span class="truncate">{a.label}</span>
-							<span class="ml-auto shrink-0 font-medium">{amenityValueLabel(a, attributes[a.key])}</span>
+							<div class="min-w-0 leading-tight">
+								<p class="truncate text-xs text-ink-muted">{a.label}</p>
+								<p class="font-medium">{amenityValueLabel(a, attributes[a.key])}</p>
+							</div>
 						</div>
 					{/each}
 				</dd>
