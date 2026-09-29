@@ -64,9 +64,12 @@ jobs:
       - name: Build without code signing
         working-directory: mobile/ios/App
         run: |
-          xcodebuild -workspace App.xcworkspace -scheme App -configuration Release -sdk iphoneos \
+          set -o pipefail
+          ls
+          # Capacitor 8 generates a Swift Package Manager project (App.xcodeproj), not a CocoaPods workspace.
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphoneos \
             -derivedDataPath build CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO \
-            build | tail -20
+            build | tail -40
       - name: Package as an unsigned .ipa
         working-directory: mobile/ios/App
         run: |
