@@ -2,7 +2,10 @@ import type { Db } from '../client.ts';
 import type { PlaceEventKind, Prisma } from '../generated/client.ts';
 import { cursorArgs, toPage } from './pagination.ts';
 
-const credit = { select: { id: true, displayName: true, deletedAt: true } } as const;
+/** Public name + the two reasons not to show it (account deleted, member opted out of public credit). */
+const credit = {
+	select: { id: true, displayName: true, deletedAt: true, publicCredit: true },
+} as const;
 
 export function placeEventsRepo(db: Db) {
 	return {

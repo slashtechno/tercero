@@ -27,7 +27,7 @@ async function setRole(u: AdminUser, role: Role) {
 <div class="grid gap-2">
 	{#each users as u (u.id)}
 		<div class="flex items-center justify-between gap-3 rounded-xl border border-line bg-surface px-3 py-2 text-sm">
-			<div class="min-w-0"><p class="truncate font-medium">{u.displayName}</p><p class="truncate text-xs text-ink-muted">{u.email ?? u.authSubject} · trust {u.trustScore} · follows {u._count.follows}</p></div>
+			<div class="min-w-0"><p class="truncate font-medium">{[u.firstName, u.lastName].filter(Boolean).join(' ') || u.displayName} <span class="font-normal text-ink-muted">· public: {u.displayName}{u.publicCredit ? '' : ' (anonymous)'}</span></p><p class="truncate text-xs text-ink-muted">{u.email ?? u.authSubject} · trust {u.trustScore} · follows {u._count.follows}</p></div>
 			<Select value={u.role} options={roles.map((r) => ({ value: r, label: roleInfo[r].label }))} class="w-36" onchange={(e) => setRole(u, e.currentTarget.value as Role)} />
 		</div>
 	{/each}

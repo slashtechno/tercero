@@ -24,9 +24,13 @@ export function clerkAuthProvider(opts: Options): AuthProvider {
 		async fetchIdentity(subject) {
 			const u = await clerk.users.getUser(subject);
 			const email = u.primaryEmailAddress?.emailAddress ?? u.emailAddresses[0]?.emailAddress;
-			const displayName =
-				[u.firstName, u.lastName].filter(Boolean).join(' ') || u.username || email?.split('@')[0];
-			return { email, displayName, avatarUrl: u.imageUrl };
+			return {
+				email,
+				firstName: u.firstName ?? undefined,
+				lastName: u.lastName ?? undefined,
+				username: u.username ?? undefined,
+				avatarUrl: u.imageUrl,
+			};
 		},
 		async parseWebhook(req) {
 			const evt = await verifyWebhook(req, { signingSecret: opts.webhookSecret });
@@ -42,8 +46,9 @@ export function clerkAuthProvider(opts: Options): AuthProvider {
 					subject: d.id,
 					identity: {
 						email,
-						displayName:
-							[d.first_name, d.last_name].filter(Boolean).join(' ') || d.username || undefined,
+						firstName: d.first_name ?? undefined,
+						lastName: d.last_name ?? undefined,
+						username: d.username ?? undefined,
 						avatarUrl: d.image_url,
 					},
 				};

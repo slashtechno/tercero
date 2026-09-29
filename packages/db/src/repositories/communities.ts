@@ -40,7 +40,8 @@ export function communitiesRepo(db: Db) {
 					communityId,
 					status: 'APPROVED',
 					reviewedAt: { gte: since },
-					submittedBy: { deletedAt: null },
+					// Members who opted out of public credit are not ranked at all.
+					submittedBy: { deletedAt: null, publicCredit: true },
 				},
 				_count: { _all: true },
 				orderBy: { _count: { submittedById: 'desc' } },

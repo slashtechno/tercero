@@ -22,7 +22,7 @@ registries `amenities.ts` / `categories.ts`, schema `place.ts`.
 | Creation | only via approved `NEW_PLACE` suggestion → `core.createPlace` (unique slug per community) |
 | History | `PlaceEvent` rows written by core place services; staff *History* tab (`PlaceHistory.svelte`) |
 | Merge | staff *Merge* tab → `core.mergePlaces`: moves photos/favorites/check-ins/suggestions, archives the duplicate, old URL redirects |
-| Export | staff *Places → CSV* (`features/places/export.ts`), one column per amenity |
+| Export | staff *Places → CSV* (`features/places/export.ts`), one column per amenity; web downloads, the native app opens the share sheet (`$lib/platform/save-file.ts`) |
 
 Extend: add a registry entry. Nothing else.
 
@@ -74,7 +74,7 @@ A community is a geographic scope (center, radius, timezone) with its own places
 |---|---|
 | Create / edit / delete | admin (`CommunityForm`: map-click center, radius, timezone); delete refused while places exist |
 | Follow | `CommunityFollow`; `FollowButton`, followed ones listed first on the home page and in *Me → Settings* |
-| About page | stats, top contributors (approved suggestions, 90 days), activity feed (from `PlaceEvent`) |
+| About page | stats, top contributors (approved suggestions, 90 days), activity feed (from `PlaceEvent`); both show **public names** only and skip members with `publicCredit` off (*Me → Settings*, `ProfileSettings.svelte`) |
 | Nearest | home *Find places near me* → `nearestCommunity()` (inside a radius first, else closest) |
 | Remember last visited | `features/communities/store.ts`; auto-opens once per app session |
 

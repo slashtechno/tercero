@@ -64,3 +64,8 @@ renders icons/splash from `logo.svg` → `cap sync`. Both tools are the ones Cap
 only if a native change can't be expressed in Trapeze; then committing the folders is the fallback.
 PWA: Capacitor suggests a manifest + a service worker library (Workbox); SvelteKit's built-in service worker
 covers the same app-shell caching without another dependency.
+
+## 0013 — Private names, chosen public name <a id="0013"></a>
+Leaderboards and the activity feed are public, so the full name from sign-up must never appear there. First/last
+name are private (user + admins); `displayName` is a separate public name defaulting to "First L.", and
+`publicCredit` lets anyone opt out of being credited. Existing users were backfilled to "First L." by migration.

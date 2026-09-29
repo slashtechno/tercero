@@ -144,4 +144,12 @@ describe.skipIf(!hasDb)('place services', () => {
 		expect(f.outbox.at(-1)?.subject).toMatch(/approved/);
 		expect(await f.ctx.repos.notifications.countUnread(f.user.id)).toBe(2);
 	});
+
+	it('leaves members who opted out of public credit off the leaderboard', async () => {
+		const since = new Date(0);
+		const ranked = () => f.ctx.repos.communities.leaderboard(f.community.id, since);
+		expect((await ranked()).map((r) => r.user.id)).toContain(f.user.id);
+		await f.ctx.repos.users.updateProfile(f.user.id, { publicCredit: false });
+		expect((await ranked()).map((r) => r.user.id)).not.toContain(f.user.id);
+	});
 });

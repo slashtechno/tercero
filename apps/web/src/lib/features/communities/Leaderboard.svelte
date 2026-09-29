@@ -15,5 +15,5 @@ let { board }: { board: Leaderboard } = $props();
 			</li>
 		{/each}
 	</ol>
-	<p class="mt-1 text-xs text-ink-muted">Approved suggestions, last {board.days} days.</p>
+	<p class="mt-1 text-xs text-ink-muted">Approved suggestions, last {board.days} days. Shows public names; anyone can opt out in Me → Settings.</p>
 {/if}

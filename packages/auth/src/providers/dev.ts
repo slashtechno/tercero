@@ -12,7 +12,7 @@ export function devAuthProvider(): AuthProvider {
 			return subject ? { provider: 'dev', subject } : null;
 		},
 		async fetchIdentity(subject) {
-			return { displayName: subject, email: `${subject}@dev.local` };
+			return { firstName: subject, email: `${subject}@dev.local` };
 		},
 		async parseWebhook() {
 			return { type: 'ignored' };
