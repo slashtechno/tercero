@@ -11,7 +11,12 @@
 		"e2e": "playwright test"
 	},
 	"dependencies": {
+		"@capacitor/app": "^8.0.0",
 		"@capacitor/core": "^8.5.0",
+		"@capacitor/geolocation": "^8.0.0",
+		"@capacitor/share": "^8.0.0",
+		"@capacitor/splash-screen": "^8.0.0",
+		"@capacitor/status-bar": "^8.0.0",
 		"@tercero/api": "workspace:*",
 		"@tercero/authz": "workspace:*",
 		"@tercero/shared": "workspace:*",

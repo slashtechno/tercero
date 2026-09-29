@@ -1,23 +1,16 @@
+import { Geolocation } from '@capacitor/geolocation';
 import type { LatLng } from '@tercero/shared';
 
 /**
- * One-shot location. Web: the browser prompt. Native: the WebView forwards to the OS permission
- * (strings in Info.plist / AndroidManifest). Rejects with a human message.
+ * One-shot location. The Capacitor plugin asks the OS on iOS/Android (prompt texts in mobile/native.yaml) and
+ * uses the browser's geolocation on the web, so there is one code path. Rejects with a human message.
  */
-export function currentPosition(): Promise<LatLng> {
-	return new Promise((resolve, reject) => {
-		if (!('geolocation' in navigator)) return reject(new Error('Location is not available'));
-		navigator.geolocation.getCurrentPosition(
-			(p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude }),
-			(err) =>
-				reject(
-					new Error(
-						err.code === err.PERMISSION_DENIED
-							? 'Location permission denied'
-							: 'Could not get your location',
-					),
-				),
-			{ enableHighAccuracy: false, timeout: 10_000, maximumAge: 5 * 60_000 },
-		);
-	});
+export async function currentPosition(): Promise<LatLng> {
+	try {
+		const p = await Geolocation.getCurrentPosition({ enableHighAccuracy: false, timeout: 10_000 });
+		return { lat: p.coords.latitude, lng: p.coords.longitude };
+	} catch (err) {
+		const denied = err instanceof Error && /denied|permission/i.test(err.message);
+		throw new Error(denied ? 'Location permission denied' : 'Could not get your location');
+	}
 }

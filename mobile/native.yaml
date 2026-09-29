@@ -1,0 +1,42 @@
+# Everything the app needs from the native projects. mobile/ios and mobile/android are generated and
+# git-ignored; `bun run mobile:prepare` recreates them and applies this file with Trapeze
+# (https://trapeze.dev, the tool the Capacitor docs recommend). Edit here, never in Xcode/Android Studio.
+
+platforms:
+  ios:
+    targets:
+      App:
+        plist:
+          - replace: false
+            entries:
+              # Permission prompt texts. iOS shows them to the user, and crashes if one is missing.
+              - NSLocationWhenInUseUsageDescription: Tercero uses your location to show the nearest community and sort places by distance.
+              - NSCameraUsageDescription: Take a photo of a place to add it to Tercero.
+              - NSPhotoLibraryUsageDescription: Choose a photo of a place to add it to Tercero.
+              # tercero:// links open the app (handled in apps/web/src/lib/platform/native-shell.ts).
+              - CFBundleURLTypes:
+                  - CFBundleURLName: app.tercero
+                    CFBundleURLSchemes:
+                      - tercero
+
+  android:
+    manifest:
+      # "Near me" (approximate is enough) and taking photos of places.
+      - file: AndroidManifest.xml
+        target: manifest
+        inject: |
+          <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+          <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+          <uses-feature android:name="android.hardware.location.gps" android:required="false" />
+          <uses-permission android:name="android.permission.CAMERA" />
+          <uses-feature android:name="android.hardware.camera" android:required="false" />
+      # tercero:// links open the app.
+      - file: AndroidManifest.xml
+        target: manifest/application/activity[@android:name=".MainActivity"]
+        inject: |
+          <intent-filter>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.DEFAULT" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="tercero" />
+          </intent-filter>

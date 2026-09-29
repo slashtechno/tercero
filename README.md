@@ -77,7 +77,7 @@ Then the change map:
 
 ## Scripts
 <!-- gen:scripts -->
-`dev` · `dev:api` · `dev:web` · `build` · `check` · `typecheck` · `lint` · `format` · `test` · `db:generate` · `db:migrate` · `db:deploy` · `db:studio` · `db:seed` · `db:doctor` · `triage` · `api:routes` · `mobile:build` · `mobile:sync` · `infra:up` · `infra:down` · `db:grant-admin` · `db:export-labels` · `e2e` · `docs:generate` · `docs:check`
+`dev` · `dev:api` · `dev:web` · `build` · `check` · `typecheck` · `lint` · `format` · `test` · `db:generate` · `db:migrate` · `db:deploy` · `db:studio` · `db:seed` · `db:doctor` · `triage` · `api:routes` · `mobile:build` · `mobile:sync` · `infra:up` · `infra:down` · `db:grant-admin` · `db:export-labels` · `e2e` · `docs:generate` · `docs:check` · `mobile:prepare` · `mobile:web-icons`
 
 Run `bun run <name>`; each is one line in the root `package.json`.
 <!-- /gen -->

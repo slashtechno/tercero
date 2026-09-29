@@ -1,9 +1,9 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 /**
- * The native shell wraps the static SvelteKit build (BUILD_TARGET=capacitor).
- * Native folders (ios/, android/) are generated with `bun run add:ios|add:android` and git-ignored
- * until you decide to commit them (see docs/mobile.md).
+ * The native shell wraps the static SvelteKit build (BUILD_TARGET=capacitor). ios/ and android/ are generated
+ * (git-ignored) by `bun run mobile:prepare`, which also applies native.yaml and the icons. Web-only changes need
+ * just `bun run mobile:sync`. See docs/operations.md → Mobile.
  */
 const config: CapacitorConfig = {
 	appId: 'app.tercero',
@@ -11,6 +11,10 @@ const config: CapacitorConfig = {
 	webDir: '../apps/web/build-capacitor',
 	server: { androidScheme: 'https' },
 	ios: { contentInset: 'automatic' },
+	plugins: {
+		// The web app hides the splash once it has rendered (initNativeShell); this is the fallback.
+		SplashScreen: { launchAutoHide: true, launchShowDuration: 1500, backgroundColor: '#2f6f5e' },
+	},
 };
 
 export default config;
