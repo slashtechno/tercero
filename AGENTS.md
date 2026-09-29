@@ -1,7 +1,7 @@
 # AGENTS.md — instructions for AI agents working in this repo
 
-> This file is for AI agents, **not** human documentation. Keep it concise. Human docs live in `docs/`
-> (start at `docs/README.md`); agents must read and update those docs too.
+> This file is for AI agents, **not** human documentation. Keep it concise. Human docs: `README.md` is the
+> entry point, `docs/` holds one file per topic; agents must read and update those too.
 
 ## Pillars (non-negotiable)
 1. **Humans maintain this without AI.** Prefer boring, explicit code over clever abstractions. If a change
@@ -21,9 +21,10 @@
 7. **Intentional CRUD.** Every entity's allowed operations are listed in `docs/api.md` (CRUD matrix). Do not
    add endpoints outside that matrix without updating it. No raw SQL endpoints, no bulk deletes, deletes of
    referenced taxonomy/communities return 409. Orphans are prevented by FK `onDelete` in the schema.
-8. **Docs are stale-resistant.** Docs describe shape + rationale and *point at* generated/derived sources
-   (`bun run api:routes`, registries, `schema.prisma`). When you change code, consult the change map in
-   `docs/README.md` and update the listed doc in the same change.
+8. **Docs are few and stale-resistant.** One README (entry point) + one doc per topic in `docs/`. Docs describe
+   shape + rationale and *point at* generated/derived sources (`bun run api:routes`, `bun run config:docs`,
+   registries, `schema.prisma`). When you change code, follow the change map in `README.md` in the same change.
+   Do not add new doc files; extend the topic file.
 
 ## Working rules
 - Run `bun run check` (typecheck + biome + vitest) before declaring work done. Web: `bun run --cwd apps/web typecheck`.
@@ -32,7 +33,7 @@
 - Web data flow: SvelteKit `load` → Hono RPC client (`$lib/api/client.ts`, `unwrap()`); never `+page.server.ts`
   or form actions (they don't exist in the Capacitor static build). Authed areas set `ssr = false`.
 - Business rules go in `packages/core` services, not in route handlers, so `tools/*` can reuse them.
-- New env var → `.env.example` + the env table in `docs/runbook.md`.
+- New env var → add it to `packages/config/src/spec.ts`; `.env.example` and the docs table are generated (`bun run config:docs`).
 - New amenity/category/suggestion type → registry only; then check the "Owns" list of the affected feature doc.
-- Prefer editing an existing ADR over adding a new one when a decision changes.
+- Decisions go in `docs/decisions.md` (supersede, don't delete).
 - Commit messages: imperative, one line why. No attribution trailers.

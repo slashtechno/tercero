@@ -1,0 +1,78 @@
+# Builds installable mobile packages without any Apple/Google developer account:
+#   • Android: a debug-signed APK (installs directly on a phone with "unknown sources" enabled)
+#   • iOS: an UNSIGNED .ipa — sideload it with a tool that signs with your own Apple ID (iLoader, AltStore, Sideloadly)
+# Run manually from the Actions tab (workflow_dispatch) or by pushing a tag like v0.1.0.
+name: mobile
+on:
+  workflow_dispatch:
+    inputs:
+      api_base_url:
+        description: Public API origin the app should call
+        required: true
+        default: https://api.tercero.example.com
+      auth_provider:
+        description: dev or clerk (clerk needs the PUBLIC_CLERK_PUBLISHABLE_KEY repository variable)
+        required: true
+        default: clerk
+  push:
+    tags: ["v*"]
+
+env:
+  BUILD_TARGET: capacitor
+  PUBLIC_BUILD_TARGET: capacitor
+  PUBLIC_API_BASE_URL: ${{ inputs.api_base_url || vars.PUBLIC_API_BASE_URL }}
+  PUBLIC_AUTH_PROVIDER: ${{ inputs.auth_provider || 'clerk' }}
+  PUBLIC_CLERK_PUBLISHABLE_KEY: ${{ vars.PUBLIC_CLERK_PUBLISHABLE_KEY }}
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with: { bun-version: 1.3.14 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21" }
+      - run: bun install --frozen-lockfile
+      - run: bun run db:generate
+      - run: bun run mobile:build
+      - name: Generate the Android project and build a debug APK
+        working-directory: mobile
+        run: |
+          bunx cap add android
+          bunx cap sync android
+          cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tercero-android-debug.apk
+          path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
+
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with: { bun-version: 1.3.14 }
+      - run: bun install --frozen-lockfile
+      - run: bun run db:generate
+      - run: bun run mobile:build
+      - name: Generate the iOS project
+        working-directory: mobile
+        run: |
+          bunx cap add ios
+          bunx cap sync ios
+      - name: Build without code signing
+        working-directory: mobile/ios/App
+        run: |
+          xcodebuild -workspace App.xcworkspace -scheme App -configuration Release -sdk iphoneos \
+            -derivedDataPath build CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO \
+            build | tail -20
+      - name: Package as an unsigned .ipa
+        working-directory: mobile/ios/App
+        run: |
+          mkdir Payload && cp -R build/Build/Products/Release-iphoneos/App.app Payload/
+          zip -qr Tercero-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tercero-ios-unsigned.ipa
+          path: mobile/ios/App/Tercero-unsigned.ipa

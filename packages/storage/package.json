@@ -9,6 +9,7 @@
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
+		"@tercero/config": "workspace:*",
 		"@vercel/blob": "^2.0.0",
 		"aws4fetch": "^1.0.20"
 	},

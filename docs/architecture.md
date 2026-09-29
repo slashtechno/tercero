@@ -1,6 +1,6 @@
 # Architecture
 
-**Owns:** repo layout, `apps/*`, `Dockerfile`s, `docker-compose*.yml`, `BUILD_TARGET`.
+Code: repo layout, `apps/*`, `packages/*`, `Dockerfile`s, `BUILD_TARGET`.
 
 ## Shape
 
@@ -27,9 +27,9 @@ flowchart LR
 | Persistence | `packages/db` | Prisma schema + thin repositories (`xRepo(db)`); no business rules |
 | Domain | `packages/core` | services (apply suggestion, delete image + object…). API **and** tools call these |
 | Policy | `packages/authz` | pure `can()`; used by API handlers and web UI |
-| Seams | `packages/auth`, `packages/storage`, `packages/decisions` | interface + `providers/*` + `factory.ts` selecting by env |
+| Seams <a id="seams"></a> | `packages/auth`, `packages/storage`, `packages/decisions` | interface + `providers/*` + `factory.ts` selecting by config. Vendor SDKs are imported only inside `providers/` |
 | API | `apps/api` | four tier routers → feature route files → core. `src/index.ts` = Vercel entry (default export), `src/serve.ts` = Bun/Docker entry |
-| Web | `apps/web` | `$lib/ui` primitives → `$lib/features/*` → routes |
+| Web | `apps/web` | `$lib/ui` primitives (design tokens in `app.css`) → `$lib/features/*` → `routes/`. Authed routes (`/me`, `/staff`, `/admin`, `/sign-in`, `/sign-up`) are `ssr=false` |
 | Batch | `tools/*` | scripts run on a dev machine or cron; reuse core |
 
 ## Request flow (API)
@@ -54,4 +54,4 @@ targets share every route file. Rule: no `+page.server.ts` / form actions.
 | Free tier (now) | Vercel | Vercel Functions (Bun) | Neon | Cloudflare R2 (`s3`) or Vercel Blob | $0 |
 | Self-hosted (later) | `apps/web/Dockerfile` | `apps/api/Dockerfile` | Postgres container | MinIO (`s3`) or volume (`local`) | VPS |
 
-`docker-compose.yml` is the self-hosted stack; `docker-compose.dev.yml` is local infra only.
+`docker-compose.yml` is the self-hosted stack; `docker-compose.dev.yml` is local infra only. Steps: [operations](operations.md#deploy).

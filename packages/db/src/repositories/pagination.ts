@@ -1,8 +1,9 @@
 import type { Page } from '@tercero/shared';
 
 /**
- * Cursor pagination helper: fetch `limit + 1` rows ordered by (createdAt desc, id desc),
- * return `limit` and the cursor of the extra one. Cursor = the last item's id.
+ * Cursor pagination helper: fetch `limit + 1` rows with a stable order that ends in `id`
+ * (each query picks its own, e.g. name asc, id asc), return `limit` and the cursor of the extra one.
+ * Cursor = the last item's id, so the same ordering must be used for every page.
  */
 export function toPage<T extends { id: string }>(rows: T[], limit: number): Page<T> {
 	const hasMore = rows.length > limit;
