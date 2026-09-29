@@ -25,6 +25,12 @@ export function staffFor(communityId: string) {
 			unwrap(base.places[':id'].$patch({ param: { ...param, id }, json })),
 		setStatus: (id: string, status: 'PUBLISHED' | 'ARCHIVED' | 'CLOSED') =>
 			unwrap(base.places[':id'].status.$post({ param: { ...param, id }, json: { status } })),
+		members: () => unwrap(base.members.$get({ param })),
+		searchUsers: (q: string) => unwrap(base.members.search.$get({ param, query: { q } })),
+		setMember: (userId: string, role: 'MEMBER' | 'MODERATOR' | 'ADMIN') =>
+			unwrap(base.members.$put({ param, json: { userId, role } })),
+		removeMember: (userId: string) =>
+			unwrap(base.members[':userId'].$delete({ param: { ...param, userId } })),
 		listPlaces: (q: string) =>
 			unwrap(base.places.$get({ param, query: { q: q || undefined, limit: '50' } })),
 	};

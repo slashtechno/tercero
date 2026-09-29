@@ -7,9 +7,9 @@ A community is a **geographic scope** (center + radius) with its own places, rev
 | Aspect | Where |
 |---|---|
 | Create / delete | admin (`/admin/communities`); delete refused while places exist |
-| Edit, members | community admin (`/staff/communities/:id`, `/members`) |
+| Edit, members | community admin (`/staff/communities/:id`, `/members`); UI at *Staff → community → Members* |
 | Remember last visited | `features/communities/store.ts` (localStorage) |
 | Roles | see [../authz.md](../authz.md) |
 
-Not yet built (planned slots): a members-management page in the staff area (API exists), auto-detecting the
+Not yet built (planned slots): auto-detecting the
 nearest community from geolocation, per-community settings (e.g. custom tags).
