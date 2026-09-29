@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { can } from './policy.ts';
+import { actionWho, can } from './policy.ts';
 import type { Principal } from './principal.ts';
 
 const C = 'community-1';
@@ -53,5 +53,12 @@ describe('can()', () => {
 		expect(can(member, 'suggestion:withdraw', { ownerId: 'u1', isPending: true })).toBe(true);
 		expect(can(member, 'suggestion:withdraw', { ownerId: 'u1', isPending: false })).toBe(false);
 		expect(can(member, 'suggestion:withdraw', { ownerId: 'u9', isPending: true })).toBe(false);
+	});
+});
+
+describe('actionWho', () => {
+	it('documents every action', () => {
+		for (const a of ['place:edit', 'image:delete', 'community:members'] as const)
+			expect(actionWho[a]).toBeTruthy();
 	});
 });

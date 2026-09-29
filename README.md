@@ -69,15 +69,18 @@ Then the change map:
 |---|---|
 | `schema.prisma` | migration; ERD/deletion table in [data-model](docs/data-model.md) |
 | API route | CRUD matrix in [api](docs/api.md) (route list itself is `bun run api:routes`) |
-| `authz/policy.ts` | roles table in [api](docs/api.md#permissions) |
-| env var | `.env.example` + table in [operations](docs/operations.md) |
+| `authz/policy.ts` | `actionWho` in the same file, then `bun run docs:generate` |
+| env var | `packages/config/src/spec.ts`, then `bun run docs:generate` |
 | a provider (auth/storage/AI) | [operations](docs/operations.md) + [decisions](docs/decisions.md) |
 | triage thresholds/questions | [ai-triage](docs/ai-triage.md) |
 | a registry | nothing (derived) |
 
 ## Scripts
-`dev` · `check` · `test` · `e2e` · `db:migrate|deploy|seed|studio|generate` · `db:grant-admin <subject> [--create-dev]`
-· `db:doctor [--fix]` · `api:routes` · `triage [--dry]` · `db:export-labels` · `mobile:build|sync` · `infra:up|down`
+<!-- gen:scripts -->
+`dev` · `dev:api` · `dev:web` · `build` · `check` · `typecheck` · `lint` · `format` · `test` · `db:generate` · `db:migrate` · `db:deploy` · `db:studio` · `db:seed` · `db:doctor` · `triage` · `api:routes` · `mobile:build` · `mobile:sync` · `infra:up` · `infra:down` · `db:grant-admin` · `db:export-labels` · `e2e` · `docs:generate` · `docs:check`
+
+Run `bun run <name>`; each is one line in the root `package.json`.
+<!-- /gen -->
 
 ## Docs
 | | |
@@ -90,4 +93,5 @@ Then the change map:
 | [operations](docs/operations.md) | env vars, deploy (Vercel or Docker), mobile build, routine ops, rename, swap auth |
 | [decisions](docs/decisions.md) | why it is like this (short ADR log) |
 
-Docs describe shape and rationale and point at code; they never repeat lists the code declares.
+Docs describe shape and rationale and point at code. Anything code already declares (env vars, permissions, scripts)
+is generated into the docs by `bun run docs:generate`; `bun run check` fails if it drifts.
