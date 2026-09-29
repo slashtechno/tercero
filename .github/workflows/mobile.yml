@@ -34,7 +34,7 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "21" }
       - run: bun install --frozen-lockfile
-      - run: bun run db:generate
+      - run: cp .env.example .env   # PUBLIC_* defaults; the values above override them
       - run: bun run mobile:build
       - name: Generate the Android project and build a debug APK
         working-directory: mobile
@@ -54,7 +54,7 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with: { bun-version: 1.3.14 }
       - run: bun install --frozen-lockfile
-      - run: bun run db:generate
+      - run: cp .env.example .env   # PUBLIC_* defaults; the values above override them
       - run: bun run mobile:build
       - name: Generate the iOS project
         working-directory: mobile
