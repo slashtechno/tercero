@@ -59,20 +59,31 @@ Each authenticated request upserts the `User` by `(provider, subject)` and build
 `providers/ClerkBridge` or `providers/DevBridge`; only those files import `svelte-clerk`.
 
 ## Permissions <a id="permissions"></a>
-Source: `packages/authz/src/policy.ts` — keep these tables in sync with it.
+Source: `packages/authz/src/policy.ts`. The action table below is generated from its `actionWho` map.
 
 | Axis | Values | Stored |
 |---|---|---|
 | Global | `MEMBER`, `ADMIN` (passes every check) | `User.globalRole`; bootstrap with `db:grant-admin` |
 | Community | `MEMBER`, `MODERATOR`, `ADMIN` | `CommunityMembership.role` |
 
-| Action | Who (besides global admin) |
+<!-- gen:permissions -->
+| Action | Who (besides global admin, who passes every check) |
 |---|---|
-| `community:create/delete`, `taxonomy:manage`, `user:manage-roles`, `place:delete` | nobody |
-| `community:edit`, `community:members` | community ADMIN |
-| `place:edit`, `place:archive`, `suggestion:review`, `image:moderate` | community MODERATOR+ |
-| `suggestion:create`, `image:upload` | any signed-in user |
-| `suggestion:withdraw` | owner, while pending |
-| `image:delete` | community MODERATOR+, or owner while pending |
+| `community:create` | nobody |
+| `community:edit` | community ADMIN |
+| `community:delete` | nobody |
+| `community:members` | community ADMIN |
+| `taxonomy:manage` | nobody |
+| `user:manage-roles` | nobody |
+| `place:edit` | community MODERATOR or ADMIN |
+| `place:archive` | community MODERATOR or ADMIN |
+| `place:delete` | nobody |
+| `suggestion:create` | any signed-in user |
+| `suggestion:review` | community MODERATOR or ADMIN |
+| `suggestion:withdraw` | the submitter, while pending |
+| `image:upload` | any signed-in user |
+| `image:moderate` | community MODERATOR or ADMIN |
+| `image:delete` | community MODERATOR or ADMIN, or the uploader while pending |
+<!-- /gen -->
 
 The web calls the same `can()` to show/hide UI — never as the only check.

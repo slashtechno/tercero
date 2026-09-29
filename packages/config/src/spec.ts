@@ -1,6 +1,6 @@
 /**
  * THE list of environment variables. `.env.example` and the table in docs/operations.md are generated
- * from it (`bun run config:docs`); `bun run check` fails if they drift. Code reads values through
+ * from it (`bun run docs:generate`); `bun run check` fails if they drift. Code reads values through
  * `config` / `requireVar` in index.ts, never `process.env` directly.
  */
 export type VarSpec = {

@@ -3,7 +3,7 @@ import { communityRoleOf, type Principal } from './principal.ts';
 
 /**
  * Every authorization decision in the app goes through `can()`.
- * Rows = actions; add one here, in `rules`, and in docs/authz.md (the table there mirrors this file).
+ * Add an action here, in `rules`, and in `actionWho` (which generates the docs table).
  */
 export type Action =
 	| 'community:create'
@@ -64,6 +64,28 @@ const rules: Record<Action, Rule> = {
 	'image:upload': signedIn,
 	'image:moderate': atLeast('MODERATOR'),
 	'image:delete': any(atLeast('MODERATOR'), (p, s) => owner(p, s) && s.isPending === true),
+};
+
+/**
+ * Human-readable summary of `rules`, rendered into docs/api.md by `bun run docs:generate`.
+ * Update it in the same edit as `rules` (the test below checks every action has one).
+ */
+export const actionWho: Record<Action, string> = {
+	'community:create': 'nobody',
+	'community:edit': 'community ADMIN',
+	'community:delete': 'nobody',
+	'community:members': 'community ADMIN',
+	'taxonomy:manage': 'nobody',
+	'user:manage-roles': 'nobody',
+	'place:edit': 'community MODERATOR or ADMIN',
+	'place:archive': 'community MODERATOR or ADMIN',
+	'place:delete': 'nobody',
+	'suggestion:create': 'any signed-in user',
+	'suggestion:review': 'community MODERATOR or ADMIN',
+	'suggestion:withdraw': 'the submitter, while pending',
+	'image:upload': 'any signed-in user',
+	'image:moderate': 'community MODERATOR or ADMIN',
+	'image:delete': 'community MODERATOR or ADMIN, or the uploader while pending',
 };
 
 export function can(p: Principal | null, action: Action, scope: Scope = {}): boolean {

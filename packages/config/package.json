@@ -6,8 +6,6 @@
 		".": "./src/index.ts"
 	},
 	"scripts": {
-		"generate": "bun src/generate.ts",
-		"check": "bun src/generate.ts --check",
 		"typecheck": "tsc --noEmit"
 	},
 	"devDependencies": {

@@ -14,7 +14,7 @@
 		"dev:api": "bun run --cwd apps/api dev",
 		"dev:web": "bun run --cwd apps/web dev",
 		"build": "bun run --filter './apps/*' build",
-		"check": "bun run config:check && bun run typecheck && bun run lint && bun run test",
+		"check": "bun run docs:check && bun run typecheck && bun run lint && bun run test",
 		"typecheck": "bun run --filter '*' typecheck",
 		"lint": "biome check .",
 		"format": "biome check --write .",
@@ -35,8 +35,8 @@
 		"db:grant-admin": "bun run --cwd packages/db grant-admin",
 		"db:export-labels": "bun run --cwd tools/triage export-labels",
 		"e2e": "bun run db:grant-admin e2e-admin --create-dev && bun run --cwd apps/web e2e",
-		"config:docs": "bun run --cwd packages/config generate",
-		"config:check": "bun run --cwd packages/config check"
+		"docs:generate": "bun run --cwd tools/docs-gen generate",
+		"docs:check": "bun run --cwd tools/docs-gen check"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "^2.5.14",
