@@ -1,36 +1,39 @@
-import { findLikelyDuplicates, reviewSuggestion } from '@tercero/core';
-import { suggestionQueueQuerySchema, suggestionReviewSchema } from '@tercero/shared';
+import {
+	BULK_REVIEW_LIMIT,
+	DomainError,
+	findLikelyDuplicates,
+	reviewSuggestion,
+	reviewSuggestions,
+} from '@tercero/core';
+import { idSchema, suggestionQueueQuerySchema, suggestionReviewSchema } from '@tercero/shared';
 import { Hono } from 'hono';
-import { HTTPException } from 'hono/http-exception';
+import { z } from 'zod';
 import type { AuthedEnv } from '../../http/context.ts';
-import { param } from '../../http/params.ts';
 import { validate } from '../../http/validate.ts';
-import { requireCan } from '../../middleware/authz.ts';
 
-async function inCommunity(
-	c: { get(k: 'ctx'): AuthedEnv['Variables']['ctx'] },
-	id: string,
-	communityId: string,
-) {
-	const s = await c.get('ctx').repos.suggestions.findById(id);
-	if (!s || s.communityId !== communityId)
-		throw new HTTPException(404, { message: 'Suggestion not found' });
-	return s;
-}
-
-/** Mounted at /staff/communities/:communityId/suggestions */
+/** Mounted at /staff/suggestions. `?communityId=` narrows the queue to one community. */
 export const suggestionsStaff = new Hono<AuthedEnv>()
-	.use(requireCan('suggestion:review'))
 	.get('/', validate('query', suggestionQueueQuerySchema), async (c) =>
-		c.json(
-			await c
-				.get('ctx')
-				.repos.suggestions.listForCommunity(param(c, 'communityId'), c.req.valid('query')),
+		c.json(await c.get('ctx').repos.suggestions.listQueue(c.req.valid('query'))),
+	)
+	/** Same decision for many; each id succeeds or fails on its own. */
+	.post(
+		'/review-batch',
+		validate(
+			'json',
+			suggestionReviewSchema.extend({ ids: z.array(idSchema).min(1).max(BULK_REVIEW_LIMIT) }),
 		),
+		async (c) => {
+			const { ids, decision, note } = c.req.valid('json');
+			const reviewedById = c.get('principal').userId;
+			const results = await reviewSuggestions(c.get('ctx'), ids, { decision, note, reviewedById });
+			return c.json({ results });
+		},
 	)
 	.get('/:id', async (c) => {
 		const ctx = c.get('ctx');
-		const s = await inCommunity(c, c.req.param('id'), param(c, 'communityId'));
+		const s = await ctx.repos.suggestions.findById(c.req.param('id'));
+		if (!s) throw new DomainError('NOT_FOUND', 'Suggestion not found');
 		const payload = s.payload as { name?: string; location?: { lat: number; lng: number } };
 		const duplicates =
 			s.type === 'NEW_PLACE' && payload.name && payload.location
@@ -42,10 +45,9 @@ export const suggestionsStaff = new Hono<AuthedEnv>()
 		return c.json({ ...s, duplicates });
 	})
 	.post('/:id/review', validate('json', suggestionReviewSchema), async (c) => {
-		const s = await inCommunity(c, c.req.param('id'), param(c, 'communityId'));
 		const { decision, note } = c.req.valid('json');
 		return c.json(
-			await reviewSuggestion(c.get('ctx'), s.id, {
+			await reviewSuggestion(c.get('ctx'), c.req.param('id'), {
 				decision,
 				note,
 				reviewedById: c.get('principal').userId,

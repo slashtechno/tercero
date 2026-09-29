@@ -47,11 +47,20 @@ are generated (`bun run docs:generate`) and `bun run check` fails when they drif
 | `S3_PUBLIC_BASE_URL` | when STORAGE_PROVIDER=s3 | — | api, tools | Public URL prefix for objects (bucket public URL or CDN). |
 | `BLOB_READ_WRITE_TOKEN` | when STORAGE_PROVIDER=vercel-blob | — (secret) | api, tools | Vercel Blob token. |
 
+### Email
+
+| Variable | Required | Default | Used by | Description |
+|---|---|---|---|---|
+| `EMAIL_PROVIDER` | no | `log` | api, tools | `log` (print to the API console) or `resend`. In-app notifications work either way; this only controls email. |
+| `RESEND_API_KEY` | when EMAIL_PROVIDER=resend | — (secret) | api, tools | Resend API key (resend.com → API Keys). |
+| `EMAIL_FROM` | no | `Tercero <no-reply@localhost>` | api, tools | Sender address; its domain must be verified in Resend. |
+
 ### Web
 
 | Variable | Required | Default | Used by | Description |
 |---|---|---|---|---|
 | `PUBLIC_API_BASE_URL` | no | `http://localhost:8787` | web | API origin the browser and the Capacitor app call. |
+| `PUBLIC_WEB_ORIGIN` | no | `http://localhost:5173` | web, api | Public origin of the website. Used for share links (the native app has no web origin of its own) and links in emails. |
 | `PUBLIC_AUTH_PROVIDER` | no | `dev` | web | `dev` or `clerk`; must match the API. |
 | `PUBLIC_CLERK_PUBLISHABLE_KEY` | when PUBLIC_AUTH_PROVIDER=clerk | — | web | Clerk publishable key for the browser SDK. |
 | `PUBLIC_BUILD_TARGET` | no | `vercel` | web, web-build | Runtime hint matching `BUILD_TARGET`; `capacitor` turns SSR off. |

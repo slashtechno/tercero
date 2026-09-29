@@ -1,14 +1,14 @@
 /**
  * Generates every doc fragment that has a source of truth in code, so it can never drift:
  *   .env.example + docs/operations.md variables table   ← packages/config/src/spec.ts
- *   docs/api.md permissions table                       ← packages/authz/src/policy.ts (actionWho)
+ *   docs/api.md roles table                             ← packages/shared/src/registries/roles.ts (roleInfo)
  *   README.md scripts list                              ← root package.json
  * `bun run docs:generate` writes; `bun run docs:check` (inside `bun run check`) fails when stale.
  * Fragments live between `<!-- gen:<name> -->` … `<!-- /gen -->` markers.
  */
 import { resolve } from 'node:path';
-import { actionWho } from '@tercero/authz';
 import { configSpec as raw, type VarSpec } from '@tercero/config';
+import { roleInfo, roles } from '@tercero/shared';
 
 const root = resolve(import.meta.dirname, '../../..');
 const check = process.argv.includes('--check');
@@ -68,14 +68,9 @@ function configTable() {
 		.join('\n');
 }
 
-function permissionsTable() {
-	const rows = Object.entries(actionWho).map(([action, who]) => `| \`${action}\` | ${who} |`);
-	return [
-		'',
-		'| Action | Who (besides global admin, who passes every check) |',
-		'|---|---|',
-		...rows,
-	].join('\n');
+function rolesTable() {
+	const rows = roles.map((r) => `| \`${r}\` | ${roleInfo[r].can} |`);
+	return ['', '| Role | Can |', '|---|---|', ...rows].join('\n');
 }
 
 async function scriptsList() {
@@ -110,7 +105,7 @@ async function syncFragment(relPath: string, name: string, body: string) {
 
 await syncFile(resolve(root, '.env.example'), envExample(), '.env.example');
 await syncFragment('docs/operations.md', 'config', configTable());
-await syncFragment('docs/api.md', 'permissions', permissionsTable());
+await syncFragment('docs/api.md', 'roles', rolesTable());
 await syncFragment('README.md', 'scripts', await scriptsList());
 
 if (stale) {

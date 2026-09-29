@@ -4,6 +4,7 @@ import type { Prisma } from '../generated/client.ts';
 import { cursorArgs, toPage } from './pagination.ts';
 
 export const suggestionInclude = {
+	community: { select: { id: true, slug: true, name: true } },
 	submittedBy: { select: { id: true, displayName: true, trustScore: true } },
 	reviewedBy: { select: { id: true, displayName: true } },
 	place: { select: { id: true, name: true, slug: true } },
@@ -25,12 +26,15 @@ export function suggestionsRepo(db: Db) {
 		findById(id: string) {
 			return db.suggestion.findUnique({ where: { id }, include: suggestionInclude });
 		},
-		async listForCommunity(
-			communityId: string,
-			q: { status: SuggestionStatus; cursor?: string; limit: number },
-		) {
+		/** Moderation queue; `communityId` narrows it to one community (a filter, not a permission). */
+		async listQueue(q: {
+			communityId?: string;
+			status: SuggestionStatus;
+			cursor?: string;
+			limit: number;
+		}) {
 			const rows = await db.suggestion.findMany({
-				where: { communityId, status: q.status },
+				where: { status: q.status, ...(q.communityId && { communityId: q.communityId }) },
 				include: suggestionInclude,
 				orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
 				...cursorArgs(q.cursor, q.limit),

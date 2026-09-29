@@ -6,6 +6,7 @@ export { default as Chip } from './Chip.svelte';
 export { default as EmptyState } from './EmptyState.svelte';
 export { default as Field } from './Field.svelte';
 export { default as Icon } from './Icon.svelte';
+export { default as IconPicker } from './IconPicker.svelte';
 export { default as Input } from './Input.svelte';
 export { default as PageHeader } from './PageHeader.svelte';
 export { default as Select } from './Select.svelte';

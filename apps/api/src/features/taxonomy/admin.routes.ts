@@ -1,4 +1,4 @@
-import { slugSchema } from '@tercero/shared';
+import { iconNames, slugSchema } from '@tercero/shared';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
@@ -8,7 +8,7 @@ import { validate } from '../../http/validate.ts';
 const categoryInput = z.object({
 	slug: slugSchema,
 	name: z.string().trim().min(1).max(60),
-	icon: z.string().max(40).default('pin'),
+	icon: z.enum(iconNames as [string, ...string[]]).default('pin'),
 	sortOrder: z.number().int().default(0),
 });
 const tagInput = z.object({ slug: slugSchema, name: z.string().trim().min(1).max(60) });

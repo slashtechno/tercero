@@ -1,0 +1,31 @@
+import { describe, expect, it } from 'vitest';
+import { isOpenAt, localTime, weeklyHoursSchema } from './hours.ts';
+
+const tz = 'America/New_York';
+// 2026-09-29 is a Tuesday. 16:00 UTC = 12:00 in New York (EDT, UTC-4).
+const at = (iso: string) => new Date(iso);
+
+describe('opening hours', () => {
+	const hours = weeklyHoursSchema.parse({
+		tue: [{ open: '08:00', close: '20:00' }],
+		fri: [{ open: '18:00', close: '02:00' }],
+		sun: [{ open: '00:00', close: '00:00' }],
+	});
+
+	it('reads local weekday and time', () => {
+		expect(localTime(at('2026-09-29T16:00:00Z'), tz)).toEqual({ day: 'tue', minutes: 720 });
+	});
+	it('is open inside an interval and closed outside', () => {
+		expect(isOpenAt(hours, at('2026-09-29T16:00:00Z'), tz)).toBe(true);
+		expect(isOpenAt(hours, at('2026-09-30T01:00:00Z'), tz)).toBe(false); // Tue 21:00
+		expect(isOpenAt(hours, at('2026-09-30T16:00:00Z'), tz)).toBe(false); // Wed: no intervals
+	});
+	it('handles intervals past midnight', () => {
+		expect(isOpenAt(hours, at('2026-10-03T05:00:00Z'), tz)).toBe(true); // Sat 01:00 (Fri spill)
+		expect(isOpenAt(hours, at('2026-10-03T07:00:00Z'), tz)).toBe(false); // Sat 03:00
+	});
+	it('treats 00:00–00:00 as 24 hours and unknown as null', () => {
+		expect(isOpenAt(hours, at('2026-10-04T15:00:00Z'), tz)).toBe(true); // Sun 11:00
+		expect(isOpenAt(null, at('2026-10-04T15:00:00Z'), tz)).toBeNull();
+	});
+});

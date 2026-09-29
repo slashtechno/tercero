@@ -5,7 +5,7 @@ import { bodyLimit } from 'hono/body-limit';
 import { HTTPException } from 'hono/http-exception';
 import type { AuthedEnv } from '../../http/context.ts';
 import { validate } from '../../http/validate.ts';
-import { assertCan } from '../../middleware/authz.ts';
+import { assertCanRemovePending } from '../../middleware/authz.ts';
 import { serializeImage } from '../places/serialize.ts';
 
 /** Mounted at /me/images. Multipart: file, width, height, alt. */
@@ -17,7 +17,6 @@ export const imagesMember = new Hono<AuthedEnv>()
 		async (c) => {
 			const ctx = c.get('ctx');
 			const principal = c.get('principal');
-			assertCan(principal, 'image:upload');
 			const form = await c.req.parseBody();
 			const file = form.file;
 			if (!(file instanceof File)) throw new HTTPException(400, { message: 'file is required' });
@@ -41,9 +40,8 @@ export const imagesMember = new Hono<AuthedEnv>()
 		const ctx = c.get('ctx');
 		const img = await ctx.repos.images.findById(c.req.param('id'));
 		if (!img) throw new HTTPException(404, { message: 'Image not found' });
-		assertCan(c.get('principal'), 'image:delete', {
-			communityId: img.place.communityId,
-			ownerId: img.uploadedById ?? undefined,
+		assertCanRemovePending(c.get('principal'), {
+			ownerId: img.uploadedById,
 			isPending: img.status === 'PENDING',
 		});
 		await deleteImage(ctx, img.id);

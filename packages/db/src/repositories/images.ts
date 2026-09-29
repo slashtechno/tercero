@@ -25,10 +25,19 @@ export function imagesRepo(db: Db) {
 		countForPlace(placeId: string) {
 			return db.placeImage.count({ where: { placeId, status: { not: 'REJECTED' } } });
 		},
-		listPending(communityId: string) {
+		listPending(communityId?: string) {
 			return db.placeImage.findMany({
-				where: { status: 'PENDING', place: { communityId } },
-				include: { place: { select: { id: true, name: true, slug: true } } },
+				where: { status: 'PENDING', ...(communityId && { place: { communityId } }) },
+				include: {
+					place: {
+						select: {
+							id: true,
+							name: true,
+							slug: true,
+							community: { select: { slug: true, name: true } },
+						},
+					},
+				},
 				orderBy: { createdAt: 'asc' },
 			});
 		},

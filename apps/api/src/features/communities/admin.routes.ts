@@ -9,6 +9,9 @@ export const communitiesAdmin = new Hono<AuthedEnv>()
 	.post('/', validate('json', communityInputSchema), async (c) =>
 		c.json(await c.get('ctx').repos.communities.create(c.req.valid('json')), 201),
 	)
+	.patch('/:id', validate('json', communityInputSchema.partial()), async (c) =>
+		c.json(await c.get('ctx').repos.communities.update(c.req.param('id'), c.req.valid('json'))),
+	)
 	.delete('/:id', async (c) => {
 		const repos = c.get('ctx').repos;
 		const count = await repos.communities.countPlaces(c.req.param('id'));

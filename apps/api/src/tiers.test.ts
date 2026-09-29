@@ -16,21 +16,8 @@ describe('route tiers', () => {
 		}
 	});
 
-	it('scopes every staff route to a community', () => {
-		for (const r of routes.filter((r) => r.path.startsWith('/staff/'))) {
-			expect(r.path, `${r.method} ${r.path} must include :communityId`).toMatch(
-				/^\/staff\/communities\/:communityId(\/|$)/,
-			);
-		}
-	});
-
 	it('rejects unauthenticated member/staff/admin requests with 401', async () => {
-		for (const path of [
-			'/me',
-			'/me/suggestions',
-			'/staff/communities/x/suggestions',
-			'/admin/users',
-		]) {
+		for (const path of ['/me', '/me/suggestions', '/staff/suggestions', '/admin/users']) {
 			const res = await app.request(path);
 			expect(res.status, path).toBe(401);
 		}

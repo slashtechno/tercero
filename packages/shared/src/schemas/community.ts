@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { communityRoles } from '../registries/roles.ts';
-import { idSchema, latLngSchema, slugSchema } from './common.ts';
+import { isValidTimeZone } from '../time/hours.ts';
+import { latLngSchema, slugSchema } from './common.ts';
 
 export const communityInputSchema = z.object({
 	slug: slugSchema,
@@ -8,11 +8,6 @@ export const communityInputSchema = z.object({
 	description: z.string().trim().max(1000).default(''),
 	center: latLngSchema,
 	radiusKm: z.number().min(1).max(500).default(25),
+	timezone: z.string().refine(isValidTimeZone, 'Unknown timezone').default('UTC'),
 });
 export type CommunityInput = z.infer<typeof communityInputSchema>;
-
-export const membershipInputSchema = z.object({
-	userId: idSchema,
-	role: z.enum(communityRoles),
-});
-export type MembershipInput = z.infer<typeof membershipInputSchema>;

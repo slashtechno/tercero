@@ -1,21 +1,35 @@
-import type { PlaceRow } from '@tercero/db';
-import { amenitiesSchema, type PlaceDetails, type PlacePatch, uniqueSlug } from '@tercero/shared';
+import { type PlaceRow, Prisma } from '@tercero/db';
+import {
+	amenitiesSchema,
+	type PlaceDetails,
+	type PlacePatch,
+	type PlaceStatus,
+	uniqueSlug,
+	weeklyHoursSchema,
+} from '@tercero/shared';
 import type { Ctx } from '../context.ts';
 import { DomainError } from '../errors.ts';
+import { changedKeys, toDetails } from './details.ts';
+import { type Actor, recordEvent } from './events.ts';
 
-/** Resolves slugs → ids and validates JSON; shared by create, patch, and suggestion apply. */
-async function resolveDetails(ctx: Ctx, input: PlacePatch) {
+/** Plain columns that need no lookup. */
+function scalarColumns(input: PlacePatch): Partial<PlaceRow> {
 	const row: Partial<PlaceRow> = {};
-	if (input.name !== undefined) row.name = input.name;
-	if (input.description !== undefined) row.description = input.description;
-	if (input.address !== undefined) row.address = input.address;
-	if (input.website !== undefined) row.website = input.website;
-	if (input.phone !== undefined) row.phone = input.phone;
+	for (const key of ['name', 'description', 'address', 'website', 'phone'] as const)
+		if (input[key] !== undefined) row[key] = input[key];
 	if (input.location) {
 		row.lat = input.location.lat;
 		row.lng = input.location.lng;
 	}
 	if (input.attributes !== undefined) row.attributes = amenitiesSchema.parse(input.attributes);
+	if (input.hours !== undefined)
+		row.hours = input.hours === null ? Prisma.DbNull : weeklyHoursSchema.parse(input.hours);
+	return row;
+}
+
+/** Resolves slugs → ids and validates JSON; shared by create, patch, and suggestion apply. */
+async function resolveDetails(ctx: Ctx, input: PlacePatch) {
+	const row = scalarColumns(input);
 	if (input.categorySlug !== undefined) {
 		const category = await ctx.repos.taxonomy.findCategoryBySlug(input.categorySlug);
 		if (!category) throw new DomainError('INVALID', `Unknown category "${input.categorySlug}"`);
@@ -31,46 +45,104 @@ async function resolveDetails(ctx: Ctx, input: PlacePatch) {
 	return { row, tagIds };
 }
 
+async function placeOr404(ctx: Ctx, placeId: string) {
+	const place = await ctx.repos.places.findById(placeId);
+	if (!place) throw new DomainError('NOT_FOUND', 'Place not found');
+	return place;
+}
+
 export async function createPlace(
 	ctx: Ctx,
 	communityId: string,
 	details: PlaceDetails,
 	createdById: string | null,
+	actor: Actor,
 ) {
 	const community = await ctx.repos.communities.findById(communityId);
 	if (!community) throw new DomainError('NOT_FOUND', 'Community not found');
 	const { row, tagIds } = await resolveDetails(ctx, details);
 	const slug = await uniqueSlug(details.name, (s) => ctx.repos.places.slugExists(communityId, s));
-	return ctx.repos.places.create(
+	const place = await ctx.repos.places.create(
 		communityId,
 		{ ...(row as PlaceRow), slug },
 		tagIds ?? [],
 		createdById,
 	);
+	await ctx.repos.places.markVerified(place.id);
+	await recordEvent(ctx, place.id, 'CREATED', {}, actor);
+	return place;
 }
 
-export async function patchPlace(ctx: Ctx, placeId: string, patch: PlacePatch) {
-	const existing = await ctx.repos.places.findById(placeId);
-	if (!existing) throw new DomainError('NOT_FOUND', 'Place not found');
+/** Applies a partial update. Records only the fields that actually changed, with before/after values. */
+export async function patchPlace(ctx: Ctx, placeId: string, patch: PlacePatch, actor: Actor) {
+	const existing = await placeOr404(ctx, placeId);
+	const current = toDetails(existing);
+	const keys = changedKeys(current, patch);
 	const { row, tagIds } = await resolveDetails(ctx, patch);
-	return ctx.repos.places.update(placeId, row, tagIds);
+	const updated = await ctx.repos.places.update(
+		placeId,
+		{ ...row, verifiedAt: new Date() },
+		tagIds,
+	);
+	if (keys.length)
+		await recordEvent(
+			ctx,
+			placeId,
+			'UPDATED',
+			{
+				before: Object.fromEntries(keys.map((k) => [k, current[k]])),
+				after: Object.fromEntries(keys.map((k) => [k, patch[k]])),
+			},
+			actor,
+		);
+	return updated;
 }
 
-export async function setPlaceStatus(
-	ctx: Ctx,
-	placeId: string,
-	status: 'PUBLISHED' | 'ARCHIVED' | 'CLOSED',
-) {
-	const existing = await ctx.repos.places.findById(placeId);
-	if (!existing) throw new DomainError('NOT_FOUND', 'Place not found');
-	return ctx.repos.places.setStatus(placeId, status);
+export async function setPlaceStatus(ctx: Ctx, placeId: string, status: PlaceStatus, actor: Actor) {
+	const existing = await placeOr404(ctx, placeId);
+	const updated = await ctx.repos.places.setStatus(placeId, status);
+	if (existing.status !== status)
+		await recordEvent(ctx, placeId, 'STATUS_CHANGED', { from: existing.status, to: status }, actor);
+	return updated;
 }
 
 /** Hard delete: removes storage objects first so nothing is orphaned in the bucket. */
 export async function deletePlace(ctx: Ctx, placeId: string) {
-	const existing = await ctx.repos.places.findById(placeId);
-	if (!existing) throw new DomainError('NOT_FOUND', 'Place not found');
+	await placeOr404(ctx, placeId);
 	const keys = await ctx.repos.images.keysForPlace(placeId);
 	await Promise.all(keys.map((k) => ctx.storage.delete(k.storageKey)));
 	await ctx.repos.places.delete(placeId);
+}
+
+/**
+ * Staff merge of a duplicate (`sourceId`) into the place that stays (`targetId`). Both must be in the same
+ * community; the source is archived with a redirect pointer and everything attached moves to the target.
+ */
+export async function mergePlaces(ctx: Ctx, sourceId: string, targetId: string, actor: Actor) {
+	if (sourceId === targetId) throw new DomainError('INVALID', 'Cannot merge a place into itself');
+	const [source, target] = await Promise.all([
+		placeOr404(ctx, sourceId),
+		placeOr404(ctx, targetId),
+	]);
+	if (source.communityId !== target.communityId)
+		throw new DomainError('INVALID', 'Places are in different communities');
+	if (source.mergedIntoId) throw new DomainError('CONFLICT', 'Place was already merged');
+	if (target.status === 'ARCHIVED')
+		throw new DomainError('CONFLICT', 'Cannot merge into an archived place');
+	await ctx.repos.places.mergeInto(sourceId, targetId);
+	await recordEvent(
+		ctx,
+		sourceId,
+		'MERGED',
+		{ role: 'source', otherPlaceId: targetId, otherName: target.name },
+		actor,
+	);
+	await recordEvent(
+		ctx,
+		targetId,
+		'MERGED',
+		{ role: 'target', otherPlaceId: sourceId, otherName: source.name },
+		actor,
+	);
+	return placeOr404(ctx, targetId);
 }

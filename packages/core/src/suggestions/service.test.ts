@@ -26,6 +26,7 @@ describe.skipIf(!hasDb)('suggestions service', () => {
 					website: '',
 					phone: '',
 					attributes: { wifi: true },
+					hours: null,
 					tagSlugs: [],
 				},
 			},

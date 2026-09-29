@@ -1,0 +1,31 @@
+import type { PlaceEventKind, Prisma } from '@tercero/db';
+import type { PlaceStatus } from '@tercero/shared';
+import type { Ctx } from '../context.ts';
+
+/** Who caused a change: the acting user (reviewer or staff) and, if any, the approved suggestion. */
+export type Actor = { userId: string | null; suggestionId?: string };
+
+/** `PlaceEvent.detail` per kind. Old rows may lack fields; readers must tolerate that. */
+export type PlaceEventDetail = {
+	CREATED: Record<string, never>;
+	/** Changed fields only, in placeDetailsSchema shape. */
+	UPDATED: { before: Record<string, unknown>; after: Record<string, unknown> };
+	STATUS_CHANGED: { from: PlaceStatus; to: PlaceStatus };
+	MERGED: { role: 'source' | 'target'; otherPlaceId: string; otherName: string };
+};
+
+export function recordEvent<K extends PlaceEventKind>(
+	ctx: Ctx,
+	placeId: string,
+	kind: K,
+	detail: PlaceEventDetail[K],
+	actor: Actor,
+) {
+	return ctx.repos.placeEvents.create({
+		placeId,
+		kind,
+		detail: detail as Prisma.InputJsonValue,
+		actorId: actor.userId,
+		suggestionId: actor.suggestionId ?? null,
+	});
+}

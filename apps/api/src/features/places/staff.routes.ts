@@ -1,54 +1,91 @@
-import { patchPlace, setPlaceStatus } from '@tercero/core';
-import { placeListQuerySchema, placePatchSchema } from '@tercero/shared';
+import {
+	type Ctx as CoreCtx,
+	DomainError,
+	listPlaces,
+	mergePlaces,
+	patchPlace,
+	setPlaceStatus,
+} from '@tercero/core';
+import { idSchema, placeListQuerySchema, placePatchSchema, placeStatuses } from '@tercero/shared';
 import { Hono } from 'hono';
-import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 import type { AuthedEnv } from '../../http/context.ts';
-import { param } from '../../http/params.ts';
 import { validate } from '../../http/validate.ts';
-import { requireCan } from '../../middleware/authz.ts';
+import { placesCsv } from './export.ts';
 import { serializePlace } from './serialize.ts';
 
-async function inCommunity(
-	c: { get(k: 'ctx'): AuthedEnv['Variables']['ctx'] },
-	id: string,
-	communityId: string,
-) {
-	const p = await c.get('ctx').repos.places.findById(id);
-	if (!p || p.communityId !== communityId)
-		throw new HTTPException(404, { message: 'Place not found' });
+async function placeOr404(ctx: CoreCtx, id: string) {
+	const p = await ctx.repos.places.findById(id);
+	if (!p) throw new DomainError('NOT_FOUND', 'Place not found');
 	return p;
 }
 
-/** Mounted at /staff/communities/:communityId/places. Staff edit directly; members go via suggestions. */
+async function communityOr404(ctx: CoreCtx, id: string) {
+	const community = await ctx.repos.communities.findById(id);
+	if (!community) throw new DomainError('NOT_FOUND', 'Community not found');
+	return community;
+}
+
+const communityQuery = z.object({ communityId: idSchema });
+
+/** Mounted at /staff/places. Moderators edit directly; members go via suggestions. */
 export const placesStaff = new Hono<AuthedEnv>()
-	.use(requireCan('place:edit'))
-	.get('/', validate('query', placeListQuerySchema), async (c) => {
+	.get('/', validate('query', placeListQuerySchema.extend(communityQuery.shape)), async (c) => {
 		const ctx = c.get('ctx');
-		const page = await ctx.repos.places.list(param(c, 'communityId'), c.req.valid('query'), {
+		const community = await communityOr404(ctx, c.req.valid('query').communityId);
+		const page = await listPlaces(ctx, community, c.req.valid('query'), {
 			includeUnpublished: true,
 		});
 		return c.json({ ...page, items: page.items.map((p) => serializePlace(ctx, p)) });
 	})
+	// Declared before '/:id' so "export.csv" is not read as an id.
+	.get('/export.csv', validate('query', communityQuery), async (c) => {
+		const ctx = c.get('ctx');
+		const community = await communityOr404(ctx, c.req.valid('query').communityId);
+		const rows = await ctx.repos.places.exportRows(community.id);
+		return c.body(placesCsv(rows), 200, {
+			'Content-Type': 'text/csv; charset=utf-8',
+			'Content-Disposition': `attachment; filename="${community.slug}-places.csv"`,
+		});
+	})
 	.get('/:id', async (c) =>
-		c.json(
-			serializePlace(
-				c.get('ctx'),
-				await inCommunity(c, c.req.param('id'), param(c, 'communityId')),
-			),
-		),
+		c.json(serializePlace(c.get('ctx'), await placeOr404(c.get('ctx'), c.req.param('id')))),
 	)
+	.get('/:id/history', async (c) => {
+		const events = await c.get('ctx').repos.placeEvents.listForPlace(c.req.param('id'));
+		return c.json(
+			events.map(({ actor, suggestion, ...e }) => ({
+				...e,
+				actor: actor?.displayName ?? null,
+				suggestion: suggestion && {
+					id: suggestion.id,
+					type: suggestion.type,
+					note: suggestion.note,
+					submittedBy: suggestion.submittedBy?.displayName ?? null,
+				},
+			})),
+		);
+	})
 	.patch('/:id', validate('json', placePatchSchema), async (c) => {
 		const ctx = c.get('ctx');
-		const p = await inCommunity(c, c.req.param('id'), param(c, 'communityId'));
-		return c.json(serializePlace(ctx, await patchPlace(ctx, p.id, c.req.valid('json'))));
+		const actor = { userId: c.get('principal').userId };
+		const place = await patchPlace(ctx, c.req.param('id'), c.req.valid('json'), actor);
+		return c.json(serializePlace(ctx, place));
 	})
-	.post(
-		'/:id/status',
-		requireCan('place:archive'),
-		validate('json', z.object({ status: z.enum(['PUBLISHED', 'ARCHIVED', 'CLOSED']) })),
-		async (c) => {
-			const p = await inCommunity(c, c.req.param('id'), param(c, 'communityId'));
-			return c.json(await setPlaceStatus(c.get('ctx'), p.id, c.req.valid('json').status));
-		},
-	);
+	.post('/:id/status', validate('json', z.object({ status: z.enum(placeStatuses) })), async (c) => {
+		const actor = { userId: c.get('principal').userId };
+		const { status } = c.req.valid('json');
+		return c.json(await setPlaceStatus(c.get('ctx'), c.req.param('id'), status, actor));
+	})
+	.post('/:id/merge', validate('json', z.object({ intoPlaceId: idSchema })), async (c) => {
+		const ctx = c.get('ctx');
+		const actor = { userId: c.get('principal').userId };
+		// mergePlaces refuses places from different communities.
+		const merged = await mergePlaces(
+			ctx,
+			c.req.param('id'),
+			c.req.valid('json').intoPlaceId,
+			actor,
+		);
+		return c.json(serializePlace(ctx, merged));
+	});

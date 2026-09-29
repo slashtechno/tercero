@@ -17,7 +17,7 @@ export type VarSpec = {
 	usedBy: ('api' | 'web' | 'db' | 'tools' | 'web-build')[];
 };
 
-export type Group = 'Database' | 'API' | 'Auth' | 'Storage' | 'Web' | 'AI triage';
+export type Group = 'Database' | 'API' | 'Auth' | 'Storage' | 'Email' | 'Web' | 'AI triage';
 
 export const configSpec = [
 	// ── Database
@@ -168,6 +168,31 @@ export const configSpec = [
 		usedBy: ['api', 'tools'],
 	},
 
+	// ── Email
+	{
+		key: 'EMAIL_PROVIDER',
+		group: 'Email',
+		description:
+			'`log` (print to the API console) or `resend`. In-app notifications work either way; this only controls email.',
+		default: 'log',
+		usedBy: ['api', 'tools'],
+	},
+	{
+		key: 'RESEND_API_KEY',
+		group: 'Email',
+		description: 'Resend API key (resend.com → API Keys).',
+		required: 'EMAIL_PROVIDER=resend',
+		secret: true,
+		usedBy: ['api', 'tools'],
+	},
+	{
+		key: 'EMAIL_FROM',
+		group: 'Email',
+		description: 'Sender address; its domain must be verified in Resend.',
+		default: 'Tercero <no-reply@localhost>',
+		usedBy: ['api', 'tools'],
+	},
+
 	// ── Web (PUBLIC_* is inlined into the browser bundle at build time)
 	{
 		key: 'PUBLIC_API_BASE_URL',
@@ -175,6 +200,14 @@ export const configSpec = [
 		description: 'API origin the browser and the Capacitor app call.',
 		default: 'http://localhost:8787',
 		usedBy: ['web'],
+	},
+	{
+		key: 'PUBLIC_WEB_ORIGIN',
+		group: 'Web',
+		description:
+			'Public origin of the website. Used for share links (the native app has no web origin of its own) and links in emails.',
+		default: 'http://localhost:5173',
+		usedBy: ['web', 'api'],
 	},
 	{
 		key: 'PUBLIC_AUTH_PROVIDER',

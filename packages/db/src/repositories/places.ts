@@ -12,6 +12,8 @@ export const placeSummarySelect = {
 	address: true,
 	status: true,
 	attributes: true,
+	hours: true,
+	verifiedAt: true,
 	category: { select: { slug: true, name: true, icon: true } },
 	tags: { select: { tag: { select: { slug: true, name: true } } } },
 	images: {
@@ -24,7 +26,8 @@ export const placeSummarySelect = {
 
 export const placeDetailInclude = {
 	category: true,
-	community: { select: { id: true, slug: true, name: true } },
+	community: { select: { id: true, slug: true, name: true, timezone: true } },
+	mergedInto: { select: { slug: true } },
 	tags: { include: { tag: true } },
 	images: { where: { status: 'APPROVED' as const }, orderBy: { sortOrder: 'asc' as const } },
 } satisfies Prisma.PlaceInclude;
@@ -41,7 +44,23 @@ export type PlaceRow = {
 	website: string;
 	phone: string;
 	attributes: Prisma.InputJsonValue;
+	/** Prisma.DbNull clears the hours (unknown). */
+	hours: Prisma.InputJsonValue | typeof Prisma.DbNull;
 };
+
+/** Caps the unpaged modes (relevance/distance/open-now): a community is expected to have < a few thousand places. */
+export const RANKED_CANDIDATE_LIMIT = 500;
+
+/** Turns user input into a prefix tsquery: `corner caf` → `corner:* & caf:*`. Empty → null. */
+export function toPrefixTsQuery(q: string): string | null {
+	const terms = q.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+	return terms.length
+		? terms
+				.slice(0, 8)
+				.map((t) => `${t}:*`)
+				.join(' & ')
+		: null;
+}
 
 function amenityFilters(raw: PlaceListQuery['amenity']): Prisma.PlaceWhereInput[] {
 	const list = raw === undefined ? [] : Array.isArray(raw) ? raw : [raw];
@@ -53,34 +72,61 @@ function amenityFilters(raw: PlaceListQuery['amenity']): Prisma.PlaceWhereInput[
 	});
 }
 
+/** Filters shared by every list mode. `ids` restricts to full-text matches when a search is active. */
+function listWhere(
+	communityId: string,
+	q: PlaceListQuery,
+	opts: { includeUnpublished?: boolean; ids?: string[] },
+): Prisma.PlaceWhereInput {
+	const near = q.near ? parseLatLng(q.near) : null;
+	const box = near ? boundingBox(near, 50) : null;
+	return {
+		communityId,
+		...(opts.includeUnpublished ? {} : { status: 'PUBLISHED' }),
+		...(opts.ids && { id: { in: opts.ids } }),
+		...(q.category && { category: { slug: q.category } }),
+		...(q.tag && { tags: { some: { tag: { slug: q.tag } } } }),
+		...(box && {
+			lat: { gte: box.minLat, lte: box.maxLat },
+			lng: { gte: box.minLng, lte: box.maxLng },
+		}),
+		AND: amenityFilters(q.amenity),
+	};
+}
+
+export type ListOptions = { includeUnpublished?: boolean; ids?: string[] };
+
 export function placesRepo(db: Db) {
 	return {
-		async list(
-			communityId: string,
-			q: PlaceListQuery,
-			opts: { includeUnpublished?: boolean } = {},
-		) {
-			const near = q.near ? parseLatLng(q.near) : null;
-			const box = near ? boundingBox(near, 50) : null;
-			const where: Prisma.PlaceWhereInput = {
-				communityId,
-				...(opts.includeUnpublished ? {} : { status: 'PUBLISHED' }),
-				...(q.q && { name: { contains: q.q, mode: 'insensitive' } }),
-				...(q.category && { category: { slug: q.category } }),
-				...(q.tag && { tags: { some: { tag: { slug: q.tag } } } }),
-				...(box && {
-					lat: { gte: box.minLat, lte: box.maxLat },
-					lng: { gte: box.minLng, lte: box.maxLng },
-				}),
-				AND: amenityFilters(q.amenity),
-			};
+		/** Name-ordered, cursor-paginated page. */
+		async list(communityId: string, q: PlaceListQuery, opts: ListOptions = {}) {
 			const rows = await db.place.findMany({
-				where,
+				where: listWhere(communityId, q, opts),
 				select: placeSummarySelect,
 				orderBy: [{ name: 'asc' }, { id: 'asc' }],
 				...cursorArgs(q.cursor, q.limit),
 			});
 			return toPage(rows, q.limit);
+		},
+		/** Unpaged candidates for computed orderings; the caller ranks and slices. */
+		candidates(communityId: string, q: PlaceListQuery, opts: ListOptions = {}) {
+			return db.place.findMany({
+				where: listWhere(communityId, q, opts),
+				select: placeSummarySelect,
+				orderBy: [{ name: 'asc' }, { id: 'asc' }],
+				take: RANKED_CANDIDATE_LIMIT,
+			});
+		},
+		/** Full-text matches (generated `searchVector` column), best first. The only raw SQL in the app. */
+		async search(communityId: string, q: string): Promise<{ id: string; rank: number }[]> {
+			const tsq = toPrefixTsQuery(q);
+			if (!tsq) return [];
+			return db.$queryRaw<{ id: string; rank: number }[]>`
+				SELECT id, ts_rank("searchVector", query) AS rank
+				FROM "Place", to_tsquery('simple', ${tsq}) AS query
+				WHERE "communityId" = ${communityId} AND "searchVector" @@ query
+				ORDER BY rank DESC
+				LIMIT ${RANKED_CANDIDATE_LIMIT}`;
 		},
 		findBySlug(communityId: string, slug: string) {
 			return db.place.findUnique({
@@ -107,7 +153,7 @@ export function placesRepo(db: Db) {
 				include: placeDetailInclude,
 			});
 		},
-		update(id: string, row: Partial<PlaceRow>, tagIds?: string[]) {
+		update(id: string, row: Partial<PlaceRow> & { verifiedAt?: Date }, tagIds?: string[]) {
 			return db.place.update({
 				where: { id },
 				data: {
@@ -120,6 +166,53 @@ export function placesRepo(db: Db) {
 		setStatus(id: string, status: PlaceStatus) {
 			return db.place.update({ where: { id }, data: { status } });
 		},
+		markVerified(id: string, at = new Date()) {
+			return db.place.update({
+				where: { id },
+				data: { verifiedAt: at },
+				select: { verifiedAt: true },
+			});
+		},
+		/**
+		 * Moves everything attached to `sourceId` onto `targetId` in one transaction, then archives the source
+		 * with a pointer to the target (old links redirect). Tags and favorites are unioned.
+		 */
+		mergeInto(sourceId: string, targetId: string) {
+			return db.$transaction(async (tx) => {
+				const favs = await tx.favorite.findMany({ where: { placeId: sourceId } });
+				await tx.favorite.createMany({
+					data: favs.map((f) => ({ userId: f.userId, placeId: targetId, createdAt: f.createdAt })),
+					skipDuplicates: true,
+				});
+				await tx.favorite.deleteMany({ where: { placeId: sourceId } });
+				const tags = await tx.placeTag.findMany({ where: { placeId: sourceId } });
+				await tx.placeTag.createMany({
+					data: tags.map((t) => ({ placeId: targetId, tagId: t.tagId })),
+					skipDuplicates: true,
+				});
+				await tx.placeImage.updateMany({
+					where: { placeId: sourceId },
+					data: { placeId: targetId },
+				});
+				await tx.checkIn.updateMany({ where: { placeId: sourceId }, data: { placeId: targetId } });
+				await tx.suggestion.updateMany({
+					where: { placeId: sourceId },
+					data: { placeId: targetId },
+				});
+				return tx.place.update({
+					where: { id: sourceId },
+					data: { status: 'ARCHIVED', mergedIntoId: targetId },
+				});
+			});
+		},
+		/** Rows for CSV export (staff). Includes unpublished places; the caller filters columns. */
+		exportRows(communityId: string) {
+			return db.place.findMany({
+				where: { communityId },
+				include: { category: { select: { slug: true } }, tags: { include: { tag: true } } },
+				orderBy: [{ name: 'asc' }, { id: 'asc' }],
+			});
+		},
 		/** Hard delete. Images' storage objects must be removed by the caller first (core service). */
 		delete(id: string) {
 			return db.place.delete({ where: { id } });
@@ -130,6 +223,7 @@ export function placesRepo(db: Db) {
 			return db.place.findMany({
 				where: {
 					communityId,
+					mergedIntoId: null,
 					lat: { gte: box.minLat, lte: box.maxLat },
 					lng: { gte: box.minLng, lte: box.maxLng },
 				},

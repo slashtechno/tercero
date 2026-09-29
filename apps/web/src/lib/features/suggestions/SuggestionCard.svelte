@@ -23,6 +23,7 @@ const title = $derived(
 	<p class="mt-0.5 text-sm text-ink-muted">
 		{suggestionTypeLabels[suggestion.type]} · {new Date(suggestion.createdAt).toLocaleDateString()}
 		{#if suggestion.submittedBy} · by {suggestion.submittedBy.displayName}{/if}
+		· {suggestion.community.name}
 	</p>
 	{#if suggestion.triage}
 		<p class="mt-1 text-xs text-ink-muted">AI: {suggestion.triage.recommendation.toLowerCase()} ({Math.round(suggestion.triage.confidence * 100)}%)</p>

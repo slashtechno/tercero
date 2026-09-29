@@ -1,6 +1,14 @@
 <script lang="ts">
-// Shows what a suggestion changes. For updates: current → proposed, only for touched fields.
-import { type Amenities, amenities, amenityValueLabel } from '@tercero/shared';
+// Shows what a change does: current → proposed for touched fields. Used for suggestions and place history.
+import {
+	type Amenities,
+	amenities,
+	amenityValueLabel,
+	formatIntervals,
+	parseHours,
+	weekdayLabels,
+	weekdays,
+} from '@tercero/shared';
 
 let {
 	payload,
@@ -17,6 +25,7 @@ const labels: Record<string, string> = {
 	phone: 'Phone',
 	reason: 'Reason',
 	tagSlugs: 'Tags',
+	hours: 'Hours',
 };
 
 function fmt(key: string, v: unknown): string {
@@ -24,6 +33,10 @@ function fmt(key: string, v: unknown): string {
 	if (key === 'location' && typeof v === 'object') {
 		const l = v as { lat: number; lng: number };
 		return `${l.lat.toFixed(5)}, ${l.lng.toFixed(5)}`;
+	}
+	if (key === 'hours') {
+		const h = parseHours(v);
+		return h ? weekdays.map((d) => `${weekdayLabels[d]} ${formatIntervals(h[d])}`).join('; ') : '—';
 	}
 	if (Array.isArray(v)) return v.join(', ') || '—';
 	return String(v);

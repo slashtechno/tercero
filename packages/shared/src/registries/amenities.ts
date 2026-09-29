@@ -95,14 +95,7 @@ export const amenities = [
 		group: 'access',
 	},
 	{ key: 'transit', label: 'Near public transit', kind: 'bool', icon: 'bus', group: 'access' },
-	{
-		key: 'hours',
-		label: 'Hours',
-		kind: 'text',
-		icon: 'clock',
-		group: 'access',
-		placeholder: 'Mon–Fri 8am–8pm',
-	},
+	// Opening hours are a structured Place field (time/hours.ts), not an amenity.
 ] as const satisfies readonly AmenityDef[];
 
 export type AmenityKey = (typeof amenities)[number]['key'];

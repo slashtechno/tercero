@@ -1,4 +1,4 @@
-import type { CommunityInput, CommunityRole } from '@tercero/shared';
+import type { CommunityInput } from '@tercero/shared';
 import type { Db } from '../client.ts';
 
 function toRow(input: CommunityInput) {
@@ -9,6 +9,7 @@ function toRow(input: CommunityInput) {
 		lat: input.center.lat,
 		lng: input.center.lng,
 		radiusKm: input.radiusKm,
+		timezone: input.timezone,
 	};
 }
 
@@ -17,11 +18,59 @@ export function communitiesRepo(db: Db) {
 		list() {
 			return db.community.findMany({
 				orderBy: { name: 'asc' },
-				include: { _count: { select: { places: true } } },
+				include: { _count: { select: { places: { where: { status: 'PUBLISHED' } } } } },
 			});
 		},
 		findBySlug(slug: string) {
 			return db.community.findUnique({ where: { slug } });
+		},
+		/** Public "about" numbers. */
+		async stats(communityId: string) {
+			const [places, followers] = await Promise.all([
+				db.place.count({ where: { communityId, status: 'PUBLISHED' } }),
+				db.communityFollow.count({ where: { communityId } }),
+			]);
+			return { places, followers };
+		},
+		/** Top contributors by approved suggestions since `since`. */
+		async leaderboard(communityId: string, since: Date, take = 10) {
+			const rows = await db.suggestion.groupBy({
+				by: ['submittedById'],
+				where: {
+					communityId,
+					status: 'APPROVED',
+					reviewedAt: { gte: since },
+					submittedBy: { deletedAt: null },
+				},
+				_count: { _all: true },
+				orderBy: { _count: { submittedById: 'desc' } },
+				take,
+			});
+			const ids = rows.flatMap((r) => (r.submittedById ? [r.submittedById] : []));
+			const users = await db.user.findMany({
+				where: { id: { in: ids } },
+				select: { id: true, displayName: true },
+			});
+			return rows.flatMap((r) => {
+				const user = users.find((u) => u.id === r.submittedById);
+				return user ? [{ user, approved: r._count._all }] : [];
+			});
+		},
+		/** Idempotent. */
+		follow(communityId: string, userId: string) {
+			return db.communityFollow.upsert({
+				where: { userId_communityId: { userId, communityId } },
+				create: { communityId, userId },
+				update: {},
+			});
+		},
+		isFollowing(communityId: string, userId: string) {
+			return db.communityFollow
+				.findUnique({ where: { userId_communityId: { userId, communityId } } })
+				.then(Boolean);
+		},
+		unfollow(communityId: string, userId: string) {
+			return db.communityFollow.deleteMany({ where: { communityId, userId } });
 		},
 		findById(id: string) {
 			return db.community.findUnique({ where: { id } });
@@ -36,6 +85,7 @@ export function communitiesRepo(db: Db) {
 				...(input.description !== undefined && { description: input.description }),
 				...(input.center && { lat: input.center.lat, lng: input.center.lng }),
 				...(input.radiusKm !== undefined && { radiusKm: input.radiusKm }),
+				...(input.timezone !== undefined && { timezone: input.timezone }),
 			};
 			return db.community.update({ where: { id }, data });
 		},
@@ -45,23 +95,6 @@ export function communitiesRepo(db: Db) {
 		/** Caller must check countPlaces() === 0 first (schema uses Restrict, so this throws otherwise). */
 		delete(id: string) {
 			return db.community.delete({ where: { id } });
-		},
-		listMembers(communityId: string) {
-			return db.communityMembership.findMany({
-				where: { communityId },
-				include: { user: { select: { id: true, displayName: true, email: true } } },
-				orderBy: { createdAt: 'asc' },
-			});
-		},
-		upsertMembership(communityId: string, userId: string, role: CommunityRole) {
-			return db.communityMembership.upsert({
-				where: { userId_communityId: { userId, communityId } },
-				create: { communityId, userId, role },
-				update: { role },
-			});
-		},
-		removeMembership(communityId: string, userId: string) {
-			return db.communityMembership.deleteMany({ where: { communityId, userId } });
 		},
 	};
 }

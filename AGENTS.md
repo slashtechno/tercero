@@ -7,13 +7,13 @@
 - **Humans maintain this without AI.** Boring, explicit code over clever abstractions. If a change needs a
   paragraph to explain, restructure it or put the paragraph in the relevant `docs/` topic file.
 - **Sources of truth are code, not prose.** Schema → `schema.prisma`; lists → `packages/shared/src/registries`;
-  permissions → `packages/authz/src/policy.ts`; env vars → `packages/config/src/spec.ts`; triage thresholds →
+  roles → `registries/roles.ts` + `packages/authz/src/policy.ts`; env vars → `packages/config/src/spec.ts`; triage thresholds →
   `tools/triage/src/policy.ts`. Never restate these in docs or UI; derive or generate (`bun run docs:generate`).
 - **Do not add doc files.** Extend the matching `docs/` topic file or the README. No per-module READMEs, no ADR files
   (use `docs/decisions.md`), no onboarding/contributing files.
-- **Auth is structural.** Routes exist only under `/public`, `/me`, `/staff/communities/:communityId`, `/admin`;
-  gates live on the tier router (`tiers.test.ts` enforces). Any id a staff route accepts must be checked against
-  `:communityId`. Business rules go in `packages/core`, never in handlers.
+- **Auth is structural.** Routes exist only under `/public`, `/me`, `/staff` (MODERATOR), `/admin` (ADMIN); gates
+  live on the tier router (`tiers.test.ts` enforces). One global role, no per-community permissions
+  (decisions 0008) — don't reintroduce them. Business rules go in `packages/core`, never in handlers.
 - **Intentional CRUD.** Every operation is a row in the matrix in `docs/api.md`; add the row with the endpoint. No raw
   SQL endpoints, no bulk deletes; deleting referenced taxonomy/communities returns 409; orphans are prevented by FK `onDelete`.
 - **Seams stay clean.** Vendor SDKs (Clerk, Blob, aws4fetch, Ollama…) are imported only inside `providers/` folders.
