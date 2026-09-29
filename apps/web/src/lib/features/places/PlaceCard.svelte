@@ -33,7 +33,7 @@ const distance = $derived(
 			{#if place.status !== 'PUBLISHED'}<Badge tone="warn">{place.status.toLowerCase()}</Badge>
 			{:else if place.openNow === true}<Badge tone="brand">Open</Badge>{/if}
 		</div>
-		<p class="truncate text-sm text-ink-muted">{place.category.name}{#if distance} · {distance}{/if}{#if place.address} · {place.address}{/if}</p>
+		<p class="truncate text-sm text-ink-muted">{[place.category.name, distance, place.address].filter(Boolean).join(' · ')}</p>
 		<div class="mt-2 flex items-center gap-2 text-ink-muted">
 			{#each highlights as h (h.key)}<span title={h.label}><Icon name={h.icon} /></span>{/each}
 			{#each place.tags.slice(0, 2) as t (t.slug)}<Badge>{t.name}</Badge>{/each}

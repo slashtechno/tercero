@@ -9,7 +9,8 @@ type MeData = Data<Api['me']['$get']>;
 class Me {
 	principal = $state<Principal | null>(null);
 	user = $state<MeData | null>(null);
-	loading = $state(false);
+	/** True until the first refresh settles, so pages don't flash "not allowed" while loading. */
+	loading = $state(true);
 
 	/** Ids of followed communities. */
 	follows = $derived(new Set(this.user?.follows?.map((f) => f.communityId) ?? []));
@@ -18,6 +19,7 @@ class Me {
 		if (!session.signedIn) {
 			this.principal = null;
 			this.user = null;
+			this.loading = false;
 			return;
 		}
 		this.loading = true;

@@ -1,4 +1,4 @@
-import { placeListQuerySchema } from '@tercero/shared';
+import { placeListQuerySchema, placePatchSchema } from '@tercero/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { reviewSuggestion, reviewSuggestions, submitSuggestion } from '../suggestions/service.ts';
 import { fixture, hasDb } from '../test-db.ts';
@@ -40,6 +40,20 @@ describe.skipIf(!hasDb)('place services', () => {
 		const events = await f.ctx.repos.placeEvents.listForPlace(p.id);
 		expect(events.map((e) => e.kind)).toEqual(['UPDATED', 'CREATED']);
 		expect(events[0]?.detail).toEqual({ before: { phone: '' }, after: { phone: '555' } });
+	});
+
+	it('a patch parsed by placePatchSchema leaves untouched fields alone', async () => {
+		const p = await createPlace(
+			f.ctx,
+			f.community.id,
+			details('Maple Hall', f.category.slug, { address: '1 Main St' }),
+			null,
+			staff(),
+		);
+		const patch = placePatchSchema.parse({ phone: '123' });
+		const updated = await patchPlace(f.ctx, p.id, patch, staff());
+		expect(updated.address).toBe('1 Main St');
+		expect(updated.phone).toBe('123');
 	});
 
 	it('throttles check-ins and refreshes verifiedAt', async () => {
