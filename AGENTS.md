@@ -27,6 +27,7 @@
 
 ## Working rules
 - Run `bun run check` (typecheck + biome + vitest) before declaring work done. Web: `bun run --cwd apps/web typecheck`.
+  Touched the suggest/review flow or the web shell? Also `bun run e2e`.
 - Validation: zod schemas in `packages/shared/src/schemas` are shared by API (`validate()`) and web forms.
 - Web data flow: SvelteKit `load` → Hono RPC client (`$lib/api/client.ts`, `unwrap()`); never `+page.server.ts`
   or form actions (they don't exist in the Capacitor static build). Authed areas set `ssr = false`.

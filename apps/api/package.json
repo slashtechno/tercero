@@ -6,9 +6,9 @@
 		"./types": "./src/app.ts"
 	},
 	"scripts": {
-		"dev": "bun --watch --env-file=../../.env src/index.ts",
-		"start": "bun src/index.ts",
-		"build": "echo 'api has no build step (Bun runs TypeScript)'",
+		"dev": "bun --watch --env-file=../../.env src/serve.ts",
+		"start": "bun src/serve.ts",
+		"build": "prisma generate --schema ../../packages/db/prisma/schema.prisma",
 		"routes": "bun --env-file=../../.env src/routes.ts",
 		"typecheck": "tsc --noEmit"
 	},
@@ -24,6 +24,7 @@
 		"zod": "^4.6.0"
 	},
 	"devDependencies": {
-		"bun-types": "^1.3.14"
+		"bun-types": "^1.3.14",
+		"prisma": "^7.10.0"
 	}
 }

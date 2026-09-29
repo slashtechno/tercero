@@ -15,3 +15,5 @@ mobile/ios/
 mobile/android/
 coverage/
 .playwright-mcp/
+test-results/
+playwright-report/
