@@ -109,7 +109,7 @@ bundle from disk and calls your API over HTTPS. "Compiling the app" is therefore
 | iOS | Xcode on macOS | unsigned `.ipa` (a zip of `App.app`) | Apple only runs signed apps: a sideloader (iLoader, AltStore, Sideloadly) signs it with **your** Apple ID. Free Apple IDs: app expires after 7 days, ≤ 3 apps; a $99/yr developer account removes that |
 
 **The GitHub workflow does all of it** (`.github/workflows/mobile.yml`): *Actions → mobile → Run workflow*, enter the
-API URL, download the two artifacts. It also runs on `v*` tags.
+API URL and website origin (share links use it), download the two artifacts. It also runs on `v*` tags.
 
 Local, if you have the tools: `PUBLIC_API_BASE_URL=https://… bun run mobile:prepare` (or `… mobile:prepare ios`),
 then `bun run --cwd mobile open:ios` / `open:android` and press Run. After web-only changes, `bun run mobile:sync`.

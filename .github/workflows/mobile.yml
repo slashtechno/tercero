@@ -10,6 +10,10 @@ on:
         description: Public API origin the app should call
         required: true
         default: https://api.tercero.example.com
+      web_origin:
+        description: Public website origin, used for share links
+        required: true
+        default: https://tercero.example.com
       auth_provider:
         description: dev or clerk (clerk needs the PUBLIC_CLERK_PUBLISHABLE_KEY repository variable)
         required: true
@@ -21,6 +25,7 @@ env:
   BUILD_TARGET: capacitor
   PUBLIC_BUILD_TARGET: capacitor
   PUBLIC_API_BASE_URL: ${{ inputs.api_base_url || vars.PUBLIC_API_BASE_URL }}
+  PUBLIC_WEB_ORIGIN: ${{ inputs.web_origin || vars.PUBLIC_WEB_ORIGIN }}
   PUBLIC_AUTH_PROVIDER: ${{ inputs.auth_provider || 'clerk' }}
   PUBLIC_CLERK_PUBLISHABLE_KEY: ${{ vars.PUBLIC_CLERK_PUBLISHABLE_KEY }}
 

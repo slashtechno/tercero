@@ -1,3 +1,4 @@
+import { setUserRole } from '@tercero/core';
 import { rolePatchSchema } from '@tercero/shared';
 import { Hono } from 'hono';
 import { z } from 'zod';
@@ -18,5 +19,5 @@ export const usersAdmin = new Hono<AuthedEnv>()
 		async (c) => c.json(await c.get('ctx').repos.users.list(c.req.valid('query'))),
 	)
 	.patch('/:id/role', validate('json', rolePatchSchema), async (c) =>
-		c.json(await c.get('ctx').repos.users.setRole(c.req.param('id'), c.req.valid('json').role)),
+		c.json(await setUserRole(c.get('ctx'), c.req.param('id'), c.req.valid('json').role)),
 	);

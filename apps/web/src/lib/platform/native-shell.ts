@@ -24,10 +24,14 @@ export async function initNativeShell(navigate: (path: string) => void) {
 		if (canGoBack) history.back();
 		else App.exitApp();
 	});
-	App.addListener('appUrlOpen', ({ url }) => {
+	const open = (url: string) => {
 		const u = new URL(url);
 		// tercero://c/demo → host "c", path "/demo"; https://site/c/demo → path "/c/demo".
 		const path = u.protocol === `${APP_SCHEME}:` ? `/${u.host}${u.pathname}` : u.pathname;
 		navigate(`${path}${u.search}`);
-	});
+	};
+	App.addListener('appUrlOpen', ({ url }) => open(url));
+	// A link that launched the app from closed arrived before the listener existed.
+	const launch = await App.getLaunchUrl();
+	if (launch?.url) open(launch.url);
 }

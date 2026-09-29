@@ -43,6 +43,9 @@ export function usersRepo(db: Db) {
 		updateProfile(id: string, data: { displayName?: string; emailNotifications?: boolean }) {
 			return db.user.update({ where: { id }, data });
 		},
+		countAdmins() {
+			return db.user.count({ where: { role: 'ADMIN', deletedAt: null } });
+		},
 		setRole(id: string, role: Role) {
 			return db.user.update({ where: { id }, data: { role } });
 		},
