@@ -1,0 +1,15 @@
+// Pure, dependency-free code shared by every layer (API, web, tools).
+// Rule: nothing in here may import from db, auth, storage, or any app.
+
+export * from './geo/distance.ts';
+export * from './registries/amenities.ts';
+export * from './registries/categories.ts';
+export * from './registries/roles.ts';
+export * from './registries/suggestion-types.ts';
+export * from './schemas/common.ts';
+export * from './schemas/community.ts';
+export * from './schemas/image.ts';
+export * from './schemas/place.ts';
+export * from './schemas/suggestion.ts';
+export * from './schemas/user.ts';
+export * from './text/slug.ts';

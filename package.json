@@ -1,0 +1,43 @@
+{
+	"name": "tercero",
+	"private": true,
+	"type": "module",
+	"packageManager": "bun@1.3.14",
+	"workspaces": [
+		"apps/*",
+		"packages/*",
+		"tools/*",
+		"mobile"
+	],
+	"scripts": {
+		"dev": "bun run --filter './apps/*' dev",
+		"dev:api": "bun run --cwd apps/api dev",
+		"dev:web": "bun run --cwd apps/web dev",
+		"build": "bun run --filter './apps/*' build",
+		"check": "bun run typecheck && bun run lint && bun run test",
+		"typecheck": "bun run --filter '*' typecheck",
+		"lint": "biome check .",
+		"format": "biome check --write .",
+		"test": "vitest run",
+		"test:watch": "vitest",
+		"db:generate": "bun run --cwd packages/db generate",
+		"db:migrate": "bun run --cwd packages/db migrate",
+		"db:deploy": "bun run --cwd packages/db deploy",
+		"db:studio": "bun run --cwd packages/db studio",
+		"db:seed": "bun run --cwd packages/db seed",
+		"db:doctor": "bun run --cwd tools/db-doctor start",
+		"triage": "bun run --cwd tools/triage start",
+		"api:routes": "bun run --cwd apps/api routes",
+		"mobile:build": "BUILD_TARGET=capacitor bun run --cwd apps/web build",
+		"mobile:sync": "bun run mobile:build && bun run --cwd mobile sync",
+		"infra:up": "docker compose -f docker-compose.dev.yml up -d",
+		"infra:down": "docker compose -f docker-compose.dev.yml down",
+		"db:grant-admin": "bun run --cwd packages/db grant-admin",
+		"db:export-labels": "bun run --cwd tools/triage export-labels"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "^2.5.14",
+		"typescript": "^5.9.0",
+		"vitest": "^5.0.0"
+	}
+}

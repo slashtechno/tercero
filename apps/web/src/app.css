@@ -1,0 +1,44 @@
+@import 'tailwindcss';
+
+/*
+ * Design tokens — the ONLY place colors/radii/spacing scale are defined.
+ * Components reference these via Tailwind utilities (bg-surface, text-ink, …).
+ */
+@theme {
+	--color-canvas: #f8f7f4;
+	--color-surface: #ffffff;
+	--color-surface-muted: #f1efe9;
+	--color-ink: #1c1b18;
+	--color-ink-muted: #6b675e;
+	--color-line: #e4e1d8;
+	--color-brand: #2f6f5e;
+	--color-brand-strong: #245849;
+	--color-brand-soft: #dcefe8;
+	--color-warn: #b45309;
+	--color-warn-soft: #fef3c7;
+	--color-danger: #b91c1c;
+	--color-danger-soft: #fee2e2;
+	--radius-card: 1rem;
+	--font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+@layer base {
+	html {
+		background: var(--color-canvas);
+		color: var(--color-ink);
+		font-family: var(--font-sans);
+		-webkit-tap-highlight-color: transparent;
+	}
+	body {
+		min-height: 100dvh;
+		/* Safe areas for notched phones (Capacitor). */
+		padding-top: env(safe-area-inset-top);
+	}
+	a {
+		@apply underline-offset-2;
+	}
+}
+
+@utility safe-bottom {
+	padding-bottom: calc(env(safe-area-inset-bottom) + 0.5rem);
+}

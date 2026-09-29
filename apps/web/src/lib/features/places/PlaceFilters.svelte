@@ -1,0 +1,34 @@
+<script lang="ts">
+// Filter state lives in the URL so links are shareable and back/forward work.
+import { amenities } from '@tercero/shared';
+import type { Category } from '$lib/api/types.ts';
+import { Chip, Input } from '$ui';
+
+let {
+	categories,
+	category = $bindable(''),
+	q = $bindable(''),
+	amenity = $bindable<string[]>([]),
+}: { categories: Category[]; category?: string; q?: string; amenity?: string[] } = $props();
+
+const boolAmenities = amenities.filter((a) => a.kind === 'bool');
+const toggle = (key: string) => {
+	const v = `${key}=true`;
+	amenity = amenity.includes(v) ? amenity.filter((a) => a !== v) : [...amenity, v];
+};
+</script>
+
+<div class="space-y-3">
+	<Input type="search" placeholder="Search places" bind:value={q} />
+	<div class="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+		<Chip active={category === ''} onclick={() => (category = '')}>All</Chip>
+		{#each categories as c (c.slug)}
+			<Chip active={category === c.slug} onclick={() => (category = category === c.slug ? '' : c.slug)}>{c.name}</Chip>
+		{/each}
+	</div>
+	<div class="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+		{#each boolAmenities as a (a.key)}
+			<Chip active={amenity.includes(`${a.key}=true`)} onclick={() => toggle(a.key)}>{a.label}</Chip>
+		{/each}
+	</div>
+</div>

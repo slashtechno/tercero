@@ -1,0 +1,17 @@
+node_modules/
+dist/
+build/
+build-*/
+.svelte-kit/
+.vercel/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+packages/db/src/generated/
+data/uploads/
+mobile/ios/
+mobile/android/
+coverage/
+.playwright-mcp/

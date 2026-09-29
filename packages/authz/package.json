@@ -1,0 +1,17 @@
+{
+	"name": "@tercero/authz",
+	"private": true,
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts"
+	},
+	"scripts": {
+		"typecheck": "tsc --noEmit"
+	},
+	"dependencies": {
+		"@tercero/shared": "workspace:*"
+	},
+	"devDependencies": {
+		"bun-types": "^1.3.14"
+	}
+}

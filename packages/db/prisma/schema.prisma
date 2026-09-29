@@ -1,0 +1,260 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// Tercero data model — THIS FILE is the source of truth for the schema.
+// docs/data-model.md only explains rationale and shows the ERD.
+//
+// Conventions
+//  • Every FK declares onDelete explicitly. Cascade = child is meaningless without parent.
+//    SetNull = keep content, drop authorship. Restrict = must be emptied first (API returns 409).
+//  • Users are soft-deleted (deletedAt) via auth-provider webhook; hard delete is admin-only.
+//  • JSON columns (attributes, payload, verdict) are validated by zod schemas in @tercero/shared.
+// ─────────────────────────────────────────────────────────────────────────────
+
+datasource db {
+  provider = "postgresql"
+}
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated"
+  runtime  = "bun"
+}
+
+// ── Identity ────────────────────────────────────────────────────────────────
+
+enum GlobalRole {
+  MEMBER
+  ADMIN
+}
+
+enum CommunityRole {
+  MEMBER
+  MODERATOR
+  ADMIN
+}
+
+model User {
+  id           String     @id @default(uuid())
+  /// Which AuthProvider issued `authSubject` ("clerk", "dev", later "better-auth").
+  authProvider String
+  /// Provider-side user id. Never referenced by other tables — always FK to `id`.
+  authSubject  String
+  email        String?
+  displayName  String
+  avatarUrl    String?
+  globalRole   GlobalRole @default(MEMBER)
+  /// Incremented on approved suggestions; drives auto-approve thresholds in triage policy.
+  trustScore   Int        @default(0)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  deletedAt    DateTime?
+
+  memberships         CommunityMembership[]
+  suggestions         Suggestion[]          @relation("SuggestionSubmitter")
+  reviewedSuggestions Suggestion[]          @relation("SuggestionReviewer")
+  images              PlaceImage[]
+  favorites           Favorite[]
+  createdPlaces       Place[]
+
+  @@unique([authProvider, authSubject])
+}
+
+// ── Communities ─────────────────────────────────────────────────────────────
+
+model Community {
+  id          String   @id @default(uuid())
+  slug        String   @unique
+  name        String
+  description String   @default("")
+  lat         Float
+  lng         Float
+  radiusKm    Float    @default(25)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  memberships CommunityMembership[]
+  places      Place[]
+  suggestions Suggestion[]
+}
+
+model CommunityMembership {
+  id          String        @id @default(uuid())
+  userId      String
+  communityId String
+  role        CommunityRole @default(MEMBER)
+  createdAt   DateTime      @default(now())
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  community Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, communityId])
+  @@index([communityId, role])
+}
+
+// ── Taxonomy ────────────────────────────────────────────────────────────────
+
+model Category {
+  id        String  @id @default(uuid())
+  slug      String  @unique
+  name      String
+  icon      String  @default("pin")
+  sortOrder Int     @default(0)
+  places    Place[]
+}
+
+model Tag {
+  id     String     @id @default(uuid())
+  slug   String     @unique
+  name   String
+  places PlaceTag[]
+}
+
+// ── Places ──────────────────────────────────────────────────────────────────
+
+enum PlaceStatus {
+  PUBLISHED
+  ARCHIVED
+  CLOSED
+}
+
+model Place {
+  id          String      @id @default(uuid())
+  communityId String
+  categoryId  String
+  slug        String
+  name        String
+  description String      @default("")
+  address     String      @default("")
+  lat         Float
+  lng         Float
+  website     String      @default("")
+  phone       String      @default("")
+  /// Amenities; shape defined by the registry in @tercero/shared (amenitiesSchema).
+  attributes  Json        @default("{}")
+  status      PlaceStatus @default(PUBLISHED)
+  createdById String?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  community   Community    @relation(fields: [communityId], references: [id], onDelete: Restrict)
+  category    Category     @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  createdBy   User?        @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  images      PlaceImage[]
+  tags        PlaceTag[]
+  favorites   Favorite[]
+  suggestions Suggestion[]
+
+  @@unique([communityId, slug])
+  @@index([communityId, status])
+  @@index([lat, lng])
+}
+
+model PlaceTag {
+  placeId String
+  tagId   String
+  place   Place  @relation(fields: [placeId], references: [id], onDelete: Cascade)
+  tag     Tag    @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([placeId, tagId])
+}
+
+enum ImageStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model PlaceImage {
+  id           String      @id @default(uuid())
+  placeId      String
+  /// Key inside the StorageProvider. Deleting the row must also delete the object (core service).
+  storageKey   String      @unique
+  contentType  String
+  width        Int
+  height       Int
+  bytes        Int
+  alt          String      @default("")
+  status       ImageStatus @default(PENDING)
+  sortOrder    Int         @default(0)
+  uploadedById String?
+  createdAt    DateTime    @default(now())
+
+  place      Place @relation(fields: [placeId], references: [id], onDelete: Cascade)
+  uploadedBy User? @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+
+  @@index([placeId, status, sortOrder])
+}
+
+model Favorite {
+  userId    String
+  placeId   String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  place     Place    @relation(fields: [placeId], references: [id], onDelete: Cascade)
+
+  @@id([userId, placeId])
+}
+
+// ── Suggestions (the only way members change catalog data) ──────────────────
+
+enum SuggestionType {
+  NEW_PLACE
+  UPDATE_PLACE
+  REPORT_CLOSED
+}
+
+enum SuggestionStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  WITHDRAWN
+}
+
+model Suggestion {
+  id            String           @id @default(uuid())
+  communityId   String
+  /// Null for NEW_PLACE. Set when approved NEW_PLACE creates the place.
+  placeId       String?
+  type          SuggestionType
+  /// Validated by suggestionInputSchema (discriminated on `type`) in @tercero/shared.
+  payload       Json
+  note          String           @default("")
+  status        SuggestionStatus @default(PENDING)
+  submittedById String?
+  reviewedById  String?
+  reviewNote    String           @default("")
+  reviewedAt    DateTime?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  community   Community     @relation(fields: [communityId], references: [id], onDelete: Restrict)
+  place       Place?        @relation(fields: [placeId], references: [id], onDelete: Cascade)
+  submittedBy User?         @relation("SuggestionSubmitter", fields: [submittedById], references: [id], onDelete: SetNull)
+  reviewedBy  User?         @relation("SuggestionReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  triage      TriageResult?
+
+  @@index([communityId, status, createdAt])
+  @@index([submittedById, status])
+}
+
+enum TriageRecommendation {
+  APPROVE
+  REJECT
+  REVIEW
+}
+
+/// Output of tools/triage. One per suggestion; re-running triage overwrites.
+model TriageResult {
+  id             String               @id @default(uuid())
+  suggestionId   String               @unique
+  provider       String
+  model          String
+  /// Raw provider answers + rule hits, for auditing and future fine-tuning exports.
+  verdict        Json
+  recommendation TriageRecommendation
+  confidence     Float
+  /// True when the policy auto-applied the recommendation without a human.
+  autoApplied    Boolean              @default(false)
+  ranAt          DateTime             @default(now())
+
+  suggestion Suggestion @relation(fields: [suggestionId], references: [id], onDelete: Cascade)
+}
