@@ -41,6 +41,10 @@ erDiagram
 | Suggestion → TriageResult | Cascade | derived data |
 
 ## Choices worth knowing
+- **Private vs public names.** `firstName`/`lastName` (from sign-up, editable) are private: only the user and admins
+  see them. `displayName` is the **public** name ("Ana R." by default, `defaultPublicName`), the only name other
+  members ever see. `publicCredit = false` keeps someone off leaderboards and makes their activity anonymous.
+  Auth webhooks update the private names only, never the public one.
 - **Internal ids everywhere.** `User.id` is ours; `(authProvider, authSubject)` is the only link to the vendor.
   Swapping auth = new provider + backfill of `authSubject`. No other table knows about Clerk.
 - **`Place.attributes` is JSONB** validated by `amenitiesSchema` (derived from the amenity registry).

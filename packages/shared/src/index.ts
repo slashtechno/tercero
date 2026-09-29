@@ -16,5 +16,6 @@ export * from './schemas/place.ts';
 export * from './schemas/suggestion.ts';
 export * from './schemas/user.ts';
 export * from './text/csv.ts';
+export * from './text/public-name.ts';
 export * from './text/slug.ts';
 export * from './time/hours.ts';

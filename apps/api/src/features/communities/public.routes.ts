@@ -22,10 +22,10 @@ export const communitiesPublic = new Hono<AppEnv>()
 		const ctx = c.get('ctx');
 		const community = await communityOr404(ctx, c.req.param('slug'));
 		const page = await ctx.repos.placeEvents.listForCommunity(community.id, c.req.valid('query'));
-		// Credit the submitter by display name only; deleted users show as anonymous.
+		// Credit the submitter by PUBLIC name only; deleted or opted-out members stay anonymous.
 		const items = page.items.map(({ suggestion, ...e }) => {
 			const by = suggestion?.submittedBy;
-			return { ...e, by: by && !by.deletedAt ? by.displayName : null };
+			return { ...e, by: by && !by.deletedAt && by.publicCredit ? by.displayName : null };
 		});
 		return c.json({ items, nextCursor: page.nextCursor });
 	})

@@ -1,11 +1,13 @@
-import type { Role } from '@tercero/shared';
+import { defaultPublicName, type Role } from '@tercero/shared';
 import type { Db } from '../client.ts';
 
 export type ExternalIdentity = {
 	provider: string;
 	subject: string;
 	email?: string;
-	displayName?: string;
+	firstName?: string;
+	lastName?: string;
+	username?: string;
 	avatarUrl?: string;
 };
 
@@ -29,7 +31,9 @@ export function usersRepo(db: Db) {
 					authProvider: identity.provider,
 					authSubject: identity.subject,
 					email: details.email,
-					displayName: details.displayName ?? 'Member',
+					firstName: details.firstName ?? '',
+					lastName: details.lastName ?? '',
+					displayName: defaultPublicName(details),
 					avatarUrl: details.avatarUrl,
 				},
 			});
@@ -40,7 +44,16 @@ export function usersRepo(db: Db) {
 				include: { follows: { select: { communityId: true } } },
 			});
 		},
-		updateProfile(id: string, data: { displayName?: string; emailNotifications?: boolean }) {
+		updateProfile(
+			id: string,
+			data: {
+				firstName?: string;
+				lastName?: string;
+				displayName?: string;
+				publicCredit?: boolean;
+				emailNotifications?: boolean;
+			},
+		) {
 			return db.user.update({ where: { id }, data });
 		},
 		countAdmins() {
@@ -52,7 +65,14 @@ export function usersRepo(db: Db) {
 		softDeleteByIdentity(provider: string, subject: string) {
 			return db.user.updateMany({
 				where: { authProvider: provider, authSubject: subject },
-				data: { deletedAt: new Date(), email: null, avatarUrl: null, displayName: 'Former member' },
+				data: {
+					deletedAt: new Date(),
+					email: null,
+					avatarUrl: null,
+					firstName: '',
+					lastName: '',
+					displayName: 'Former member',
+				},
 			});
 		},
 		bumpTrust(id: string, delta: number) {

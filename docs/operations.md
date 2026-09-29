@@ -124,7 +124,7 @@ then `bun run --cwd mobile open:ios` / `open:android` and press Run. After web-o
 | App icon + splash, every size | [`@capacitor/assets`](https://github.com/ionic-team/capacitor-assets) "easy mode" | `mobile/assets/logo.svg` + brand color |
 | Copy the web bundle + plugins in | `cap sync` | — |
 
-Native plugins (app/back button + links, status-bar, splash-screen, share, geolocation) are listed in both
+Native plugins (app/back button + links, status-bar, splash-screen, share, geolocation, filesystem) are listed in both
 `mobile/package.json` and `apps/web/package.json` and used only through `apps/web/src/lib/platform`. They have
 web implementations too, so the same call works in the browser. Adding a plugin: `bun add` it in both packages,
 use it from `$lib/platform`, and put any permission it needs in `native.yaml`.

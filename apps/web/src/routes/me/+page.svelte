@@ -4,12 +4,13 @@ import { setFollowing } from '$features/communities/follow.ts';
 import { inbox } from '$features/notifications/inbox.svelte.ts';
 import NotificationList from '$features/notifications/NotificationList.svelte';
 import PlaceCard from '$features/places/PlaceCard.svelte';
+import ProfileSettings from '$features/profile/ProfileSettings.svelte';
 import SuggestionCard from '$features/suggestions/SuggestionCard.svelte';
 import { api, unwrap } from '$lib/api/client.ts';
 import type { Community, Favorite } from '$lib/api/types.ts';
 import { session } from '$lib/auth';
 import { me } from '$lib/auth/me.svelte.ts';
-import { Button, Card, EmptyState, PageHeader, Spinner, Tabs, toasts } from '$ui';
+import { Button, Card, EmptyState, PageHeader, Spinner, Tabs } from '$ui';
 
 let tab = $state('favorites');
 let favorites = $state<Favorite[] | null>(null);
@@ -29,11 +30,6 @@ $effect(() => {
 async function withdraw(id: string) {
 	await unwrap(api.me.suggestions[':id'].withdraw.$post({ param: { id } }));
 	suggestions = await loadSuggestions();
-}
-async function setEmail(on: boolean) {
-	await unwrap(api.me.$patch({ json: { emailNotifications: on } }));
-	await me.refresh();
-	toasts.push('success', on ? 'Emails on' : 'Emails off');
 }
 </script>
 
@@ -79,11 +75,8 @@ async function setEmail(on: boolean) {
 	{:else if tab === 'inbox'}
 		<NotificationList />
 	{:else}
-		<section class="space-y-6">
-			<label class="flex items-center justify-between gap-3 rounded-card border border-line bg-surface p-3 text-sm">
-				<span><span class="font-medium">Email me</span> when my suggestions or photos are reviewed{#if !me.user?.email} <span class="text-ink-muted">(no email on your account)</span>{/if}</span>
-				<input type="checkbox" class="size-5 accent-brand" checked={me.user?.emailNotifications ?? true} onchange={(e) => setEmail(e.currentTarget.checked)} />
-			</label>
+		<section class="space-y-8">
+			{#if me.user}<ProfileSettings />{:else}<Spinner />{/if}
 			<div>
 				<h2 class="mb-2 font-medium">Communities you follow</h2>
 				{#if followed.length === 0}<p class="text-sm text-ink-muted">None yet. Tap Follow on a community page.</p>{/if}
