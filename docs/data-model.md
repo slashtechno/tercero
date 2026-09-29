@@ -1,6 +1,6 @@
 # Data model
 
-**Owns:** `packages/db/prisma/schema.prisma` (the source of truth — read it), `packages/db/src/repositories/*`.
+Code: `packages/db/prisma/schema.prisma` (the source of truth — read it), `packages/db/src/repositories/*`.
 This page holds only the ERD and the reasoning the schema cannot express.
 
 ```mermaid
@@ -39,7 +39,7 @@ erDiagram
   Adding an amenity is a registry edit, not a migration. Filters use JSON path equality (`attributes->'wifi' = true`),
   fine at community scale; add a GIN index if a community exceeds ~50k places.
 - **No `DRAFT` place status.** Unpublished proposals are `Suggestion` rows; a `Place` row always represents
-  something that was once published (`PUBLISHED` → `ARCHIVED` hidden / `CLOSED` shown with a badge).
+  something that was once published (`PUBLISHED` → `ARCHIVED` hidden everywhere / `CLOSED` hidden from lists, badge on its detail page).
 - **`Suggestion.payload` shape is fixed by `type`** (`suggestionInputSchema` discriminated union). The apply logic
   is `packages/core/src/suggestions/service.ts#applyPayload` — one `case` per type.
 - **`trustScore`** increments on approved suggestions and gates triage auto-apply. Not user-visible.

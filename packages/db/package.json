@@ -17,6 +17,7 @@
 	"dependencies": {
 		"@prisma/adapter-pg": "^7.10.0",
 		"@prisma/client": "^7.10.0",
+		"@tercero/config": "workspace:*",
 		"@tercero/shared": "workspace:*",
 		"pg": "^8.16.0"
 	},

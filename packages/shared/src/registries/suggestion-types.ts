@@ -1,6 +1,6 @@
 /**
  * Suggestion type registry. Each type has a payload schema (see schemas/suggestion.ts) and an
- * "apply" implementation in packages/core/src/suggestions/apply.ts. Adding a type = add here,
+ * `case` in packages/core/src/suggestions/service.ts#applyPayload. Adding a type = add here,
  * add a payload schema, add an apply function, add a form in the web feature folder.
  */
 export const suggestionTypes = ['NEW_PLACE', 'UPDATE_PLACE', 'REPORT_CLOSED'] as const;

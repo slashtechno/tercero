@@ -1,0 +1,247 @@
+/**
+ * THE list of environment variables. `.env.example` and the table in docs/operations.md are generated
+ * from it (`bun run config:docs`); `bun run check` fails if they drift. Code reads values through
+ * `config` / `requireVar` in index.ts, never `process.env` directly.
+ */
+export type VarSpec = {
+	key: string;
+	group: Group;
+	description: string;
+	/** Applied when the variable is unset. Omit for secrets and for values that must be chosen. */
+	default?: string;
+	/** `true` = always required; a string = required only under that condition (documented, enforced by the factory). */
+	required?: true | string;
+	/** Example value for .env.example when there is no default. */
+	example?: string;
+	secret?: boolean;
+	usedBy: ('api' | 'web' | 'db' | 'tools' | 'web-build')[];
+};
+
+export type Group = 'Database' | 'API' | 'Auth' | 'Storage' | 'Web' | 'AI triage';
+
+export const configSpec = [
+	// ── Database
+	{
+		key: 'DATABASE_URL',
+		group: 'Database',
+		description: 'Postgres connection string.',
+		required: true,
+		example: 'postgresql://tercero:tercero@localhost:5433/tercero',
+		usedBy: ['db', 'api', 'tools'],
+	},
+
+	// ── API
+	{
+		key: 'NODE_ENV',
+		group: 'API',
+		description: '`production` disables the dev auth provider.',
+		default: 'development',
+		usedBy: ['api'],
+	},
+	{
+		key: 'API_PORT',
+		group: 'API',
+		description: 'Port for the Bun/Docker server (`src/serve.ts`). Ignored on Vercel.',
+		default: '8787',
+		usedBy: ['api'],
+	},
+	{
+		key: 'API_PUBLIC_URL',
+		group: 'API',
+		description:
+			'Public base URL of the API; used to build file URLs for the `local` storage provider.',
+		default: 'http://localhost:8787',
+		usedBy: ['api'],
+	},
+	{
+		key: 'API_CORS_ORIGINS',
+		group: 'API',
+		description:
+			'Comma-separated browser origins allowed to call the API. Capacitor origins are always allowed.',
+		default: 'http://localhost:5173',
+		usedBy: ['api'],
+	},
+
+	// ── Auth
+	{
+		key: 'AUTH_PROVIDER',
+		group: 'Auth',
+		description:
+			'`dev` (header `x-dev-user`, local only) or `clerk`. Must match `PUBLIC_AUTH_PROVIDER`.',
+		default: 'dev',
+		usedBy: ['api'],
+	},
+	{
+		key: 'CLERK_SECRET_KEY',
+		group: 'Auth',
+		description: 'Clerk backend key.',
+		required: 'AUTH_PROVIDER=clerk',
+		secret: true,
+		usedBy: ['api'],
+	},
+	{
+		key: 'CLERK_PUBLISHABLE_KEY',
+		group: 'Auth',
+		description: 'Clerk publishable key (server side; the web uses the PUBLIC_ copy).',
+		required: 'AUTH_PROVIDER=clerk',
+		usedBy: ['api'],
+	},
+	{
+		key: 'CLERK_WEBHOOK_SIGNING_SECRET',
+		group: 'Auth',
+		description: 'Verifies Clerk webhooks posted to `/public/webhooks/auth`.',
+		required: 'AUTH_PROVIDER=clerk and webhooks configured',
+		secret: true,
+		usedBy: ['api'],
+	},
+
+	// ── Storage
+	{
+		key: 'STORAGE_PROVIDER',
+		group: 'Storage',
+		description: '`local` (disk, served by the API), `s3` (R2 / MinIO / AWS) or `vercel-blob`.',
+		default: 'local',
+		usedBy: ['api', 'tools'],
+	},
+	{
+		key: 'STORAGE_LOCAL_DIR',
+		group: 'Storage',
+		description: 'Upload folder for the `local` provider.',
+		default: './data/uploads',
+		usedBy: ['api', 'tools'],
+	},
+	{
+		key: 'S3_ENDPOINT',
+		group: 'Storage',
+		description:
+			'S3-compatible endpoint, e.g. `https://<account>.r2.cloudflarestorage.com` or `http://localhost:9000`.',
+		required: 'STORAGE_PROVIDER=s3',
+		example: 'http://localhost:9000',
+		usedBy: ['api', 'tools'],
+	},
+	{
+		key: 'S3_REGION',
+		group: 'Storage',
+		description: 'Region; `auto` for R2 and MinIO.',
+		default: 'auto',
+		usedBy: ['api', 'tools'],
+	},
+	{
+		key: 'S3_BUCKET',
+		group: 'Storage',
+		description: 'Bucket name.',
+		required: 'STORAGE_PROVIDER=s3',
+		example: 'tercero',
+		usedBy: ['api', 'tools'],
+	},
+	{
+		key: 'S3_ACCESS_KEY_ID',
+		group: 'Storage',
+		description: 'Access key.',
+		required: 'STORAGE_PROVIDER=s3',
+		example: 'minio',
+		usedBy: ['api', 'tools'],
+	},
+	{
+		key: 'S3_SECRET_ACCESS_KEY',
+		group: 'Storage',
+		description: 'Secret key.',
+		required: 'STORAGE_PROVIDER=s3',
+		secret: true,
+		example: 'minio123',
+		usedBy: ['api', 'tools'],
+	},
+	{
+		key: 'S3_PUBLIC_BASE_URL',
+		group: 'Storage',
+		description: 'Public URL prefix for objects (bucket public URL or CDN).',
+		required: 'STORAGE_PROVIDER=s3',
+		example: 'http://localhost:9000/tercero',
+		usedBy: ['api', 'tools'],
+	},
+	{
+		key: 'BLOB_READ_WRITE_TOKEN',
+		group: 'Storage',
+		description: 'Vercel Blob token.',
+		required: 'STORAGE_PROVIDER=vercel-blob',
+		secret: true,
+		usedBy: ['api', 'tools'],
+	},
+
+	// ── Web (PUBLIC_* is inlined into the browser bundle at build time)
+	{
+		key: 'PUBLIC_API_BASE_URL',
+		group: 'Web',
+		description: 'API origin the browser and the Capacitor app call.',
+		default: 'http://localhost:8787',
+		usedBy: ['web'],
+	},
+	{
+		key: 'PUBLIC_AUTH_PROVIDER',
+		group: 'Web',
+		description: '`dev` or `clerk`; must match the API.',
+		default: 'dev',
+		usedBy: ['web'],
+	},
+	{
+		key: 'PUBLIC_CLERK_PUBLISHABLE_KEY',
+		group: 'Web',
+		description: 'Clerk publishable key for the browser SDK.',
+		required: 'PUBLIC_AUTH_PROVIDER=clerk',
+		usedBy: ['web'],
+	},
+	{
+		key: 'PUBLIC_BUILD_TARGET',
+		group: 'Web',
+		description: 'Runtime hint matching `BUILD_TARGET`; `capacitor` turns SSR off.',
+		default: 'vercel',
+		usedBy: ['web', 'web-build'],
+	},
+	{
+		key: 'BUILD_TARGET',
+		group: 'Web',
+		description:
+			'Adapter: `vercel`, `node` (Docker) or `capacitor` (static SPA for the native app).',
+		default: 'vercel',
+		usedBy: ['web-build'],
+	},
+
+	// ── AI triage (batch only)
+	{
+		key: 'DECISIONS_BASE_URL',
+		group: 'AI triage',
+		description:
+			'System One endpoint: `laya-serve` locally or `https://api.typesafe.ai` (Jev). Unset = triage uses rules only.',
+		example: 'http://localhost:8000',
+		usedBy: ['tools'],
+	},
+	{
+		key: 'DECISIONS_API_KEY',
+		group: 'AI triage',
+		description: 'Bearer token for the decision endpoint (Jev). Empty for local Laya.',
+		secret: true,
+		usedBy: ['tools'],
+	},
+	{
+		key: 'DECISIONS_MODEL',
+		group: 'AI triage',
+		description: 'Model name passed to the endpoint, if it supports several.',
+		usedBy: ['tools'],
+	},
+	{
+		key: 'OLLAMA_BASE_URL',
+		group: 'AI triage',
+		description: 'Ollama server for text extraction. Unset = disabled.',
+		example: 'http://localhost:11434',
+		usedBy: ['tools'],
+	},
+	{
+		key: 'OLLAMA_MODEL',
+		group: 'AI triage',
+		description: 'Ollama model tag.',
+		default: 'gemma4:e2b',
+		usedBy: ['tools'],
+	},
+] as const satisfies readonly VarSpec[];
+
+export type ConfigKey = (typeof configSpec)[number]['key'];

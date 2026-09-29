@@ -24,6 +24,21 @@ const paths: Record<string, string> = {
 	camera: 'M4 8h3l2-3h6l2 3h3v11H4zM12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z',
 	check: 'M5 13l4 4L19 7',
 	x: 'M6 6l12 12M18 6L6 18',
+	// categories
+	coffee:
+		'M4 8h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V8zM17 10h2a2 2 0 0 1 0 4h-2M7 3c0 1 1 1 1 2M11 3c0 1 1 1 1 2',
+	book: 'M4 4h6a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4zM20 4h-6a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h7z',
+	tree: 'M12 3l5 7h-3l4 5h-5v6h-2v-6H6l4-5H7z',
+	users:
+		'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2 20a7 7 0 0 1 14 0M16 4a3.5 3.5 0 0 1 0 7M22 20a7 7 0 0 0-5-6.7',
+	laptop: 'M4 5h16v10H4zM2 19h20',
+	wrench: 'M14 4a5 5 0 0 0-4.6 6.9L3 17.3 6.7 21l6.4-6.4A5 5 0 0 0 20 10l-3 1-2-2 1-3z',
+	dice: 'M4 4h16v16H4zM8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01',
+	bookmark: 'M6 3h12v18l-6-4-6 4z',
+	landmark: 'M3 21h18M4 10h16M6 10v8M10 10v8M14 10v8M18 10v8M12 3 3 8h18z',
+	ball: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18',
+	building: 'M4 21h16M6 21V5l6-2 6 2v16M10 9h.01M14 9h.01M10 13h.01M14 13h.01M10 21v-4h4v4',
+	glass: 'M6 3h12l-1 8a5 5 0 0 1-10 0zM12 16v5M8 21h8',
 };
 </script>
 
