@@ -1,0 +1,38 @@
+/// <reference types="bun-types" />
+import { mkdir, rm } from 'node:fs/promises';
+import { dirname, join, normalize } from 'node:path';
+import type { StorageProvider } from '../provider.ts';
+
+/** Filesystem storage for local dev and single-box Docker deployments. */
+export function localStorageProvider(opts: {
+	dir: string;
+	publicBaseUrl: string;
+}): StorageProvider {
+	const safePath = (key: string) => {
+		const p = normalize(join(opts.dir, key));
+		if (!p.startsWith(normalize(opts.dir))) throw new Error('invalid key');
+		return p;
+	};
+	return {
+		name: 'local',
+		async put(key, body, contentType) {
+			const path = safePath(key);
+			await mkdir(dirname(path), { recursive: true });
+			await Bun.write(path, body, { type: contentType } as never);
+			return { key, url: this.publicUrl(key) };
+		},
+		async delete(key) {
+			await rm(safePath(key), { force: true });
+		},
+		publicUrl(key) {
+			return `${opts.publicBaseUrl}/${key}`;
+		},
+		async serve(key) {
+			const file = Bun.file(safePath(key));
+			if (!(await file.exists())) return null;
+			return new Response(file, {
+				headers: { 'cache-control': 'public, max-age=31536000, immutable' },
+			});
+		},
+	};
+}

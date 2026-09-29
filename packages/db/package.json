@@ -1,0 +1,29 @@
+{
+	"name": "@tercero/db",
+	"private": true,
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts"
+	},
+	"scripts": {
+		"generate": "prisma generate",
+		"migrate": "prisma migrate dev",
+		"deploy": "prisma migrate deploy",
+		"studio": "prisma studio",
+		"seed": "bun --env-file=../../.env run prisma/seed.ts",
+		"typecheck": "tsc --noEmit",
+		"grant-admin": "bun --env-file=../../.env run prisma/grant-admin.ts"
+	},
+	"dependencies": {
+		"@prisma/adapter-pg": "^7.10.0",
+		"@prisma/client": "^7.10.0",
+		"@tercero/shared": "workspace:*",
+		"pg": "^8.16.0"
+	},
+	"devDependencies": {
+		"@types/pg": "^8.15.0",
+		"bun-types": "^1.3.14",
+		"dotenv": "^17",
+		"prisma": "^7.10.0"
+	}
+}

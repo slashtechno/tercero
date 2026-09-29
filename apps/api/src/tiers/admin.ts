@@ -1,0 +1,16 @@
+import { Hono } from 'hono';
+import { communitiesAdmin } from '../features/communities/admin.routes.ts';
+import { placesAdmin } from '../features/places/admin.routes.ts';
+import { taxonomyAdmin } from '../features/taxonomy/admin.routes.ts';
+import { usersAdmin } from '../features/users/admin.routes.ts';
+import type { AuthedEnv } from '../http/context.ts';
+import { requireAuth, requireGlobalAdmin } from '../middleware/authz.ts';
+
+/** Tier: global admin (the owner). Cross-community and destructive operations only. */
+export const adminTier = new Hono<AuthedEnv>()
+	.use(requireAuth)
+	.use(requireGlobalAdmin)
+	.route('/communities', communitiesAdmin)
+	.route('/taxonomy', taxonomyAdmin)
+	.route('/users', usersAdmin)
+	.route('/places', placesAdmin);

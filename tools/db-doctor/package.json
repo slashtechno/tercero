@@ -1,0 +1,16 @@
+{
+	"name": "@tercero/db-doctor",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"start": "bun --env-file=../../.env src/index.ts",
+		"typecheck": "tsc --noEmit"
+	},
+	"dependencies": {
+		"@tercero/db": "workspace:*",
+		"@tercero/storage": "workspace:*"
+	},
+	"devDependencies": {
+		"bun-types": "^1.3.14"
+	}
+}
