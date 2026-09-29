@@ -20,6 +20,16 @@ export const communitiesStaff = new Hono<AuthedEnv>()
 	.get('/members', requireCan('community:members'), async (c) =>
 		c.json(await c.get('ctx').repos.communities.listMembers(param(c, 'communityId'))),
 	)
+	// Minimal user lookup for adding members: name/email match, few fields, small page.
+	.get(
+		'/members/search',
+		requireCan('community:members'),
+		validate('query', z.object({ q: z.string().trim().min(2).max(80) })),
+		async (c) => {
+			const users = await c.get('ctx').repos.users.list({ q: c.req.valid('query').q, limit: 10 });
+			return c.json(users.map((u) => ({ id: u.id, displayName: u.displayName, email: u.email })));
+		},
+	)
 	.put(
 		'/members',
 		requireCan('community:members'),

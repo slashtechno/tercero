@@ -1,8 +1,10 @@
 <script lang="ts">
+import { can } from '@tercero/authz';
 import { page } from '$app/state';
 import PlaceCard from '$features/places/PlaceCard.svelte';
 import SuggestionCard from '$features/suggestions/SuggestionCard.svelte';
 import type { PendingImage, PlaceSummary, Suggestion } from '$lib/api/types.ts';
+import { me } from '$lib/auth/me.svelte.ts';
 import { Button, EmptyState, Input, PageHeader, Spinner, Tabs, toasts } from '$ui';
 import { staffFor } from './queue.svelte.ts';
 
@@ -34,7 +36,13 @@ async function moderate(id: string, status: 'APPROVED' | 'REJECTED') {
 }
 </script>
 
-<PageHeader title="Review queue" back="/staff" />
+<PageHeader title="Review queue" back="/staff">
+	{#snippet actions()}
+		{#if can(me.principal, 'community:members', { communityId })}
+			<Button size="sm" variant="secondary" href="/staff/{communityId}/members">Members</Button>
+		{/if}
+	{/snippet}
+</PageHeader>
 
 <Tabs
 	tabs={[

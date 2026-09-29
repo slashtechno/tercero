@@ -42,6 +42,10 @@ export const imagesStaff = new Hono<AuthedEnv>()
 		),
 		async (c) => {
 			const { placeId, orderedIds } = c.req.valid('json');
+			// Scope check: the place must belong to the community in the URL (the repo then restricts each id to the place).
+			const place = await c.get('ctx').repos.places.findById(placeId);
+			if (!place || place.communityId !== param(c, 'communityId'))
+				throw new HTTPException(404, { message: 'Place not found' });
 			await c.get('ctx').repos.images.reorder(placeId, orderedIds);
 			return c.json({ ok: true });
 		},

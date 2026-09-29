@@ -152,6 +152,6 @@ async function setRole(id: string, globalRole: 'MEMBER' | 'ADMIN') {
 				</div>
 			{/each}
 		</div>
-		<p class="mt-4 text-xs text-ink-muted">Community roles (moderator/admin) are managed per community by its admins via the members API; a UI for that lives in the staff area's community settings (see docs/features/communities.md).</p>
+		<p class="mt-4 text-xs text-ink-muted">Community roles (moderator/admin) are managed per community: Staff → community → Members.</p>
 	{/if}
 {/if}

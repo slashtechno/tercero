@@ -6,6 +6,7 @@ Human-facing documentation. One source of truth per topic; nothing here repeats 
 
 | Doc | Read it when | Owns (code it describes) |
 |---|---|---|
+| [onboarding.md](onboarding.md) | your first hour: run it, mental model, worked examples, PR checklist | nothing (guided tour) |
 | [architecture.md](architecture.md) | first day; deploying; adding an app or package | repo layout, request flow, build targets, Dockerfiles |
 | [data-model.md](data-model.md) | changing tables or relations | `packages/db` (schema is the truth; doc holds rationale + ERD) |
 | [api.md](api.md) | adding/changing an endpoint | `apps/api` tiers, CRUD matrix, error envelope |

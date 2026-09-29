@@ -19,7 +19,7 @@ Route list: `bun run api:routes` (generated; not repeated here).
 | Entity | Create | Read | Update | Delete |
 |---|---|---|---|---|
 | Community | admin | public | community admin (`community:edit`) | admin; 409 while it has places |
-| Membership | community admin (`PUT /members`) | community admin | same (role change = upsert) | community admin |
+| Membership | community admin (`PUT /members`) | community admin; `GET /members/search?q=` returns id/name/email of matching users | same (role change = upsert) | community admin |
 | Category / Tag | admin (upsert by slug) | public | admin (upsert) | admin; 409 while in use |
 | Place | **only via approved NEW_PLACE suggestion** | public (published); staff (all statuses) | staff PATCH (`place:edit`), status (`place:archive`) | admin hard delete only (cascades, removes storage objects) |
 | PlaceImage | member upload → `PENDING` | public (approved) | staff approve/reject/reorder | uploader while pending; staff any |
