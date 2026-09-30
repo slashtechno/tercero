@@ -3,17 +3,22 @@ import type { Db } from '../client.ts';
 import type { Prisma } from '../generated/client.ts';
 import { cursorArgs, toPage } from './pagination.ts';
 
-export const suggestionInclude = {
+/** What a member sees of their own suggestions: no triage verdict (staff-only). */
+const memberInclude = {
 	community: { select: { id: true, slug: true, name: true } },
-	submittedBy: { select: { id: true, displayName: true, trustScore: true } },
 	reviewedBy: { select: { id: true, displayName: true } },
 	place: { select: { id: true, name: true, slug: true } },
+} satisfies Prisma.SuggestionInclude;
+
+export const suggestionInclude = {
+	...memberInclude,
+	submittedBy: { select: { id: true, displayName: true, trustScore: true } },
 	triage: true,
 } satisfies Prisma.SuggestionInclude;
 
 export function suggestionsRepo(db: Db) {
 	return {
-		create(data: {
+		async create(data: {
 			communityId: string;
 			placeId: string | null;
 			type: SuggestionType;
@@ -21,7 +26,8 @@ export function suggestionsRepo(db: Db) {
 			note: string;
 			submittedById: string;
 		}) {
-			return db.suggestion.create({ data, include: suggestionInclude });
+			const { id } = await db.suggestion.create({ data, select: { id: true } });
+			return db.suggestion.findUniqueOrThrow({ where: { id }, include: memberInclude });
 		},
 		findById(id: string) {
 			return db.suggestion.findUnique({ where: { id }, include: suggestionInclude });
@@ -41,10 +47,14 @@ export function suggestionsRepo(db: Db) {
 			});
 			return toPage(rows, q.limit);
 		},
+		/** Quota check: a member's suggestions still waiting for review. */
+		countPending(userId: string) {
+			return db.suggestion.count({ where: { submittedById: userId, status: 'PENDING' } });
+		},
 		listForUser(userId: string) {
 			return db.suggestion.findMany({
 				where: { submittedById: userId },
-				include: suggestionInclude,
+				include: memberInclude,
 				orderBy: { createdAt: 'desc' },
 				take: 100,
 			});
@@ -57,23 +67,37 @@ export function suggestionsRepo(db: Db) {
 				take: limit,
 			});
 		},
-		review(
+		/**
+		 * Moves a PENDING suggestion to its decision in one conditional write. Returns false when it was no longer
+		 * pending (already reviewed, withdrawn, or a concurrent review won), so it is applied at most once.
+		 */
+		async claimForReview(
 			id: string,
-			data: {
-				status: SuggestionStatus;
-				reviewedById: string | null;
-				reviewNote: string;
-				placeId?: string;
-			},
+			data: { status: 'APPROVED' | 'REJECTED'; reviewedById: string | null; reviewNote: string },
 		) {
+			const { count } = await db.suggestion.updateMany({
+				where: { id, status: 'PENDING' },
+				data: { ...data, reviewedAt: new Date() },
+			});
+			return count === 1;
+		},
+		/** Undoes claimForReview when applying the suggestion failed, so it can be reviewed again. */
+		unclaim(id: string) {
 			return db.suggestion.update({
 				where: { id },
-				data: { ...data, reviewedAt: new Date() },
-				include: suggestionInclude,
+				data: { status: 'PENDING', reviewedById: null, reviewNote: '', reviewedAt: null },
 			});
 		},
-		withdraw(id: string) {
-			return db.suggestion.update({ where: { id }, data: { status: 'WITHDRAWN' } });
+		setPlace(id: string, placeId: string) {
+			return db.suggestion.update({ where: { id }, data: { placeId } });
+		},
+		/** Conditional like claimForReview: false when it was no longer pending. */
+		async withdraw(id: string) {
+			const { count } = await db.suggestion.updateMany({
+				where: { id, status: 'PENDING' },
+				data: { status: 'WITHDRAWN' },
+			});
+			return count === 1;
 		},
 		upsertTriage(
 			suggestionId: string,

@@ -56,6 +56,19 @@ describe.skipIf(!hasDb)('place services', () => {
 		expect(updated.phone).toBe('123');
 	});
 
+	it('edits a place whose stored amenities hold a value the registry no longer accepts', async () => {
+		const p = await createPlace(
+			f.ctx,
+			f.community.id,
+			details('Ash Annex', f.category.slug),
+			null,
+			staff(),
+		);
+		await f.db.place.update({ where: { id: p.id }, data: { attributes: { cost: 'cheap' } } });
+		const updated = await patchPlace(f.ctx, p.id, { phone: '42' }, staff());
+		expect(updated.phone).toBe('42');
+	});
+
 	it('throttles check-ins and refreshes verifiedAt', async () => {
 		const p = await createPlace(
 			f.ctx,
@@ -89,7 +102,7 @@ describe.skipIf(!hasDb)('place services', () => {
 		const source = await f.ctx.repos.places.findById(b.id);
 		expect(source?.status).toBe('ARCHIVED');
 		expect(source?.mergedInto?.slug).toBe(a.slug);
-		expect(await f.ctx.repos.favorites.idsForUser(f.user.id)).toContain(a.id);
+		expect(await f.ctx.repos.favorites.isFavorite(f.user.id, a.id)).toBe(true);
 		await expect(mergePlaces(f.ctx, b.id, a.id, staff())).rejects.toThrow(/already/);
 	});
 

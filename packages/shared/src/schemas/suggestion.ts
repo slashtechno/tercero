@@ -29,7 +29,6 @@ export const suggestionReviewSchema = z.object({
 	decision: z.enum(['APPROVED', 'REJECTED']),
 	note: z.string().trim().max(500).default(''),
 });
-export type SuggestionReview = z.infer<typeof suggestionReviewSchema>;
 
 export const suggestionQueueQuerySchema = z.object({
 	communityId: idSchema.optional(),

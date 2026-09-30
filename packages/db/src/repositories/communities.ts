@@ -1,4 +1,4 @@
-import type { CommunityInput } from '@tercero/shared';
+import type { CommunityInput, CommunityPatch } from '@tercero/shared';
 import type { Db } from '../client.ts';
 
 function toRow(input: CommunityInput) {
@@ -79,7 +79,7 @@ export function communitiesRepo(db: Db) {
 		create(input: CommunityInput) {
 			return db.community.create({ data: toRow(input) });
 		},
-		update(id: string, input: Partial<CommunityInput>) {
+		update(id: string, input: CommunityPatch) {
 			const data = {
 				...(input.slug !== undefined && { slug: input.slug }),
 				...(input.name !== undefined && { name: input.name }),

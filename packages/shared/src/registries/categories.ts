@@ -18,5 +18,3 @@ export const categorySeeds = [
 	{ slug: 'bar-pub', name: 'Bar / pub', icon: 'glass' },
 	{ slug: 'other', name: 'Other', icon: 'pin' },
 ] as const;
-
-export type CategorySeedSlug = (typeof categorySeeds)[number]['slug'];

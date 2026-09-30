@@ -10,6 +10,7 @@ export function favoritesRepo(db: Db) {
 					place: { select: { ...placeSummarySelect, community: { select: { slug: true } } } },
 				},
 				orderBy: { createdAt: 'desc' },
+				take: 200,
 			});
 		},
 		add(userId: string, placeId: string) {
@@ -22,10 +23,10 @@ export function favoritesRepo(db: Db) {
 		remove(userId: string, placeId: string) {
 			return db.favorite.deleteMany({ where: { userId, placeId } });
 		},
-		idsForUser(userId: string) {
+		isFavorite(userId: string, placeId: string) {
 			return db.favorite
-				.findMany({ where: { userId }, select: { placeId: true } })
-				.then((r) => r.map((f) => f.placeId));
+				.findUnique({ where: { userId_placeId: { userId, placeId } }, select: { placeId: true } })
+				.then(Boolean);
 		},
 	};
 }

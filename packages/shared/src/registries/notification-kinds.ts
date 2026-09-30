@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { suggestionTypeLabels } from './suggestion-types.ts';
+import { suggestionTypeLabels, suggestionTypes } from './suggestion-types.ts';
 
 /**
  * Notification kind registry: payload schema + how it reads, in one place. The same text is used for the
@@ -18,7 +18,7 @@ export const notificationSchema = z.discriminatedUnion('kind', [
 		kind: z.literal('suggestion_reviewed'),
 		payload: placeRef.extend({
 			suggestionId: z.string(),
-			type: z.enum(['NEW_PLACE', 'UPDATE_PLACE', 'REPORT_CLOSED']),
+			type: z.enum(suggestionTypes),
 			decision,
 			reviewNote: z.string(),
 		}),

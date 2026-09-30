@@ -220,6 +220,7 @@ model PlaceTag {
   tag     Tag    @relation(fields: [tagId], references: [id], onDelete: Cascade)
 
   @@id([placeId, tagId])
+  @@index([tagId])
 }
 
 enum ImageStatus {
@@ -257,6 +258,7 @@ model Favorite {
   place     Place    @relation(fields: [placeId], references: [id], onDelete: Cascade)
 
   @@id([userId, placeId])
+  @@index([placeId])
 }
 
 // ── Suggestions (the only way members change catalog data) ──────────────────
@@ -300,6 +302,8 @@ model Suggestion {
 
   @@index([communityId, status, createdAt])
   @@index([submittedById, status])
+  @@index([status, createdAt])
+  @@index([placeId])
 }
 
 enum TriageRecommendation {

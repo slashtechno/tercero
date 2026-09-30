@@ -1,5 +1,5 @@
 import type { PlaceDetails } from '@tercero/shared';
-import { amenitiesSchema, parseHours } from '@tercero/shared';
+import { parseAmenities, parseHours } from '@tercero/shared';
 
 type PlaceWithRelations = {
 	name: string;
@@ -25,7 +25,7 @@ export function toDetails(p: PlaceWithRelations): PlaceDetails {
 		location: { lat: p.lat, lng: p.lng },
 		website: p.website,
 		phone: p.phone,
-		attributes: amenitiesSchema.parse(p.attributes ?? {}),
+		attributes: parseAmenities(p.attributes),
 		hours: parseHours(p.hours),
 		tagSlugs: p.tags.map((t) => t.tag.slug),
 	};

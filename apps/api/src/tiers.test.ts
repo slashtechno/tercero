@@ -23,8 +23,20 @@ describe('route tiers', () => {
 		}
 	});
 
-	it('answers health publicly', async () => {
+	it('answers health publicly, with security headers', async () => {
 		const res = await app.request('/public/health');
 		expect(res.status).toBe(200);
+		expect(res.headers.get('x-content-type-options')).toBe('nosniff');
+		expect(res.headers.get('cross-origin-resource-policy')).toBe('cross-origin');
+	});
+
+	it('refuses oversized bodies with the error envelope', async () => {
+		const res = await app.request('/public/webhooks/auth', {
+			method: 'POST',
+			headers: { 'content-length': String(10 * 1024 * 1024) },
+			body: 'x'.repeat(10 * 1024 * 1024),
+		});
+		expect(res.status).toBe(413);
+		expect((await res.json()).error.code).toBe('TOO_LARGE');
 	});
 });

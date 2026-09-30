@@ -7,6 +7,7 @@ import {
 	uniqueSlug,
 	weeklyHoursSchema,
 } from '@tercero/shared';
+import { communityOr404 } from '../communities/service.ts';
 import type { Ctx } from '../context.ts';
 import { DomainError } from '../errors.ts';
 import { changedKeys, toDetails } from './details.ts';
@@ -45,7 +46,7 @@ async function resolveDetails(ctx: Ctx, input: PlacePatch) {
 	return { row, tagIds };
 }
 
-async function placeOr404(ctx: Ctx, placeId: string) {
+export async function placeOr404(ctx: Ctx, placeId: string) {
 	const place = await ctx.repos.places.findById(placeId);
 	if (!place) throw new DomainError('NOT_FOUND', 'Place not found');
 	return place;
@@ -58,8 +59,7 @@ export async function createPlace(
 	createdById: string | null,
 	actor: Actor,
 ) {
-	const community = await ctx.repos.communities.findById(communityId);
-	if (!community) throw new DomainError('NOT_FOUND', 'Community not found');
+	await communityOr404(ctx, communityId);
 	const { row, tagIds } = await resolveDetails(ctx, details);
 	const slug = await uniqueSlug(details.name, (s) => ctx.repos.places.slugExists(communityId, s));
 	const place = await ctx.repos.places.create(

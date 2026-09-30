@@ -1,9 +1,9 @@
 import { defaultPublicName, type Role } from '@tercero/shared';
 import type { Db } from '../client.ts';
+import { Prisma } from '../generated/client.ts';
 
-export type ExternalIdentity = {
-	provider: string;
-	subject: string;
+/** Profile details from the auth provider (structurally @tercero/auth's ExternalIdentity). */
+type Identity = {
 	email?: string;
 	firstName?: string;
 	lastName?: string;
@@ -18,25 +18,36 @@ export function usersRepo(db: Db) {
 				where: { authProvider_authSubject: { authProvider: provider, authSubject: subject } },
 			});
 		},
-		/** Called on first sight of a token subject. `hydrate` fetches profile details lazily. */
+		/**
+		 * Called on first sight of a token subject. `hydrate` fetches profile details lazily. Concurrent first
+		 * requests race to create the row; the loser (unique violation) reads the winner's row instead.
+		 */
 		async findOrCreateByIdentity(
 			identity: { provider: string; subject: string },
-			hydrate: () => Promise<Omit<ExternalIdentity, 'provider' | 'subject'>>,
+			hydrate: () => Promise<Identity>,
 		) {
 			const existing = await this.findByIdentity(identity.provider, identity.subject);
 			if (existing) return existing;
 			const details = await hydrate();
-			return db.user.create({
-				data: {
-					authProvider: identity.provider,
-					authSubject: identity.subject,
-					email: details.email,
-					firstName: details.firstName ?? '',
-					lastName: details.lastName ?? '',
-					displayName: defaultPublicName(details),
-					avatarUrl: details.avatarUrl,
-				},
-			});
+			try {
+				return await db.user.create({
+					data: {
+						authProvider: identity.provider,
+						authSubject: identity.subject,
+						email: details.email,
+						firstName: details.firstName ?? '',
+						lastName: details.lastName ?? '',
+						displayName: defaultPublicName(details),
+						avatarUrl: details.avatarUrl,
+					},
+				});
+			} catch (err) {
+				if (!(err instanceof Prisma.PrismaClientKnownRequestError) || err.code !== 'P2002')
+					throw err;
+				const winner = await this.findByIdentity(identity.provider, identity.subject);
+				if (!winner) throw err;
+				return winner;
+			}
 		},
 		findById(id: string) {
 			return db.user.findUnique({
@@ -47,6 +58,7 @@ export function usersRepo(db: Db) {
 		updateProfile(
 			id: string,
 			data: {
+				email?: string;
 				firstName?: string;
 				lastName?: string;
 				displayName?: string;

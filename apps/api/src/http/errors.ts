@@ -4,12 +4,14 @@ import type { ApiError } from '@tercero/shared';
 import type { Context } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
+import { ZodError } from 'zod';
 
 const domainStatus: Record<DomainError['code'], ContentfulStatusCode> = {
 	NOT_FOUND: 404,
 	CONFLICT: 409,
 	INVALID: 400,
 	FORBIDDEN: 403,
+	RATE_LIMITED: 429,
 };
 
 export function fail(
@@ -34,6 +36,8 @@ export function onError(err: Error, c: Context) {
 			httpCode(err.status),
 			err.message || 'Request failed',
 		);
+	// A schema parse inside a service (stored JSON, suggestion payloads): same envelope as validate().
+	if (err instanceof ZodError) return fail(c, 400, 'VALIDATION', 'Invalid request', err.issues);
 	if (err instanceof Prisma.PrismaClientKnownRequestError) {
 		if (err.code === 'P2003')
 			return fail(c, 409, 'IN_USE', 'Record is referenced by other data and cannot be deleted');
@@ -53,6 +57,7 @@ function httpCode(status: number) {
 			403: 'FORBIDDEN',
 			404: 'NOT_FOUND',
 			413: 'TOO_LARGE',
+			429: 'RATE_LIMITED',
 		}[status] ?? 'ERROR'
 	);
 }

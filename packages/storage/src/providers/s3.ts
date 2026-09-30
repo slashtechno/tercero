@@ -28,7 +28,6 @@ export function s3StorageProvider(opts: Options): StorageProvider {
 				headers: { 'content-type': contentType, 'content-length': String(body.byteLength) },
 			});
 			if (!res.ok) throw new Error(`S3 put failed: ${res.status} ${await res.text()}`);
-			return { key, url: this.publicUrl(key) };
 		},
 		async delete(key) {
 			const res = await aws.fetch(objectUrl(key), { method: 'DELETE' });

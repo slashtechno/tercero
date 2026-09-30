@@ -118,8 +118,18 @@ export const amenitiesSchema = z
 
 export type Amenities = z.infer<typeof amenitiesSchema>;
 
-export function amenityByKey(key: string): AmenityDef | undefined {
-	return amenities.find((a) => a.key === key);
+/**
+ * Reads stored attributes JSON: keeps only registry keys with valid values, in registry order. Unknown keys and
+ * values a registry change made invalid are dropped (treated as unknown) instead of failing the whole place.
+ */
+export function parseAmenities(raw: unknown): Amenities {
+	const input = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
+	const out: Record<string, unknown> = {};
+	for (const a of amenities) {
+		const r = fieldSchema(a).safeParse(input[a.key]);
+		if (r.success) out[a.key] = r.data;
+	}
+	return out as Amenities;
 }
 
 export function amenityValueLabel(def: AmenityDef, value: unknown): string | undefined {
