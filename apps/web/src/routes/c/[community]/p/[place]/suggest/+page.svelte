@@ -4,23 +4,23 @@ import { page } from '$app/state';
 import { toDetails } from '$features/places/details.ts';
 import PlaceForm from '$features/places/PlaceForm.svelte';
 import { api, unwrap } from '$lib/api/client.ts';
-import { session } from '$lib/auth';
+import { SignInPrompt, session } from '$lib/auth';
 import { Button, Field, PageHeader, Tabs, Textarea, toasts } from '$ui';
 
 const { data } = $props();
 const place = $derived(data.place);
+const placeHref = $derived(`/c/${data.community.slug}/p/${place.slug}`);
 let tab = $state('update');
+let note = $state('');
 let reason = $state('');
 let busy = $state(false);
 
 async function submitUpdate(payload: Record<string, unknown>) {
 	await unwrap(
-		api.me.suggestions.$post({
-			json: { type: 'UPDATE_PLACE', placeId: place.id, payload, note: '' },
-		}),
+		api.me.suggestions.$post({ json: { type: 'UPDATE_PLACE', placeId: place.id, payload, note } }),
 	);
 	toasts.push('success', 'Thanks! Your update is in the review queue.');
-	goto(`/c/${data.community.slug}/p/${place.slug}`);
+	await goto(placeHref);
 }
 async function submitClosed(e: SubmitEvent) {
 	e.preventDefault();
@@ -32,20 +32,23 @@ async function submitClosed(e: SubmitEvent) {
 			}),
 		);
 		toasts.push('success', 'Report received. Thank you.');
-		goto(`/c/${data.community.slug}/p/${place.slug}`);
+		await goto(placeHref);
 	} finally {
 		busy = false;
 	}
 }
 </script>
 
-<PageHeader title="Suggest a change" subtitle={place.name} back="/c/{data.community.slug}/p/{place.slug}" />
+<svelte:head><title>Suggest a change · {place.name} · Tercero</title></svelte:head>
+
+<PageHeader title="Suggest a change" subtitle={place.name} back={placeHref} />
 
 {#if !session.signedIn}
-	<p class="text-sm text-ink-muted">Please <a href="/sign-in" class="text-brand underline">sign in</a> to suggest changes.</p>
+	<SignInPrompt action="suggest changes" />
 {:else}
 	<Tabs tabs={[{ key: 'update', label: 'Update details' }, { key: 'closed', label: 'Report closed' }]} bind:active={tab} />
-	{#if tab === 'update'}
+	<!-- Both forms stay mounted so switching tabs keeps what was typed. -->
+	<div class:hidden={tab !== 'update'}>
 		<PlaceForm
 			categories={data.categories}
 			tags={data.tags}
@@ -55,11 +58,12 @@ async function submitClosed(e: SubmitEvent) {
 			defaultCenter={{ lat: place.lat, lng: place.lng }}
 			submitLabel="Submit update"
 			onsubmit={submitUpdate}
-		/>
-	{:else}
-		<form onsubmit={submitClosed} class="space-y-4">
-			<Field label="What happened?"><Textarea bind:value={reason} required minlength={3} placeholder="Permanently closed, moved, became a private space…" /></Field>
-			<Button type="submit" variant="danger" loading={busy} class="w-full">Report closed</Button>
-		</form>
-	{/if}
+		>
+			<Field label="Note for moderators (optional)"><Textarea bind:value={note} maxlength={500} placeholder="Where did you see this? A photo, the website, a visit…" /></Field>
+		</PlaceForm>
+	</div>
+	<form onsubmit={submitClosed} class="space-y-4" class:hidden={tab !== 'closed'}>
+		<Field label="What happened?"><Textarea bind:value={reason} required minlength={3} maxlength={500} placeholder="Permanently closed, moved, became a private space…" /></Field>
+		<Button type="submit" variant="danger" loading={busy} class="w-full">Report closed</Button>
+	</form>
 {/if}

@@ -6,13 +6,14 @@
  * Web/PWA only (registration is off in the Capacitor build, whose files are already on the device).
  * - App shell (build output + static files): cache-first, replaced on each deploy.
  * - Pages: network-first, falling back to the last cached copy, so recently viewed pages open offline.
+ *   Both caches are per deploy: a cached page only works with the JS/CSS of the build that rendered it.
  * API data offline is handled separately by $lib/api/offline-cache.ts (the API is another origin).
  */
 import { build, files, version } from '$service-worker';
 
 const sw = self as unknown as ServiceWorkerGlobalScope;
 const SHELL = `shell-${version}`;
-const PAGES = 'pages';
+const PAGES = `pages-${version}`;
 const shellFiles = new Set([...build, ...files]);
 
 sw.addEventListener('install', (event) => {
@@ -24,9 +25,7 @@ sw.addEventListener('activate', (event) => {
 		caches
 			.keys()
 			.then((keys) =>
-				Promise.all(
-					keys.filter((k) => k.startsWith('shell-') && k !== SHELL).map((k) => caches.delete(k)),
-				),
+				Promise.all(keys.filter((k) => k !== SHELL && k !== PAGES).map((k) => caches.delete(k))),
 			),
 	);
 });
@@ -48,7 +47,16 @@ sw.addEventListener('fetch', (event) => {
 					}
 					return res;
 				})
-				.catch(async () => (await caches.match(event.request)) ?? Response.error()),
+				.catch(async () => (await caches.match(event.request)) ?? offlinePage()),
 		);
 	}
 });
+
+/** Shown for pages never opened online: better than the browser's own error screen. */
+function offlinePage() {
+	const html =
+		'<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
+		'<title>Offline · Tercero</title><p style="font:16px system-ui;padding:2rem;color:#1c1b18">' +
+		'You’re offline and this page isn’t saved yet. <a href="/">Open the home page</a></p>';
+	return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8' } });
+}

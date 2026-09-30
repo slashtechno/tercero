@@ -1,5 +1,5 @@
 <script lang="ts">
-// Filter state lives in the URL so links are shareable and back/forward work.
+// Search box and filter chips; the page keeps their state in the URL so links are shareable.
 import { amenities } from '@tercero/shared';
 import type { Category } from '$lib/api/types.ts';
 import { Chip, Input } from '$ui';
@@ -26,7 +26,7 @@ const toggle = (key: string) => {
 </script>
 
 <div class="space-y-3">
-	<Input type="search" placeholder="Search places" bind:value={q} />
+	<Input type="search" placeholder="Search places" aria-label="Search places" bind:value={q} />
 	<div class="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
 		<Chip active={category === ''} onclick={() => (category = '')}>All</Chip>
 		{#each categories as c (c.slug)}

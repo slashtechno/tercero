@@ -2,24 +2,35 @@
 import { type Role, roleInfo, roles } from '@tercero/shared';
 import { api, unwrap } from '$lib/api/client.ts';
 import type { AdminUser } from '$lib/api/types.ts';
+import { me } from '$lib/auth/me.svelte.ts';
 import { Input, Select, toasts } from '$ui';
 
 let users = $state<AdminUser[]>([]);
 let q = $state('');
+const load = async (query: string) => {
+	const found = await unwrap(api.admin.users.$get({ query: { q: query || undefined } }));
+	if (query === q) users = found; // drop responses for an older search
+};
 $effect(() => {
-	unwrap(api.admin.users.$get({ query: { q: q || undefined } })).then((u) => (users = u));
+	const query = q;
+	const t = setTimeout(() => load(query), 250);
+	return () => clearTimeout(t);
 });
 
-async function setRole(u: AdminUser, role: Role) {
-	if (
-		role !== 'MEMBER' &&
-		!confirm(`Make ${u.displayName} ${roleInfo[role].label}?\n\n${roleInfo[role].can}`)
-	) {
-		users = [...users];
+async function setRole(u: AdminUser, role: Role, select: HTMLSelectElement) {
+	const self = u.id === me.principal?.userId ? '\n\nThis is your own account.' : '';
+	if (!confirm(`Make ${u.displayName} ${roleInfo[role].label}?\n\n${roleInfo[role].can}${self}`)) {
+		select.value = u.role;
 		return;
 	}
-	await unwrap(api.admin.users[':id'].role.$patch({ param: { id: u.id }, json: { role } }));
-	toasts.push('success', 'Role updated');
+	try {
+		await unwrap(api.admin.users[':id'].role.$patch({ param: { id: u.id }, json: { role } }));
+		u.role = role;
+		toasts.push('success', 'Role updated');
+	} catch (err) {
+		select.value = u.role; // e.g. the last-admin guard refused; show the role the user still has
+		throw err;
+	}
 }
 </script>
 
@@ -28,7 +39,7 @@ async function setRole(u: AdminUser, role: Role) {
 	{#each users as u (u.id)}
 		<div class="flex items-center justify-between gap-3 rounded-xl border border-line bg-surface px-3 py-2 text-sm">
 			<div class="min-w-0"><p class="truncate font-medium">{[u.firstName, u.lastName].filter(Boolean).join(' ') || u.displayName} <span class="font-normal text-ink-muted">· public: {u.displayName}{u.publicCredit ? '' : ' (anonymous)'}</span></p><p class="truncate text-xs text-ink-muted">{u.email ?? u.authSubject} · trust {u.trustScore} · follows {u._count.follows}</p></div>
-			<Select value={u.role} options={roles.map((r) => ({ value: r, label: roleInfo[r].label }))} class="w-36" onchange={(e) => setRole(u, e.currentTarget.value as Role)} />
+			<Select value={u.role} options={roles.map((r) => ({ value: r, label: roleInfo[r].label }))} class="w-36" onchange={(e) => setRole(u, e.currentTarget.value as Role, e.currentTarget)} />
 		</div>
 	{/each}
 </div>

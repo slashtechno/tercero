@@ -10,12 +10,21 @@ let { placeId, communityId, name }: { placeId: string; communityId: string; name
 let q = $state('');
 let results = $state<PlaceSummary[]>([]);
 
+let busy = $state(false);
+
+// Debounced search; archived places are not valid targets and older responses are dropped.
 $effect(() => {
-	if (q.trim().length < 2) {
+	const query = q.trim();
+	if (query.length < 2) {
 		results = [];
 		return;
 	}
-	staffApi.places(communityId, q).then((p) => (results = p.items.filter((r) => r.id !== placeId)));
+	const t = setTimeout(async () => {
+		const p = await staffApi.places(communityId, query);
+		if (query === q.trim())
+			results = p.items.filter((r) => r.id !== placeId && r.status !== 'ARCHIVED');
+	}, 250);
+	return () => clearTimeout(t);
 });
 
 async function merge(target: PlaceSummary) {
@@ -25,19 +34,24 @@ async function merge(target: PlaceSummary) {
 		)
 	)
 		return;
-	await staffApi.merge(placeId, target.id);
-	toasts.push('success', 'Merged');
-	goto(`/staff/places/${target.id}`);
+	busy = true;
+	try {
+		await staffApi.merge(placeId, target.id);
+		toasts.push('success', 'Merged');
+		await goto(`/staff/places/${target.id}`);
+	} finally {
+		busy = false;
+	}
 }
 </script>
 
 <div class="space-y-2">
 	<p class="text-sm text-ink-muted">Is this a duplicate? Find the place to keep.</p>
-	<Input type="search" placeholder="Search this community" bind:value={q} />
+	<Input type="search" placeholder="Search this community" aria-label="Search places to keep" bind:value={q} />
 	{#each results as r (r.id)}
 		<div class="flex items-center justify-between rounded-xl border border-line bg-surface px-3 py-2 text-sm">
 			<span class="truncate">{r.name} <span class="text-ink-muted">· {r.address || r.category.name}</span></span>
-			<Button size="sm" variant="secondary" onclick={() => merge(r)}>Merge into</Button>
+			<Button size="sm" variant="secondary" disabled={busy} onclick={() => merge(r)}>Merge into</Button>
 		</div>
 	{/each}
 </div>

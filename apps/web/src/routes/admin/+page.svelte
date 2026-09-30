@@ -6,6 +6,7 @@ import TaxonomyAdmin from '$features/admin/TaxonomyAdmin.svelte';
 import UsersAdmin from '$features/admin/UsersAdmin.svelte';
 import { api, unwrap } from '$lib/api/client.ts';
 import type { Category, Community, Tag } from '$lib/api/types.ts';
+import { SignInPrompt, session } from '$lib/auth';
 import { me } from '$lib/auth/me.svelte.ts';
 import { EmptyState, PageHeader, Spinner, Tabs } from '$ui';
 
@@ -28,7 +29,8 @@ $effect(() => {
 
 <PageHeader title="Admin" back="/staff" />
 
-{#if me.loading}<Spinner />
+{#if session.status === 'loading' || me.loading}<Spinner />
+{:else if !session.signedIn}<SignInPrompt action="manage the app" />
 {:else if !hasRole(me.principal, 'ADMIN')}
 	<EmptyState title="Admins only" />
 {:else}

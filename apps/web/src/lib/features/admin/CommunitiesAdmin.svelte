@@ -23,12 +23,9 @@ async function update(id: string, input: CommunityInput) {
 }
 async function remove(id: string) {
 	if (!confirm('Delete this community? Only possible when it has no places.')) return;
-	try {
-		await unwrap(api.admin.communities[':id'].$delete({ param: { id } }));
-		onchanged();
-	} catch (err) {
-		toasts.push('error', err instanceof Error ? err.message : 'Failed');
-	}
+	await unwrap(api.admin.communities[':id'].$delete({ param: { id } }));
+	toasts.push('success', 'Community deleted');
+	onchanged();
 }
 const toInput = (c: Community): CommunityInput => ({
 	slug: c.slug,
@@ -42,7 +39,7 @@ const toInput = (c: Community): CommunityInput => ({
 
 <div class="mb-4">
 	{#if creating}
-		<div class="rounded-card border border-line bg-surface p-4"><CommunityForm submitLabel="Create community" onsubmit={create} /></div>
+		<div class="rounded-card border border-line bg-surface p-4"><CommunityForm submitLabel="Create community" onsubmit={create} oncancel={() => (creating = false)} /></div>
 	{:else}
 		<Button size="sm" onclick={() => (creating = true)}>New community</Button>
 	{/if}
@@ -58,7 +55,7 @@ const toInput = (c: Community): CommunityInput => ({
 				</div>
 			</div>
 			{#if editing === c.id}
-				<div class="mt-3"><CommunityForm initial={toInput(c)} submitLabel="Save" onsubmit={(input) => update(c.id, input)} /></div>
+				<div class="mt-3"><CommunityForm initial={toInput(c)} submitLabel="Save" onsubmit={(input) => update(c.id, input)} oncancel={() => (editing = null)} /></div>
 			{/if}
 		</div>
 	{/each}

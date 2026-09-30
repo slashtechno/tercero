@@ -1,5 +1,5 @@
 <script lang="ts">
-import { type Amenities, amenities } from '@tercero/shared';
+import { amenities } from '@tercero/shared';
 import type { PlaceSummary } from '$lib/api/types.ts';
 import { Badge, Card, Icon } from '$ui';
 
@@ -7,7 +7,7 @@ import { Badge, Card, Icon } from '$ui';
 type Place = Omit<PlaceSummary, 'distanceKm' | 'openNow'> &
 	Partial<Pick<PlaceSummary, 'distanceKm' | 'openNow'>>;
 let { place, href }: { place: Place; href: string } = $props();
-const attrs = $derived(place.attributes as Amenities);
+const attrs = $derived(place.attributes);
 /** Show the first few "yes" booleans as icons — enough to scan a list. */
 const highlights = $derived(
 	amenities.filter((a) => a.kind === 'bool' && attrs[a.key] === true).slice(0, 4),
@@ -29,12 +29,14 @@ const distance = $derived(
 	</div>
 	<div class="min-w-0 flex-1">
 		<div class="flex items-start justify-between gap-2">
-			<h3 class="truncate font-medium">{place.name}</h3>
-			{#if place.status !== 'PUBLISHED'}<Badge tone="warn">{place.status.toLowerCase()}</Badge>
-			{:else if place.openNow === true}<Badge tone="brand">Open</Badge>{/if}
+			<h3 class="min-w-0 truncate font-medium">{place.name}</h3>
+			<span class="shrink-0">
+				{#if place.status !== 'PUBLISHED'}<Badge tone="warn">{place.status.toLowerCase()}</Badge>
+				{:else if place.openNow === true}<Badge tone="brand">Open</Badge>{/if}
+			</span>
 		</div>
 		<p class="truncate text-sm text-ink-muted">{[place.category.name, distance, place.address].filter(Boolean).join(' · ')}</p>
-		<div class="mt-2 flex items-center gap-2 text-ink-muted">
+		<div class="mt-2 flex items-center gap-2 overflow-hidden text-ink-muted">
 			{#each highlights as h (h.key)}<span title={h.label}><Icon name={h.icon} /></span>{/each}
 			{#each place.tags.slice(0, 2) as t (t.slug)}<Badge>{t.name}</Badge>{/each}
 		</div>

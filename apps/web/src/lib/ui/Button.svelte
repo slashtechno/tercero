@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { Snippet } from 'svelte';
-import type { HTMLButtonAttributes } from 'svelte/elements';
+import type { HTMLAnchorAttributes, HTMLButtonAttributes } from 'svelte/elements';
 
 type Props = HTMLButtonAttributes & {
 	variant?: 'primary' | 'secondary' | 'ghost' | 'danger';
@@ -13,6 +13,7 @@ let {
 	variant = 'primary',
 	size = 'md',
 	loading = false,
+	disabled = false,
 	href,
 	children,
 	class: cls = '',
@@ -25,16 +26,19 @@ const variants = {
 	ghost: 'text-ink hover:bg-surface-muted',
 	danger: 'bg-danger-soft text-danger hover:bg-danger hover:text-white',
 };
-const sizes = { sm: 'px-3 py-1.5 text-sm', md: 'px-4 py-2.5 text-sm font-medium' };
+const sizes = {
+	sm: 'min-h-10 px-3 py-1.5 text-sm',
+	md: 'min-h-11 px-4 py-2.5 text-sm font-medium',
+};
 const base =
 	'inline-flex items-center justify-center gap-2 rounded-full transition disabled:opacity-50 disabled:pointer-events-none';
 const className = $derived(`${base} ${variants[variant]} ${sizes[size]} ${cls}`);
 </script>
 
 {#if href}
-	<a {href} class={className}>{@render children()}</a>
+	<a {href} class={className} {...rest as HTMLAnchorAttributes}>{@render children()}</a>
 {:else}
-	<button class={className} disabled={loading || rest.disabled} {...rest}>
+	<button {...rest} class={className} disabled={loading || disabled} aria-busy={loading || undefined}>
 		{#if loading}<span class="size-4 animate-spin rounded-full border-2 border-current border-t-transparent"></span>{/if}
 		{@render children()}
 	</button>

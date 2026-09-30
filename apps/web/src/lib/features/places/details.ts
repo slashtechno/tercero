@@ -1,4 +1,4 @@
-import { type Amenities, type PlaceDetails, parseHours } from '@tercero/shared';
+import { type PlaceDetails, parseAmenities, parseHours } from '@tercero/shared';
 
 type PlaceLike = {
 	name: string;
@@ -14,7 +14,10 @@ type PlaceLike = {
 	tags: { slug: string }[];
 };
 
-/** A place from the API in the shape the form and the diff view use (placeDetailsSchema). */
+/**
+ * A place from the API in the shape the form and the diff view use (placeDetailsSchema).
+ * Amenities are parsed so key order matches what the form submits; raw jsonb order would always read as "changed".
+ */
 export function toDetails(p: PlaceLike): PlaceDetails {
 	return {
 		name: p.name,
@@ -24,7 +27,7 @@ export function toDetails(p: PlaceLike): PlaceDetails {
 		website: p.website,
 		phone: p.phone,
 		location: { lat: p.lat, lng: p.lng },
-		attributes: p.attributes as Amenities,
+		attributes: parseAmenities(p.attributes),
 		hours: parseHours(p.hours),
 		tagSlugs: p.tags.map((t) => t.slug),
 	};

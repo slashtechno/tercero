@@ -1,3 +1,4 @@
+import { clearOfflineCache } from '$lib/api/offline-cache.ts';
 import { session } from '../session.svelte.ts';
 
 const KEY = 'tercero:dev-user';
@@ -11,6 +12,7 @@ export function devSignIn(name: string) {
 	session.extraHeaders = () => ({ 'x-dev-user': name });
 	session.signOut = async () => {
 		localStorage.removeItem(KEY);
+		clearOfflineCache();
 		session.status = 'signed-out';
 		session.subject = null;
 		session.displayName = null;

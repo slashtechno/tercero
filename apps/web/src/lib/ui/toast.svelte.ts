@@ -1,11 +1,13 @@
 type Toast = { id: number; kind: 'info' | 'success' | 'error'; text: string };
 
+/** Info/success toasts fade after 4s; errors stay until tapped. Identical visible messages are not repeated. */
 class Toasts {
 	items = $state<Toast[]>([]);
 	push(kind: Toast['kind'], text: string) {
+		if (this.items.some((t) => t.text === text)) return;
 		const id = Date.now() + Math.random();
 		this.items.push({ id, kind, text });
-		setTimeout(() => this.dismiss(id), 4000);
+		if (kind !== 'error') setTimeout(() => this.dismiss(id), 4000);
 	}
 	dismiss(id: number) {
 		this.items = this.items.filter((t) => t.id !== id);

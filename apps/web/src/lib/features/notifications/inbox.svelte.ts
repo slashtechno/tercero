@@ -9,13 +9,24 @@ class Inbox {
 	unread = $state(0);
 	items = $state<Notification[] | null>(null);
 
+	/** Best effort (runs in the background): a failure keeps the last known count. */
 	async refreshCount() {
-		this.unread = (await unwrap(api.me.notifications.unread.$get())).unread;
+		try {
+			this.unread = (await unwrap(api.me.notifications.unread.$get())).unread;
+		} catch {}
 	}
 	async load() {
 		const data = await unwrap(api.me.notifications.$get());
 		this.items = data.items;
 		this.unread = data.unread;
+	}
+	/** Marks one notification read when it is opened; the list and badge update immediately. */
+	async markRead(id: string) {
+		const n = this.items?.find((i) => i.id === id);
+		if (!n || n.readAt) return;
+		n.readAt = new Date().toISOString();
+		this.unread = Math.max(0, this.unread - 1);
+		await unwrap(api.me.notifications.read.$post({ json: { ids: [id] } }));
 	}
 	async markAllRead() {
 		await unwrap(api.me.notifications.read.$post({ json: {} }));

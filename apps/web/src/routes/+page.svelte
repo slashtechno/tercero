@@ -5,6 +5,7 @@ import { goto } from '$app/navigation';
 import { lastCommunity } from '$features/communities/store.ts';
 import type { Community } from '$lib/api/types.ts';
 import { me } from '$lib/auth/me.svelte.ts';
+import { plural } from '$lib/format/text.ts';
 import { currentPosition } from '$lib/platform';
 import { Button, Card, EmptyState, Icon, PageHeader, toasts } from '$ui';
 
@@ -39,7 +40,10 @@ async function nearMe() {
 }
 </script>
 
-<svelte:head><title>Tercero · Find your third space</title></svelte:head>
+<svelte:head>
+	<title>Tercero · Find your third space</title>
+	<meta name="description" content="Community-curated third spaces: cafés, libraries, parks, and everywhere in between." />
+</svelte:head>
 
 <PageHeader title="Tercero" subtitle="Community-curated third spaces: cafés, libraries, parks, and everywhere in between." />
 
@@ -48,7 +52,7 @@ async function nearMe() {
 		{#each items as c (c.id)}
 			<Card href="/c/{c.slug}">
 				<h2 class="font-medium">{c.name}</h2>
-				<p class="text-sm text-ink-muted">{c.description || `${c._count.places} places`}</p>
+				<p class="text-sm text-ink-muted">{c.description || plural(c._count.places, 'place')}</p>
 			</Card>
 		{/each}
 	</div>

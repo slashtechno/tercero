@@ -2,7 +2,8 @@ import { error, redirect } from '@sveltejs/kit';
 import { ApiRequestError, createApi, unwrap } from '$lib/api/client.ts';
 
 /** Loaded at layout level so the suggest sub-route shares the same place data. */
-export async function load({ fetch, params }) {
+export async function load({ depends, fetch, params }) {
+	depends('app:place');
 	const api = createApi(fetch);
 	try {
 		const place = await unwrap(
