@@ -31,6 +31,11 @@ export class ApiRequestError extends Error {
 	}
 }
 
+/** fetch() rejects with a TypeError when the network is down (wording differs per browser). */
+export function isNetworkError(err: unknown): boolean {
+	return err instanceof TypeError && /fetch|network|load failed/i.test(err.message);
+}
+
 type SuccessStatus = 200 | 201 | 202 | 204 | 205 | 206;
 /** Success data type of an RPC endpoint function, e.g. `Data<Api['me']['$get']>`. */
 export type Data<F extends (...args: never[]) => Promise<unknown>> = SuccessOf<

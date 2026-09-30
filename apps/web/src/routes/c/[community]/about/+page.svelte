@@ -9,7 +9,10 @@ const { data } = $props();
 const c = $derived(data.community);
 </script>
 
-<svelte:head><title>About {c.name} · Tercero</title></svelte:head>
+<svelte:head>
+	<title>About {c.name} · Tercero</title>
+	<meta name="description" content={c.description || `Top contributors and recent activity in ${c.name}.`} />
+</svelte:head>
 
 <PageHeader title={c.name} subtitle={`${plural(c.stats.places, 'place')} · ${plural(c.stats.followers, 'follower')}`} back="/c/{c.slug}">
 	{#snippet actions()}<FollowButton communityId={c.id} />{/snippet}

@@ -14,6 +14,7 @@ export { default as Select } from './Select.svelte';
 export { default as Spinner } from './Spinner.svelte';
 export { default as Tabs } from './Tabs.svelte';
 export { default as Textarea } from './Textarea.svelte';
+export { default as TextLink } from './TextLink.svelte';
 export { default as Toaster } from './Toaster.svelte';
 export { default as Toggle } from './Toggle.svelte';
 export { toasts } from './toast.svelte.ts';

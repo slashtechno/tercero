@@ -4,7 +4,13 @@ import { authHeaders } from '$lib/auth/session.svelte.ts';
 import { Button, Icon, toasts } from '$ui';
 import { prepareImage } from './resize.ts';
 
-let { placeId, onuploaded }: { placeId: string; onuploaded?: () => void } = $props();
+type Props = {
+	placeId: string;
+	/** Stored as the photo's alt text; pass the place name. */
+	alt?: string;
+	onuploaded?: () => void;
+};
+let { placeId, alt = '', onuploaded }: Props = $props();
 let input: HTMLInputElement;
 let busy = $state(false);
 
@@ -17,16 +23,18 @@ async function upload(file: File) {
 		form.set('file', blob, 'photo.webp');
 		form.set('width', String(width));
 		form.set('height', String(height));
+		form.set('alt', alt);
 		const res = await fetch(`${PUBLIC_API_BASE_URL}/me/images/places/${placeId}`, {
 			method: 'POST',
 			body: form,
 			headers: await authHeaders(),
 		});
-		if (!res.ok) throw new Error((await res.json()).error?.message ?? 'Upload failed');
+		if (!res.ok) {
+			const body = await res.json().catch(() => null); // proxies can answer with HTML (e.g. 413)
+			throw new Error(body?.error?.message ?? `Upload failed (${res.status})`);
+		}
 		toasts.push('success', 'Photo submitted for review');
 		onuploaded?.();
-	} catch (e) {
-		toasts.push('error', e instanceof Error ? e.message : 'Upload failed');
 	} finally {
 		busy = false;
 		input.value = '';
@@ -34,5 +42,5 @@ async function upload(file: File) {
 }
 </script>
 
-<input bind:this={input} type="file" accept="image/*" capture="environment" class="hidden" onchange={(e) => { const f = e.currentTarget.files?.[0]; if (f) upload(f); }} />
+<input bind:this={input} type="file" accept="image/*" class="hidden" onchange={(e) => { const f = e.currentTarget.files?.[0]; if (f) upload(f); }} />
 <Button variant="secondary" size="sm" loading={busy} onclick={() => input.click()}><Icon name="camera" />Add photo</Button>

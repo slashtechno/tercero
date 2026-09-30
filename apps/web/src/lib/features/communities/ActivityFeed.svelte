@@ -13,17 +13,23 @@ let {
 let items = $state(initial.items);
 // svelte-ignore state_referenced_locally
 let cursor = $state(initial.nextCursor);
+let busy = $state(false);
 
 async function more() {
-	if (!cursor) return;
-	const page = await unwrap(
-		api.public.communities[':slug'].activity.$get({
-			param: { slug },
-			query: { cursor, limit: '20' },
-		}),
-	);
-	items = [...items, ...page.items];
-	cursor = page.nextCursor;
+	if (!cursor || busy) return;
+	busy = true;
+	try {
+		const page = await unwrap(
+			api.public.communities[':slug'].activity.$get({
+				param: { slug },
+				query: { cursor, limit: '20' },
+			}),
+		);
+		items = [...items, ...page.items];
+		cursor = page.nextCursor;
+	} finally {
+		busy = false;
+	}
 }
 </script>
 
@@ -42,5 +48,5 @@ async function more() {
 			</li>
 		{/each}
 	</ol>
-	{#if cursor}<Button size="sm" variant="ghost" class="mt-2" onclick={more}>Load more</Button>{/if}
+	{#if cursor}<Button size="sm" variant="ghost" class="mt-2" loading={busy} onclick={more}>Load more</Button>{/if}
 {/if}

@@ -7,7 +7,7 @@ import PlaceHistory from '$features/places/PlaceHistory.svelte';
 import { staffApi } from '$features/staff/api.ts';
 import { api, unwrap } from '$lib/api/client.ts';
 import type { Category, PlaceHistoryEvent, StaffPlace, Tag } from '$lib/api/types.ts';
-import { Button, PageHeader, Spinner, Tabs, toasts } from '$ui';
+import { Button, EmptyState, PageHeader, Spinner, Tabs, TextLink, toasts } from '$ui';
 
 const id = $derived(page.params.id ?? '');
 
@@ -16,17 +16,24 @@ let place = $state<StaffPlace | null>(null);
 let history = $state<PlaceHistoryEvent[] | null>(null);
 let categories = $state<Category[]>([]);
 let tags = $state<Tag[]>([]);
+let loadError = $state<string | null>(null);
+let busy = $state(false);
+// Bumped after each save so the form reseeds from the saved place.
+let saves = $state(0);
 
+// Runs again when a merge navigates to another place on this same route: start that page fresh.
 $effect(() => {
+	const placeId = id;
+	[place, history, loadError, tab] = [null, null, null, 'edit'];
 	Promise.all([
-		staffApi.place(id),
+		staffApi.place(placeId),
 		unwrap(api.public.categories.$get()),
 		unwrap(api.public.tags.$get()),
-	]).then(([p, c, t]) => {
-		place = p;
-		categories = c;
-		tags = t;
-	});
+	])
+		.then(([p, c, t]) => {
+			[place, categories, tags] = [p, c, t];
+		})
+		.catch((err) => (loadError = err instanceof Error ? err.message : 'Could not load'));
 });
 $effect(() => {
 	if (tab === 'history') staffApi.history(id).then((h) => (history = h));
@@ -34,34 +41,46 @@ $effect(() => {
 
 async function save(patch: Record<string, unknown>) {
 	place = await staffApi.patchPlace(id, patch);
+	saves++;
 	toasts.push('success', 'Saved');
 }
 async function setStatus(status: 'PUBLISHED' | 'ARCHIVED' | 'CLOSED') {
-	await staffApi.setStatus(id, status);
-	place = await staffApi.place(id);
-	toasts.push('success', `Marked ${status.toLowerCase()}`);
+	busy = true;
+	try {
+		await staffApi.setStatus(id, status);
+		place = await staffApi.place(id);
+		toasts.push('success', `Marked ${status.toLowerCase()}`);
+	} finally {
+		busy = false;
+	}
 }
+const canMerge = $derived(place && !place.mergedIntoId && place.status !== 'ARCHIVED');
 </script>
 
-<PageHeader title={place?.name ?? 'Edit place'} subtitle={place ? `Status: ${place.status.toLowerCase()}` : undefined} back="/staff">
+<PageHeader title={place?.name ?? 'Edit place'} subtitle={place ? `Status: ${place.status.toLowerCase()}` : undefined} back="/staff?tab=places&communityId={place?.communityId ?? ''}">
 	{#snippet actions()}
 		{#if place && !place.mergedIntoId}
-			{#if place.status !== 'PUBLISHED'}<Button size="sm" variant="secondary" onclick={() => setStatus('PUBLISHED')}>Publish</Button>{/if}
-			{#if place.status === 'PUBLISHED'}<Button size="sm" variant="secondary" onclick={() => setStatus('CLOSED')}>Closed</Button>{/if}
-			{#if place.status !== 'ARCHIVED'}<Button size="sm" variant="danger" onclick={() => setStatus('ARCHIVED')}>Archive</Button>{/if}
+			{#if place.status !== 'PUBLISHED'}<Button size="sm" variant="secondary" disabled={busy} onclick={() => setStatus('PUBLISHED')}>Publish</Button>{/if}
+			{#if place.status === 'PUBLISHED'}<Button size="sm" variant="secondary" disabled={busy} onclick={() => setStatus('CLOSED')}>Mark closed</Button>{/if}
+			{#if place.status !== 'ARCHIVED'}<Button size="sm" variant="danger" disabled={busy} onclick={() => setStatus('ARCHIVED')}>Archive</Button>{/if}
 		{/if}
 	{/snippet}
 </PageHeader>
 
-{#if !place}<Spinner />
+{#if loadError}<EmptyState title="Couldn't open this place" body={loadError}><Button href="/staff?tab=places">Back to places</Button></EmptyState>
+{:else if !place}<Spinner />
 {:else}
-	{#if place.mergedInto}<p class="mb-3 text-sm text-ink-muted">Merged into <a class="text-brand underline" href="/c/{place.community.slug}/p/{place.mergedInto.slug}">{place.mergedInto.slug}</a>.</p>{/if}
-	<Tabs tabs={[{ key: 'edit', label: 'Edit' }, { key: 'history', label: 'History' }, { key: 'merge', label: 'Merge' }]} bind:active={tab} />
-	{#if tab === 'edit'}
-		<PlaceForm {categories} {tags} partial initial={toDetails(place)} defaultCenter={{ lat: place.lat, lng: place.lng }} submitLabel="Save changes" onsubmit={save} />
-	{:else if tab === 'history'}
+	{#if place.mergedInto}<p class="mb-3 text-sm text-ink-muted">Merged into <TextLink href="/c/{place.community.slug}/p/{place.mergedInto.slug}">{place.mergedInto.slug}</TextLink>.</p>{/if}
+	<Tabs tabs={[{ key: 'edit', label: 'Edit' }, { key: 'history', label: 'History' }, ...(canMerge ? [{ key: 'merge', label: 'Merge' }] : [])]} bind:active={tab} />
+	<!-- Hidden rather than unmounted, so peeking at History keeps unsaved edits. -->
+	<div class:hidden={tab !== 'edit'}>
+		{#key saves}
+			<PlaceForm {categories} {tags} partial initial={toDetails(place)} defaultCenter={{ lat: place.lat, lng: place.lng }} submitLabel="Save changes" onsubmit={save} />
+		{/key}
+	</div>
+	{#if tab === 'history'}
 		{#if !history}<Spinner />{:else}<PlaceHistory events={history} />{/if}
-	{:else}
+	{:else if tab === 'merge'}
 		<MergePanel placeId={place.id} communityId={place.communityId} name={place.name} />
 	{/if}
 {/if}

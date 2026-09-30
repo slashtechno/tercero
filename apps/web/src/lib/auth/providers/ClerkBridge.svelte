@@ -1,6 +1,7 @@
 <script lang="ts">
 // Syncs Clerk's context into the vendor-neutral `session` store.
 import { useClerkContext } from 'svelte-clerk/client';
+import { clearOfflineCache } from '$lib/api/offline-cache.ts';
 import { session } from '../session.svelte.ts';
 
 const ctx = useClerkContext();
@@ -10,7 +11,9 @@ $effect(() => {
 		session.status = 'loading';
 		return;
 	}
-	session.status = ctx.auth.userId ? 'signed-in' : 'signed-out';
+	const status = ctx.auth.userId ? 'signed-in' : 'signed-out';
+	if (session.status === 'signed-in' && status === 'signed-out') clearOfflineCache();
+	session.status = status;
 	session.subject = ctx.auth.userId ?? null;
 	session.displayName = ctx.user?.fullName ?? ctx.user?.username ?? null;
 	session.getToken = async () => (await ctx.session?.getToken()) ?? null;

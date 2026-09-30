@@ -1,4 +1,5 @@
 <script lang="ts">
+import { Icon } from '$ui';
 import Lightbox from './Lightbox.svelte';
 
 type Img = { id: string; url: string; alt: string; width: number; height: number };
@@ -16,5 +17,5 @@ let open = $state<number | null>(null);
 	</div>
 	<Lightbox {images} bind:index={open} />
 {:else}
-	<div class="flex h-40 items-center justify-center rounded-card bg-surface-muted text-sm text-ink-muted">No photos yet</div>
+	<p class="flex items-center gap-2 text-sm text-ink-muted"><Icon name="camera" />No photos yet</p>
 {/if}

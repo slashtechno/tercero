@@ -9,8 +9,9 @@ type Props = {
 	initial?: Partial<CommunityInput>;
 	submitLabel: string;
 	onsubmit: (input: CommunityInput) => Promise<void>;
+	oncancel: () => void;
 };
-let { initial = {}, submitLabel, onsubmit }: Props = $props();
+let { initial = {}, submitLabel, onsubmit, oncancel }: Props = $props();
 
 // Browser's own zone is the likely default for a new community.
 const localZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -39,6 +40,7 @@ async function submit(e: SubmitEvent) {
 		errors = r.errors;
 		return;
 	}
+	errors = {};
 	busy = true;
 	try {
 		await onsubmit(r.data);
@@ -51,10 +53,15 @@ async function submit(e: SubmitEvent) {
 <form onsubmit={submit} class="space-y-3">
 	<Field label="Name" error={errors.name ?? errors.slug}><Input bind:value={name} required /></Field>
 	<Field label="Description" error={errors.description}><Textarea bind:value={description} /></Field>
-	<Field label="Center" hint="Tap the map or drag the pin"><LocationPicker bind:value={center} /></Field>
+	<Field group label="Center" hint="Tap the map or drag the pin" error={errors['center.lat'] ?? errors['center.lng']}>
+		<LocationPicker bind:value={center} />
+	</Field>
 	<div class="grid grid-cols-2 gap-3">
 		<Field label="Radius (km)" error={errors.radiusKm}><Input bind:value={radiusKm} type="number" min="1" max="500" /></Field>
 		<Field label="Timezone" error={errors.timezone}><Select bind:value={timezone} options={zones} /></Field>
 	</div>
-	<Button type="submit" size="sm" loading={busy}>{submitLabel}</Button>
+	<div class="flex gap-2">
+		<Button type="submit" size="sm" loading={busy}>{submitLabel}</Button>
+		<Button type="button" size="sm" variant="ghost" onclick={oncancel}>Cancel</Button>
+	</div>
 </form>

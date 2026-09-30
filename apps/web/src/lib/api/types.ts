@@ -3,9 +3,7 @@ import type { Api, Data } from './client.ts';
 /** Response types derived from the API — never hand-written DTOs. */
 type PlacesApi = Api['public']['communities'][':communitySlug']['places'];
 export type PlaceSummary = Data<PlacesApi['$get']>['items'][number];
-export type PlaceDetail = Data<PlacesApi[':placeSlug']['$get']>;
 export type Community = Data<Api['public']['communities']['$get']>[number];
-export type CommunityDetail = Data<Api['public']['communities'][':slug']['$get']>;
 export type ActivityItem = Data<
 	Api['public']['communities'][':slug']['activity']['$get']
 >['items'][number];
@@ -16,6 +14,8 @@ export type Suggestion = Data<Api['me']['suggestions']['$get']>[number];
 export type Favorite = Data<Api['me']['favorites']['$get']>[number];
 export type Notification = Data<Api['me']['notifications']['$get']>['items'][number];
 export type StaffSuggestion = Data<Api['staff']['suggestions'][':id']['$get']>;
+/** A row of the staff queue (unlike a member's own suggestion, it carries submitter and triage). */
+export type QueueItem = Data<Api['staff']['suggestions']['$get']>['items'][number];
 export type StaffPlace = Data<Api['staff']['places'][':id']['$get']>;
 export type PlaceHistoryEvent = Data<Api['staff']['places'][':id']['history']['$get']>[number];
 export type PendingImage = Data<Api['staff']['images']['pending']['$get']>[number];

@@ -39,14 +39,14 @@ const copyMondayToWeekdays = () => {
 				<span class="w-10 font-medium">{weekdayLabels[d]}</span>
 				{#if value[d].length === 0}
 					<span class="text-ink-muted">Closed</span>
-					<button type="button" class="text-xs text-brand underline" onclick={() => setDay(d, [{ open: '09:00', close: '17:00' }])}>open</button>
+					<Button type="button" size="sm" variant="ghost" aria-label="Set {weekdayLabels[d]} hours" onclick={() => setDay(d, [{ open: '09:00', close: '17:00' }])}>Set hours</Button>
 				{:else}
 					{#each value[d] as it, i (i)}
 						<Input type="time" value={it.open} class="w-28 py-1.5" aria-label="{weekdayLabels[d]} opens" oninput={(e) => edit(d, i, 'open', e.currentTarget.value)} />
 						<span>–</span>
 						<Input type="time" value={it.close} class="w-28 py-1.5" aria-label="{weekdayLabels[d]} closes" oninput={(e) => edit(d, i, 'close', e.currentTarget.value)} />
 					{/each}
-					<button type="button" class="text-xs text-ink-muted underline" onclick={() => setDay(d, [])}>closed</button>
+					<Button type="button" size="sm" variant="ghost" aria-label="Mark {weekdayLabels[d]} closed" onclick={() => setDay(d, [])}>Mark closed</Button>
 				{/if}
 			</div>
 		{/each}

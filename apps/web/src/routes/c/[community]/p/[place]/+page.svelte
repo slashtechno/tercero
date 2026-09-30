@@ -1,6 +1,6 @@
 <script lang="ts">
-import type { Amenities } from '@tercero/shared';
-import { invalidateAll } from '$app/navigation';
+import { isWebUrl } from '@tercero/shared';
+import { invalidate } from '$app/navigation';
 import ImageGallery from '$features/images/ImageGallery.svelte';
 import ImageUploader from '$features/images/ImageUploader.svelte';
 import AmenityList from '$features/places/AmenityList.svelte';
@@ -8,13 +8,24 @@ import FavoriteButton from '$features/places/FavoriteButton.svelte';
 import Freshness from '$features/places/Freshness.svelte';
 import HoursList from '$features/places/HoursList.svelte';
 import PlaceActions from '$features/places/PlaceActions.svelte';
-import { session } from '$lib/auth';
-import { Badge, Button, Icon, PageHeader } from '$ui';
+import { SignInPrompt, session } from '$lib/auth';
+import { Badge, Button, Icon, PageHeader, TextLink } from '$ui';
 
 const { data } = $props();
 const place = $derived(data.place);
 const base = $derived(`/c/${data.community.slug}`);
 const path = $derived(`${base}/p/${place.slug}`);
+// Only http(s) links are rendered: a stored `javascript:` URL must never become a clickable href.
+const website = $derived(isWebUrl(place.website) ? place.website : '');
+// SSR and the first client fetch run before auth is known, so `favorited` is anonymous: refetch once auth settles.
+let authAtLoad = session.status;
+$effect(() => {
+	const status = session.status;
+	if (status === 'loading' || status === authAtLoad) return;
+	const refetch = status === 'signed-in' || authAtLoad === 'signed-in';
+	authAtLoad = status;
+	if (refetch) invalidate('app:place');
+});
 </script>
 
 <svelte:head>
@@ -43,12 +54,12 @@ const path = $derived(`${base}/p/${place.slug}`);
 
 	<HoursList hours={place.hours} timezone={place.community.timezone} openNow={place.openNow} />
 
-	<AmenityList attributes={place.attributes as Amenities} />
+	<AmenityList attributes={place.attributes} />
 
-	{#if place.website || place.phone}
-		<div class="flex flex-wrap gap-3 text-sm">
-			{#if place.website}<a class="text-brand underline" href={place.website} rel="noopener" target="_blank">Website</a>{/if}
-			{#if place.phone}<a class="text-brand underline" href="tel:{place.phone}">{place.phone}</a>{/if}
+	{#if website || place.phone}
+		<div class="flex flex-wrap gap-x-5 text-sm">
+			{#if website}<TextLink class="inline-flex min-h-10 items-center" href={website} rel="noopener noreferrer" target="_blank">Website</TextLink>{/if}
+			{#if place.phone}<TextLink class="inline-flex min-h-10 items-center" href="tel:{place.phone}">{place.phone}</TextLink>{/if}
 		</div>
 	{/if}
 
@@ -56,10 +67,10 @@ const path = $derived(`${base}/p/${place.slug}`);
 
 	<div class="flex flex-wrap gap-2 border-t border-line pt-4">
 		{#if session.signedIn}
-			<ImageUploader placeId={place.id} onuploaded={invalidateAll} />
+			<ImageUploader placeId={place.id} alt={place.name} />
 			<Button variant="secondary" size="sm" href="{path}/suggest"><Icon name="plus" />Suggest an update</Button>
 		{:else}
-			<Button variant="secondary" size="sm" href="/sign-in">Sign in to add photos or updates</Button>
+			<SignInPrompt action="add photos or updates" />
 		{/if}
 	</div>
 </section>

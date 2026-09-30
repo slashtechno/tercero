@@ -1,9 +1,11 @@
 <script lang="ts">
 import { suggestionTypeLabels } from '@tercero/shared';
-import type { Suggestion } from '$lib/api/types.ts';
+import type { QueueItem, Suggestion } from '$lib/api/types.ts';
 import { Badge, Card } from '$ui';
 
-let { suggestion, href }: { suggestion: Suggestion; href?: string } = $props();
+// Members see their own suggestions; staff queue rows also carry submitter and triage.
+let { suggestion, href }: { suggestion: Suggestion | QueueItem; href?: string } = $props();
+const staffRow = $derived('triage' in suggestion ? suggestion : null);
 const tone = {
 	PENDING: 'warn',
 	APPROVED: 'brand',
@@ -22,10 +24,10 @@ const title = $derived(
 	</div>
 	<p class="mt-0.5 text-sm text-ink-muted">
 		{suggestionTypeLabels[suggestion.type]} · {new Date(suggestion.createdAt).toLocaleDateString()}
-		{#if suggestion.submittedBy} · by {suggestion.submittedBy.displayName}{/if}
+		{#if staffRow?.submittedBy} · by {staffRow.submittedBy.displayName}{/if}
 		· {suggestion.community.name}
 	</p>
-	{#if suggestion.triage}
-		<p class="mt-1 text-xs text-ink-muted">AI: {suggestion.triage.recommendation.toLowerCase()} ({Math.round(suggestion.triage.confidence * 100)}%)</p>
+	{#if staffRow?.triage}
+		<p class="mt-1 text-xs text-ink-muted">AI: {staffRow.triage.recommendation.toLowerCase()} ({Math.round(staffRow.triage.confidence * 100)}%)</p>
 	{/if}
 </Card>

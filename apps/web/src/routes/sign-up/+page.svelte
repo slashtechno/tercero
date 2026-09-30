@@ -1,8 +1,17 @@
 <script lang="ts">
-import { SignUp } from 'svelte-clerk/client';
-import { webAuthProvider } from '$lib/auth';
-import { PageHeader } from '$ui';
+import { page } from '$app/state';
+import { safeNext, webAuthProvider } from '$lib/auth';
+import ClerkForm from '$lib/auth/providers/ClerkForm.svelte';
+import { PageHeader, TextLink } from '$ui';
+
+const next = $derived(safeNext(page.url));
 </script>
 
+<svelte:head><title>Create account · Tercero</title></svelte:head>
+
 <PageHeader title="Create account" back="/" />
-{#if webAuthProvider === 'clerk'}<SignUp routing="hash" signInUrl="/sign-in" />{:else}<p class="text-sm">In development, just <a class="text-brand underline" href="/sign-in">sign in</a> with any name.</p>{/if}
+{#if webAuthProvider === 'clerk'}
+	<ClerkForm mode="sign-up" {next} />
+{:else}
+	<p class="text-sm">In development, just <TextLink href="/sign-in?next={encodeURIComponent(next)}">sign in</TextLink> with any name.</p>
+{/if}

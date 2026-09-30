@@ -6,7 +6,8 @@
 const PREFIX = 'tercero:cache:';
 const INDEX = 'tercero:cache-index';
 const MAX_ENTRIES = 40;
-const MAX_BYTES = 200_000;
+/** 40 × 100 KB stays under the ~5 MB localStorage quota. */
+const MAX_BYTES = 100_000;
 
 function readIndex(): string[] {
 	try {
@@ -22,8 +23,9 @@ function remember(url: string, body: string) {
 		const index = readIndex().filter((u) => u !== url);
 		index.push(url);
 		while (index.length > MAX_ENTRIES) localStorage.removeItem(PREFIX + index.shift());
-		localStorage.setItem(PREFIX + url, body);
+		// Index first: if the body doesn't fit, recall() just misses instead of the index drifting.
 		localStorage.setItem(INDEX, JSON.stringify(index));
+		localStorage.setItem(PREFIX + url, body);
 	} catch {
 		// Storage full or unavailable: caching is best effort.
 	}
@@ -34,6 +36,16 @@ function recall(url: string): string | null {
 		return localStorage.getItem(PREFIX + url);
 	} catch {
 		return null;
+	}
+}
+
+/** Drops every cached response. Called on sign-out: place responses carry the user's `favorited` flag. */
+export function clearOfflineCache() {
+	try {
+		for (const url of readIndex()) localStorage.removeItem(PREFIX + url);
+		localStorage.removeItem(INDEX);
+	} catch {
+		// Storage unavailable: nothing was cached.
 	}
 }
 

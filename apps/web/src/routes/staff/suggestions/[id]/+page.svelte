@@ -6,21 +6,27 @@ import { toDetails } from '$features/places/details.ts';
 import { staffApi } from '$features/staff/api.ts';
 import SuggestionDiff from '$features/suggestions/SuggestionDiff.svelte';
 import type { StaffSuggestion } from '$lib/api/types.ts';
-import { Badge, Button, Field, PageHeader, Spinner, Textarea, toasts } from '$ui';
+import { Badge, Button, EmptyState, Field, PageHeader, Spinner, Textarea, toasts } from '$ui';
 
 const id = $derived(page.params.id ?? '');
+// Back to the queue with the same filter and tab it was opened from.
+const back = $derived(`/staff${page.url.search}`);
 
 let s = $state<StaffSuggestion | null>(null);
 let current = $state<Record<string, unknown> | null>(null);
 let note = $state('');
 let busy = $state(false);
+let loadError = $state<string | null>(null);
 
 $effect(() => {
-	staffApi.suggestion(id).then(async (data) => {
-		s = data;
-		if (data.placeId && data.type !== 'NEW_PLACE')
-			current = toDetails(await staffApi.place(data.placeId));
-	});
+	staffApi
+		.suggestion(id)
+		.then(async (data) => {
+			s = data;
+			if (data.placeId && data.type !== 'NEW_PLACE')
+				current = toDetails(await staffApi.place(data.placeId));
+		})
+		.catch((err) => (loadError = err instanceof Error ? err.message : 'Could not load'));
 });
 
 async function decide(decision: 'APPROVED' | 'REJECTED') {
@@ -28,16 +34,17 @@ async function decide(decision: 'APPROVED' | 'REJECTED') {
 	try {
 		await staffApi.review(id, decision, note);
 		toasts.push('success', decision === 'APPROVED' ? 'Applied' : 'Rejected');
-		goto('/staff');
+		await goto(back);
 	} finally {
 		busy = false;
 	}
 }
 </script>
 
-<PageHeader title={s ? suggestionTypeLabels[s.type] : 'Suggestion'} subtitle={s ? `${s.place?.name ?? ''} · ${s.community.name}` : undefined} back="/staff" />
+<PageHeader title={s ? suggestionTypeLabels[s.type] : 'Suggestion'} subtitle={s ? `${s.place?.name ?? ''} · ${s.community.name}` : undefined} {back} />
 
-{#if !s}<Spinner />
+{#if loadError}<EmptyState title="Couldn't open this suggestion" body={loadError}><Button href={back}>Back to the queue</Button></EmptyState>
+{:else if !s}<Spinner />
 {:else}
 	<div class="space-y-4">
 		<p class="text-sm text-ink-muted">
