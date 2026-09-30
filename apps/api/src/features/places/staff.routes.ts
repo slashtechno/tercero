@@ -6,7 +6,13 @@ import {
 	placeOr404,
 	setPlaceStatus,
 } from '@tercero/core';
-import { idSchema, placeListQuerySchema, placePatchSchema, placeStatuses } from '@tercero/shared';
+import {
+	idSchema,
+	paginationSchema,
+	placeListQuerySchema,
+	placePatchSchema,
+	placeStatuses,
+} from '@tercero/shared';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import type { AuthedEnv } from '../../http/context.ts';
@@ -39,10 +45,12 @@ export const placesStaff = new Hono<AuthedEnv>()
 	.get('/:id', async (c) =>
 		c.json(serializePlace(c.get('ctx'), await placeOr404(c.get('ctx'), c.req.param('id')))),
 	)
-	.get('/:id/history', async (c) => {
-		const events = await c.get('ctx').repos.placeEvents.listForPlace(c.req.param('id'));
-		return c.json(
-			events.map(({ actor, suggestion, ...e }) => ({
+	.get('/:id/history', validate('query', paginationSchema), async (c) => {
+		const page = await c
+			.get('ctx')
+			.repos.placeEvents.listForPlace(c.req.param('id'), c.req.valid('query'));
+		return c.json({
+			items: page.items.map(({ actor, suggestion, ...e }) => ({
 				...e,
 				actor: actor?.displayName ?? null,
 				suggestion: suggestion && {
@@ -52,7 +60,8 @@ export const placesStaff = new Hono<AuthedEnv>()
 					submittedBy: suggestion.submittedBy?.displayName ?? null,
 				},
 			})),
-		);
+			nextCursor: page.nextCursor,
+		});
 	})
 	.patch('/:id', validate('json', placePatchSchema), async (c) => {
 		const ctx = c.get('ctx');

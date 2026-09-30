@@ -1,5 +1,6 @@
 import type { ImageStatus } from '@tercero/shared';
 import type { Db } from '../client.ts';
+import { cursorArgs, toPage } from './pagination.ts';
 
 export function imagesRepo(db: Db) {
 	return {
@@ -28,9 +29,13 @@ export function imagesRepo(db: Db) {
 		countPendingByUploader(userId: string) {
 			return db.placeImage.count({ where: { uploadedById: userId, status: 'PENDING' } });
 		},
-		listPending(communityId?: string) {
-			return db.placeImage.findMany({
-				where: { status: 'PENDING', ...(communityId && { place: { communityId } }) },
+		/** Oldest first; `communityId` narrows it (a filter, not a permission). */
+		async listPending(q: { communityId?: string; cursor?: string; limit: number }) {
+			const rows = await db.placeImage.findMany({
+				where: {
+					status: 'PENDING',
+					...(q.communityId && { place: { communityId: q.communityId } }),
+				},
 				include: {
 					place: {
 						select: {
@@ -41,9 +46,10 @@ export function imagesRepo(db: Db) {
 						},
 					},
 				},
-				orderBy: { createdAt: 'asc' },
-				take: 200,
+				orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+				...cursorArgs(q.cursor, q.limit),
 			});
+			return toPage(rows, q.limit);
 		},
 		setStatus(id: string, status: ImageStatus) {
 			return db.placeImage.update({ where: { id }, data: { status } });

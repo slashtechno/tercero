@@ -19,8 +19,8 @@ export function placeEventsRepo(db: Db) {
 			return db.placeEvent.create({ data });
 		},
 		/** Staff history: newest first, with the suggestion (payload = the diff) when there is one. */
-		listForPlace(placeId: string) {
-			return db.placeEvent.findMany({
+		async listForPlace(placeId: string, q: { cursor?: string; limit: number }) {
+			const rows = await db.placeEvent.findMany({
 				where: { placeId },
 				include: {
 					actor: credit,
@@ -29,8 +29,9 @@ export function placeEventsRepo(db: Db) {
 					},
 				},
 				orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-				take: 200,
+				...cursorArgs(q.cursor, q.limit),
 			});
+			return toPage(rows, q.limit);
 		},
 		/** Public activity feed: additions and updates to published places, newest first. */
 		async listForCommunity(communityId: string, q: { cursor?: string; limit: number }) {

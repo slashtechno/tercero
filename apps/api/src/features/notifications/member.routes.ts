@@ -1,4 +1,4 @@
-import { idSchema, parseNotification, renderNotification } from '@tercero/shared';
+import { idSchema, paginationSchema, parseNotification, renderNotification } from '@tercero/shared';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import type { AuthedEnv } from '../../http/context.ts';
@@ -6,20 +6,20 @@ import { validate } from '../../http/validate.ts';
 
 /** Mounted at /me/notifications. Rows are always scoped to the caller. */
 export const notificationsMember = new Hono<AuthedEnv>()
-	.get('/', async (c) => {
+	.get('/', validate('query', paginationSchema), async (c) => {
 		const { repos } = c.get('ctx');
 		const userId = c.get('principal').userId;
-		const [rows, unread] = await Promise.all([
-			repos.notifications.listForUser(userId),
+		const [page, unread] = await Promise.all([
+			repos.notifications.listForUser(userId, c.req.valid('query')),
 			repos.notifications.countUnread(userId),
 		]);
-		const items = rows.flatMap((r) => {
+		const items = page.items.flatMap((r) => {
 			const n = parseNotification(r);
 			return n
 				? [{ id: r.id, createdAt: r.createdAt, readAt: r.readAt, ...renderNotification(n) }]
 				: [];
 		});
-		return c.json({ items, unread });
+		return c.json({ items, nextCursor: page.nextCursor, unread });
 	})
 	.get('/unread', async (c) =>
 		c.json({

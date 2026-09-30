@@ -1,6 +1,7 @@
 import { defaultPublicName, type Role } from '@tercero/shared';
 import type { Db } from '../client.ts';
 import { Prisma } from '../generated/client.ts';
+import { cursorArgs, toPage } from './pagination.ts';
 
 /** Profile details from the auth provider (structurally @tercero/auth's ExternalIdentity). */
 type Identity = {
@@ -90,8 +91,8 @@ export function usersRepo(db: Db) {
 		bumpTrust(id: string, delta: number) {
 			return db.user.update({ where: { id }, data: { trustScore: { increment: delta } } });
 		},
-		list(args: { q?: string; limit: number }) {
-			return db.user.findMany({
+		async list(args: { q?: string; cursor?: string; limit: number }) {
+			const rows = await db.user.findMany({
 				where: args.q
 					? {
 							OR: [
@@ -100,10 +101,11 @@ export function usersRepo(db: Db) {
 							],
 						}
 					: undefined,
-				take: args.limit,
-				orderBy: { createdAt: 'desc' },
+				orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
 				include: { _count: { select: { follows: true } } },
+				...cursorArgs(args.cursor, args.limit),
 			});
+			return toPage(rows, args.limit);
 		},
 	};
 }

@@ -51,13 +51,14 @@ export function suggestionsRepo(db: Db) {
 		countPending(userId: string) {
 			return db.suggestion.count({ where: { submittedById: userId, status: 'PENDING' } });
 		},
-		listForUser(userId: string) {
-			return db.suggestion.findMany({
+		async listForUser(userId: string, q: { cursor?: string; limit: number }) {
+			const rows = await db.suggestion.findMany({
 				where: { submittedById: userId },
 				include: memberInclude,
-				orderBy: { createdAt: 'desc' },
-				take: 100,
+				orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+				...cursorArgs(q.cursor, q.limit),
 			});
+			return toPage(rows, q.limit);
 		},
 		listUntriaged(limit: number) {
 			return db.suggestion.findMany({

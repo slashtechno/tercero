@@ -1,5 +1,5 @@
 import { setUserRole } from '@tercero/core';
-import { rolePatchSchema } from '@tercero/shared';
+import { paginationSchema, rolePatchSchema } from '@tercero/shared';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import type { AuthedEnv } from '../../http/context.ts';
@@ -9,13 +9,7 @@ import { validate } from '../../http/validate.ts';
 export const usersAdmin = new Hono<AuthedEnv>()
 	.get(
 		'/',
-		validate(
-			'query',
-			z.object({
-				q: z.string().max(80).optional(),
-				limit: z.coerce.number().int().min(1).max(100).default(50),
-			}),
-		),
+		validate('query', paginationSchema.extend({ q: z.string().max(80).optional() })),
 		async (c) => c.json(await c.get('ctx').repos.users.list(c.req.valid('query'))),
 	)
 	.patch('/:id/role', validate('json', rolePatchSchema), async (c) =>
