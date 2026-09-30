@@ -1,9 +1,9 @@
 import {
-	type Ctx as CoreCtx,
-	DomainError,
+	communityOr404,
 	listPlaces,
 	mergePlaces,
 	patchPlace,
+	placeOr404,
 	setPlaceStatus,
 } from '@tercero/core';
 import { idSchema, placeListQuerySchema, placePatchSchema, placeStatuses } from '@tercero/shared';
@@ -13,18 +13,6 @@ import type { AuthedEnv } from '../../http/context.ts';
 import { validate } from '../../http/validate.ts';
 import { placesCsv } from './export.ts';
 import { serializePlace } from './serialize.ts';
-
-async function placeOr404(ctx: CoreCtx, id: string) {
-	const p = await ctx.repos.places.findById(id);
-	if (!p) throw new DomainError('NOT_FOUND', 'Place not found');
-	return p;
-}
-
-async function communityOr404(ctx: CoreCtx, id: string) {
-	const community = await ctx.repos.communities.findById(id);
-	if (!community) throw new DomainError('NOT_FOUND', 'Community not found');
-	return community;
-}
 
 const communityQuery = z.object({ communityId: idSchema });
 

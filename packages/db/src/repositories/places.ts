@@ -142,26 +142,30 @@ export function placesRepo(db: Db) {
 				.findUnique({ where: { communityId_slug: { communityId, slug } }, select: { id: true } })
 				.then(Boolean);
 		},
-		create(communityId: string, row: PlaceRow, tagIds: string[], createdById: string | null) {
-			return db.place.create({
+		// Nested writes run in a transaction on one connection, where Prisma would load an `include` with parallel
+		// queries (pg deprecation warning). So write, then re-read on the pool.
+		async create(communityId: string, row: PlaceRow, tagIds: string[], createdById: string | null) {
+			const { id } = await db.place.create({
 				data: {
 					communityId,
 					createdById,
 					...row,
 					tags: { create: tagIds.map((tagId) => ({ tagId })) },
 				},
-				include: placeDetailInclude,
+				select: { id: true },
 			});
+			return db.place.findUniqueOrThrow({ where: { id }, include: placeDetailInclude });
 		},
-		update(id: string, row: Partial<PlaceRow> & { verifiedAt?: Date }, tagIds?: string[]) {
-			return db.place.update({
+		async update(id: string, row: Partial<PlaceRow> & { verifiedAt?: Date }, tagIds?: string[]) {
+			await db.place.update({
 				where: { id },
 				data: {
 					...row,
 					...(tagIds && { tags: { deleteMany: {}, create: tagIds.map((tagId) => ({ tagId })) } }),
 				},
-				include: placeDetailInclude,
+				select: { id: true },
 			});
+			return db.place.findUniqueOrThrow({ where: { id }, include: placeDetailInclude });
 		},
 		setStatus(id: string, status: PlaceStatus) {
 			return db.place.update({ where: { id }, data: { status } });

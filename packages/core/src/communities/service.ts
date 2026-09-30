@@ -1,8 +1,19 @@
 import type { Ctx } from '../context.ts';
 import { DomainError } from '../errors.ts';
 
+export async function communityOr404(ctx: Ctx, id: string) {
+	const community = await ctx.repos.communities.findById(id);
+	if (!community) throw new DomainError('NOT_FOUND', 'Community not found');
+	return community;
+}
+
+export async function communityBySlugOr404(ctx: Ctx, slug: string) {
+	const community = await ctx.repos.communities.findBySlug(slug);
+	if (!community) throw new DomainError('NOT_FOUND', 'Community not found');
+	return community;
+}
+
 export async function followCommunity(ctx: Ctx, communityId: string, userId: string) {
-	if (!(await ctx.repos.communities.findById(communityId)))
-		throw new DomainError('NOT_FOUND', 'Community not found');
+	await communityOr404(ctx, communityId);
 	return ctx.repos.communities.follow(communityId, userId);
 }

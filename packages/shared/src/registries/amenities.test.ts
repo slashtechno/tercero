@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { amenities, amenitiesSchema } from './amenities.ts';
+import { amenities, amenitiesSchema, parseAmenities } from './amenities.ts';
 
 describe('amenity registry', () => {
 	it('has unique keys', () => {
@@ -12,5 +12,12 @@ describe('amenity registry', () => {
 	});
 	it('rejects invalid enum values', () => {
 		expect(() => amenitiesSchema.parse({ cost: 'cheap' })).toThrow();
+	});
+	it('reads stored JSON tolerantly, in registry order', () => {
+		const parsed = parseAmenities({ cost: 'cheap', legacyKey: 1, outlets: true, wifi: false });
+		expect(parsed).toEqual({ wifi: false, outlets: true });
+		expect(Object.keys(parsed)).toEqual(['wifi', 'outlets']);
+		expect(parseAmenities(null)).toEqual({});
+		expect(parseAmenities('nonsense')).toEqual({});
 	});
 });

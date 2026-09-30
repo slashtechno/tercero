@@ -3,15 +3,25 @@ import type { Ctx } from '../context.ts';
 import { DomainError } from '../errors.ts';
 import { notify } from '../notifications/service.ts';
 
-const MAGIC: Array<{ type: (typeof imageLimits.acceptedTypes)[number]; bytes: number[] }> = [
-	{ type: 'image/jpeg', bytes: [0xff, 0xd8, 0xff] },
-	{ type: 'image/png', bytes: [0x89, 0x50, 0x4e, 0x47] },
-	{ type: 'image/webp', bytes: [0x52, 0x49, 0x46, 0x46] },
-];
+/** Most photos a member may have waiting for review at once (cheap abuse limit; no in-memory rate limiter). */
+export const MAX_PENDING_IMAGES = 10;
 
-function sniffType(body: Uint8Array) {
-	return MAGIC.find((m) => m.bytes.every((b, i) => body[i] === b))?.type ?? null;
+/** File signatures; `null` bytes are wildcards (WebP = "RIFF" <size> "WEBP"). */
+const MAGIC: Array<{ type: (typeof imageLimits.acceptedTypes)[number]; bytes: (number | null)[] }> =
+	[
+		{ type: 'image/jpeg', bytes: [0xff, 0xd8, 0xff] },
+		{ type: 'image/png', bytes: [0x89, 0x50, 0x4e, 0x47] },
+		{
+			type: 'image/webp',
+			bytes: [0x52, 0x49, 0x46, 0x46, null, null, null, null, 0x57, 0x45, 0x42, 0x50],
+		},
+	];
+
+export function sniffImageType(body: Uint8Array) {
+	return MAGIC.find((m) => m.bytes.every((b, i) => b === null || body[i] === b))?.type ?? null;
 }
+
+const isEdge = (n: number) => Number.isInteger(n) && n > 0 && n <= imageLimits.maxEdgePx;
 
 /** Client sends dimensions it measured after resizing; we trust them only within limits. */
 export async function uploadPlaceImage(
@@ -30,12 +40,23 @@ export async function uploadPlaceImage(
 	if (!place) throw new DomainError('NOT_FOUND', 'Place not found');
 	if (args.body.byteLength > imageLimits.maxBytes)
 		throw new DomainError('INVALID', 'Image too large');
-	const contentType = sniffType(args.body);
+	const contentType = sniffImageType(args.body);
 	if (!contentType) throw new DomainError('INVALID', 'Unsupported image type');
-	if (args.width > imageLimits.maxEdgePx || args.height > imageLimits.maxEdgePx)
-		throw new DomainError('INVALID', 'Image dimensions too large');
+	if (!isEdge(args.width) || !isEdge(args.height))
+		throw new DomainError(
+			'INVALID',
+			`Width and height must be whole pixels up to ${imageLimits.maxEdgePx}`,
+		);
 	if ((await ctx.repos.images.countForPlace(args.placeId)) >= imageLimits.maxPerPlace)
 		throw new DomainError('CONFLICT', 'This place has the maximum number of images');
+	if (
+		!args.autoApprove &&
+		(await ctx.repos.images.countPendingByUploader(args.uploadedById)) >= MAX_PENDING_IMAGES
+	)
+		throw new DomainError(
+			'RATE_LIMITED',
+			`You have ${MAX_PENDING_IMAGES} photos waiting for review. Please try again once some are reviewed.`,
+		);
 
 	const ext = contentType.split('/')[1];
 	const key = `places/${args.placeId}/${crypto.randomUUID()}.${ext}`;
@@ -85,8 +106,4 @@ export async function moderateImage(
 			});
 	}
 	return updated;
-}
-
-export function imageUrl(ctx: Ctx, storageKey: string) {
-	return ctx.storage.publicUrl(storageKey);
 }

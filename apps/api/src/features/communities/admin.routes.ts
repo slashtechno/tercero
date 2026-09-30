@@ -1,4 +1,4 @@
-import { communityInputSchema } from '@tercero/shared';
+import { communityInputSchema, communityPatchSchema } from '@tercero/shared';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import type { AuthedEnv } from '../../http/context.ts';
@@ -9,7 +9,7 @@ export const communitiesAdmin = new Hono<AuthedEnv>()
 	.post('/', validate('json', communityInputSchema), async (c) =>
 		c.json(await c.get('ctx').repos.communities.create(c.req.valid('json')), 201),
 	)
-	.patch('/:id', validate('json', communityInputSchema.partial()), async (c) =>
+	.patch('/:id', validate('json', communityPatchSchema), async (c) =>
 		c.json(await c.get('ctx').repos.communities.update(c.req.param('id'), c.req.valid('json'))),
 	)
 	.delete('/:id', async (c) => {

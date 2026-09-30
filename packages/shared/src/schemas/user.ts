@@ -11,6 +11,5 @@ export const profilePatchSchema = z.object({
 	publicCredit: z.boolean().optional(),
 	emailNotifications: z.boolean().optional(),
 });
-export type ProfilePatch = z.infer<typeof profilePatchSchema>;
 
 export const rolePatchSchema = z.object({ role: z.enum(roles) });

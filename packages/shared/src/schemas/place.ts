@@ -6,14 +6,32 @@ import { idSchema, latLngSchema, paginationSchema, slugSchema } from './common.t
 export const placeStatuses = ['PUBLISHED', 'ARCHIVED', 'CLOSED'] as const;
 export type PlaceStatus = (typeof placeStatuses)[number];
 
+/** True for absolute http(s) URLs only; the web renders a place's website as a link only when this holds. */
+export function isWebUrl(value: string): boolean {
+	try {
+		const { protocol } = new URL(value);
+		return protocol === 'http:' || protocol === 'https:';
+	} catch {
+		return false;
+	}
+}
+
 /** Field rules without defaults: shared by the full and the partial schema. */
 const placeFields = {
-	name: z.string().trim().min(2).max(120),
-	categorySlug: slugSchema,
+	name: z
+		.string({ error: 'Give the place a name' })
+		.trim()
+		.min(2, 'Name must be at least 2 characters')
+		.max(120, 'Name must be at most 120 characters'),
+	categorySlug: z.string({ error: 'Pick a category' }).min(1, 'Pick a category').pipe(slugSchema),
 	description: z.string().trim().max(2000),
 	address: z.string().trim().max(240),
 	location: latLngSchema,
-	website: z.string().trim().url().max(300).or(z.literal('')),
+	website: z
+		.string()
+		.trim()
+		.max(300)
+		.refine((v) => v === '' || isWebUrl(v), 'Use a full web address starting with https://'),
 	phone: z.string().trim().max(40),
 	attributes: amenitiesSchema,
 	/** null = unknown. */

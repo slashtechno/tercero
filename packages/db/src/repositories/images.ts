@@ -25,6 +25,9 @@ export function imagesRepo(db: Db) {
 		countForPlace(placeId: string) {
 			return db.placeImage.count({ where: { placeId, status: { not: 'REJECTED' } } });
 		},
+		countPendingByUploader(userId: string) {
+			return db.placeImage.count({ where: { uploadedById: userId, status: 'PENDING' } });
+		},
 		listPending(communityId?: string) {
 			return db.placeImage.findMany({
 				where: { status: 'PENDING', ...(communityId && { place: { communityId } }) },
@@ -39,6 +42,7 @@ export function imagesRepo(db: Db) {
 					},
 				},
 				orderBy: { createdAt: 'asc' },
+				take: 200,
 			});
 		},
 		setStatus(id: string, status: ImageStatus) {

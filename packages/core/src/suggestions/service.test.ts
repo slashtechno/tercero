@@ -1,6 +1,11 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { fixture, hasDb } from '../test-db.ts';
-import { reviewSuggestion, submitSuggestion, withdrawSuggestion } from './service.ts';
+import {
+	MAX_PENDING_SUGGESTIONS,
+	reviewSuggestion,
+	submitSuggestion,
+	withdrawSuggestion,
+} from './service.ts';
 
 // Template for DB-backed service tests. Requires `bun run infra:up` + DATABASE_URL; skipped otherwise.
 describe.skipIf(!hasDb)('suggestions service', () => {
@@ -61,5 +66,50 @@ describe.skipIf(!hasDb)('suggestions service', () => {
 		);
 		expect((await withdrawSuggestion(f.ctx, s.id)).status).toBe('WITHDRAWN');
 		await expect(withdrawSuggestion(f.ctx, s.id)).rejects.toThrow();
+	});
+
+	it('applies a suggestion once when two reviews race', async () => {
+		const s = await submitSuggestion(
+			f.ctx,
+			{
+				type: 'NEW_PLACE',
+				communityId: f.community.id,
+				note: '',
+				payload: {
+					name: 'Race Track Diner',
+					categorySlug: f.category.slug,
+					location: { lat: 3, lng: 4 },
+					description: '',
+					address: '',
+					website: '',
+					phone: '',
+					attributes: {},
+					hours: null,
+					tagSlugs: [],
+				},
+			},
+			f.user.id,
+		);
+		const approve = () =>
+			reviewSuggestion(f.ctx, s.id, { decision: 'APPROVED', note: '', reviewedById: null });
+		const results = await Promise.allSettled([approve(), approve()]);
+		expect(results.map((r) => r.status).sort()).toEqual(['fulfilled', 'rejected']);
+		const places = await f.db.place.count({
+			where: { communityId: f.community.id, name: 'Race Track Diner' },
+		});
+		expect(places).toBe(1);
+	});
+
+	it('refuses new suggestions past the pending quota', async () => {
+		const place = await f.ctx.repos.places.findBySlug(f.community.id, 'corner-cafe');
+		if (!place) throw new Error('place from first test missing');
+		const report = () =>
+			submitSuggestion(
+				f.ctx,
+				{ type: 'REPORT_CLOSED', placeId: place.id, payload: { reason: 'closed now' }, note: '' },
+				f.staff.id,
+			);
+		for (let i = 0; i < MAX_PENDING_SUGGESTIONS; i++) await report();
+		await expect(report()).rejects.toMatchObject({ code: 'RATE_LIMITED' });
 	});
 });

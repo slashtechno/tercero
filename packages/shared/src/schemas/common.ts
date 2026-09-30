@@ -11,7 +11,6 @@ export const paginationSchema = z.object({
 	cursor: z.string().optional(),
 	limit: z.coerce.number().int().min(1).max(100).default(30),
 });
-export type Pagination = z.infer<typeof paginationSchema>;
 
 export type Page<T> = { items: T[]; nextCursor: string | null };
 

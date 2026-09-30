@@ -19,7 +19,7 @@ export function requireRole(role: Role) {
 	});
 }
 
-/** Inline ownership check in /me handlers (withdraw a suggestion, delete a photo). */
+/** Inline ownership check in /me handlers (delete a pending photo). */
 export function assertCanRemovePending(...args: Parameters<typeof canRemovePending>) {
 	if (!canRemovePending(...args)) throw new HTTPException(403, { message: 'Not allowed' });
 }

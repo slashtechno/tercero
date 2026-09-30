@@ -1,2 +1,2 @@
 export { createStorageProvider } from './factory.ts';
-export type { StorageProvider, StoredObject } from './provider.ts';
+export type { StorageProvider } from './provider.ts';

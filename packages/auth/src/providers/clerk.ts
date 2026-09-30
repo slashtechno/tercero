@@ -2,7 +2,13 @@ import { createClerkClient } from '@clerk/backend';
 import { verifyWebhook } from '@clerk/backend/webhooks';
 import type { AuthProvider } from '../provider.ts';
 
-type Options = { secretKey: string; publishableKey: string; webhookSecret: string };
+type Options = {
+	secretKey: string;
+	publishableKey: string;
+	webhookSecret: string;
+	/** Origins whose session tokens are accepted (the token's `azp`); Clerk recommends always setting this. */
+	authorizedParties?: string[];
+};
 
 export function clerkAuthProvider(opts: Options): AuthProvider {
 	const clerk = createClerkClient({
@@ -14,7 +20,10 @@ export function clerkAuthProvider(opts: Options): AuthProvider {
 		async verifyRequest(req) {
 			// Accepts either the __session cookie (web SSR) or `Authorization: Bearer` (SPA / Capacitor).
 			const state = await clerk
-				.authenticateRequest(req, { acceptsToken: 'session_token' })
+				.authenticateRequest(req, {
+					acceptsToken: 'session_token',
+					authorizedParties: opts.authorizedParties,
+				})
 				.catch(() => null);
 			if (!state?.isAuthenticated) return null;
 			const auth = state.toAuth();
