@@ -21,15 +21,15 @@ flowchart LR
 | `rules.ts` | deterministic checks; explainable; run first |
 | `questions.ts` | the typed questions (`choice` / `score` / `noul`) and the trimmed `state` |
 | `policy.ts` | thresholds and the only place that decides auto-apply |
-| `pipeline.ts` | glue; any provider failure degrades to `REVIEW` |
+| `pipeline.ts` | glue; any provider failure degrades to `REVIEW` (the suggestion then counts as triaged; it waits for a human) |
 | `export-labels.ts` | human decisions + model verdicts → JSONL for fine-tuning |
 
-## Policy (current — mirrors `thresholds` in `policy.ts`)
-- Hard rule hit → REJECT, auto.
-- Model says spam (P ≥ 0.9, confidence ≥ 0.8) → REJECT recommended, human confirms.
-- APPROVE recommended only when good-faith P ≥ 0.8, quality score ≥ 1.5 (0–3) and spam P < 0.2; otherwise REVIEW.
-- Auto-apply only for `UPDATE_PLACE` that touches nothing in `HIGH_RISK_FIELDS` (`rules.ts`: name, location,
-  category, website, phone), has no duplicate flags, submitter trust ≥ 3, confidence ≥ 0.8. New places are never auto-published.
+## Policy
+`tools/triage/src/policy.ts` is the policy: `thresholds` holds every number and `decide()` the order of checks. In
+short, a hard rule hit rejects automatically; a confident spam verdict only *recommends* rejection (a human confirms);
+APPROVE needs good faith, quality and low spam together; and only low-risk `UPDATE_PLACE` edits (nothing in
+`HIGH_RISK_FIELDS` in `rules.ts`, no duplicate flags) from trusted, confident cases are applied without a human.
+New places are never auto-published.
 
 ## Providers
 

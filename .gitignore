@@ -10,7 +10,7 @@ build-*/
 *.log
 .DS_Store
 packages/db/src/generated/
-data/uploads/
+**/data/uploads/
 mobile/ios/
 mobile/android/
 coverage/

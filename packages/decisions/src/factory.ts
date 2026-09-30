@@ -1,4 +1,4 @@
-import { readVar } from '@tercero/config';
+import { readVar, requireVar } from '@tercero/config';
 import type { DecisionProvider } from './decision-provider.ts';
 import type { LanguageProvider } from './language-provider.ts';
 import { ollamaProvider } from './providers/ollama.ts';
@@ -21,5 +21,5 @@ export function createLanguageProvider(
 ): LanguageProvider | null {
 	const baseUrl = readVar('OLLAMA_BASE_URL', env);
 	if (!baseUrl) return null;
-	return ollamaProvider({ baseUrl, model: readVar('OLLAMA_MODEL', env) ?? 'gemma4:e2b' });
+	return ollamaProvider({ baseUrl, model: requireVar('OLLAMA_MODEL', undefined, env) });
 }

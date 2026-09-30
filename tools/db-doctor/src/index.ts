@@ -1,7 +1,7 @@
 /**
  * Consistency report. FK cascades make classic orphans impossible, so this checks the things
- * the database cannot: soft-deleted users with live data, images whose object is missing, stale
- * pending work. Exit code 1 if anything needs attention. `bun run db:doctor [--fix]`
+ * the database cannot: soft-deleted users with live data, stale pending work, missing admins.
+ * Exit code 1 if anything needs attention. `bun run db:doctor [--fix]`
  */
 import { getDb } from '@tercero/db';
 import { checks } from './checks.ts';

@@ -34,8 +34,8 @@ export const configSpec = [
 	{
 		key: 'NODE_ENV',
 		group: 'API',
-		description: '`production` disables the dev auth provider.',
-		default: 'development',
+		description:
+			'Set by the platform / Dockerfile, never in `.env`. `production` refuses the dev auth provider and localhost URLs.',
 		usedBy: ['api'],
 	},
 	{
@@ -49,7 +49,7 @@ export const configSpec = [
 		key: 'API_PUBLIC_URL',
 		group: 'API',
 		description:
-			'Public base URL of the API; used to build file URLs for the `local` storage provider.',
+			'Public base URL of the API; used to build file URLs for the `local` storage provider (required in production when it is used).',
 		default: 'http://localhost:8787',
 		usedBy: ['api'],
 	},
@@ -67,7 +67,7 @@ export const configSpec = [
 		key: 'AUTH_PROVIDER',
 		group: 'Auth',
 		description:
-			'`dev` (header `x-dev-user`, local only) or `clerk`. Must match `PUBLIC_AUTH_PROVIDER`.',
+			'`dev` (header `x-dev-user`; refused unless every `API_CORS_ORIGINS` entry is localhost) or `clerk`. Must match `PUBLIC_AUTH_PROVIDER`.',
 		default: 'dev',
 		usedBy: ['api'],
 	},
@@ -90,7 +90,7 @@ export const configSpec = [
 		key: 'CLERK_WEBHOOK_SIGNING_SECRET',
 		group: 'Auth',
 		description: 'Verifies Clerk webhooks posted to `/public/webhooks/auth`.',
-		required: 'AUTH_PROVIDER=clerk and webhooks configured',
+		required: 'AUTH_PROVIDER=clerk',
 		secret: true,
 		usedBy: ['api'],
 	},
@@ -99,7 +99,8 @@ export const configSpec = [
 	{
 		key: 'STORAGE_PROVIDER',
 		group: 'Storage',
-		description: '`local` (disk, served by the API), `s3` (R2 / MinIO / AWS) or `vercel-blob`.',
+		description:
+			'`local` (disk, served by the API; Docker/VPS only) or `s3` (R2 / MinIO / AWS; use this on Vercel).',
 		default: 'local',
 		usedBy: ['api', 'tools'],
 	},
@@ -159,14 +160,6 @@ export const configSpec = [
 		example: 'http://localhost:9000/tercero',
 		usedBy: ['api', 'tools'],
 	},
-	{
-		key: 'BLOB_READ_WRITE_TOKEN',
-		group: 'Storage',
-		description: 'Vercel Blob token.',
-		required: 'STORAGE_PROVIDER=vercel-blob',
-		secret: true,
-		usedBy: ['api', 'tools'],
-	},
 
 	// ── Email
 	{
@@ -188,7 +181,8 @@ export const configSpec = [
 	{
 		key: 'EMAIL_FROM',
 		group: 'Email',
-		description: 'Sender address; its domain must be verified in Resend.',
+		description:
+			'Sender address; its domain must be verified in Resend (production refuses the localhost default).',
 		default: 'Tercero <no-reply@localhost>',
 		usedBy: ['api', 'tools'],
 	},
@@ -205,7 +199,7 @@ export const configSpec = [
 		key: 'PUBLIC_WEB_ORIGIN',
 		group: 'Web',
 		description:
-			'Public origin of the website. Used for share links (the native app has no web origin of its own) and links in emails.',
+			'Public origin of the website. Used for share links (the native app has no web origin of its own) and by the API for links in emails, so set it on both.',
 		default: 'http://localhost:5173',
 		usedBy: ['web', 'api'],
 	},

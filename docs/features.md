@@ -10,14 +10,14 @@ registries `amenities.ts` / `categories.ts`, schema `place.ts`.
 |---|---|
 | Fields & validation | `placeDetailsSchema` / `placePatchSchema` |
 | Amenities | registry → schema, `AmenityFields` (edit), `AmenityList` (show), filter chips, diff view |
-| Categories | DB table seeded from `categorySeeds`; admins add more; keep ≤ 20 (triage choice limit) |
+| Categories | DB table seeded from `categorySeeds`; admins add more; keep the list short (it is a triage choice set, see [ai-triage](ai-triage.md)) |
 | Tags | curated in DB; proposed via suggestions, created by admins |
 | Listing | `core/places/list.ts`: full-text `q` (relevance), category, tag, amenity `key=value`, `openNow`, `near` + "Nearest first" |
 | Search | Postgres generated `searchVector` + prefix matching ([decisions](decisions.md#0009)) |
 | Hours | `time/hours.ts` (schema, `isOpenAt`), `HoursFields` (edit), `HoursList` (show); community timezone |
 | Freshness | `verifiedAt` + check-ins ("I was here, still accurate", once/day): `Freshness.svelte`, `core/places/check-in.ts`; warns after a year |
 | Place page | lightbox (`Lightbox.svelte`), directions (`directionsUrl`), share (`$lib/platform/share.ts`), "Wrong location?" → update form focused on the map |
-| Map | Leaflet + OSM tiles, lazy-loaded; `PlaceMap`, `LocationPicker` |
+| Map | Leaflet + OSM tiles, lazy-loaded; `PlaceMap` (markers are `L.divIcon`, popups built as DOM nodes), `LocationPicker` ("Use my location"; a new place whose pin was never moved asks for confirmation) |
 | Status | `PUBLISHED` → `ARCHIVED` (hidden everywhere) / `CLOSED` (hidden from lists, detail page shows a badge), staff only |
 | Creation | only via approved `NEW_PLACE` suggestion → `core.createPlace` (unique slug per community) |
 | History | `PlaceEvent` rows written by core place services; staff *History* tab (`PlaceHistory.svelte`) |
@@ -46,7 +46,9 @@ stateDiagram-v2
 
 Routes: `/me/suggestions` (submit, list own, withdraw); `/staff/suggestions` (queue with `?communityId=` filter,
 detail, review, `review-batch` for multi-select approve/reject in `SuggestionQueue.svelte`). Forms are route pages: `routes/c/[community]/suggest` (new place) and `…/p/[place]/suggest` (update /
-report closed). Approval bumps the submitter's `trustScore`. Extend: see the README worked example.
+report closed); each has an optional note for moderators. Signed-out visitors get a sign-in prompt that returns them
+here (`?next=`). The staff queue keeps its filter and tab in the URL (`/staff?communityId=&tab=`) and shows up to 100
+items with a "more waiting" note. Approval bumps the submitter's `trustScore`. Extend: see the README worked example.
 
 ## Images
 Code: `…/features/images`, `packages/core/src/images`, `packages/storage`, schema `image.ts`.
@@ -62,7 +64,7 @@ Code: `…/features/images`, `packages/core/src/images`, `packages/storage`, sch
 | Deletion | always `core.deleteImage` (object, then row); place hard-delete removes objects first |
 | Serving | `publicUrl(key)`; `local` provider serves via `/public/files/*` |
 
-Providers: `local` (dev / single box) · `s3` (R2, MinIO, AWS) · `vercel-blob`. Why uploads go through the API
+Providers: `local` (dev / single box) · `s3` (R2, MinIO, AWS). Why uploads go through the API
 rather than presigned URLs: [decisions](decisions.md#0004).
 
 ## Communities
@@ -88,7 +90,7 @@ web `features/notifications`.
 |---|---|
 | Kinds + wording | `notification-kinds.ts` (payload schema + `renderNotification`, shared by inbox and email) |
 | Sent when | suggestion reviewed, photo reviewed (`notify()` in core; never to yourself) |
-| Inbox | *Me → Inbox*, unread dot on the *Me* tab (refreshed on sign-in and app focus) |
+| Inbox | *Me → Inbox*, unread dot on the *Me* tab (refreshed on sign-in and app focus); tapping a notification marks it read |
 | Email | `EMAIL_PROVIDER=log` (dev) or `resend`; users opt out in *Me → Settings* |
 | Push | not built; see [decisions](decisions.md#0011) |
 

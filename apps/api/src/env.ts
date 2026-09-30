@@ -1,13 +1,24 @@
-import { readVar } from '@tercero/config';
+import { type ConfigKey, corsOrigins as readCorsOrigins, readVar } from '@tercero/config';
 
 /** API-level settings. Provider-specific variables are read by their factories (packages/auth, storage). */
 export const env = {
 	NODE_ENV: readVar('NODE_ENV') ?? 'development',
 	API_PORT: Number(readVar('API_PORT')),
-	AUTH_PROVIDER: readVar('AUTH_PROVIDER') ?? 'dev',
-	STORAGE_PROVIDER: readVar('STORAGE_PROVIDER') ?? 'local',
+	AUTH_PROVIDER: readVar('AUTH_PROVIDER'),
+	STORAGE_PROVIDER: readVar('STORAGE_PROVIDER'),
 };
-export const corsOrigins = (readVar('API_CORS_ORIGINS') ?? '')
-	.split(',')
-	.map((s) => s.trim())
-	.filter(Boolean);
+export const corsOrigins = readCorsOrigins();
+
+/** Production must not run on the localhost defaults from spec.ts (links in emails, CORS, file URLs). */
+if (env.NODE_ENV === 'production') {
+	const isLocal = (key: ConfigKey) => /localhost|127\.0\.0\.1/.test(readVar(key) ?? '');
+	const stale: string[] = [];
+	if (isLocal('PUBLIC_WEB_ORIGIN')) stale.push('PUBLIC_WEB_ORIGIN');
+	if (isLocal('API_CORS_ORIGINS')) stale.push('API_CORS_ORIGINS');
+	if (env.STORAGE_PROVIDER === 'local' && isLocal('API_PUBLIC_URL')) stale.push('API_PUBLIC_URL');
+	if (readVar('EMAIL_PROVIDER') === 'resend' && isLocal('EMAIL_FROM')) stale.push('EMAIL_FROM');
+	if (stale.length)
+		throw new Error(
+			`${stale.join(', ')} still point at localhost; set the production values (docs/operations.md)`,
+		);
+}

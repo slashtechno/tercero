@@ -1,0 +1,15 @@
+# Keep host artifacts and secrets out of image builds.
+**/node_modules
+**/.svelte-kit
+**/build
+**/build-*
+**/data
+**/test-results
+**/playwright-report
+.env
+.env.*
+.git
+.playwright-mcp
+mobile/ios
+mobile/android
+packages/db/src/generated

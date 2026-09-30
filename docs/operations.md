@@ -19,25 +19,25 @@ are generated (`bun run docs:generate`) and `bun run check` fails when they drif
 
 | Variable | Required | Default | Used by | Description |
 |---|---|---|---|---|
-| `NODE_ENV` | no | `development` | api | `production` disables the dev auth provider. |
+| `NODE_ENV` | no | — | api | Set by the platform / Dockerfile, never in `.env`. `production` refuses the dev auth provider and localhost URLs. |
 | `API_PORT` | no | `8787` | api | Port for the Bun/Docker server (`src/serve.ts`). Ignored on Vercel. |
-| `API_PUBLIC_URL` | no | `http://localhost:8787` | api | Public base URL of the API; used to build file URLs for the `local` storage provider. |
+| `API_PUBLIC_URL` | no | `http://localhost:8787` | api | Public base URL of the API; used to build file URLs for the `local` storage provider (required in production when it is used). |
 | `API_CORS_ORIGINS` | no | `http://localhost:5173` | api | Comma-separated browser origins allowed to call the API. Capacitor origins are always allowed. |
 
 ### Auth
 
 | Variable | Required | Default | Used by | Description |
 |---|---|---|---|---|
-| `AUTH_PROVIDER` | no | `dev` | api | `dev` (header `x-dev-user`, local only) or `clerk`. Must match `PUBLIC_AUTH_PROVIDER`. |
+| `AUTH_PROVIDER` | no | `dev` | api | `dev` (header `x-dev-user`; refused unless every `API_CORS_ORIGINS` entry is localhost) or `clerk`. Must match `PUBLIC_AUTH_PROVIDER`. |
 | `CLERK_SECRET_KEY` | when AUTH_PROVIDER=clerk | — (secret) | api | Clerk backend key. |
 | `CLERK_PUBLISHABLE_KEY` | when AUTH_PROVIDER=clerk | — | api | Clerk publishable key (server side; the web uses the PUBLIC_ copy). |
-| `CLERK_WEBHOOK_SIGNING_SECRET` | when AUTH_PROVIDER=clerk and webhooks configured | — (secret) | api | Verifies Clerk webhooks posted to `/public/webhooks/auth`. |
+| `CLERK_WEBHOOK_SIGNING_SECRET` | when AUTH_PROVIDER=clerk | — (secret) | api | Verifies Clerk webhooks posted to `/public/webhooks/auth`. |
 
 ### Storage
 
 | Variable | Required | Default | Used by | Description |
 |---|---|---|---|---|
-| `STORAGE_PROVIDER` | no | `local` | api, tools | `local` (disk, served by the API), `s3` (R2 / MinIO / AWS) or `vercel-blob`. |
+| `STORAGE_PROVIDER` | no | `local` | api, tools | `local` (disk, served by the API; Docker/VPS only) or `s3` (R2 / MinIO / AWS; use this on Vercel). |
 | `STORAGE_LOCAL_DIR` | no | `./data/uploads` | api, tools | Upload folder for the `local` provider. |
 | `S3_ENDPOINT` | when STORAGE_PROVIDER=s3 | — | api, tools | S3-compatible endpoint, e.g. `https://<account>.r2.cloudflarestorage.com` or `http://localhost:9000`. |
 | `S3_REGION` | no | `auto` | api, tools | Region; `auto` for R2 and MinIO. |
@@ -45,7 +45,6 @@ are generated (`bun run docs:generate`) and `bun run check` fails when they drif
 | `S3_ACCESS_KEY_ID` | when STORAGE_PROVIDER=s3 | — | api, tools | Access key. |
 | `S3_SECRET_ACCESS_KEY` | when STORAGE_PROVIDER=s3 | — (secret) | api, tools | Secret key. |
 | `S3_PUBLIC_BASE_URL` | when STORAGE_PROVIDER=s3 | — | api, tools | Public URL prefix for objects (bucket public URL or CDN). |
-| `BLOB_READ_WRITE_TOKEN` | when STORAGE_PROVIDER=vercel-blob | — (secret) | api, tools | Vercel Blob token. |
 
 ### Email
 
@@ -53,14 +52,14 @@ are generated (`bun run docs:generate`) and `bun run check` fails when they drif
 |---|---|---|---|---|
 | `EMAIL_PROVIDER` | no | `log` | api, tools | `log` (print to the API console) or `resend`. In-app notifications work either way; this only controls email. |
 | `RESEND_API_KEY` | when EMAIL_PROVIDER=resend | — (secret) | api, tools | Resend API key (resend.com → API Keys). |
-| `EMAIL_FROM` | no | `Tercero <no-reply@localhost>` | api, tools | Sender address; its domain must be verified in Resend. |
+| `EMAIL_FROM` | no | `Tercero <no-reply@localhost>` | api, tools | Sender address; its domain must be verified in Resend (production refuses the localhost default). |
 
 ### Web
 
 | Variable | Required | Default | Used by | Description |
 |---|---|---|---|---|
 | `PUBLIC_API_BASE_URL` | no | `http://localhost:8787` | web | API origin the browser and the Capacitor app call. |
-| `PUBLIC_WEB_ORIGIN` | no | `http://localhost:5173` | web, api | Public origin of the website. Used for share links (the native app has no web origin of its own) and links in emails. |
+| `PUBLIC_WEB_ORIGIN` | no | `http://localhost:5173` | web, api | Public origin of the website. Used for share links (the native app has no web origin of its own) and by the API for links in emails, so set it on both. |
 | `PUBLIC_AUTH_PROVIDER` | no | `dev` | web | `dev` or `clerk`; must match the API. |
 | `PUBLIC_CLERK_PUBLISHABLE_KEY` | when PUBLIC_AUTH_PROVIDER=clerk | — | web | Clerk publishable key for the browser SDK. |
 | `PUBLIC_BUILD_TARGET` | no | `vercel` | web, web-build | Runtime hint matching `BUILD_TARGET`; `capacitor` turns SSR off. |
@@ -79,20 +78,32 @@ are generated (`bun run docs:generate`) and `bun run check` fails when they drif
 
 ## Deploy
 
+In production (`NODE_ENV=production`, which Vercel and the Dockerfile set) the API refuses to start with
+`AUTH_PROVIDER=dev` or with `PUBLIC_WEB_ORIGIN` / `API_CORS_ORIGINS` / `API_PUBLIC_URL` (local storage) /
+`EMAIL_FROM` (resend) still on their localhost defaults; the error names the variables. Never put `NODE_ENV` in `.env`.
+
 <details><summary>Free tier: Vercel + Neon + R2 + Clerk</summary>
 
-1. Neon → `DATABASE_URL`; run `bun run db:deploy` from your machine (or CI).
+1. Neon → `DATABASE_URL` (use the **pooled** connection string; each function instance opens its own pool).
+   Run `bun run db:deploy` from your machine against it before each deploy that adds a migration.
 2. Cloudflare R2 bucket with public access → `STORAGE_PROVIDER=s3`, `S3_*` (endpoint `https://<account>.r2.cloudflarestorage.com`, region `auto`).
-3. Clerk app → keys; webhook for `user.deleted` / `user.updated`.
-4. Vercel project **api**: Root Directory `apps/api`, enable *Include source files outside of the Root Directory*.
-   Hono is auto-detected (`src/index.ts` default-exports the app; `build` runs `prisma generate`).
-   Vercel project **web**: Root Directory `apps/web` (SvelteKit). Env vars per table; `API_CORS_ORIGINS` = web origin.
+   `local` storage does not work on Vercel (read-only disk).
+3. Clerk app → keys; webhook to `<api>/public/webhooks/auth` for `user.deleted` / `user.updated` → `CLERK_WEBHOOK_SIGNING_SECRET`.
+4. Resend → `EMAIL_PROVIDER=resend`, `RESEND_API_KEY`, `EMAIL_FROM` on a verified domain (or keep `log`).
+5. Vercel project **api**: Root Directory `apps/api`, enable *Include source files outside of the Root Directory*.
+   Hono is auto-detected (`src/index.ts` default-exports the app; `build` runs `prisma generate`; Node runtime).
+   Env: the api/tools rows of the table, `AUTH_PROVIDER=clerk`, `API_CORS_ORIGINS` = web origin, `PUBLIC_WEB_ORIGIN`.
+6. Vercel project **web**: Root Directory `apps/web` (SvelteKit). Env: every `PUBLIC_*` row (they are baked in at build time).
+7. First admin: sign in once on the live site, then `DATABASE_URL=<prod> bun run db:grant-admin <Clerk user id>`.
 </details>
 
 <details><summary>Self-hosted: Docker / Coolify / VPS</summary>
 
-`docker compose up -d` with a `.env` (see `docker-compose.yml`: db, minio, api, web built with `BUILD_TARGET=node`).
-Run `bun run db:deploy` against the container DB. Put a TLS reverse proxy in front.
+`docker compose up -d --build` with a `.env` next to it: `POSTGRES_PASSWORD`, the Clerk keys, `API_PUBLIC_URL`,
+`API_CORS_ORIGINS`, `PUBLIC_API_BASE_URL`, `PUBLIC_WEB_ORIGIN` (the `PUBLIC_*` ones are baked into the web image).
+The api container runs `db:deploy` before serving and stores uploads on the `uploads` volume; web waits until the
+api healthcheck (`/public/health`) passes. Put a TLS reverse proxy in front of `:3000` (web) and `:8787` (api).
+First admin: `docker compose exec api bun run db:grant-admin <Clerk user id>`.
 </details>
 
 ## Mobile
@@ -135,7 +146,8 @@ native icons are regenerated by every `mobile:prepare`.
 **PWA / offline.** The website is installable (`static/manifest.webmanifest`, icons from `@capacitor/assets`) and
 registers SvelteKit's service worker (`apps/web/src/service-worker.ts`) for the app shell; the native build skips
 it (its files are on the device). Public API responses you've viewed are kept in localStorage
-(`$lib/api/offline-cache.ts`) and shown with an offline banner when the network is gone, on web and native alike.
+(`$lib/api/offline-cache.ts`) and shown with an offline banner when the network is gone, on web and native alike;
+signing out clears that cache. Service-worker caches are versioned per deploy.
 
 **Not done yet (needs paid accounts):** push notifications (APNs requires the $99/yr Apple program; see
 [decisions](decisions.md#0011)), App Store / Play Store releases (signing keys, store listings), and
@@ -146,7 +158,8 @@ Clerk OAuth providers need a custom URL scheme redirect (email/password works as
 
 ## CI
 `.github/workflows/check.yml`: job `check` (Postgres service, `.env` from the example, `db:generate` + `db:deploy`,
-`bun run check`, web typecheck) and job `e2e` (same plus seed, Chromium, `bun run e2e`). Both must pass on `main` and PRs.
+`bun run check`, then a `BUILD_TARGET=node` web build) and job `e2e` (same plus seed, Chromium, `bun run e2e`). Both
+must pass on `main` and PRs. The mobile workflow stops early if the API URL, web origin or Clerk key is missing.
 
 ## Routine
 - `bun run db:doctor` — consistency report (aging queues, communities without an admin, …). Add a check to
@@ -157,4 +170,5 @@ Clerk OAuth providers need a custom URL scheme redirect (email/password works as
   state resets), the folder.
 - Swap auth provider: add `packages/auth/src/providers/<new>.ts` + a factory case + a web bridge in
   `apps/web/src/lib/auth/providers/`; backfill `User.authProvider/authSubject` by email; flip env. See [decisions](decisions.md#0002).
-- Local quirks: Docker Postgres is on **5433** (5432 was taken); MinIO is optional (`--profile s3`).
+- Local quirks: Docker Postgres is on **5433** (5432 was taken); MinIO for trying `s3` locally is optional (`--profile s3`).
+  Dev auth only boots with localhost `API_CORS_ORIGINS`, so testing from a phone over the LAN needs Clerk dev keys.

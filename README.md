@@ -9,7 +9,7 @@ This README is the entry point. Everything else is in `docs/` and is listed at t
 ```
 bun install
 bun run infra:up                 # Postgres in Docker on localhost:5433
-cp .env.example .env             # defaults: dev auth (any name), files on disk
+cp .env.example .env             # defaults: dev auth (any name, localhost only), files on disk
 bun run db:migrate && bun run db:seed
 bun run dev                      # api :8787 · web :5173
 ```
@@ -32,10 +32,10 @@ packages/shared   zod schemas + registries          (start here for any data sha
 packages/db       schema.prisma + repositories/     (only place Prisma is called)
 packages/core     services: what "approve" or "delete image" actually does
 packages/authz    can(principal, action, scope)     (whole permission model, one file)
-packages/auth | storage | decisions   seams with providers/
+packages/auth | storage | notify | decisions   seams with providers/
 apps/api/src      tiers/ → features/<f>/*.routes.ts → core
 apps/web/src/lib  ui/ → features/<f>/ → routes/
-tools/            triage, db-doctor (batch; reuse core)
+tools/            triage, db-doctor (batch; reuse core), docs-gen
 ```
 
 ## Making a change
@@ -62,7 +62,7 @@ Prisma enum + `bun run db:migrate --name …`.
 </details>
 
 ## Before you commit
-`bun run check` (typecheck + lint + tests). Touched the suggest/review flow or the shell? `bun run e2e`.
+`bun run check` (generated docs + typecheck incl. web + lint + tests). Touched the suggest/review flow or the shell? `bun run e2e`.
 Then the change map:
 
 | Changed | Update |

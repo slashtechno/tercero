@@ -30,9 +30,11 @@ function envExample() {
 					: typeof v.required === 'string'
 						? ` (required when ${v.required})`
 						: '';
+			// Optional variables without a default stay commented out: unset is their meaningful state.
+			const off = v.default === undefined && v.required === undefined ? '# ' : '';
 			lines.push(
 				`# ${v.description.replace(/`/g, '')}${req}`,
-				`${v.key}=${v.default ?? v.example ?? ''}`,
+				`${off}${v.key}=${v.default ?? v.example ?? ''}`,
 			);
 		}
 		lines.push('');

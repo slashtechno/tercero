@@ -36,3 +36,19 @@ export function readConfig(
 		string | undefined
 	>;
 }
+
+/** Origins of the Capacitor webviews (iOS, Android); always allowed next to API_CORS_ORIGINS. */
+export const capacitorOrigins = [
+	'capacitor://localhost',
+	'ionic://localhost',
+	'http://localhost',
+	'https://localhost',
+];
+
+/** API_CORS_ORIGINS as a list. */
+export function corsOrigins(env: NodeJS.ProcessEnv = process.env): string[] {
+	return (readVar('API_CORS_ORIGINS', env) ?? '')
+		.split(',')
+		.map((s) => s.trim())
+		.filter(Boolean);
+}

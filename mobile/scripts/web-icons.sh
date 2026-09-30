@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Regenerates the website's PWA icons (apps/web/static/icons + manifest.webmanifest) from mobile/assets/logo.svg.
+# Regenerates the website's PWA icons (apps/web/static/assets/icons + manifest.webmanifest) from mobile/assets/logo.svg.
 # @capacitor/assets writes PWA icons into a `public/` folder; SvelteKit's is `static/`, so a temporary link
 # bridges the two. Run after changing the logo: `bun run mobile:web-icons`, then commit the result.
 set -euo pipefail

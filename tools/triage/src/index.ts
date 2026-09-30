@@ -3,7 +3,7 @@
  * For each untriaged PENDING suggestion: rules → optional LLM normalization → System One decisions
  * → policy → TriageResult (+ auto-apply when the policy says so).  `bun run triage [--limit N] [--dry]`
  */
-import { createCtx } from '@tercero/core';
+import { createCtx, reviewSuggestion } from '@tercero/core';
 import { createDecisionProvider, createLanguageProvider } from '@tercero/decisions';
 import { triageOne } from './pipeline.ts';
 
@@ -37,7 +37,6 @@ for (const s of pending) {
 		autoApplied: result.autoApply,
 	});
 	if (result.autoApply) {
-		const { reviewSuggestion } = await import('@tercero/core');
 		await reviewSuggestion(ctx, s.id, {
 			decision: result.recommendation === 'APPROVE' ? 'APPROVED' : 'REJECTED',
 			note: 'Automatically applied by triage',
