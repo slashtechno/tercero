@@ -28,7 +28,7 @@ are generated (`bun run docs:generate`) and `bun run check` fails when they drif
 
 | Variable | Required | Default | Used by | Description |
 |---|---|---|---|---|
-| `AUTH_PROVIDER` | no | `dev` | api | `dev` (header `x-dev-user`; refused unless every `API_CORS_ORIGINS` entry is localhost) or `clerk`. Must match `PUBLIC_AUTH_PROVIDER`. |
+| `AUTH_PROVIDER` | no | `dev` | api | `dev` (header `x-dev-user`; refused unless every `API_CORS_ORIGINS` entry is localhost or a private-network address) or `clerk`. Must match `PUBLIC_AUTH_PROVIDER`. |
 | `CLERK_SECRET_KEY` | when AUTH_PROVIDER=clerk | — (secret) | api | Clerk backend key. |
 | `CLERK_PUBLISHABLE_KEY` | when AUTH_PROVIDER=clerk | — | api | Clerk publishable key (server side; the web uses the PUBLIC_ copy). |
 | `CLERK_WEBHOOK_SIGNING_SECRET` | when AUTH_PROVIDER=clerk | — (secret) | api | Verifies Clerk webhooks posted to `/public/webhooks/auth`. |
@@ -171,4 +171,4 @@ must pass on `main` and PRs. The mobile workflow stops early if the API URL, web
 - Swap auth provider: add `packages/auth/src/providers/<new>.ts` + a factory case + a web bridge in
   `apps/web/src/lib/auth/providers/`; backfill `User.authProvider/authSubject` by email; flip env. See [decisions](decisions.md#0002).
 - Local quirks: Docker Postgres is on **5433** (5432 was taken); MinIO for trying `s3` locally is optional (`--profile s3`).
-  Dev auth only boots with localhost `API_CORS_ORIGINS`, so testing from a phone over the LAN needs Clerk dev keys.
+  Dev auth boots only when every `API_CORS_ORIGINS` entry is localhost or a private-network address (so phone testing over the LAN works).
