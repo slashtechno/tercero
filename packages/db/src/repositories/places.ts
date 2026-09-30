@@ -123,7 +123,7 @@ export function placesRepo(db: Db) {
 			if (!tsq) return [];
 			return db.$queryRaw<{ id: string; rank: number }[]>`
 				SELECT id, ts_rank("searchVector", query) AS rank
-				FROM "Place", to_tsquery('simple', ${tsq}) AS query
+				FROM "Place", to_tsquery('simple', fold_accents(${tsq})) AS query
 				WHERE "communityId" = ${communityId} AND "searchVector" @@ query
 				ORDER BY rank DESC
 				LIMIT ${RANKED_CANDIDATE_LIMIT}`;

@@ -42,7 +42,7 @@ moderators are ever needed, add an optional community list checked only in the `
 
 ## 0009 — Full-text search via a generated column <a id="0009"></a>
 `Place.searchVector` is a Postgres `GENERATED … STORED` tsvector (name > description > address, `simple` config,
-prefix matching) with a GIN index. Prisma can't express generated columns, so the migration is hand-edited and the
+prefix matching, accents folded by the `fold_accents` SQL function on both the column and the query) with a GIN index. Prisma can't express generated columns, so the migration is hand-edited and the
 schema declares it `Unsupported` with `dbgenerated(<Postgres's own rendering>)` to avoid drift. It is the app's one
 raw query (`placesRepo.search`). Ranked modes rank up to 500 matches in memory and page with an offset cursor (an insert between pages can shift
 results by one); fine below a few thousand places.
