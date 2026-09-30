@@ -3,13 +3,20 @@ import type { AuthProvider } from './provider.ts';
 import { clerkAuthProvider } from './providers/clerk.ts';
 import { devAuthProvider } from './providers/dev.ts';
 
-const LOCAL_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
+/** Loopback, private-network (10/8, 172.16/12, 192.168/16) and mDNS `.local` hosts: none can be a public origin. */
+export function isPrivateHost(hostname: string): boolean {
+	if (hostname === 'localhost' || hostname === '[::1]' || hostname.endsWith('.local')) return true;
+	const ip = hostname.match(/^(\d{1,3})\.(\d{1,3})\.\d{1,3}\.\d{1,3}$/);
+	if (!ip) return false;
+	const [a, b] = [Number(ip[1]), Number(ip[2])];
+	return a === 127 || a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);
+}
 
-/** True when every configured browser origin is on this machine, i.e. nothing public can reach dev auth. */
-function onlyLocalOrigins(env: NodeJS.ProcessEnv): boolean {
+/** True when every configured browser origin is on a private network, i.e. nothing public can reach dev auth. */
+function onlyPrivateOrigins(env: NodeJS.ProcessEnv): boolean {
 	return corsOrigins(env).every((o) => {
 		try {
-			return LOCAL_HOSTS.includes(new URL(o).hostname);
+			return isPrivateHost(new URL(o).hostname);
 		} catch {
 			return false;
 		}
@@ -28,10 +35,10 @@ export function createAuthProvider(env: NodeJS.ProcessEnv = process.env): AuthPr
 				authorizedParties: [...corsOrigins(env), ...capacitorOrigins],
 			});
 		case 'dev':
-			// Fails closed: anyone can sign in as anyone, so only on a machine nothing public can reach.
-			if (readVar('NODE_ENV', env) === 'production' || !onlyLocalOrigins(env))
+			// Fails closed: anyone can sign in as anyone, so only when every allowed origin is on a private network.
+			if (readVar('NODE_ENV', env) === 'production' || !onlyPrivateOrigins(env))
 				throw new Error(
-					'AUTH_PROVIDER=dev is only allowed outside production with localhost API_CORS_ORIGINS — set AUTH_PROVIDER=clerk',
+					'AUTH_PROVIDER=dev is only allowed outside production with localhost or private-network API_CORS_ORIGINS — set AUTH_PROVIDER=clerk',
 				);
 			return devAuthProvider();
 		default:

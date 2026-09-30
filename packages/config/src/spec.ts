@@ -67,7 +67,7 @@ export const configSpec = [
 		key: 'AUTH_PROVIDER',
 		group: 'Auth',
 		description:
-			'`dev` (header `x-dev-user`; refused unless every `API_CORS_ORIGINS` entry is localhost) or `clerk`. Must match `PUBLIC_AUTH_PROVIDER`.',
+			'`dev` (header `x-dev-user`; refused unless every `API_CORS_ORIGINS` entry is localhost or a private-network address) or `clerk`. Must match `PUBLIC_AUTH_PROVIDER`.',
 		default: 'dev',
 		usedBy: ['api'],
 	},
