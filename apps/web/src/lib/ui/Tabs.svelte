@@ -1,14 +1,37 @@
 <script lang="ts">
 type Tab = { key: string; label: string; count?: number };
 let { tabs, active = $bindable() }: { tabs: Tab[]; active: string } = $props();
+
+let list: HTMLDivElement | undefined;
+
+// Arrow keys, Home and End move between tabs, as screen-reader and keyboard users expect of a tablist.
+function onkeydown(e: KeyboardEvent) {
+	const i = tabs.findIndex((t) => t.key === active);
+	const next =
+		e.key === 'ArrowRight'
+			? (i + 1) % tabs.length
+			: e.key === 'ArrowLeft'
+				? (i - 1 + tabs.length) % tabs.length
+				: e.key === 'Home'
+					? 0
+					: e.key === 'End'
+						? tabs.length - 1
+						: -1;
+	const tab = tabs[next];
+	if (!tab) return;
+	e.preventDefault();
+	active = tab.key;
+	list?.querySelectorAll<HTMLElement>('[role=tab]')[next]?.focus();
+}
 </script>
 
-<div class="mb-4 flex gap-1 rounded-full bg-surface-muted p-1" role="tablist">
+<div bind:this={list} class="mb-4 flex gap-1 rounded-full bg-surface-muted p-1" role="tablist" tabindex="-1" {onkeydown}>
 	{#each tabs as t (t.key)}
 		<button
 			type="button"
 			role="tab"
 			aria-selected={active === t.key}
+			tabindex={active === t.key ? 0 : -1}
 			onclick={() => (active = t.key)}
 			class="flex-1 rounded-full px-3 py-1.5 text-sm transition {active === t.key ? 'bg-surface font-medium shadow-sm' : 'text-ink-muted'}"
 		>
