@@ -1,6 +1,7 @@
 import type { ImageStatus } from '@tercero/shared';
 import type { Db } from '../client.ts';
-import { cursorArgs, toPage } from './pagination.ts';
+import type { Prisma } from '../generated/client.ts';
+import { dateKey, keyset, toPage } from './pagination.ts';
 
 export function imagesRepo(db: Db) {
 	return {
@@ -35,6 +36,11 @@ export function imagesRepo(db: Db) {
 				where: {
 					status: 'PENDING',
 					...(q.communityId && { place: { communityId: q.communityId } }),
+					AND: keyset<Prisma.PlaceImageWhereInput>(q.cursor, {
+						field: 'createdAt',
+						dir: 'asc',
+						date: true,
+					}),
 				},
 				include: {
 					place: {
@@ -47,9 +53,9 @@ export function imagesRepo(db: Db) {
 					},
 				},
 				orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-				...cursorArgs(q.cursor, q.limit),
+				take: q.limit + 1,
 			});
-			return toPage(rows, q.limit);
+			return toPage(rows, q.limit, (i) => dateKey(i.createdAt));
 		},
 		setStatus(id: string, status: ImageStatus) {
 			return db.placeImage.update({ where: { id }, data: { status } });

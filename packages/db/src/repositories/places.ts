@@ -1,7 +1,7 @@
 import { boundingBox, type PlaceListQuery, type PlaceStatus, parseLatLng } from '@tercero/shared';
 import type { Db } from '../client.ts';
 import type { Prisma } from '../generated/client.ts';
-import { cursorArgs, toPage } from './pagination.ts';
+import { keyset, toPage } from './pagination.ts';
 
 export const placeSummarySelect = {
 	id: true,
@@ -48,9 +48,6 @@ export type PlaceRow = {
 	hours: Prisma.InputJsonValue | typeof Prisma.DbNull;
 };
 
-/** Caps the unpaged modes (relevance/distance/open-now): a community is expected to have < a few thousand places. */
-export const RANKED_CANDIDATE_LIMIT = 500;
-
 /** Turns user input into a prefix tsquery: `corner caf` → `corner:* & caf:*`. Empty → null. */
 export function toPrefixTsQuery(q: string): string | null {
 	const terms = q.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
@@ -77,6 +74,7 @@ function listWhere(
 	communityId: string,
 	q: PlaceListQuery,
 	opts: { includeUnpublished?: boolean; ids?: string[] },
+	extra: Prisma.PlaceWhereInput[] = [],
 ): Prisma.PlaceWhereInput {
 	const near = q.near ? parseLatLng(q.near) : null;
 	const box = near ? boundingBox(near, 50) : null;
@@ -90,7 +88,7 @@ function listWhere(
 			lat: { gte: box.minLat, lte: box.maxLat },
 			lng: { gte: box.minLng, lte: box.maxLng },
 		}),
-		AND: amenityFilters(q.amenity),
+		AND: [...amenityFilters(q.amenity), ...extra],
 	};
 }
 
@@ -100,33 +98,39 @@ export function placesRepo(db: Db) {
 	return {
 		/** Name-ordered, cursor-paginated page. */
 		async list(communityId: string, q: PlaceListQuery, opts: ListOptions = {}) {
+			const after = keyset<Prisma.PlaceWhereInput>(q.cursor, { field: 'name', dir: 'asc' });
 			const rows = await db.place.findMany({
-				where: listWhere(communityId, q, opts),
+				where: listWhere(communityId, q, opts, after),
 				select: placeSummarySelect,
 				orderBy: [{ name: 'asc' }, { id: 'asc' }],
-				...cursorArgs(q.cursor, q.limit),
+				take: q.limit + 1,
 			});
-			return toPage(rows, q.limit);
+			return toPage(rows, q.limit, (p) => p.name);
 		},
-		/** Unpaged candidates for computed orderings; the caller ranks and slices. */
-		candidates(communityId: string, q: PlaceListQuery, opts: ListOptions = {}) {
+		/** Every place matching the filters, reduced to what ranking needs; the caller sorts and pages. */
+		rankable(communityId: string, q: PlaceListQuery, opts: ListOptions = {}) {
 			return db.place.findMany({
 				where: listWhere(communityId, q, opts),
-				select: placeSummarySelect,
-				orderBy: [{ name: 'asc' }, { id: 'asc' }],
-				take: RANKED_CANDIDATE_LIMIT,
+				select: { id: true, lat: true, lng: true, hours: true },
 			});
 		},
-		/** Full-text matches (generated `searchVector` column), best first. The only raw SQL in the app. */
+		/** Full summaries for one page of ids, in the order given. */
+		async summaries(ids: string[]) {
+			const rows = await db.place.findMany({
+				where: { id: { in: ids } },
+				select: placeSummarySelect,
+			});
+			const byId = new Map(rows.map((r) => [r.id, r]));
+			return ids.flatMap((id) => byId.get(id) ?? []);
+		},
+		/** Every full-text match (generated `searchVector` column) with its rank. The only raw SQL in the app. */
 		async search(communityId: string, q: string): Promise<{ id: string; rank: number }[]> {
 			const tsq = toPrefixTsQuery(q);
 			if (!tsq) return [];
 			return db.$queryRaw<{ id: string; rank: number }[]>`
 				SELECT id, ts_rank("searchVector", query) AS rank
 				FROM "Place", to_tsquery('simple', fold_accents(${tsq})) AS query
-				WHERE "communityId" = ${communityId} AND "searchVector" @@ query
-				ORDER BY rank DESC
-				LIMIT ${RANKED_CANDIDATE_LIMIT}`;
+				WHERE "communityId" = ${communityId} AND "searchVector" @@ query`;
 		},
 		findBySlug(communityId: string, slug: string) {
 			return db.place.findUnique({

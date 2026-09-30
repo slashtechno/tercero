@@ -46,14 +46,16 @@ payload after submission (reject and resubmit).
   mapper in `http/errors.ts` produces `{ error: { code, message, details? } }`.
 - Responses pass through `serializePlace` / `serializeImage` so storage keys become URLs.
 - Every list is cursor-paginated: `{ items, nextCursor }` (plus extras like `unread`), next page via
-  `?cursor=<nextCursor>&limit=` (1-100, default 30). The cursor is the last item's id and the query must order by the
-  same keys it did before (`repositories/pagination.ts`). `/me/favorites` uses the place id. Bounded by design, not
+  `?cursor=<nextCursor>&limit=` (1-100, default 30). Cursors are keyset: the last item's sort value plus its id
+  (`shared/cursor.ts`, `repositories/pagination.ts`), so rows added or deleted between pages never skip or repeat
+  results, even if the cursor row is gone. Clients treat them as opaque; a malformed one is a 400. Bounded by design, not
   paged: taxonomy (`/public/categories`, `/public/tags`), `/public/communities`, the leaderboard (top 10), and the CSV export.
 - Error codes are whatever `http/errors.ts` maps (a `ZodError` from a service → 400 `VALIDATION`; the global
   `bodyLimit` → 413 `TOO_LARGE`); the client treats unknown codes as `ERROR`.
-- Place lists are name-ordered with an id cursor by default. `sort=relevance` (default when `q` is set; Postgres
-  full-text) and `sort=distance` (needs `near`) rank up to 500 matches in memory and page with an opaque offset cursor;
-  `openNow=true` filters on structured hours (`packages/core/src/places/list.ts`).
+- Place lists are name-ordered by default. `sort=relevance` (default when `q` is set; Postgres full-text) and
+  `sort=distance` (needs `near`) rank every matching place in memory (cursor = rank or distance + id);
+  `openNow=true` filters on structured hours and keeps scanning until the page is full
+  (`packages/core/src/places/list.ts`).
 - A merged place answers 404 with `details.movedTo` = the surviving slug; the web redirects.
 - Abuse limits: DB-count quotas in core (`MAX_PENDING_SUGGESTIONS`, `MAX_PENDING_IMAGES` per member) → 429
   `RATE_LIMITED`. No in-memory rate limiter (serverless); rely on the platform for request floods.
@@ -63,7 +65,7 @@ payload after submission (reject and resubmit).
 
 | Provider | Verifies | Notes |
 |---|---|---|
-| `dev` | `x-dev-user: <name>` header | refused in production and unless every `API_CORS_ORIGINS` entry is localhost |
+| `dev` | `x-dev-user: <name>` header | refused in production and unless every `API_CORS_ORIGINS` entry is localhost or a private-network address |
 | `clerk` | session cookie or `Authorization: Bearer`, from `API_CORS_ORIGINS` + Capacitor origins only | `@clerk/backend`; webhook `user.deleted` → soft delete, `user.updated` → email + private names |
 
 Each authenticated request finds or creates the `User` by `(provider, subject)` (safe when first requests race) and

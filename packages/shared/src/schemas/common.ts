@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { decodeCursor } from '../cursor.ts';
 
 export const idSchema = z.string().uuid();
 export const slugSchema = z
@@ -8,7 +9,10 @@ export const slugSchema = z
 	.regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'lowercase letters, numbers and dashes');
 
 export const paginationSchema = z.object({
-	cursor: z.string().optional(),
+	cursor: z
+		.string()
+		.refine((c) => decodeCursor(c) !== null, 'Invalid cursor')
+		.optional(),
 	limit: z.coerce.number().int().min(1).max(100).default(30),
 });
 

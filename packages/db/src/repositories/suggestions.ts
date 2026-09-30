@@ -1,7 +1,7 @@
 import type { SuggestionStatus, SuggestionType } from '@tercero/shared';
 import type { Db } from '../client.ts';
 import type { Prisma } from '../generated/client.ts';
-import { cursorArgs, toPage } from './pagination.ts';
+import { dateKey, keyset, toPage } from './pagination.ts';
 
 /** What a member sees of their own suggestions: no triage verdict (staff-only). */
 const memberInclude = {
@@ -40,12 +40,20 @@ export function suggestionsRepo(db: Db) {
 			limit: number;
 		}) {
 			const rows = await db.suggestion.findMany({
-				where: { status: q.status, ...(q.communityId && { communityId: q.communityId }) },
+				where: {
+					status: q.status,
+					...(q.communityId && { communityId: q.communityId }),
+					AND: keyset<Prisma.SuggestionWhereInput>(q.cursor, {
+						field: 'createdAt',
+						dir: 'asc',
+						date: true,
+					}),
+				},
 				include: suggestionInclude,
 				orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-				...cursorArgs(q.cursor, q.limit),
+				take: q.limit + 1,
 			});
-			return toPage(rows, q.limit);
+			return toPage(rows, q.limit, (s) => dateKey(s.createdAt));
 		},
 		/** Quota check: a member's suggestions still waiting for review. */
 		countPending(userId: string) {
@@ -53,12 +61,19 @@ export function suggestionsRepo(db: Db) {
 		},
 		async listForUser(userId: string, q: { cursor?: string; limit: number }) {
 			const rows = await db.suggestion.findMany({
-				where: { submittedById: userId },
+				where: {
+					submittedById: userId,
+					AND: keyset<Prisma.SuggestionWhereInput>(q.cursor, {
+						field: 'createdAt',
+						dir: 'desc',
+						date: true,
+					}),
+				},
 				include: memberInclude,
 				orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-				...cursorArgs(q.cursor, q.limit),
+				take: q.limit + 1,
 			});
-			return toPage(rows, q.limit);
+			return toPage(rows, q.limit, (s) => dateKey(s.createdAt));
 		},
 		listUntriaged(limit: number) {
 			return db.suggestion.findMany({

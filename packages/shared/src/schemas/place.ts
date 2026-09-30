@@ -62,8 +62,8 @@ export type PlacePatch = z.infer<typeof placePatchSchema>;
 export const placeSorts = ['name', 'distance', 'relevance'] as const;
 
 /**
- * Every sort pages with `cursor`. `name` (default) uses the last id; `relevance` (needs `q`) and `distance`
- * (needs `near`) rank up to 500 matches in memory and use an opaque offset cursor.
+ * Every sort pages with a keyset `cursor`: `name` (default) by name, `relevance` (needs `q`) by rank and
+ * `distance` (needs `near`) by distance, each with the id as tie-breaker.
  */
 export const placeListQuerySchema = paginationSchema.extend({
 	q: z.string().trim().max(80).optional(),
