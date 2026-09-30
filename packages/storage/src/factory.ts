@@ -2,7 +2,6 @@ import { readVar, requireVar } from '@tercero/config';
 import type { StorageProvider } from './provider.ts';
 import { localStorageProvider } from './providers/local.ts';
 import { s3StorageProvider } from './providers/s3.ts';
-import { vercelBlobStorageProvider } from './providers/vercel-blob.ts';
 
 export function createStorageProvider(env: NodeJS.ProcessEnv = process.env): StorageProvider {
 	const name = readVar('STORAGE_PROVIDER', env);
@@ -23,11 +22,7 @@ export function createStorageProvider(env: NodeJS.ProcessEnv = process.env): Sto
 				publicBaseUrl: requireVar('S3_PUBLIC_BASE_URL', because, env),
 			});
 		}
-		case 'vercel-blob':
-			return vercelBlobStorageProvider({
-				token: requireVar('BLOB_READ_WRITE_TOKEN', 'STORAGE_PROVIDER=vercel-blob', env),
-			});
 		default:
-			throw new Error(`Unknown STORAGE_PROVIDER "${name}"`);
+			throw new Error(`Unknown STORAGE_PROVIDER "${name}" (local or s3)`);
 	}
 }

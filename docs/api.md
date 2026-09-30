@@ -20,14 +20,14 @@ structure, people, or anything irreversible → `/admin`.
 
 | Entity | Create | Read | Update | Delete |
 |---|---|---|---|---|
-| Community | admin | public (with stats, `following`) | admin | admin; 409 while it has places |
+| Community | admin | public (with stats, `following`) | admin (PATCH is partial) | admin; 409 while it has places |
 | CommunityFollow | member `PUT /me/communities/:id/follow` | self (`GET /me`) | – | member `DELETE …/follow` |
 | Category / Tag | admin (upsert by slug; icon from the icon registry) | public | admin | admin; 409 while in use |
 | Place | only via approved NEW_PLACE suggestion | public (published); staff (all, `?communityId=`) | staff PATCH / status / merge | admin hard delete only (cascades; removes storage objects) |
 | PlaceEvent (history) | core place services only | staff `GET /staff/places/:id/history`; public feed `GET /public/communities/:slug/activity` | never | cascades with place |
 | CheckIn | member `POST /me/places/:id/check-ins` (once per ~day) | counts on the place | – | cascades |
 | PlaceImage | member → `PENDING` | public (approved) | staff approve/reject/reorder | uploader while pending; staff any |
-| Suggestion | member | own; staff queue | staff review (single or `review-batch`, ≤ 50); member withdraw while pending | never (audit trail; cascades with place) |
+| Suggestion | member | own (without the triage verdict); staff queue | staff review (single or `review-batch`, ≤ 50; atomic: claim, then apply); member withdraw while pending | never (audit trail; cascades with place) |
 | Favorite | member | self | – | member |
 | Notification | core `notify()` only | self `GET /me/notifications` | self mark read | cascades with user |
 | User | on first authenticated request | self; admin list | self profile + email opt-out; admin role | soft via auth webhook |
@@ -47,24 +47,27 @@ payload after submission (reject and resubmit).
 - Responses pass through `serializePlace` / `serializeImage` so storage keys become URLs.
 - Lists are cursor-paginated: `{ items, nextCursor }`, next page via `?cursor=<nextCursor>&limit=`; the cursor is the
   last item's id and the query must order by the same keys it did before (`repositories/pagination.ts`).
-- Error codes are whatever `http/errors.ts` maps; the client treats unknown codes as `ERROR`.
+- Error codes are whatever `http/errors.ts` maps (a `ZodError` from a service → 400 `VALIDATION`; the global
+  `bodyLimit` → 413 `TOO_LARGE`); the client treats unknown codes as `ERROR`.
 - Lists are name-ordered with a cursor by default. `sort=relevance` (default when `q` is set; Postgres full-text) and
   `sort=distance` (needs `near`) return the best `limit` in one page with `nextCursor: null`; `openNow=true` filters
   on structured hours (`packages/core/src/places/list.ts`).
 - A merged place answers 404 with `details.movedTo` = the surviving slug; the web redirects.
-- Rate limiting: none in-app; rely on the platform. Revisit if abuse appears.
+- Abuse limits: DB-count quotas in core (`MAX_PENDING_SUGGESTIONS`, `MAX_PENDING_IMAGES` per member) → 429
+  `RATE_LIMITED`. No in-memory rate limiter (serverless); rely on the platform for request floods.
 
 ## Identity (`packages/auth`)
 `AuthProvider { verifyRequest, fetchIdentity, parseWebhook }`, chosen by `AUTH_PROVIDER`:
 
 | Provider | Verifies | Notes |
 |---|---|---|
-| `dev` | `x-dev-user: <name>` header | local only; refused when `NODE_ENV=production` |
-| `clerk` | session cookie or `Authorization: Bearer` | `@clerk/backend`; webhook `user.deleted` → soft delete |
+| `dev` | `x-dev-user: <name>` header | refused in production and unless every `API_CORS_ORIGINS` entry is localhost |
+| `clerk` | session cookie or `Authorization: Bearer`, from `API_CORS_ORIGINS` + Capacitor origins only | `@clerk/backend`; webhook `user.deleted` → soft delete, `user.updated` → email + private names |
 
-Each authenticated request upserts the `User` by `(provider, subject)` and builds `Principal { userId, role }`.
-Web: the `session` store is filled by `providers/ClerkBridge` or `providers/DevBridge`; only those files import
-`svelte-clerk`.
+Each authenticated request finds or creates the `User` by `(provider, subject)` (safe when first requests race) and
+builds `Principal { userId, role }`.
+Web: the `session` store is filled by `providers/ClerkBridge` or `providers/DevBridge`; only files in
+`apps/web/src/lib/auth/providers/` import `svelte-clerk`. Sign-in accepts `?next=` (same-origin paths only).
 
 ## Roles <a id="permissions"></a>
 One role per user (`User.role`), for the whole app; bootstrap the first admin with `db:grant-admin`. Code:

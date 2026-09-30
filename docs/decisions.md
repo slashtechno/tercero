@@ -18,7 +18,7 @@ auditable. Growth is gated by review throughput; `trustScore` + triage auto-appl
 
 ## 0004 — Uploads pass through the API <a id="0004"></a>
 Browser resizes (≤ 2048 px WebP, ≤ 3 MB), API validates and calls `StorageProvider.put`. One client path for
-`local`/`s3`/`vercel-blob` (Blob has no presigned PUT), and 3 MB fits Vercel's 4.5 MB body limit. Revisit with
+`local`/`s3` (Blob was removed in [0014](#0014)), and 3 MB fits Vercel's 4.5 MB body limit. Revisit with
 presigned S3 uploads if images become large or numerous.
 
 ## 0005 — SSR for public pages, client-only for authenticated areas <a id="0005"></a>
@@ -69,3 +69,9 @@ covers the same app-shell caching without another dependency.
 Leaderboards and the activity feed are public, so the full name from sign-up must never appear there. First/last
 name are private (user + admins); `displayName` is a separate public name defaulting to "First L.", and
 `publicCredit` lets anyone opt out of being credited. Existing users were backfilled to "First L." by migration.
+
+## 0014 — No Vercel Blob provider; production fails closed <a id="0014"></a>
+Amends 0004. The Blob provider kept object URLs in memory, so images broke on every cold start; R2 through the `s3`
+provider is the $0 Vercel path, `local` is for Docker. Dev auth ("sign in as any name") is refused unless
+`NODE_ENV` isn't production **and** every `API_CORS_ORIGINS` entry is localhost, because `NODE_ENV` alone is one
+pasted `.env` away from being wrong; production also refuses localhost URLs at boot.

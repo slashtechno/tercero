@@ -16,9 +16,10 @@
   (decisions 0008) — don't reintroduce them. Business rules go in `packages/core`, never in handlers.
 - **Intentional CRUD.** Every operation is a row in the matrix in `docs/api.md`; add the row with the endpoint. No raw
   SQL endpoints, no bulk deletes; deleting referenced taxonomy/communities returns 409; orphans are prevented by FK `onDelete`.
-- **Seams stay clean.** Vendor SDKs (Clerk, Blob, aws4fetch, Ollama…) are imported only inside `providers/` folders.
+- **Seams stay clean.** Vendor SDKs (Clerk, aws4fetch, Ollama…) are imported only inside `providers/` folders.
 - **Web data flow.** SvelteKit `load` → Hono RPC client (`unwrap()`); never `+page.server.ts` or form actions
   (absent in the Capacitor build). Authed areas set `ssr = false`. Repeated Tailwind → a `$ui` component.
-- **Done means:** `bun run check` passes (docs:check + typecheck + lint + tests), `bun run --cwd apps/web typecheck`
-  passes, and `bun run e2e` if the suggest/review flow or the web shell changed. Follow the change map in `README.md`.
+- **Done means:** `bun run check` passes (docs:check + typecheck incl. web svelte-check + lint + tests),
+  `BUILD_TARGET=node bun run --cwd apps/web build` succeeds (CI runs both), and `bun run e2e` if the suggest/review
+  flow or the web shell changed. Follow the change map in `README.md`.
 - Files stay under ~300 lines; commit messages are one imperative line; no attribution trailers.
