@@ -44,8 +44,9 @@ moderators are ever needed, add an optional community list checked only in the `
 `Place.searchVector` is a Postgres `GENERATED … STORED` tsvector (name > description > address, `simple` config,
 prefix matching, accents folded by the `fold_accents` SQL function on both the column and the query) with a GIN index. Prisma can't express generated columns, so the migration is hand-edited and the
 schema declares it `Unsupported` with `dbgenerated(<Postgres's own rendering>)` to avoid drift. It is the app's one
-raw query (`placesRepo.search`). Ranked modes rank up to 500 matches in memory and page with an offset cursor (an insert between pages can shift
-results by one); fine below a few thousand places.
+raw query (`placesRepo.search`). Ranked modes sort every match in memory (id, position, hours only) and page with a keyset cursor (rank or
+distance + id), so inserts and deletes between pages change nothing already seen; cost grows with the matches per
+request, fine for a community catalog, revisit at tens of thousands of places.
 
 ## 0010 — Place history is an event log, not suggestion rows <a id="0010"></a>
 Staff edit places directly and merge/close them, which never produce suggestions. `PlaceEvent` (written only by
@@ -74,5 +75,5 @@ name are private (user + admins); `displayName` is a separate public name defaul
 ## 0014 — No Vercel Blob provider; production fails closed <a id="0014"></a>
 Amends 0004. The Blob provider kept object URLs in memory, so images broke on every cold start; R2 through the `s3`
 provider is the $0 Vercel path, `local` is for Docker. Dev auth ("sign in as any name") is refused unless
-`NODE_ENV` isn't production **and** every `API_CORS_ORIGINS` entry is localhost, because `NODE_ENV` alone is one
+`NODE_ENV` isn't production **and** every `API_CORS_ORIGINS` entry is localhost or a private-network address, because `NODE_ENV` alone is one
 pasted `.env` away from being wrong; production also refuses localhost URLs at boot.

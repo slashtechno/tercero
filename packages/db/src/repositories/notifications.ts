@@ -1,6 +1,6 @@
 import type { Db } from '../client.ts';
 import type { Prisma } from '../generated/client.ts';
-import { cursorArgs, toPage } from './pagination.ts';
+import { dateKey, keyset, toPage } from './pagination.ts';
 
 export function notificationsRepo(db: Db) {
 	return {
@@ -9,11 +9,18 @@ export function notificationsRepo(db: Db) {
 		},
 		async listForUser(userId: string, q: { cursor?: string; limit: number }) {
 			const rows = await db.notification.findMany({
-				where: { userId },
+				where: {
+					userId,
+					AND: keyset<Prisma.NotificationWhereInput>(q.cursor, {
+						field: 'createdAt',
+						dir: 'desc',
+						date: true,
+					}),
+				},
 				orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-				...cursorArgs(q.cursor, q.limit),
+				take: q.limit + 1,
 			});
-			return toPage(rows, q.limit);
+			return toPage(rows, q.limit, (n) => dateKey(n.createdAt));
 		},
 		countUnread(userId: string) {
 			return db.notification.count({ where: { userId, readAt: null } });

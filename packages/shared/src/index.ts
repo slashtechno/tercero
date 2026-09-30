@@ -1,6 +1,7 @@
 // Pure, dependency-free code shared by every layer (API, web, tools).
 // Rule: nothing in here may import from db, auth, storage, or any app.
 
+export * from './cursor.ts';
 export * from './geo/directions.ts';
 export * from './geo/distance.ts';
 export * from './registries/amenities.ts';

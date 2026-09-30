@@ -1,7 +1,7 @@
 import { defaultPublicName, type Role } from '@tercero/shared';
 import type { Db } from '../client.ts';
 import { Prisma } from '../generated/client.ts';
-import { cursorArgs, toPage } from './pagination.ts';
+import { dateKey, keyset, toPage } from './pagination.ts';
 
 /** Profile details from the auth provider (structurally @tercero/auth's ExternalIdentity). */
 type Identity = {
@@ -93,19 +93,24 @@ export function usersRepo(db: Db) {
 		},
 		async list(args: { q?: string; cursor?: string; limit: number }) {
 			const rows = await db.user.findMany({
-				where: args.q
-					? {
-							OR: [
-								{ displayName: { contains: args.q, mode: 'insensitive' } },
-								{ email: { contains: args.q, mode: 'insensitive' } },
-							],
-						}
-					: undefined,
+				where: {
+					...(args.q && {
+						OR: [
+							{ displayName: { contains: args.q, mode: 'insensitive' } },
+							{ email: { contains: args.q, mode: 'insensitive' } },
+						],
+					}),
+					AND: keyset<Prisma.UserWhereInput>(args.cursor, {
+						field: 'createdAt',
+						dir: 'desc',
+						date: true,
+					}),
+				},
 				orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
 				include: { _count: { select: { follows: true } } },
-				...cursorArgs(args.cursor, args.limit),
+				take: args.limit + 1,
 			});
-			return toPage(rows, args.limit);
+			return toPage(rows, args.limit, (u) => dateKey(u.createdAt));
 		},
 	};
 }

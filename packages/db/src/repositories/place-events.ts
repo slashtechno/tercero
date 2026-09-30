@@ -1,6 +1,6 @@
 import type { Db } from '../client.ts';
 import type { PlaceEventKind, Prisma } from '../generated/client.ts';
-import { cursorArgs, toPage } from './pagination.ts';
+import { dateKey, keyset, toPage } from './pagination.ts';
 
 /** Public name + the two reasons not to show it (account deleted, member opted out of public credit). */
 const credit = {
@@ -21,7 +21,14 @@ export function placeEventsRepo(db: Db) {
 		/** Staff history: newest first, with the suggestion (payload = the diff) when there is one. */
 		async listForPlace(placeId: string, q: { cursor?: string; limit: number }) {
 			const rows = await db.placeEvent.findMany({
-				where: { placeId },
+				where: {
+					placeId,
+					AND: keyset<Prisma.PlaceEventWhereInput>(q.cursor, {
+						field: 'createdAt',
+						dir: 'desc',
+						date: true,
+					}),
+				},
 				include: {
 					actor: credit,
 					suggestion: {
@@ -29,9 +36,9 @@ export function placeEventsRepo(db: Db) {
 					},
 				},
 				orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-				...cursorArgs(q.cursor, q.limit),
+				take: q.limit + 1,
 			});
-			return toPage(rows, q.limit);
+			return toPage(rows, q.limit, (e) => dateKey(e.createdAt));
 		},
 		/** Public activity feed: additions and updates to published places, newest first. */
 		async listForCommunity(communityId: string, q: { cursor?: string; limit: number }) {
@@ -39,6 +46,11 @@ export function placeEventsRepo(db: Db) {
 				where: {
 					kind: { in: ['CREATED', 'UPDATED'] },
 					place: { communityId, status: 'PUBLISHED' },
+					AND: keyset<Prisma.PlaceEventWhereInput>(q.cursor, {
+						field: 'createdAt',
+						dir: 'desc',
+						date: true,
+					}),
 				},
 				select: {
 					id: true,
@@ -48,9 +60,9 @@ export function placeEventsRepo(db: Db) {
 					suggestion: { select: { submittedBy: credit } },
 				},
 				orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-				...cursorArgs(q.cursor, q.limit),
+				take: q.limit + 1,
 			});
-			return toPage(rows, q.limit);
+			return toPage(rows, q.limit, (e) => dateKey(e.createdAt));
 		},
 	};
 }
