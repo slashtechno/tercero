@@ -37,7 +37,7 @@ describe.skipIf(!hasDb)('place services', () => {
 			staff(),
 		);
 		await patchPlace(f.ctx, p.id, { name: 'Oak Library', phone: '555' }, staff());
-		const events = await f.ctx.repos.placeEvents.listForPlace(p.id);
+		const { items: events } = await f.ctx.repos.placeEvents.listForPlace(p.id, { limit: 30 });
 		expect(events.map((e) => e.kind)).toEqual(['UPDATED', 'CREATED']);
 		expect(events[0]?.detail).toEqual({ before: { phone: '' }, after: { phone: '555' } });
 	});

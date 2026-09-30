@@ -45,13 +45,15 @@ payload after submission (reject and resubmit).
 - Parent params: `param(c, 'communityId')`. Errors: throw `DomainError` (core) or `HTTPException`; the single
   mapper in `http/errors.ts` produces `{ error: { code, message, details? } }`.
 - Responses pass through `serializePlace` / `serializeImage` so storage keys become URLs.
-- Lists are cursor-paginated: `{ items, nextCursor }`, next page via `?cursor=<nextCursor>&limit=`; the cursor is the
-  last item's id and the query must order by the same keys it did before (`repositories/pagination.ts`).
+- Every list is cursor-paginated: `{ items, nextCursor }` (plus extras like `unread`), next page via
+  `?cursor=<nextCursor>&limit=` (1-100, default 30). The cursor is the last item's id and the query must order by the
+  same keys it did before (`repositories/pagination.ts`). `/me/favorites` uses the place id. Bounded by design, not
+  paged: taxonomy (`/public/categories`, `/public/tags`), `/public/communities`, the leaderboard (top 10), and the CSV export.
 - Error codes are whatever `http/errors.ts` maps (a `ZodError` from a service → 400 `VALIDATION`; the global
   `bodyLimit` → 413 `TOO_LARGE`); the client treats unknown codes as `ERROR`.
-- Lists are name-ordered with a cursor by default. `sort=relevance` (default when `q` is set; Postgres full-text) and
-  `sort=distance` (needs `near`) return the best `limit` in one page with `nextCursor: null`; `openNow=true` filters
-  on structured hours (`packages/core/src/places/list.ts`).
+- Place lists are name-ordered with an id cursor by default. `sort=relevance` (default when `q` is set; Postgres
+  full-text) and `sort=distance` (needs `near`) rank up to 500 matches in memory and page with an opaque offset cursor;
+  `openNow=true` filters on structured hours (`packages/core/src/places/list.ts`).
 - A merged place answers 404 with `details.movedTo` = the surviving slug; the web redirects.
 - Abuse limits: DB-count quotas in core (`MAX_PENDING_SUGGESTIONS`, `MAX_PENDING_IMAGES` per member) → 429
   `RATE_LIMITED`. No in-memory rate limiter (serverless); rely on the platform for request floods.

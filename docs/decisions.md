@@ -44,7 +44,8 @@ moderators are ever needed, add an optional community list checked only in the `
 `Place.searchVector` is a Postgres `GENERATED … STORED` tsvector (name > description > address, `simple` config,
 prefix matching) with a GIN index. Prisma can't express generated columns, so the migration is hand-edited and the
 schema declares it `Unsupported` with `dbgenerated(<Postgres's own rendering>)` to avoid drift. It is the app's one
-raw query (`placesRepo.search`). Ranked modes return one page (no cursor); fine below a few thousand places.
+raw query (`placesRepo.search`). Ranked modes rank up to 500 matches in memory and page with an offset cursor (an insert between pages can shift
+results by one); fine below a few thousand places.
 
 ## 0010 — Place history is an event log, not suggestion rows <a id="0010"></a>
 Staff edit places directly and merge/close them, which never produce suggestions. `PlaceEvent` (written only by

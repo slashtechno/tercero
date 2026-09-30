@@ -1,5 +1,5 @@
 import { submitSuggestion, withdrawSuggestion } from '@tercero/core';
-import { suggestionInputSchema } from '@tercero/shared';
+import { paginationSchema, suggestionInputSchema } from '@tercero/shared';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import type { AuthedEnv } from '../../http/context.ts';
@@ -7,8 +7,12 @@ import { validate } from '../../http/validate.ts';
 
 /** Mounted at /me/suggestions */
 export const suggestionsMember = new Hono<AuthedEnv>()
-	.get('/', async (c) =>
-		c.json(await c.get('ctx').repos.suggestions.listForUser(c.get('principal').userId)),
+	.get('/', validate('query', paginationSchema), async (c) =>
+		c.json(
+			await c
+				.get('ctx')
+				.repos.suggestions.listForUser(c.get('principal').userId, c.req.valid('query')),
+		),
 	)
 	.post('/', validate('json', suggestionInputSchema), async (c) => {
 		const userId = c.get('principal').userId;

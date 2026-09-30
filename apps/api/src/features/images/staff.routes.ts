@@ -1,5 +1,5 @@
 import { deleteImage, moderateImage } from '@tercero/core';
-import { idSchema, imageModerationSchema } from '@tercero/shared';
+import { idSchema, imageModerationSchema, paginationSchema } from '@tercero/shared';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import type { AuthedEnv } from '../../http/context.ts';
@@ -8,13 +8,22 @@ import { serializeImage } from '../places/serialize.ts';
 
 /** Mounted at /staff/images */
 export const imagesStaff = new Hono<AuthedEnv>()
-	.get('/pending', validate('query', z.object({ communityId: idSchema.optional() })), async (c) => {
-		const ctx = c.get('ctx');
-		const rows = await ctx.repos.images.listPending(c.req.valid('query').communityId);
-		return c.json(
-			rows.map((i) => ({ ...serializeImage(ctx, i), createdAt: i.createdAt, place: i.place })),
-		);
-	})
+	.get(
+		'/pending',
+		validate('query', paginationSchema.extend({ communityId: idSchema.optional() })),
+		async (c) => {
+			const ctx = c.get('ctx');
+			const page = await ctx.repos.images.listPending(c.req.valid('query'));
+			return c.json({
+				items: page.items.map((i) => ({
+					...serializeImage(ctx, i),
+					createdAt: i.createdAt,
+					place: i.place,
+				})),
+				nextCursor: page.nextCursor,
+			});
+		},
+	)
 	.post('/:id/status', validate('json', imageModerationSchema), async (c) => {
 		const status = c.req.valid('json').status;
 		return c.json(

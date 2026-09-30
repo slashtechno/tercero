@@ -1,17 +1,19 @@
 import type { Db } from '../client.ts';
 import type { Prisma } from '../generated/client.ts';
+import { cursorArgs, toPage } from './pagination.ts';
 
 export function notificationsRepo(db: Db) {
 	return {
 		create(userId: string, kind: string, payload: Prisma.InputJsonValue) {
 			return db.notification.create({ data: { userId, kind, payload } });
 		},
-		listForUser(userId: string) {
-			return db.notification.findMany({
+		async listForUser(userId: string, q: { cursor?: string; limit: number }) {
+			const rows = await db.notification.findMany({
 				where: { userId },
-				orderBy: { createdAt: 'desc' },
-				take: 50,
+				orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+				...cursorArgs(q.cursor, q.limit),
 			});
+			return toPage(rows, q.limit);
 		},
 		countUnread(userId: string) {
 			return db.notification.count({ where: { userId, readAt: null } });
