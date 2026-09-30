@@ -1,15 +1,28 @@
 <script lang="ts">
 import { hasRole } from '@tercero/authz';
+import { untrack } from 'svelte';
 import { goto } from '$app/navigation';
 import { page } from '$app/state';
 import PlaceCard from '$features/places/PlaceCard.svelte';
 import { staffApi } from '$features/staff/api.ts';
 import SuggestionQueue from '$features/suggestions/SuggestionQueue.svelte';
 import { api, unwrap } from '$lib/api/client.ts';
+import { Paged } from '$lib/api/paged.svelte.ts';
 import type { Community, PendingImage, PlaceSummary, QueueItem } from '$lib/api/types.ts';
 import { SignInPrompt, session } from '$lib/auth';
 import { me } from '$lib/auth/me.svelte.ts';
-import { Button, EmptyState, Icon, Input, PageHeader, Select, Spinner, Tabs, toasts } from '$ui';
+import {
+	Button,
+	EmptyState,
+	Icon,
+	Input,
+	LoadMore,
+	PageHeader,
+	Select,
+	Spinner,
+	Tabs,
+	toasts,
+} from '$ui';
 
 // Filter and tab live in the URL so returning from a review keeps them (`/staff?communityId=…&tab=…`).
 const communityId = $derived(page.url.searchParams.get('communityId') ?? '');
@@ -22,10 +35,15 @@ function setParam(key: string, value: string) {
 }
 
 let communities = $state<Community[]>([]);
-let suggestions = $state<QueueItem[] | null>(null);
-let moreSuggestions = $state(false);
-let images = $state<PendingImage[] | null>(null);
-let places = $state<PlaceSummary[] | null>(null);
+const suggestions = new Paged<QueueItem>((cursor) =>
+	staffApi.queue('PENDING', communityId || undefined, cursor),
+);
+const images = new Paged<PendingImage>((cursor) =>
+	staffApi.pendingImages(communityId || undefined, cursor),
+);
+const places = new Paged<PlaceSummary>((cursor) =>
+	staffApi.places(communityId, placeQuery, cursor),
+);
 let placeQuery = $state('');
 let moderating = $state<string | null>(null);
 
@@ -34,29 +52,30 @@ const community = $derived(communities.find((c) => c.id === communityId));
 $effect(() => {
 	unwrap(api.public.communities.$get()).then((c) => (communities = c));
 });
-const reload = async () => {
-	const filter = communityId;
-	const [s, i] = await Promise.all([
-		staffApi.queue('PENDING', filter || undefined),
-		staffApi.pendingImages(filter || undefined),
-	]);
-	if (filter !== communityId) return; // the filter changed while loading
-	suggestions = s.items;
-	moreSuggestions = s.nextCursor !== null;
-	images = i;
+const reload = () => {
+	suggestions.reload();
+	images.reload();
 };
 $effect(() => {
-	if (hasRole(me.principal, 'MODERATOR')) reload();
+	void communityId;
+	if (!hasRole(me.principal, 'MODERATOR')) {
+		untrack(() => {
+			suggestions.reset();
+			images.reset();
+		});
+		return;
+	}
+	untrack(reload);
 });
-// Search as you type: debounced, and responses for an older query or community are dropped.
+// Search as you type: debounced; Paged drops responses for an older query or community.
 $effect(() => {
 	if (tab !== 'places' || !communityId) return;
-	const [cid, q] = [communityId, placeQuery];
-	places = null;
-	const t = setTimeout(async () => {
-		const p = await staffApi.places(cid, q);
-		if (cid === communityId && q === placeQuery) places = p.items;
-	}, 250);
+	void placeQuery;
+	untrack(() => {
+		places.reset();
+		places.loading = true;
+	});
+	const t = setTimeout(() => places.reload(), 250);
 	return () => clearTimeout(t);
 });
 
@@ -65,7 +84,7 @@ async function moderate(id: string, status: 'APPROVED' | 'REJECTED') {
 	try {
 		await staffApi.moderateImage(id, status);
 		toasts.push('success', status === 'APPROVED' ? 'Photo approved' : 'Photo rejected');
-		images = images?.filter((i) => i.id !== id) ?? null;
+		images.items = images.items.filter((i) => i.id !== id);
 	} finally {
 		moderating = null;
 	}
@@ -91,25 +110,25 @@ async function exportCsv() {
 	</div>
 	<Tabs
 		tabs={[
-			{ key: 'suggestions', label: 'Suggestions', count: suggestions?.length },
-			{ key: 'images', label: 'Photos', count: images?.length },
+			{ key: 'suggestions', label: 'Suggestions', count: suggestions.hasMore ? undefined : suggestions.items.length },
+			{ key: 'images', label: 'Photos', count: images.hasMore ? undefined : images.items.length },
 			{ key: 'places', label: 'Places' },
 		]}
 		bind:active={() => tab, (t) => setParam('tab', t === 'suggestions' ? '' : t)}
 	/>
 
 	{#if tab === 'suggestions'}
-		{#if !suggestions}<Spinner />
+		{#if suggestions.loading && suggestions.items.length === 0}<Spinner />
 		{:else}
-			{#if moreSuggestions}<p class="mb-2 text-sm text-ink-muted">Showing the oldest {suggestions.length}; more are waiting.</p>{/if}
-			<SuggestionQueue items={suggestions} onchanged={reload} />
+			<SuggestionQueue items={suggestions.items} onchanged={reload} />
+			<LoadMore hasMore={suggestions.hasMore} busy={suggestions.busy} onclick={() => suggestions.more()} />
 		{/if}
 	{:else if tab === 'images'}
-		{#if !images}<Spinner />
-		{:else if images.length === 0}<EmptyState title="No photos to review" />
+		{#if images.loading && images.items.length === 0}<Spinner />
+		{:else if images.items.length === 0}<EmptyState title="No photos to review" />
 		{:else}
 			<div class="grid gap-4">
-				{#each images as img (img.id)}
+				{#each images.items as img (img.id)}
 					<div class="overflow-hidden rounded-card border border-line bg-surface">
 						<img src={img.url} alt={img.alt} class="max-h-96 w-full bg-surface-muted object-contain" />
 						<div class="flex items-center justify-between gap-2 p-3">
@@ -122,6 +141,7 @@ async function exportCsv() {
 					</div>
 				{/each}
 			</div>
+			<LoadMore hasMore={images.hasMore} busy={images.busy} onclick={() => images.more()} />
 		{/if}
 	{:else if !communityId}
 		<EmptyState title="Pick a community" body="Places are listed per community." />
@@ -131,9 +151,12 @@ async function exportCsv() {
 				<Input type="search" placeholder="Find a place to edit" aria-label="Find a place" bind:value={placeQuery} />
 				<Button variant="secondary" onclick={exportCsv}><Icon name="download" />CSV</Button>
 			</div>
-			{#if !places}<Spinner />
-			{:else if places.length === 0}<EmptyState title="No matching places" />
-			{:else}<div class="grid gap-3">{#each places as p (p.id)}<PlaceCard place={p} href="/staff/places/{p.id}" />{/each}</div>{/if}
+			{#if places.loading}<Spinner />
+			{:else if places.items.length === 0}<EmptyState title="No matching places" />
+			{:else}
+				<div class="grid gap-3">{#each places.items as p (p.id)}<PlaceCard place={p} href="/staff/places/{p.id}" />{/each}</div>
+				<LoadMore hasMore={places.hasMore} busy={places.busy} onclick={() => places.more()} />
+			{/if}
 		</div>
 	{/if}
 {/if}

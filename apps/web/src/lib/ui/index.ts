@@ -8,6 +8,7 @@ export { default as Field } from './Field.svelte';
 export { default as Icon } from './Icon.svelte';
 export { default as IconPicker } from './IconPicker.svelte';
 export { default as Input } from './Input.svelte';
+export { default as LoadMore } from './LoadMore.svelte';
 export { default as OfflineBanner } from './OfflineBanner.svelte';
 export { default as PageHeader } from './PageHeader.svelte';
 export { default as Select } from './Select.svelte';
