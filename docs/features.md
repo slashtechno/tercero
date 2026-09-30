@@ -2,6 +2,11 @@
 
 One section per feature. Each lists where its code lives and the one-line answer to "how do I extend it".
 
+## Paged lists
+Every capped list returns `{ items, nextCursor }` and takes `?cursor=&limit=`. On the web, `lib/api/paged.svelte.ts`
+(`Paged`) holds the items and cursor, drops stale responses, and appends on `more()`; the `$ui` `LoadMore` button
+renders under the list. Add a new list by wrapping its fetch in `Paged` rather than hand-rolling a cursor.
+
 ## Places
 Code: `apps/api/src/features/places`, `apps/web/src/lib/features/places`, `packages/core/src/places`,
 registries `amenities.ts` / `categories.ts`, schema `place.ts`.

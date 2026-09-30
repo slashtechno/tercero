@@ -6,8 +6,10 @@ import PlaceCard from '$features/places/PlaceCard.svelte';
 import PlaceFilters from '$features/places/PlaceFilters.svelte';
 import PlaceMap from '$features/places/PlaceMap.svelte';
 import { api, unwrap } from '$lib/api/client.ts';
+import { Paged } from '$lib/api/paged.svelte.ts';
+import type { PlaceSummary } from '$lib/api/types.ts';
 import { currentPosition } from '$lib/platform';
-import { Button, Chip, EmptyState, Icon, PageHeader, toasts } from '$ui';
+import { Button, Chip, EmptyState, Icon, LoadMore, PageHeader, toasts } from '$ui';
 
 const { data } = $props();
 
@@ -45,26 +47,19 @@ $effect(() => {
 });
 const refreshing = $derived(navigating.to?.url.pathname === page.url.pathname);
 
-// Name-sorted lists page with a cursor; ranked ones (search, nearest) come in one page.
-let places = $derived(data.places);
-let cursor = $derived(data.nextCursor);
-let loadingMore = $state(false);
-async function loadMore() {
-	if (!cursor || loadingMore) return;
-	loadingMore = true;
-	try {
-		const next = await unwrap(
+// The load function fetches the first page for the current URL; "Show more" appends with the same query.
+// svelte-ignore state_referenced_locally
+const list = new Paged<PlaceSummary>(
+	(cursor) =>
+		unwrap(
 			api.public.communities[':communitySlug'].places.$get({
 				param: { communitySlug: data.community.slug },
 				query: { ...data.query, cursor },
 			}),
-		);
-		places = [...places, ...next.items];
-		cursor = next.nextCursor;
-	} finally {
-		loadingMore = false;
-	}
-}
+		),
+	{ items: data.places, nextCursor: data.nextCursor },
+);
+$effect(() => list.set({ items: data.places, nextCursor: data.nextCursor }));
 
 let locating = $state(false);
 async function toggleNearest() {
@@ -112,18 +107,16 @@ const href = (p: { slug: string }) => `/c/${data.community.slug}/p/${p.slug}`;
 </div>
 
 <div class="mt-4 transition-opacity {refreshing ? 'opacity-60' : ''}" aria-busy={refreshing}>
-	{#if places.length === 0}
+	{#if list.items.length === 0}
 		<EmptyState title="No places match" body="Try fewer filters, or add the place you have in mind.">
 			<Button href="/c/{data.community.slug}/suggest">Suggest a place</Button>
 		</EmptyState>
 	{:else if view === 'map'}
-		<PlaceMap {places} center={{ lat: data.community.lat, lng: data.community.lng }} hrefFor={href} />
+		<PlaceMap places={list.items} center={{ lat: data.community.lat, lng: data.community.lng }} hrefFor={href} />
 	{:else}
 		<div class="grid gap-3">
-			{#each places as p (p.id)}<PlaceCard place={p} href={href(p)} />{/each}
+			{#each list.items as p (p.id)}<PlaceCard place={p} href={href(p)} />{/each}
 		</div>
 	{/if}
-	{#if cursor}
-		<Button variant="secondary" class="mt-3 w-full" loading={loadingMore} onclick={loadMore}>Show more places</Button>
-	{/if}
+	<LoadMore hasMore={list.hasMore} busy={list.busy} onclick={() => list.more()} />
 </div>

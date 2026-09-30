@@ -1,4 +1,5 @@
 <script lang="ts">
+import { untrack } from 'svelte';
 import { page } from '$app/state';
 import { toDetails } from '$features/places/details.ts';
 import MergePanel from '$features/places/MergePanel.svelte';
@@ -6,6 +7,7 @@ import PlaceForm from '$features/places/PlaceForm.svelte';
 import PlaceHistory from '$features/places/PlaceHistory.svelte';
 import { staffApi } from '$features/staff/api.ts';
 import { api, unwrap } from '$lib/api/client.ts';
+import { Paged } from '$lib/api/paged.svelte.ts';
 import type { Category, PlaceHistoryEvent, StaffPlace, Tag } from '$lib/api/types.ts';
 import { Button, EmptyState, PageHeader, Spinner, Tabs, TextLink, toasts } from '$ui';
 
@@ -13,7 +15,7 @@ const id = $derived(page.params.id ?? '');
 
 let tab = $state('edit');
 let place = $state<StaffPlace | null>(null);
-let history = $state<PlaceHistoryEvent[] | null>(null);
+const history = new Paged<PlaceHistoryEvent>((cursor) => staffApi.history(id, cursor));
 let categories = $state<Category[]>([]);
 let tags = $state<Tag[]>([]);
 let loadError = $state<string | null>(null);
@@ -24,7 +26,8 @@ let saves = $state(0);
 // Runs again when a merge navigates to another place on this same route: start that page fresh.
 $effect(() => {
 	const placeId = id;
-	[place, history, loadError, tab] = [null, null, null, 'edit'];
+	[place, loadError, tab] = [null, null, 'edit'];
+	untrack(() => history.reset());
 	Promise.all([
 		staffApi.place(placeId),
 		unwrap(api.public.categories.$get()),
@@ -36,7 +39,7 @@ $effect(() => {
 		.catch((err) => (loadError = err instanceof Error ? err.message : 'Could not load'));
 });
 $effect(() => {
-	if (tab === 'history') staffApi.history(id).then((h) => (history = h));
+	if (tab === 'history') untrack(() => history.reload());
 });
 
 async function save(patch: Record<string, unknown>) {
@@ -79,7 +82,7 @@ const canMerge = $derived(place && !place.mergedIntoId && place.status !== 'ARCH
 		{/key}
 	</div>
 	{#if tab === 'history'}
-		{#if !history}<Spinner />{:else}<PlaceHistory events={history} />{/if}
+		<PlaceHistory {history} />
 	{:else if tab === 'merge'}
 		<MergePanel placeId={place.id} communityId={place.communityId} name={place.name} />
 	{/if}

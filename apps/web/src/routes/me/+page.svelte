@@ -1,5 +1,6 @@
 <script lang="ts">
 import { roleInfo } from '@tercero/shared';
+import { untrack } from 'svelte';
 import { page } from '$app/state';
 import { setFollowing } from '$features/communities/follow.ts';
 import { inbox } from '$features/notifications/inbox.svelte.ts';
@@ -8,37 +9,41 @@ import PlaceCard from '$features/places/PlaceCard.svelte';
 import ProfileSettings from '$features/profile/ProfileSettings.svelte';
 import SuggestionCard from '$features/suggestions/SuggestionCard.svelte';
 import { api, unwrap } from '$lib/api/client.ts';
-import type { Community, Favorite } from '$lib/api/types.ts';
+import { Paged } from '$lib/api/paged.svelte.ts';
+import type { Community, Favorite, Suggestion } from '$lib/api/types.ts';
 import { session, signInHref } from '$lib/auth';
 import { me } from '$lib/auth/me.svelte.ts';
-import { Button, Card, EmptyState, PageHeader, Spinner, Tabs } from '$ui';
+import { Button, Card, EmptyState, LoadMore, PageHeader, Spinner, Tabs } from '$ui';
 
 let tab = $state('favorites');
-let favorites = $state<Favorite[] | null>(null);
-let suggestions = $state<Awaited<ReturnType<typeof loadSuggestions>> | null>(null);
+const favorites = new Paged<Favorite>((cursor) =>
+	unwrap(api.me.favorites.$get({ query: { cursor } })),
+);
+const suggestions = new Paged<Suggestion>((cursor) =>
+	unwrap(api.me.suggestions.$get({ query: { cursor } })),
+);
 let communities = $state<Community[]>([]);
 let loadError = $state<string | null>(null);
 let withdrawing = $state<string | null>(null);
 
-const loadSuggestions = () => unwrap(api.me.suggestions.$get());
 const followed = $derived(communities.filter((c) => me.follows.has(c.id)));
 
 function load() {
 	loadError = null;
-	Promise.all([
-		unwrap(api.me.favorites.$get()),
-		loadSuggestions(),
-		unwrap(api.public.communities.$get()),
-	])
-		.then(([f, s, c]) => {
-			[favorites, suggestions, communities] = [f, s, c];
-		})
+	favorites.reload();
+	suggestions.reload();
+	unwrap(api.public.communities.$get())
+		.then((c) => (communities = c))
 		.catch((err) => (loadError = err instanceof Error ? err.message : 'Could not load'));
 }
 // Signing out (or switching accounts) must not leave the previous user's lists on screen.
 $effect(() => {
-	[favorites, suggestions] = [null, null];
-	if (session.signedIn) load();
+	const signedIn = session.signedIn;
+	untrack(() => {
+		favorites.reset();
+		suggestions.reset();
+		if (signedIn) load();
+	});
 });
 
 async function withdraw(id: string) {
@@ -46,7 +51,7 @@ async function withdraw(id: string) {
 	withdrawing = id;
 	try {
 		await unwrap(api.me.suggestions[':id'].withdraw.$post({ param: { id } }));
-		suggestions = await loadSuggestions();
+		await suggestions.reload();
 	} finally {
 		withdrawing = null;
 	}
@@ -65,8 +70,8 @@ async function withdraw(id: string) {
 	<EmptyState title="You're not signed in" body="Sign in to save places and suggest updates.">
 		<Button href={signInHref(page.url)}>Sign in</Button>
 	</EmptyState>
-{:else if loadError}
-	<EmptyState title="Couldn't load your things" body={loadError}><Button onclick={load}>Retry</Button></EmptyState>
+{:else if loadError || favorites.error || suggestions.error}
+	<EmptyState title="Couldn't load your things" body={loadError ?? favorites.error?.message ?? suggestions.error?.message}><Button onclick={load}>Retry</Button></EmptyState>
 {:else}
 	<Tabs
 		tabs={[
@@ -78,21 +83,25 @@ async function withdraw(id: string) {
 		bind:active={tab}
 	/>
 	{#if tab === 'favorites'}
-		{#if !favorites}<Spinner />
-		{:else if favorites.length === 0}<EmptyState title="Nothing saved yet" />
-		{:else}<div class="grid gap-3">{#each favorites as f (f.place.id)}<PlaceCard place={f.place} href="/c/{f.place.community.slug}/p/{f.place.slug}" />{/each}</div>{/if}
+		{#if favorites.loading && favorites.items.length === 0}<Spinner />
+		{:else if favorites.items.length === 0}<EmptyState title="Nothing saved yet" />
+		{:else}
+			<div class="grid gap-3">{#each favorites.items as f (f.place.id)}<PlaceCard place={f.place} href="/c/{f.place.community.slug}/p/{f.place.slug}" />{/each}</div>
+			<LoadMore hasMore={favorites.hasMore} busy={favorites.busy} onclick={() => favorites.more()} />
+		{/if}
 	{:else if tab === 'suggestions'}
-		{#if !suggestions}<Spinner />
-		{:else if suggestions.length === 0}<EmptyState title="No suggestions yet" body="Found a great spot? Add it from any community page." />
+		{#if suggestions.loading && suggestions.items.length === 0}<Spinner />
+		{:else if suggestions.items.length === 0}<EmptyState title="No suggestions yet" body="Found a great spot? Add it from any community page." />
 		{:else}
 			<div class="grid gap-3">
-				{#each suggestions as s (s.id)}
+				{#each suggestions.items as s (s.id)}
 					<div>
 						<SuggestionCard suggestion={s} />
 						{#if s.status === 'PENDING'}<Button size="sm" variant="ghost" class="mt-1" loading={withdrawing === s.id} onclick={() => withdraw(s.id)}>Withdraw</Button>{/if}
 					</div>
 				{/each}
 			</div>
+			<LoadMore hasMore={suggestions.hasMore} busy={suggestions.busy} onclick={() => suggestions.more()} />
 		{/if}
 	{:else if tab === 'inbox'}
 		<NotificationList />
