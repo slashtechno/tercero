@@ -31,7 +31,6 @@ are generated (`bun run docs:generate`) and `bun run check` fails when they drif
 | `AUTH_PROVIDER` | no | `dev` | api | `dev` (header `x-dev-user`; refused unless every `API_CORS_ORIGINS` entry is localhost or a private-network address) or `clerk`. Must match `PUBLIC_AUTH_PROVIDER`. |
 | `CLERK_SECRET_KEY` | when AUTH_PROVIDER=clerk | — (secret) | api | Clerk backend key. |
 | `CLERK_PUBLISHABLE_KEY` | when AUTH_PROVIDER=clerk | — | api | Clerk publishable key (server side; the web uses the PUBLIC_ copy). |
-| `CLERK_WEBHOOK_SIGNING_SECRET` | when AUTH_PROVIDER=clerk | — (secret) | api | Verifies Clerk webhooks posted to `/public/webhooks/auth`. |
 
 ### Storage
 
@@ -88,10 +87,10 @@ In production (`NODE_ENV=production`, which Vercel and the Dockerfile set) the A
    Run `bun run db:deploy` from your machine against it before each deploy that adds a migration.
 2. Cloudflare R2 bucket with public access → `STORAGE_PROVIDER=s3`, `S3_*` (endpoint `https://<account>.r2.cloudflarestorage.com`, region `auto`).
    `local` storage does not work on Vercel (read-only disk).
-3. Clerk app → keys; webhook to `<api>/public/webhooks/auth` for `user.deleted` / `user.updated` → `CLERK_WEBHOOK_SIGNING_SECRET`.
-   Clerk retries failed deliveries for about a day. After a longer outage, run `bun run db:doctor --fix` with the
-   production `.env` (it asks Clerk about every account, 100 per request, and repairs deletions and changed emails/names), or replay
-   the failed messages from the Clerk dashboard.
+3. Clerk app → keys (no webhook). Accounts are deleted in the app (Me → Settings, or Admin → Users), which also
+   deletes them in Clerk. In Clerk's dashboard (User & authentication) turn off *Allow users to delete their
+   accounts*, and delete accounts through Tercero, not the Clerk dashboard: an account deleted inside Clerk keeps its
+   name and email here until it is deleted in the app too.
 4. Resend → `EMAIL_PROVIDER=resend`, `RESEND_API_KEY`, `EMAIL_FROM` on a verified domain (or keep `log`).
 5. Vercel project **api**: Root Directory `apps/api`, enable *Include source files outside of the Root Directory*.
    Hono is auto-detected (`src/index.ts` default-exports the app; `build` runs `prisma generate`; Node runtime).
@@ -165,8 +164,7 @@ Clerk OAuth providers need a custom URL scheme redirect (email/password works as
 must pass on `main` and PRs. The mobile workflow stops early if the API URL, web origin or Clerk key is missing.
 
 ## Routine
-- `bun run db:doctor` — consistency report (aging queues, communities without an admin, accounts that drifted from
-  the auth provider after missed webhooks, …); `--fix` applies the unambiguous repairs. Add a check to
+- `bun run db:doctor` — consistency report (aging queues, communities without an admin, …); `--fix` applies the unambiguous repairs. Add a check to
   `tools/db-doctor/src/checks.ts` when a new failure mode shows up. Orphans are prevented by FK cascades, not by scripts.
 - `bun run e2e` — browser smoke test of the core loop; CI runs it too. First time: `bunx playwright install chromium` in `apps/web`.
 - Rename the project: replace `@tercero/` (package names), `tercero` in compose files / `.env.example` / titles,

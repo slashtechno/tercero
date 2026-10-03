@@ -13,23 +13,13 @@ export type ExternalIdentity = {
 	avatarUrl?: string;
 };
 
-export type WebhookEvent =
-	| { type: 'user.updated'; subject: string; identity: ExternalIdentity }
-	| { type: 'user.deleted'; subject: string }
-	| { type: 'ignored' };
-
 export interface AuthProvider {
 	readonly name: string;
 	/** Returns who the request is from, or null if no/invalid credentials. Never throws for bad tokens. */
 	verifyRequest(req: Request): Promise<VerifiedSubject | null>;
 	/** Profile details, fetched lazily on first sight of a subject. */
 	fetchIdentity(subject: string): Promise<ExternalIdentity>;
-	/**
-	 * The accounts the vendor still has, among `subjects`, in as few requests as the vendor allows. A subject missing
-	 * from the result no longer exists there. Throws if any request fails (never a partial answer).
-	 * Used to catch up after missed webhooks.
-	 */
-	findIdentities(subjects: string[]): Promise<Map<string, ExternalIdentity>>;
-	/** Verifies signature and normalizes the vendor webhook payload. */
-	parseWebhook(req: Request): Promise<WebhookEvent>;
+
+	/** Deletes the account at the vendor so it can no longer sign in. Succeeds if it is already gone. */
+	deleteUser(subject: string): Promise<void>;
 }

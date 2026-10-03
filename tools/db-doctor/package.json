@@ -7,7 +7,6 @@
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
-		"@tercero/auth": "workspace:*",
 		"@tercero/db": "workspace:*"
 	},
 	"devDependencies": {

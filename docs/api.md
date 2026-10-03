@@ -30,7 +30,7 @@ structure, people, or anything irreversible → `/admin`.
 | Suggestion | member | own (without the triage verdict); staff queue | staff review (single or `review-batch`, ≤ 50; atomic: claim, then apply); member withdraw while pending | never (audit trail; cascades with place) |
 | Favorite | member | self | – | member |
 | Notification | core `notify()` only | self `GET /me/notifications` | self mark read | cascades with user |
-| User | on first authenticated request | self; admin list | self profile + email opt-out; admin role | soft via auth webhook (`db:doctor --fix` catches up after missed ones) |
+| User | on first authenticated request; vendor email/names refreshed at most daily | self; admin list | self profile + email opt-out; admin role | self `DELETE /me`; admin `DELETE /admin/users/:id` (409 for the last admin); scrubbed, not removed |
 | TriageResult | `tools/triage` | in staff views | re-run overwrites | cascades |
 
 Also: `GET /staff/places/export.csv?communityId=` (catalog only, no user data; formula-safe cells) and
@@ -61,15 +61,17 @@ payload after submission (reject and resubmit).
   `RATE_LIMITED`. No in-memory rate limiter (serverless); rely on the platform for request floods.
 
 ## Identity (`packages/auth`)
-`AuthProvider { verifyRequest, fetchIdentity, parseWebhook }`, chosen by `AUTH_PROVIDER`:
+`AuthProvider { verifyRequest, fetchIdentity, deleteUser }`, chosen by `AUTH_PROVIDER`:
 
 | Provider | Verifies | Notes |
 |---|---|---|
 | `dev` | `x-dev-user: <name>` header | refused in production and unless every `API_CORS_ORIGINS` entry is localhost or a private-network address |
-| `clerk` | session cookie or `Authorization: Bearer`, from `API_CORS_ORIGINS` + Capacitor origins only | `@clerk/backend`; webhook `user.deleted` → soft delete, `user.updated` → email + private names |
+| `clerk` | session cookie or `Authorization: Bearer`, from `API_CORS_ORIGINS` + Capacitor origins only | `@clerk/backend`; no webhooks |
 
 Each authenticated request finds or creates the `User` by `(provider, subject)` (safe when first requests race) and
-builds `Principal { userId, role }`.
+builds `Principal { userId, role }` (`core.resolveCaller`). Email and private names are pulled from the vendor at
+most once a day, best effort; nothing relies on the vendor pushing changes. A deleted account answers 401
+`ACCOUNT_DELETED` (the web signs out), and if the vendor still has it, the delete is retried on that request.
 Web: the `session` store is filled by `providers/ClerkBridge` or `providers/DevBridge`; only files in
 `apps/web/src/lib/auth/providers/` import `svelte-clerk`. Sign-in accepts `?next=` (same-origin paths only).
 

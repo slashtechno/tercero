@@ -5,7 +5,7 @@
 // Conventions
 //  • Every FK declares onDelete explicitly. Cascade = child is meaningless without parent.
 //    SetNull = keep content, drop authorship. Restrict = must be emptied first (API returns 409).
-//  • Users are soft-deleted (deletedAt) via auth-provider webhook; hard delete is admin-only.
+//  • Accounts are deleted by scrubbing the User row (deletedAt, core.deleteAccount); the row stays for content history.
 //  • JSON columns (attributes, payload, verdict) are validated by zod schemas in @tercero/shared.
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -50,6 +50,8 @@ model User {
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
   deletedAt          DateTime?
+  /// Last time (or attempt) to copy email and names from the auth vendor; refreshed lazily, see core resolveCaller.
+  identitySyncedAt   DateTime?
   /// Email me when my suggestions/photos are reviewed. In-app notifications are always kept.
   emailNotifications Boolean   @default(true)
 

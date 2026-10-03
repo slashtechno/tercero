@@ -1,3 +1,4 @@
+import { type AuthProvider, createAuthProvider } from '@tercero/auth';
 import {
 	checkInsRepo,
 	communitiesRepo,
@@ -20,6 +21,7 @@ export type Ctx = {
 	db: Db;
 	storage: StorageProvider;
 	email: EmailProvider;
+	auth: AuthProvider;
 	repos: ReturnType<typeof buildRepos>;
 };
 
@@ -38,12 +40,15 @@ function buildRepos(db: Db) {
 	};
 }
 
-export function createCtx(overrides: Partial<Pick<Ctx, 'db' | 'storage' | 'email'>> = {}): Ctx {
+export function createCtx(
+	overrides: Partial<Pick<Ctx, 'db' | 'storage' | 'email' | 'auth'>> = {},
+): Ctx {
 	const db = overrides.db ?? getDb();
 	return {
 		db,
 		storage: overrides.storage ?? createStorageProvider(),
 		email: overrides.email ?? createEmailProvider(),
+		auth: overrides.auth ?? createAuthProvider(),
 		repos: buildRepos(db),
 	};
 }

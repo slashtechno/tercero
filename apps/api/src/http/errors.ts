@@ -12,6 +12,7 @@ const domainStatus: Record<DomainError['code'], ContentfulStatusCode> = {
 	INVALID: 400,
 	FORBIDDEN: 403,
 	RATE_LIMITED: 429,
+	ACCOUNT_DELETED: 401,
 };
 
 export function fail(

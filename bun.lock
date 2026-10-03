@@ -109,6 +109,7 @@
     "packages/core": {
       "name": "@tercero/core",
       "dependencies": {
+        "@tercero/auth": "workspace:*",
         "@tercero/config": "workspace:*",
         "@tercero/db": "workspace:*",
         "@tercero/notify": "workspace:*",
@@ -177,7 +178,6 @@
     "tools/db-doctor": {
       "name": "@tercero/db-doctor",
       "dependencies": {
-        "@tercero/auth": "workspace:*",
         "@tercero/db": "workspace:*",
       },
       "devDependencies": {
