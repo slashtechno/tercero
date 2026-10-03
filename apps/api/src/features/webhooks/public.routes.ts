@@ -11,10 +11,9 @@ export const webhooksPublic = new Hono<AppEnv>().post('/auth', async (c) => {
 	const users = c.get('ctx').repos.users;
 	if (event.type === 'user.deleted') await users.softDeleteByIdentity(auth.name, event.subject);
 	if (event.type === 'user.updated') {
-		const user = await users.findByIdentity(auth.name, event.subject);
 		// Email and private names follow the vendor; the public name is the member's own choice.
 		const { email, firstName, lastName } = event.identity;
-		if (user) await users.updateProfile(user.id, { email, firstName, lastName });
+		await users.syncFromProvider(auth.name, event.subject, { email, firstName, lastName });
 	}
 	return c.json({ ok: true });
 });
