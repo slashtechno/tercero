@@ -6,6 +6,7 @@ import { setFollowing } from '$features/communities/follow.ts';
 import { inbox } from '$features/notifications/inbox.svelte.ts';
 import NotificationList from '$features/notifications/NotificationList.svelte';
 import PlaceCard from '$features/places/PlaceCard.svelte';
+import DeleteAccount from '$features/profile/DeleteAccount.svelte';
 import ProfileSettings from '$features/profile/ProfileSettings.svelte';
 import SuggestionCard from '$features/suggestions/SuggestionCard.svelte';
 import { api, unwrap } from '$lib/api/client.ts';
@@ -120,6 +121,7 @@ async function withdraw(id: string) {
 					{/each}
 				</div>
 			</div>
+			{#if me.user}<DeleteAccount />{/if}
 		</section>
 	{/if}
 {/if}
