@@ -17,7 +17,7 @@ const style = $derived(
 );
 </script>
 
-<button type="button" onclick={next} class="flex w-full items-center justify-between rounded-xl border border-line bg-surface px-3 py-2.5 text-left">
+<button type="button" onclick={next} class="flex min-h-11 w-full items-center justify-between rounded-xl border border-line bg-surface px-3 py-2.5 text-left">
 	<span class="text-sm">{label}</span>
 	<span class="rounded-full px-2.5 py-0.5 text-xs font-medium {style}">{text}</span>
 </button>

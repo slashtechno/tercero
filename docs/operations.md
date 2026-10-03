@@ -165,7 +165,7 @@ must pass on `main` and PRs. The mobile workflow stops early if the API URL, web
 
 ## Routine
 - **Admin → Maintenance** — checks for drift caused outside the app: accounts deleted in the sign-in provider's
-  dashboard, and photos whose file was deleted from the storage bucket. Run them now and then, and after editing
+  dashboard, photos whose file was deleted from the storage bucket, and stored files no photo refers to. Run them now and then, and after editing
   either dashboard by hand. Each is read-only; you delete what it finds one record at a time.
 - `bun run db:doctor` — consistency report (aging queues, communities without an admin, …); `--fix` applies the unambiguous repairs. Add a check to
   `tools/db-doctor/src/checks.ts` when a new failure mode shows up. Orphans are prevented by FK cascades, not by scripts.

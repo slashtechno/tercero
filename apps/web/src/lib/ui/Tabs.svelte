@@ -25,7 +25,7 @@ function onkeydown(e: KeyboardEvent) {
 }
 </script>
 
-<div bind:this={list} class="mb-4 flex gap-1 rounded-full bg-surface-muted p-1" role="tablist" tabindex="-1" {onkeydown}>
+<div bind:this={list} class="mb-4 flex gap-1 overflow-x-auto rounded-full bg-surface-muted p-1" role="tablist" tabindex="-1" {onkeydown}>
 	{#each tabs as t (t.key)}
 		<button
 			type="button"
@@ -33,7 +33,7 @@ function onkeydown(e: KeyboardEvent) {
 			aria-selected={active === t.key}
 			tabindex={active === t.key ? 0 : -1}
 			onclick={() => (active = t.key)}
-			class="flex-1 rounded-full px-3 py-1.5 text-sm transition {active === t.key ? 'bg-surface font-medium shadow-sm' : 'text-ink-muted'}"
+			class="min-h-11 flex-1 shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-sm transition {active === t.key ? 'bg-surface font-medium shadow-sm' : 'text-ink-muted'}"
 		>
 			{t.label}{#if t.count !== undefined}<span class="ml-1 text-xs text-ink-muted">{t.count}</span>{/if}
 		</button>

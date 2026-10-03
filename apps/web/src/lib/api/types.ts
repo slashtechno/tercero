@@ -23,4 +23,5 @@ export type PlaceHistoryEvent = Data<
 export type PendingImage = Data<Api['staff']['images']['pending']['$get']>['items'][number];
 export type AdminUser = Data<Api['admin']['users']['$get']>['items'][number];
 export type OrphanAccount = Data<Api['admin']['maintenance']['accounts']['$get']>['items'][number];
+export type OrphanFile = Data<Api['admin']['maintenance']['files']['$get']>['items'][number];
 export type MissingPhoto = Data<Api['admin']['maintenance']['photos']['$get']>['items'][number];

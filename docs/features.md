@@ -61,7 +61,7 @@ Code: `…/features/images`, `packages/core/src/images`, `packages/storage`, sch
 | Step | Where |
 |---|---|
 | Browser resize ≤ 2048 px WebP, ≤ 3 MB | `resize.ts` |
-| Upload (multipart: file, width, height, alt) | `POST /me/images/places/:placeId` → `uploadPlaceImage` |
+| Upload (multipart: file, width, height, alt) | `POST /me/images/places/:placeId` → `uploadPlaceImage` (record first, then file, so a stored file always has a record) |
 | Server checks | magic bytes, size, dimensions, per-place cap (`imageLimits`) |
 | Storage key | `places/<placeId>/<uuid>.<ext>` via `StorageProvider.put` |
 | Moderation | lands `PENDING`; staff approve/reject/reorder under `/staff/images`; uploader is notified |
