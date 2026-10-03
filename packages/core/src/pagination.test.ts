@@ -136,6 +136,20 @@ describe.skipIf(!hasDb)('cursor pagination', () => {
 		expect((await find('zyxwv cafe')).items).toHaveLength(5);
 		expect((await find('zyxwv café')).items).toHaveLength(5);
 	});
+
+	it('folds stacked diacritics and letters that do not decompose', async () => {
+		const add = (name: string) =>
+			createPlace(f.ctx, f.community.id, details(name, f.category.slug), null, {
+				userId: f.staff.id,
+			});
+		await add('Qwxzy Quán Cà Phê Ếch');
+		await add('Qwxzy Łódź Ørsted');
+		const find = (q: string) => listPlaces(f.ctx, f.community, placeListQuerySchema.parse({ q }));
+		for (const q of ['qwxzy quan ca phe ech', 'qwxzy quán cà phê ếch'])
+			expect((await find(q)).items).toHaveLength(1);
+		for (const q of ['qwxzy lodz orsted', 'qwxzy łódź ørsted'])
+			expect((await find(q)).items).toHaveLength(1);
+	});
 });
 
 // These tests delete and add rows between pages, so they get a community of their own.
