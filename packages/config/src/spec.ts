@@ -86,14 +86,6 @@ export const configSpec = [
 		required: 'AUTH_PROVIDER=clerk',
 		usedBy: ['api'],
 	},
-	{
-		key: 'CLERK_WEBHOOK_SIGNING_SECRET',
-		group: 'Auth',
-		description: 'Verifies Clerk webhooks posted to `/public/webhooks/auth`.',
-		required: 'AUTH_PROVIDER=clerk',
-		secret: true,
-		usedBy: ['api'],
-	},
 
 	// ── Storage
 	{

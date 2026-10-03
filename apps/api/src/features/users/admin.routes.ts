@@ -1,4 +1,4 @@
-import { setUserRole } from '@tercero/core';
+import { deleteAccount, setUserRole } from '@tercero/core';
 import { paginationSchema, rolePatchSchema } from '@tercero/shared';
 import { Hono } from 'hono';
 import { z } from 'zod';
@@ -14,4 +14,8 @@ export const usersAdmin = new Hono<AuthedEnv>()
 	)
 	.patch('/:id/role', validate('json', rolePatchSchema), async (c) =>
 		c.json(await setUserRole(c.get('ctx'), c.req.param('id'), c.req.valid('json').role)),
-	);
+	)
+	.delete('/:id', async (c) => {
+		await deleteAccount(c.get('ctx'), c.req.param('id'));
+		return c.json({ ok: true });
+	});

@@ -6,6 +6,8 @@ export type AppEnv = {
 	Variables: {
 		ctx: Ctx;
 		principal: Principal | null;
+		/** The token is valid but its account was deleted here. */
+		accountDeleted: boolean;
 	};
 };
 
@@ -14,5 +16,6 @@ export type AuthedEnv = {
 	Variables: {
 		ctx: Ctx;
 		principal: Principal;
+		accountDeleted: boolean;
 	};
 };

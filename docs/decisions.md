@@ -77,3 +77,13 @@ Amends 0004. The Blob provider kept object URLs in memory, so images broke on ev
 provider is the $0 Vercel path, `local` is for Docker. Dev auth ("sign in as any name") is refused unless
 `NODE_ENV` isn't production **and** every `API_CORS_ORIGINS` entry is localhost or a private-network address, because `NODE_ENV` alone is one
 pasted `.env` away from being wrong; production also refuses localhost URLs at boot.
+
+## 0015 — The app owns the account lifecycle; no vendor webhooks <a id="0015"></a>
+Correctness must not depend on the auth vendor reaching us: servers go down and retries run out. So accounts are
+deleted in the app (`core.deleteAccount`: scrub the row, drop personal rows, withdraw pending suggestions, then delete
+at the vendor; if that last call fails, the next request from the still-valid token retries it), and email and
+private names are pulled from the vendor at most once a day (`core.resolveCaller`) instead of pushed. There is no
+webhook endpoint, secret or signature code. The cost: an account deleted inside the vendor's own UI keeps its name
+and email here until deleted in the app, so the vendor's self-service deletion is switched off (operations.md).
+A periodic scan of every account against the vendor was rejected: it only repairs drift after the fact and costs a
+vendor call per account.

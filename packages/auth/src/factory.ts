@@ -30,7 +30,6 @@ export function createAuthProvider(env: NodeJS.ProcessEnv = process.env): AuthPr
 			return clerkAuthProvider({
 				secretKey: requireVar('CLERK_SECRET_KEY', 'AUTH_PROVIDER=clerk', env),
 				publishableKey: requireVar('CLERK_PUBLISHABLE_KEY', 'AUTH_PROVIDER=clerk', env),
-				webhookSecret: requireVar('CLERK_WEBHOOK_SIGNING_SECRET', 'AUTH_PROVIDER=clerk', env),
 				// Session tokens are accepted only from our own web origin(s) and the native app.
 				authorizedParties: [...corsOrigins(env), ...capacitorOrigins],
 			});

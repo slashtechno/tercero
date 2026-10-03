@@ -40,6 +40,7 @@ export function usersRepo(db: Db) {
 						lastName: details.lastName ?? '',
 						displayName: defaultPublicName(details),
 						avatarUrl: details.avatarUrl,
+						identitySyncedAt: new Date(),
 					},
 				});
 			} catch (err) {
@@ -75,29 +76,47 @@ export function usersRepo(db: Db) {
 		setRole(id: string, role: Role) {
 			return db.user.update({ where: { id }, data: { role } });
 		},
-		/** Webhook sync. Skips deleted accounts, so a delayed update can never restore what a deletion cleared. */
+		/**
+		 * Copies the vendor's email and names onto a live account and stamps the sync time (also with no data, to
+		 * record a failed attempt). Deleted accounts are never touched, so nothing can restore what deletion cleared.
+		 */
 		syncFromProvider(
 			provider: string,
 			subject: string,
-			data: { email?: string; firstName?: string; lastName?: string },
+			data: { email?: string; firstName?: string; lastName?: string } = {},
 		) {
 			return db.user.updateMany({
 				where: { authProvider: provider, authSubject: subject, deletedAt: null },
-				data,
+				data: { ...data, identitySyncedAt: new Date() },
 			});
 		},
-		softDeleteByIdentity(provider: string, subject: string) {
-			return db.user.updateMany({
-				where: { authProvider: provider, authSubject: subject },
-				data: {
-					deletedAt: new Date(),
-					email: null,
-					avatarUrl: null,
-					firstName: '',
-					lastName: '',
-					displayName: 'Former member',
-				},
-			});
+		/**
+		 * Account deletion. The row stays (content and history reference it) but loses everything personal, and the
+		 * personal rows go. Submitted content stays under "Former member"; suggestions still waiting are withdrawn.
+		 */
+		deleteAccount(id: string) {
+			return db.$transaction([
+				db.favorite.deleteMany({ where: { userId: id } }),
+				db.communityFollow.deleteMany({ where: { userId: id } }),
+				db.notification.deleteMany({ where: { userId: id } }),
+				db.checkIn.deleteMany({ where: { userId: id } }),
+				db.suggestion.updateMany({
+					where: { submittedById: id, status: 'PENDING' },
+					data: { status: 'WITHDRAWN' },
+				}),
+				db.user.update({
+					where: { id },
+					data: {
+						deletedAt: new Date(),
+						role: 'MEMBER',
+						email: null,
+						avatarUrl: null,
+						firstName: '',
+						lastName: '',
+						displayName: 'Former member',
+					},
+				}),
+			]);
 		},
 		bumpTrust(id: string, delta: number) {
 			return db.user.update({ where: { id }, data: { trustScore: { increment: delta } } });

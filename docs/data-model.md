@@ -35,8 +35,8 @@ erDiagram
 | Place → mergedInto | SetNull | hard-deleting the survivor leaves the archived duplicate without a redirect |
 | Community → places, suggestions | Restrict (API returns 409 with count) | deleting a community is rare and should be deliberate |
 | Category → places | Restrict | re-categorize first; admin UI refuses while in use |
-| User → content (`createdBy`, `uploadedBy`, `submittedBy`, `reviewedBy`) | SetNull | content outlives accounts; users are soft-deleted via webhook anyway |
-| User → follows, favorites, check-ins, notifications | Cascade | purely personal |
+| User → content (`createdBy`, `uploadedBy`, `submittedBy`, `reviewedBy`) | SetNull | content outlives accounts; deleting an account scrubs the row (`core.deleteAccount`) rather than removing it |
+| User → follows, favorites, check-ins, notifications | Cascade (and deleted explicitly on account deletion) | purely personal |
 | User / Suggestion → PlaceEvent (`actor`, `suggestion`) | SetNull | history outlives accounts |
 | Suggestion → TriageResult | Cascade | derived data |
 
@@ -44,7 +44,7 @@ erDiagram
 - **Private vs public names.** `firstName`/`lastName` (from sign-up, editable) are private: only the user and admins
   see them. `displayName` is the **public** name ("Ana R." by default, `defaultPublicName`), the only name other
   members ever see. `publicCredit = false` keeps someone off leaderboards and makes their activity anonymous.
-  Auth webhooks update the private names only, never the public one.
+  The daily vendor refresh updates the private names only, never the public one.
 - **Internal ids everywhere.** `User.id` is ours; `(authProvider, authSubject)` is the only link to the vendor.
   Swapping auth = new provider + backfill of `authSubject`. No other table knows about Clerk.
 - **`Place.attributes` is JSONB** validated by `amenitiesSchema` (derived from the amenity registry).

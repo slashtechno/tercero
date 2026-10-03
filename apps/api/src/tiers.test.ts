@@ -31,7 +31,7 @@ describe('route tiers', () => {
 	});
 
 	it('refuses oversized bodies with the error envelope', async () => {
-		const res = await app.request('/public/webhooks/auth', {
+		const res = await app.request('/public/health', {
 			method: 'POST',
 			headers: { 'content-length': String(10 * 1024 * 1024) },
 			body: 'x'.repeat(10 * 1024 * 1024),

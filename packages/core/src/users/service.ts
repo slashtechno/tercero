@@ -10,3 +10,76 @@ export async function setUserRole(ctx: Ctx, userId: string, role: Role) {
 		throw new DomainError('CONFLICT', "Can't remove the last admin; make someone else admin first");
 	return ctx.repos.users.setRole(userId, role);
 }
+
+/** How long a copy of the vendor's email and names is trusted before the next request refreshes it. */
+const IDENTITY_TTL_MS = 24 * 60 * 60 * 1000;
+/** A slow vendor must not slow every request down: give up on a refresh after this long. */
+const IDENTITY_TIMEOUT_MS = 3000;
+
+export type Caller = { deleted: false; userId: string; role: Role } | { deleted: true };
+
+/**
+ * Who a verified token belongs to. Creates the account on first sight, and pulls the vendor's current email and
+ * names at most once a day (best effort: a vendor outage never fails a request), so nothing depends on the
+ * vendor pushing changes to us. A deleted account stays deleted; if the vendor still has it (the delete call
+ * failed earlier), finish removing it there now.
+ */
+export async function resolveCaller(
+	ctx: Ctx,
+	subject: { provider: string; subject: string },
+): Promise<Caller> {
+	const { users } = ctx.repos;
+	const user = await users.findOrCreateByIdentity(subject, () =>
+		ctx.auth.fetchIdentity(subject.subject),
+	);
+	if (user.deletedAt) {
+		await ctx.auth.deleteUser(subject.subject).catch(() => {});
+		return { deleted: true };
+	}
+	const age = Date.now() - (user.identitySyncedAt?.getTime() ?? 0);
+	if (age > IDENTITY_TTL_MS) {
+		try {
+			const identity = await withTimeout(ctx.auth.fetchIdentity(subject.subject));
+			const { email, firstName, lastName } = identity;
+			await users.syncFromProvider(subject.provider, subject.subject, {
+				email,
+				firstName,
+				lastName,
+			});
+		} catch {
+			// Record the attempt so a vendor outage is retried tomorrow, not on every request.
+			await users.syncFromProvider(subject.provider, subject.subject);
+		}
+	}
+	return { deleted: false, userId: user.id, role: user.role };
+}
+
+function withTimeout<T>(promise: Promise<T>): Promise<T> {
+	return Promise.race([
+		promise,
+		new Promise<never>((_, reject) =>
+			setTimeout(() => reject(new Error('identity lookup timed out')), IDENTITY_TIMEOUT_MS),
+		),
+	]);
+}
+
+/**
+ * Deletes an account: scrubs it here (see `usersRepo.deleteAccount`), then removes it at the auth vendor.
+ * Refuses the last admin. Safe to repeat: the vendor step is retried by `resolveCaller` if it fails here.
+ */
+export async function deleteAccount(ctx: Ctx, userId: string) {
+	const user = await ctx.repos.users.findById(userId);
+	if (!user) throw new DomainError('NOT_FOUND', 'User not found');
+	if (!user.deletedAt) {
+		if (user.role === 'ADMIN' && (await ctx.repos.users.countAdmins()) <= 1)
+			throw new DomainError(
+				'CONFLICT',
+				"Can't delete the last admin; make someone else admin first",
+			);
+		await ctx.repos.users.deleteAccount(userId);
+	}
+	if (user.authProvider === ctx.auth.name)
+		await ctx.auth.deleteUser(user.authSubject).catch((err) => {
+			console.error('auth provider delete failed; it will be retried on the next request', err);
+		});
+}
