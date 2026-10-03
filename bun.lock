@@ -177,6 +177,7 @@
     "tools/db-doctor": {
       "name": "@tercero/db-doctor",
       "dependencies": {
+        "@tercero/auth": "workspace:*",
         "@tercero/db": "workspace:*",
       },
       "devDependencies": {

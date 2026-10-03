@@ -30,7 +30,7 @@ structure, people, or anything irreversible → `/admin`.
 | Suggestion | member | own (without the triage verdict); staff queue | staff review (single or `review-batch`, ≤ 50; atomic: claim, then apply); member withdraw while pending | never (audit trail; cascades with place) |
 | Favorite | member | self | – | member |
 | Notification | core `notify()` only | self `GET /me/notifications` | self mark read | cascades with user |
-| User | on first authenticated request | self; admin list | self profile + email opt-out; admin role | soft via auth webhook |
+| User | on first authenticated request | self; admin list | self profile + email opt-out; admin role | soft via auth webhook (`db:doctor --fix` catches up after missed ones) |
 | TriageResult | `tools/triage` | in staff views | re-run overwrites | cascades |
 
 Also: `GET /staff/places/export.csv?communityId=` (catalog only, no user data; formula-safe cells) and

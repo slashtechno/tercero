@@ -1,6 +1,7 @@
 import { createClerkClient } from '@clerk/backend';
+import { isClerkAPIResponseError } from '@clerk/backend/errors';
 import { verifyWebhook } from '@clerk/backend/webhooks';
-import type { AuthProvider } from '../provider.ts';
+import type { AuthProvider, ExternalIdentity } from '../provider.ts';
 
 type Options = {
 	secretKey: string;
@@ -15,6 +16,17 @@ export function clerkAuthProvider(opts: Options): AuthProvider {
 		secretKey: opts.secretKey,
 		publishableKey: opts.publishableKey,
 	});
+	async function fetchIdentity(subject: string): Promise<ExternalIdentity> {
+		const u = await clerk.users.getUser(subject);
+		const email = u.primaryEmailAddress?.emailAddress ?? u.emailAddresses[0]?.emailAddress;
+		return {
+			email,
+			firstName: u.firstName ?? undefined,
+			lastName: u.lastName ?? undefined,
+			username: u.username ?? undefined,
+			avatarUrl: u.imageUrl,
+		};
+	}
 	return {
 		name: 'clerk',
 		async verifyRequest(req) {
@@ -30,16 +42,14 @@ export function clerkAuthProvider(opts: Options): AuthProvider {
 			if (auth.tokenType !== 'session_token' || !auth.userId) return null;
 			return { provider: 'clerk', subject: auth.userId };
 		},
-		async fetchIdentity(subject) {
-			const u = await clerk.users.getUser(subject);
-			const email = u.primaryEmailAddress?.emailAddress ?? u.emailAddresses[0]?.emailAddress;
-			return {
-				email,
-				firstName: u.firstName ?? undefined,
-				lastName: u.lastName ?? undefined,
-				username: u.username ?? undefined,
-				avatarUrl: u.imageUrl,
-			};
+		fetchIdentity,
+		async findIdentity(subject) {
+			try {
+				return await fetchIdentity(subject);
+			} catch (err) {
+				if (isClerkAPIResponseError(err) && err.status === 404) return null;
+				throw err;
+			}
 		},
 		async parseWebhook(req) {
 			const evt = await verifyWebhook(req, { signingSecret: opts.webhookSecret });
