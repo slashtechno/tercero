@@ -14,6 +14,9 @@ export function devAuthProvider(): AuthProvider {
 		async fetchIdentity(subject) {
 			return { firstName: subject, email: `${subject}@dev.local` };
 		},
+		async existingSubjects(subjects) {
+			return new Set(subjects);
+		},
 		async deleteUser() {},
 	};
 }

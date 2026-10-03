@@ -25,6 +25,9 @@ export function localStorageProvider(opts: {
 		async delete(key) {
 			await rm(safePath(key), { force: true });
 		},
+		async exists(key) {
+			return Bun.file(safePath(key)).exists();
+		},
 		publicUrl(key) {
 			return `${opts.publicBaseUrl}/${key}`;
 		},
