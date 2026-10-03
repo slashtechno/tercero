@@ -65,8 +65,8 @@ async function remove(kind: 'categories' | 'tags', id: string, name: string) {
 		{#each categories as c (c.id)}
 			<div class="py-1 text-sm">
 				<div class="flex items-center justify-between">
-					<button type="button" class="flex items-center gap-2" title="Change icon" onclick={() => (iconFor = iconFor === c.id ? null : c.id)}><Icon name={c.icon} />{c.name}</button>
-					<button type="button" class="text-xs text-ink-muted underline" onclick={() => remove('categories', c.id, c.name)}>remove</button>
+					<button type="button" class="flex min-h-11 items-center gap-2" title="Change icon" onclick={() => (iconFor = iconFor === c.id ? null : c.id)}><Icon name={c.icon} />{c.name}</button>
+					<Button size="sm" variant="ghost" onclick={() => remove('categories', c.id, c.name)}>Remove</Button>
 				</div>
 				{#if iconFor === c.id}
 					<div class="mt-2"><IconPicker bind:value={() => c.icon, (icon) => saveCategory({ slug: c.slug, name: c.name, icon, sortOrder: c.sortOrder })} /></div>
@@ -78,7 +78,7 @@ async function remove(kind: 'categories' | 'tags', id: string, name: string) {
 		<h2 class="font-medium">Tags</h2>
 		<form onsubmit={addTag} class="flex gap-2"><Input bind:value={newTag} placeholder="New tag" required /><Button size="sm" type="submit">Add</Button></form>
 		{#each tags as t (t.id)}
-			<div class="flex items-center justify-between py-1 text-sm"><span>{t.name} <Badge>{t._count.places}</Badge></span><button type="button" class="text-xs text-ink-muted underline" onclick={() => remove('tags', t.id, t.name)}>remove</button></div>
+			<div class="flex items-center justify-between py-1 text-sm"><span>{t.name} <Badge>{t._count.places}</Badge></span><Button size="sm" variant="ghost" onclick={() => remove('tags', t.id, t.name)}>Remove</Button></div>
 		{/each}
 	</section>
 </div>

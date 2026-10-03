@@ -42,7 +42,7 @@ moderators are ever needed, add an optional community list checked only in the `
 
 ## 0009 — Full-text search via a generated column <a id="0009"></a>
 `Place.searchVector` is a Postgres `GENERATED … STORED` tsvector (name > description > address, `simple` config,
-prefix matching, accents folded by the `fold_accents` SQL function on both the column and the query) with a GIN index. Prisma can't express generated columns, so the migration is hand-edited and the
+prefix matching, accents folded by the `fold_accents` SQL function on both the column and the query: Unicode NFD with combining marks removed, so "Quán Cà Phê" matches "quan ca phe") with a GIN index. Prisma can't express generated columns, so the migration is hand-edited and the
 schema declares it `Unsupported` with `dbgenerated(<Postgres's own rendering>)` to avoid drift. It is the app's one
 raw query (`placesRepo.search`). Ranked modes sort every match in memory (id, position, hours only) and page with a keyset cursor (rank or
 distance + id), so inserts and deletes between pages change nothing already seen; cost grows with the matches per
@@ -84,6 +84,6 @@ deleted in the app (`core.deleteAccount`: scrub the row, drop personal rows, wit
 at the vendor; if that last call fails, the next request from the still-valid token retries it), and email and
 private names are pulled from the vendor at most once a day (`core.resolveCaller`) instead of pushed. There is no
 webhook endpoint, secret or signature code. Drift that happens outside the app (an account deleted in the
-vendor's dashboard, a file deleted from the bucket) is cleaned up on demand from Admin → Maintenance: read-only checks
+vendor's dashboard, a file deleted from or added to the bucket) is cleaned up on demand from Admin → Maintenance: read-only checks
 that page through the records, one outside request per page of 100, and list what no longer exists there; the admin
 then deletes each through the normal single-record delete. No automatic polling, no bulk-delete endpoint.

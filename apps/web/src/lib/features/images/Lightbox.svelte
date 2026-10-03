@@ -37,10 +37,10 @@ const current = $derived(index === null ? null : images[index]);
 		<button type="button" class="absolute inset-0 flex items-center justify-center" aria-label="Close" onclick={() => (index = null)}>
 			<img src={current.url} alt={current.alt} class="max-h-[90dvh] max-w-full object-contain" />
 		</button>
-		<button type="button" class="absolute right-3 top-[calc(env(safe-area-inset-top)+0.75rem)] rounded-full bg-white/10 p-2" aria-label="Close" onclick={() => (index = null)}><Icon name="x" class="size-5" /></button>
+		<button type="button" class="absolute right-3 top-[calc(env(safe-area-inset-top)+0.75rem)] flex size-11 items-center justify-center rounded-full bg-white/10" aria-label="Close" onclick={() => (index = null)}><Icon name="x" class="size-5" /></button>
 		{#if images.length > 1}
-			<button type="button" class="absolute left-2 top-1/2 rounded-full bg-white/10 p-2" aria-label="Previous photo" onclick={() => step(-1)}><Icon name="chevron-left" class="size-6" /></button>
-			<button type="button" class="absolute right-2 top-1/2 rounded-full bg-white/10 p-2" aria-label="Next photo" onclick={() => step(1)}><Icon name="chevron-right" class="size-6" /></button>
+			<button type="button" class="absolute left-2 top-1/2 flex size-11 items-center justify-center rounded-full bg-white/10" aria-label="Previous photo" onclick={() => step(-1)}><Icon name="chevron-left" class="size-6" /></button>
+			<button type="button" class="absolute right-2 top-1/2 flex size-11 items-center justify-center rounded-full bg-white/10" aria-label="Next photo" onclick={() => step(1)}><Icon name="chevron-right" class="size-6" /></button>
 			<p class="absolute inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+1rem)] text-center text-sm">{(index ?? 0) + 1} / {images.length}{#if current.alt} · {current.alt}{/if}</p>
 		{/if}
 	{/if}

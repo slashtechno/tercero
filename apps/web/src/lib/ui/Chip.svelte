@@ -15,7 +15,7 @@ let {
 	{onclick}
 	{disabled}
 	aria-pressed={active}
-	class="inline-flex min-h-10 shrink-0 items-center rounded-full border px-3 py-1.5 text-sm transition disabled:opacity-60 {active ? 'border-brand bg-brand text-white' : 'border-line bg-surface text-ink hover:bg-surface-muted'}"
+	class="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full border px-3 py-1.5 text-sm transition disabled:opacity-60 {active ? 'border-brand bg-brand text-white' : 'border-line bg-surface text-ink hover:bg-surface-muted'}"
 >
 	{@render children()}
 </button>

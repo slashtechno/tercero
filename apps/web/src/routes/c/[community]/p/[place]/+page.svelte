@@ -58,8 +58,8 @@ $effect(() => {
 
 	{#if website || place.phone}
 		<div class="flex flex-wrap gap-x-5 text-sm">
-			{#if website}<TextLink class="inline-flex min-h-10 items-center" href={website} rel="noopener noreferrer" target="_blank">Website</TextLink>{/if}
-			{#if place.phone}<TextLink class="inline-flex min-h-10 items-center" href="tel:{place.phone}">{place.phone}</TextLink>{/if}
+			{#if website}<TextLink class="inline-flex min-h-11 items-center" href={website} rel="noopener noreferrer" target="_blank">Website</TextLink>{/if}
+			{#if place.phone}<TextLink class="inline-flex min-h-11 items-center" href="tel:{place.phone}">{place.phone}</TextLink>{/if}
 		</div>
 	{/if}
 

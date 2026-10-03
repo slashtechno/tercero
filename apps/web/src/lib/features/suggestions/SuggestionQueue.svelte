@@ -53,7 +53,9 @@ async function bulk(decision: 'APPROVED' | 'REJECTED') {
 	<div class="grid gap-3">
 		{#each items as s (s.id)}
 			<div class="flex items-center gap-3">
-				<input type="checkbox" class="size-5 accent-brand" aria-label="Select {titleOf(s)}" checked={selected.includes(s.id)} onchange={() => toggle(s.id)} />
+				<label class="flex size-11 shrink-0 items-center justify-center">
+					<input type="checkbox" class="size-5 accent-brand" aria-label="Select {titleOf(s)}" checked={selected.includes(s.id)} onchange={() => toggle(s.id)} />
+				</label>
 				<div class="min-w-0 flex-1"><SuggestionCard suggestion={s} href="/staff/suggestions/{s.id}{page.url.search}" /></div>
 			</div>
 		{/each}

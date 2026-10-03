@@ -27,7 +27,7 @@ const variants = {
 	danger: 'bg-danger-soft text-danger hover:bg-danger hover:text-white',
 };
 const sizes = {
-	sm: 'min-h-10 px-3 py-1.5 text-sm',
+	sm: 'min-h-11 px-3 py-1.5 text-sm',
 	md: 'min-h-11 px-4 py-2.5 text-sm font-medium',
 };
 const base =

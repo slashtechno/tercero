@@ -2,11 +2,12 @@
 // Admin → Maintenance: drift that happens outside the app (the sign-in provider's dashboard, the storage console)
 // and that nothing in the app can prevent. Checks are read-only; deleting a finding is the normal single delete.
 import { api, unwrap } from '$lib/api/client.ts';
-import type { MissingPhoto, OrphanAccount } from '$lib/api/types.ts';
+import type { MissingPhoto, OrphanAccount, OrphanFile } from '$lib/api/types.ts';
 import MaintenanceCheck from './MaintenanceCheck.svelte';
 
 const accountLabel = (u: OrphanAccount) =>
 	`${[u.firstName, u.lastName].filter(Boolean).join(' ') || u.displayName}${u.email ? ` · ${u.email}` : ''}`;
+const fileLabel = (f: OrphanFile) => `${f.id} · ${Math.max(1, Math.round(f.bytes / 1024))} KB`;
 const photoLabel = (p: MissingPhoto) => `Photo of ${p.place.name} (${p.status.toLowerCase()})`;
 </script>
 
@@ -24,5 +25,12 @@ const photoLabel = (p: MissingPhoto) => `Photo of ${p.place.name} (${p.status.to
 		scan={(cursor) => unwrap(api.admin.maintenance.photos.$get({ query: { cursor, limit: '50' } }))}
 		label={photoLabel}
 		remove={(p) => unwrap(api.staff.images[':id'].$delete({ param: { id: p.id } }))}
+	/>
+	<MaintenanceCheck
+		title="Files with no photo"
+		help="Files in the storage bucket that no photo refers to, from uploads or edits made outside the app. Deleting one frees the space; nothing on the site changes."
+		scan={(cursor) => unwrap(api.admin.maintenance.files.$get({ query: { cursor, limit: '100' } }))}
+		label={fileLabel}
+		remove={(f) => unwrap(api.admin.maintenance.files.$delete({ json: { key: f.id } }))}
 	/>
 </div>
