@@ -1,6 +1,7 @@
 import type { Principal } from '@tercero/authz';
 import type { Api } from '$lib/api/client.ts';
-import { api, type Data, isNetworkError, unwrap } from '$lib/api/client.ts';
+import { ApiRequestError, api, type Data, isNetworkError, unwrap } from '$lib/api/client.ts';
+import { toasts } from '$lib/ui/toast.svelte.ts';
 import { session } from './session.svelte.ts';
 
 type MeData = Data<Api['me']['$get']>;
@@ -30,7 +31,10 @@ class Me {
 		} catch (err) {
 			// Behave as a plain member. Offline is already shown by the banner; API errors reach the global toast.
 			if (run === this.latest) this.set(null);
-			if (!isNetworkError(err)) throw err;
+			if (err instanceof ApiRequestError && err.code === 'ACCOUNT_DELETED') {
+				await session.signOut();
+				toasts.push('info', 'This account was deleted.');
+			} else if (!isNetworkError(err)) throw err;
 		}
 	}
 

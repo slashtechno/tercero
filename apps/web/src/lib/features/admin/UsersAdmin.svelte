@@ -5,7 +5,7 @@ import { api, unwrap } from '$lib/api/client.ts';
 import { Paged } from '$lib/api/paged.svelte.ts';
 import type { AdminUser } from '$lib/api/types.ts';
 import { me } from '$lib/auth/me.svelte.ts';
-import { Input, LoadMore, Select, toasts } from '$ui';
+import { Button, Input, LoadMore, Select, toasts } from '$ui';
 
 let q = $state('');
 const users = new Paged<AdminUser>((cursor) =>
@@ -34,6 +34,19 @@ async function setRole(u: AdminUser, role: Role, select: HTMLSelectElement) {
 		throw err;
 	}
 }
+
+async function remove(u: AdminUser) {
+	const self = u.id === me.principal?.userId ? ' This is your own account.' : '';
+	if (
+		!confirm(
+			`Delete ${u.displayName}'s account?\n\nTheir personal data is removed and they are signed out for good. Their contributions stay, credited to “Former member”.${self}`,
+		)
+	)
+		return;
+	await unwrap(api.admin.users[':id'].$delete({ param: { id: u.id } }));
+	users.items = users.items.filter((x) => x.id !== u.id);
+	toasts.push('success', 'Account deleted');
+}
 </script>
 
 <Input type="search" placeholder="Search users" bind:value={q} class="mb-3" />
@@ -41,7 +54,10 @@ async function setRole(u: AdminUser, role: Role, select: HTMLSelectElement) {
 	{#each users.items as u (u.id)}
 		<div class="flex items-center justify-between gap-3 rounded-xl border border-line bg-surface px-3 py-2 text-sm">
 			<div class="min-w-0"><p class="truncate font-medium">{[u.firstName, u.lastName].filter(Boolean).join(' ') || u.displayName} <span class="font-normal text-ink-muted">· public: {u.displayName}{u.publicCredit ? '' : ' (anonymous)'}</span></p><p class="truncate text-xs text-ink-muted">{u.email ?? u.authSubject} · trust {u.trustScore} · follows {u._count.follows}</p></div>
+			<div class="flex shrink-0 items-center gap-2">
 			<Select value={u.role} options={roles.map((r) => ({ value: r, label: roleInfo[r].label }))} class="w-36" onchange={(e) => setRole(u, e.currentTarget.value as Role, e.currentTarget)} />
+			<Button variant="danger" size="sm" onclick={() => remove(u)} aria-label="Delete {u.displayName}'s account">Delete</Button>
+			</div>
 		</div>
 	{/each}
 </div>
