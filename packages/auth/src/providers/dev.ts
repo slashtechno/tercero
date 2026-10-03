@@ -14,6 +14,9 @@ export function devAuthProvider(): AuthProvider {
 		async fetchIdentity(subject) {
 			return { firstName: subject, email: `${subject}@dev.local` };
 		},
+		async findIdentity(subject) {
+			return { firstName: subject, email: `${subject}@dev.local` };
+		},
 		async parseWebhook() {
 			return { type: 'ignored' };
 		},
