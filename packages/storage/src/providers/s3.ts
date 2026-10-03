@@ -10,6 +10,16 @@ type Options = {
 	publicBaseUrl: string;
 };
 
+const tagText = (xml: string, tag: string) =>
+	xml.match(new RegExp(`<${tag}>([\\s\\S]*?)</${tag}>`))?.[1] ?? '';
+const unescapeXml = (s: string) =>
+	s
+		.replace(/&lt;/g, '<')
+		.replace(/&gt;/g, '>')
+		.replace(/&quot;/g, '"')
+		.replace(/&apos;/g, "'")
+		.replace(/&amp;/g, '&');
+
 /** Any S3-compatible store: Cloudflare R2, MinIO, AWS S3, Backblaze B2. Path-style URLs. */
 export function s3StorageProvider(opts: Options): StorageProvider {
 	const aws = new AwsClient({
@@ -34,6 +44,25 @@ export function s3StorageProvider(opts: Options): StorageProvider {
 		async delete(key) {
 			const res = await aws.fetch(objectUrl(key), { method: 'DELETE' });
 			if (!res.ok && res.status !== 404) throw new Error(`S3 delete failed: ${res.status}`);
+		},
+		async list({ prefix, cursor, limit }) {
+			const url = new URL(`${opts.endpoint.replace(/\/$/, '')}/${opts.bucket}`);
+			url.searchParams.set('list-type', '2');
+			url.searchParams.set('prefix', prefix);
+			url.searchParams.set('max-keys', String(limit));
+			if (cursor) url.searchParams.set('continuation-token', cursor);
+			const res = await aws.fetch(url.toString());
+			if (!res.ok) throw new Error(`S3 list failed: ${res.status}`);
+			const xml = await res.text();
+			const items = [...xml.matchAll(/<Contents>([\s\S]*?)<\/Contents>/g)].map((m) => ({
+				key: unescapeXml(tagText(m[1] ?? '', 'Key')),
+				bytes: Number(tagText(m[1] ?? '', 'Size')) || 0,
+			}));
+			const truncated = tagText(xml, 'IsTruncated') === 'true';
+			return {
+				items,
+				nextCursor: truncated ? unescapeXml(tagText(xml, 'NextContinuationToken')) : null,
+			};
 		},
 		async exists(key) {
 			const res = await aws.fetch(objectUrl(key), { method: 'HEAD' });

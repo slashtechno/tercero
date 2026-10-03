@@ -32,3 +32,44 @@ describe('s3 exists', () => {
 		await expect(provider.exists('a.webp')).rejects.toThrow('500');
 	});
 });
+
+describe('s3 list', () => {
+	const xml = (body: string) =>
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async () => new Response(body, { status: 200 })),
+		);
+
+	it('reads keys and sizes, unescaping XML, and returns the continuation token while truncated', async () => {
+		xml(`<ListBucketResult><IsTruncated>true</IsTruncated><NextContinuationToken>tok&amp;1</NextContinuationToken>
+			<Contents><Key>places/a/x&amp;y.webp</Key><Size>12</Size></Contents>
+			<Contents><Key>places/a/z.webp</Key><Size>7</Size></Contents></ListBucketResult>`);
+		const page = await provider.list({ prefix: 'places/', limit: 2 });
+		expect(page.items).toEqual([
+			{ key: 'places/a/x&y.webp', bytes: 12 },
+			{ key: 'places/a/z.webp', bytes: 7 },
+		]);
+		expect(page.nextCursor).toBe('tok&1');
+	});
+
+	it('ends when the listing is not truncated, and sends the prefix, limit and token', async () => {
+		xml('<ListBucketResult><IsTruncated>false</IsTruncated></ListBucketResult>');
+		const page = await provider.list({ prefix: 'places/', limit: 5, cursor: 'abc' });
+		expect(page).toEqual({ items: [], nextCursor: null });
+		const url = new URL(
+			String(
+				(vi.mocked(fetch).mock.calls[0] as unknown[])[0] instanceof Request
+					? ((vi.mocked(fetch).mock.calls[0] as unknown[])[0] as Request).url
+					: (vi.mocked(fetch).mock.calls[0] as unknown[])[0],
+			),
+		);
+		expect(url.searchParams.get('prefix')).toBe('places/');
+		expect(url.searchParams.get('max-keys')).toBe('5');
+		expect(url.searchParams.get('continuation-token')).toBe('abc');
+	});
+
+	it('throws when the listing fails', async () => {
+		respondWith(403);
+		await expect(provider.list({ prefix: 'places/', limit: 5 })).rejects.toThrow('403');
+	});
+});

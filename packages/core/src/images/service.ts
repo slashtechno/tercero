@@ -60,8 +60,9 @@ export async function uploadPlaceImage(
 
 	const ext = contentType.split('/')[1];
 	const key = `places/${args.placeId}/${crypto.randomUUID()}.${ext}`;
-	await ctx.storage.put(key, args.body, contentType);
-	return ctx.repos.images.create({
+	// Record first, file second: a stored file always has a record, so an upload can never leave an orphan file.
+	// A crash in between leaves a record without a file, which Admin → Maintenance lists.
+	const image = await ctx.repos.images.create({
 		placeId: args.placeId,
 		storageKey: key,
 		contentType,
@@ -72,6 +73,13 @@ export async function uploadPlaceImage(
 		uploadedById: args.uploadedById,
 		status: args.autoApprove ? 'APPROVED' : 'PENDING',
 	});
+	try {
+		await ctx.storage.put(key, args.body, contentType);
+	} catch (err) {
+		await ctx.repos.images.delete(image.id).catch(() => {});
+		throw err;
+	}
+	return image;
 }
 
 export async function deleteImage(ctx: Ctx, imageId: string) {

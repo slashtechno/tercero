@@ -1,11 +1,19 @@
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import type { AuthProvider } from '@tercero/auth';
 import { getDb } from '@tercero/db';
-import type { StorageProvider } from '@tercero/storage';
+import { createStorageProvider, type StorageProvider } from '@tercero/storage';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createCtx } from '../context.ts';
 import { createPlace } from '../places/service.ts';
 import { fixture, hasDb } from '../test-db.ts';
-import { findOrphanedAccounts, findPhotosMissingFiles } from './service.ts';
+import {
+	deleteOrphanedFile,
+	findOrphanedAccounts,
+	findOrphanedFiles,
+	findPhotosMissingFiles,
+} from './service.ts';
 
 type Page<T> = { items: T[]; nextCursor: string | null; checked: number };
 
@@ -151,5 +159,88 @@ describe.skipIf(!hasDb)('maintenance: photos whose file is missing', () => {
 		await expect(
 			findPhotosMissingFiles({ ...f.ctx, storage: broken }, { limit: 50 }),
 		).rejects.toThrow('403');
+	});
+});
+
+describe.skipIf(!hasDb)('maintenance: stored files with no photo record', () => {
+	let f: Awaited<ReturnType<typeof fixture>>;
+	let dir: string;
+	let storage: StorageProvider;
+	let placeId: string;
+	const body = new Uint8Array([1, 2, 3]);
+
+	beforeAll(async () => {
+		f = await fixture(`mf${Date.now()}`);
+		dir = await mkdtemp(join(tmpdir(), 'tercero-maint-'));
+		storage = createStorageProvider({
+			STORAGE_PROVIDER: 'local',
+			STORAGE_LOCAL_DIR: dir,
+			API_PUBLIC_URL: 'http://x',
+		} as NodeJS.ProcessEnv);
+		const place = await createPlace(
+			f.ctx,
+			f.community.id,
+			{
+				name: 'File place',
+				categorySlug: f.category.slug,
+				location: { lat: 1, lng: 1 },
+				description: '',
+				address: '',
+				website: '',
+				phone: '',
+				attributes: {},
+				hours: null,
+				tagSlugs: [],
+			},
+			null,
+			{ userId: f.staff.id },
+		);
+		placeId = place.id;
+		for (const name of ['kept-1', 'kept-2', 'stray-1', 'stray-2', 'stray-3']) {
+			const key = `places/${placeId}/${name}.webp`;
+			await storage.put(key, body, 'image/webp');
+			if (name.startsWith('kept'))
+				await f.db.placeImage.create({
+					data: {
+						placeId,
+						storageKey: key,
+						contentType: 'image/webp',
+						width: 1,
+						height: 1,
+						bytes: 3,
+						alt: name,
+						uploadedById: f.user.id,
+						status: 'APPROVED',
+					},
+				});
+		}
+		await storage.put('somewhere-else/file.webp', body, 'image/webp');
+	});
+	afterAll(async () => {
+		await f.cleanup();
+		await rm(dir, { recursive: true, force: true });
+	});
+
+	it('lists exactly the files nothing points at, across pages, and ignores other prefixes', async () => {
+		const ctx = { ...f.ctx, storage };
+		const result = await walkAll((cursor) => findOrphanedFiles(ctx, { cursor, limit: 2 }));
+		expect(result.items.map((i) => i.id).sort()).toEqual([
+			`places/${placeId}/stray-1.webp`,
+			`places/${placeId}/stray-2.webp`,
+			`places/${placeId}/stray-3.webp`,
+		]);
+		expect(result.checked).toBe(5);
+	});
+
+	it('deletes a stray file, but refuses one a photo uses and anything outside the app prefix', async () => {
+		const ctx = { ...f.ctx, storage };
+		await deleteOrphanedFile(ctx, `places/${placeId}/stray-1.webp`);
+		expect(await storage.exists(`places/${placeId}/stray-1.webp`)).toBe(false);
+		await expect(deleteOrphanedFile(ctx, `places/${placeId}/kept-1.webp`)).rejects.toThrow(
+			/still uses/,
+		);
+		expect(await storage.exists(`places/${placeId}/kept-1.webp`)).toBe(true);
+		await expect(deleteOrphanedFile(ctx, 'somewhere-else/file.webp')).rejects.toThrow(/Not a file/);
+		expect(await storage.exists('somewhere-else/file.webp')).toBe(true);
 	});
 });

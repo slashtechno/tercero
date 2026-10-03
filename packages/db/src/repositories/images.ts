@@ -46,6 +46,14 @@ export function imagesRepo(db: Db) {
 			});
 			return toPage(rows, q.limit, (i) => dateKey(i.createdAt));
 		},
+		/** The subset of `keys` that some photo record points at. */
+		async keysInUse(keys: string[]) {
+			const rows = await db.placeImage.findMany({
+				where: { storageKey: { in: keys } },
+				select: { storageKey: true },
+			});
+			return new Set(rows.map((r) => r.storageKey));
+		},
 		countForPlace(placeId: string) {
 			return db.placeImage.count({ where: { placeId, status: { not: 'REJECTED' } } });
 		},
