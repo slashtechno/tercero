@@ -90,7 +90,7 @@ In production (`NODE_ENV=production`, which Vercel and the Dockerfile set) the A
    `local` storage does not work on Vercel (read-only disk).
 3. Clerk app → keys; webhook to `<api>/public/webhooks/auth` for `user.deleted` / `user.updated` → `CLERK_WEBHOOK_SIGNING_SECRET`.
    Clerk retries failed deliveries for about a day. After a longer outage, run `bun run db:doctor --fix` with the
-   production `.env` (it asks Clerk about every account and repairs deletions and changed emails/names), or replay
+   production `.env` (it asks Clerk about every account, 100 per request, and repairs deletions and changed emails/names), or replay
    the failed messages from the Clerk dashboard.
 4. Resend → `EMAIL_PROVIDER=resend`, `RESEND_API_KEY`, `EMAIL_FROM` on a verified domain (or keep `log`).
 5. Vercel project **api**: Root Directory `apps/api`, enable *Include source files outside of the Root Directory*.

@@ -24,8 +24,12 @@ export interface AuthProvider {
 	verifyRequest(req: Request): Promise<VerifiedSubject | null>;
 	/** Profile details, fetched lazily on first sight of a subject. */
 	fetchIdentity(subject: string): Promise<ExternalIdentity>;
-	/** Like `fetchIdentity`, but null when the vendor has no such account any more. Used to catch up after missed webhooks. */
-	findIdentity(subject: string): Promise<ExternalIdentity | null>;
+	/**
+	 * The accounts the vendor still has, among `subjects`, in as few requests as the vendor allows. A subject missing
+	 * from the result no longer exists there. Throws if any request fails (never a partial answer).
+	 * Used to catch up after missed webhooks.
+	 */
+	findIdentities(subjects: string[]): Promise<Map<string, ExternalIdentity>>;
 	/** Verifies signature and normalizes the vendor webhook payload. */
 	parseWebhook(req: Request): Promise<WebhookEvent>;
 }
