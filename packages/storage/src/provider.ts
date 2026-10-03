@@ -6,6 +6,12 @@ export interface StorageProvider {
 	readonly name: string;
 	put(key: string, body: Uint8Array, contentType: string): Promise<void>;
 	delete(key: string): Promise<void>;
+	/** One page of the objects under `prefix`, in key order. `cursor` is whatever the previous page returned. */
+	list(opts: {
+		prefix: string;
+		cursor?: string;
+		limit: number;
+	}): Promise<{ items: { key: string; bytes: number }[]; nextCursor: string | null }>;
 	/** Whether the object is there. Throws on anything but a clear yes/no (bad credentials must not look like "missing"). */
 	exists(key: string): Promise<boolean>;
 	publicUrl(key: string): string;

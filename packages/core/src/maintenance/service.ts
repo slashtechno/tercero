@@ -1,4 +1,5 @@
 import type { Ctx } from '../context.ts';
+import { DomainError } from '../errors.ts';
 
 /**
  * Maintenance checks for drift the app cannot prevent: things changed in someone else's dashboard (the sign-in
@@ -22,4 +23,28 @@ export async function findPhotosMissingFiles(ctx: Ctx, q: { cursor?: string; lim
 	const present = await Promise.all(page.items.map((i) => ctx.storage.exists(i.storageKey)));
 	const missing = page.items.filter((_, i) => !present[i]).map(({ storageKey: _key, ...i }) => i);
 	return { items: missing, nextCursor: page.nextCursor, checked: page.items.length };
+}
+
+/** Prefix of everything the app stores; maintenance never lists or deletes outside it (the bucket may be shared). */
+const STORAGE_PREFIX = 'places/';
+
+/**
+ * Stored files with no photo record: uploaded or left behind from outside the app. Uploads write the record first,
+ * so a file the app is still writing always has one and is never listed here. `cursor` belongs to the storage provider.
+ */
+export async function findOrphanedFiles(ctx: Ctx, q: { cursor?: string; limit: number }) {
+	const page = await ctx.storage.list({ prefix: STORAGE_PREFIX, cursor: q.cursor, limit: q.limit });
+	const inUse = await ctx.repos.images.keysInUse(page.items.map((f) => f.key));
+	const orphans = page.items
+		.filter((f) => !inUse.has(f.key))
+		.map((f) => ({ id: f.key, bytes: f.bytes }));
+	return { items: orphans, nextCursor: page.nextCursor, checked: page.items.length };
+}
+
+/** Deletes one stored file, after checking again that nothing points at it. */
+export async function deleteOrphanedFile(ctx: Ctx, key: string) {
+	if (!key.startsWith(STORAGE_PREFIX)) throw new DomainError('INVALID', 'Not a file of this app');
+	if ((await ctx.repos.images.keysInUse([key])).size > 0)
+		throw new DomainError('CONFLICT', 'A photo still uses this file');
+	await ctx.storage.delete(key);
 }
