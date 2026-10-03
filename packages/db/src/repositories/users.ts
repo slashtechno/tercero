@@ -75,6 +75,17 @@ export function usersRepo(db: Db) {
 		setRole(id: string, role: Role) {
 			return db.user.update({ where: { id }, data: { role } });
 		},
+		/** Webhook sync. Skips deleted accounts, so a delayed update can never restore what a deletion cleared. */
+		syncFromProvider(
+			provider: string,
+			subject: string,
+			data: { email?: string; firstName?: string; lastName?: string },
+		) {
+			return db.user.updateMany({
+				where: { authProvider: provider, authSubject: subject, deletedAt: null },
+				data,
+			});
+		},
 		softDeleteByIdentity(provider: string, subject: string) {
 			return db.user.updateMany({
 				where: { authProvider: provider, authSubject: subject },
