@@ -1,5 +1,4 @@
-import { createClerkClient } from '@clerk/backend';
-import { isClerkAPIResponseError } from '@clerk/backend/errors';
+import { createClerkClient, type User } from '@clerk/backend';
 import { verifyWebhook } from '@clerk/backend/webhooks';
 import type { AuthProvider, ExternalIdentity } from '../provider.ts';
 
@@ -11,21 +10,27 @@ type Options = {
 	authorizedParties?: string[];
 };
 
+/** The most user ids Clerk's list endpoint accepts in one `userId` filter. */
+const USER_ID_FILTER_MAX = 100;
+
+function toIdentity(u: User): ExternalIdentity {
+	const email = u.primaryEmailAddress?.emailAddress ?? u.emailAddresses[0]?.emailAddress;
+	return {
+		email,
+		firstName: u.firstName ?? undefined,
+		lastName: u.lastName ?? undefined,
+		username: u.username ?? undefined,
+		avatarUrl: u.imageUrl,
+	};
+}
+
 export function clerkAuthProvider(opts: Options): AuthProvider {
 	const clerk = createClerkClient({
 		secretKey: opts.secretKey,
 		publishableKey: opts.publishableKey,
 	});
 	async function fetchIdentity(subject: string): Promise<ExternalIdentity> {
-		const u = await clerk.users.getUser(subject);
-		const email = u.primaryEmailAddress?.emailAddress ?? u.emailAddresses[0]?.emailAddress;
-		return {
-			email,
-			firstName: u.firstName ?? undefined,
-			lastName: u.lastName ?? undefined,
-			username: u.username ?? undefined,
-			avatarUrl: u.imageUrl,
-		};
+		return toIdentity(await clerk.users.getUser(subject));
 	}
 	return {
 		name: 'clerk',
@@ -43,13 +48,14 @@ export function clerkAuthProvider(opts: Options): AuthProvider {
 			return { provider: 'clerk', subject: auth.userId };
 		},
 		fetchIdentity,
-		async findIdentity(subject) {
-			try {
-				return await fetchIdentity(subject);
-			} catch (err) {
-				if (isClerkAPIResponseError(err) && err.status === 404) return null;
-				throw err;
+		async findIdentities(subjects) {
+			const found = new Map<string, ExternalIdentity>();
+			for (let i = 0; i < subjects.length; i += USER_ID_FILTER_MAX) {
+				const userId = subjects.slice(i, i + USER_ID_FILTER_MAX);
+				const { data } = await clerk.users.getUserList({ userId, limit: userId.length });
+				for (const u of data) found.set(u.id, toIdentity(u));
 			}
+			return found;
 		},
 		async parseWebhook(req) {
 			const evt = await verifyWebhook(req, { signingSecret: opts.webhookSecret });

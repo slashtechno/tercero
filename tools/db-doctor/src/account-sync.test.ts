@@ -37,7 +37,8 @@ describe.skipIf(!hasDb)('account sync check', () => {
 		};
 		const auth = {
 			name: 'test',
-			findIdentity: async (s: string) => vendor[s] ?? null,
+			findIdentities: async (subjects: string[]) =>
+				new Map(subjects.flatMap((s) => (vendor[s] ? [[s, vendor[s]] as const] : []))),
 		} as unknown as AuthProvider;
 
 		const check = accountSyncCheck(auth);
@@ -54,6 +55,25 @@ describe.skipIf(!hasDb)('account sync check', () => {
 		expect(deleted.email).toBeNull();
 
 		expect((await accountSyncCheck(auth).run(db)).count).toBe(0);
+	});
+
+	it('deletes nothing when the provider cannot be reached', async () => {
+		const db = getDb();
+		const user = await db.user.create({
+			data: { authProvider: 'down', authSubject: `sync-${stamp}-down`, displayName: 'Down' },
+		});
+		const auth = {
+			name: 'down',
+			findIdentities: async () => {
+				throw new Error('503 from the provider');
+			},
+		} as unknown as AuthProvider;
+		const check = accountSyncCheck(auth);
+		const result = await check.run(db);
+		expect(result.count).toBe(1);
+		expect(result.detail).toContain('nothing was checked');
+		await check.fix?.(db);
+		expect((await db.user.findUniqueOrThrow({ where: { id: user.id } })).deletedAt).toBeNull();
 	});
 
 	it('is skipped without an auth provider', async () => {
