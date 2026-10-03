@@ -21,6 +21,7 @@ function fakeAuth() {
 			if (state.failFetch) throw new Error('vendor down');
 			return state.identity;
 		},
+		existingSubjects: async (subjects) => new Set(subjects),
 		deleteUser: async (subject) => {
 			calls.deleteUser.push(subject);
 			if (state.failDelete) throw new Error('vendor down');

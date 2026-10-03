@@ -76,6 +76,33 @@ export function usersRepo(db: Db) {
 		setRole(id: string, role: Role) {
 			return db.user.update({ where: { id }, data: { role } });
 		},
+		/** One page of live accounts of one auth provider, newest first, for checking them against the vendor. */
+		async listLive(provider: string, q: { cursor?: string; limit: number }) {
+			const rows = await db.user.findMany({
+				where: {
+					authProvider: provider,
+					deletedAt: null,
+					AND: keyset<Prisma.UserWhereInput>(q.cursor, {
+						field: 'createdAt',
+						dir: 'desc',
+						date: true,
+					}),
+				},
+				select: {
+					id: true,
+					authSubject: true,
+					displayName: true,
+					firstName: true,
+					lastName: true,
+					email: true,
+					role: true,
+					createdAt: true,
+				},
+				orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+				take: q.limit + 1,
+			});
+			return toPage(rows, q.limit, (u) => dateKey(u.createdAt));
+		},
 		/**
 		 * Copies the vendor's email and names onto a live account and stamps the sync time (also with no data, to
 		 * record a failed attempt). Deleted accounts are never touched, so nothing can restore what deletion cleared.

@@ -88,9 +88,9 @@ In production (`NODE_ENV=production`, which Vercel and the Dockerfile set) the A
 2. Cloudflare R2 bucket with public access → `STORAGE_PROVIDER=s3`, `S3_*` (endpoint `https://<account>.r2.cloudflarestorage.com`, region `auto`).
    `local` storage does not work on Vercel (read-only disk).
 3. Clerk app → keys (no webhook). Accounts are deleted in the app (Me → Settings, or Admin → Users), which also
-   deletes them in Clerk. In Clerk's dashboard (User & authentication) turn off *Allow users to delete their
-   accounts*, and delete accounts through Tercero, not the Clerk dashboard: an account deleted inside Clerk keeps its
-   name and email here until it is deleted in the app too.
+   deletes them in Clerk. Changes made in Clerk's dashboard are fine: email and names are picked up within a day,
+   and an account deleted there shows up under Admin → Maintenance → *Accounts deleted at the sign-in provider*,
+   where you delete it here too (until then it keeps its name and email).
 4. Resend → `EMAIL_PROVIDER=resend`, `RESEND_API_KEY`, `EMAIL_FROM` on a verified domain (or keep `log`).
 5. Vercel project **api**: Root Directory `apps/api`, enable *Include source files outside of the Root Directory*.
    Hono is auto-detected (`src/index.ts` default-exports the app; `build` runs `prisma generate`; Node runtime).
@@ -164,6 +164,9 @@ Clerk OAuth providers need a custom URL scheme redirect (email/password works as
 must pass on `main` and PRs. The mobile workflow stops early if the API URL, web origin or Clerk key is missing.
 
 ## Routine
+- **Admin → Maintenance** — checks for drift caused outside the app: accounts deleted in the sign-in provider's
+  dashboard, and photos whose file was deleted from the storage bucket. Run them now and then, and after editing
+  either dashboard by hand. Each is read-only; you delete what it finds one record at a time.
 - `bun run db:doctor` — consistency report (aging queues, communities without an admin, …); `--fix` applies the unambiguous repairs. Add a check to
   `tools/db-doctor/src/checks.ts` when a new failure mode shows up. Orphans are prevented by FK cascades, not by scripts.
 - `bun run e2e` — browser smoke test of the core loop; CI runs it too. First time: `bunx playwright install chromium` in `apps/web`.

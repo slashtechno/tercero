@@ -83,7 +83,7 @@ Correctness must not depend on the auth vendor reaching us: servers go down and 
 deleted in the app (`core.deleteAccount`: scrub the row, drop personal rows, withdraw pending suggestions, then delete
 at the vendor; if that last call fails, the next request from the still-valid token retries it), and email and
 private names are pulled from the vendor at most once a day (`core.resolveCaller`) instead of pushed. There is no
-webhook endpoint, secret or signature code. The cost: an account deleted inside the vendor's own UI keeps its name
-and email here until deleted in the app, so the vendor's self-service deletion is switched off (operations.md).
-A periodic scan of every account against the vendor was rejected: it only repairs drift after the fact and costs a
-vendor call per account.
+webhook endpoint, secret or signature code. Drift that happens outside the app (an account deleted in the
+vendor's dashboard, a file deleted from the bucket) is cleaned up on demand from Admin → Maintenance: read-only checks
+that page through the records, one outside request per page of 100, and list what no longer exists there; the admin
+then deletes each through the normal single-record delete. No automatic polling, no bulk-delete endpoint.

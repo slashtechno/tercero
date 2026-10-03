@@ -17,6 +17,8 @@ export function s3StorageProvider(opts: Options): StorageProvider {
 		secretAccessKey: opts.secretAccessKey,
 		region: opts.region,
 		service: 's3',
+		// aws4fetch retries 5xx up to 10 times with growing delays (about a minute): too long for a request.
+		retries: 3,
 	});
 	const objectUrl = (key: string) => `${opts.endpoint.replace(/\/$/, '')}/${opts.bucket}/${key}`;
 	return {
@@ -32,6 +34,12 @@ export function s3StorageProvider(opts: Options): StorageProvider {
 		async delete(key) {
 			const res = await aws.fetch(objectUrl(key), { method: 'DELETE' });
 			if (!res.ok && res.status !== 404) throw new Error(`S3 delete failed: ${res.status}`);
+		},
+		async exists(key) {
+			const res = await aws.fetch(objectUrl(key), { method: 'HEAD' });
+			if (res.ok) return true;
+			if (res.status === 404) return false;
+			throw new Error(`S3 head failed: ${res.status}`);
 		},
 		publicUrl(key) {
 			return `${opts.publicBaseUrl.replace(/\/$/, '')}/${key}`;

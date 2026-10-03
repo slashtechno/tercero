@@ -24,6 +24,28 @@ export function imagesRepo(db: Db) {
 				include: { place: { select: { communityId: true } } },
 			});
 		},
+		/** One page of every photo record, newest first, for checking that its file still exists in storage. */
+		async listForFileCheck(q: { cursor?: string; limit: number }) {
+			const rows = await db.placeImage.findMany({
+				where: {
+					AND: keyset<Prisma.PlaceImageWhereInput>(q.cursor, {
+						field: 'createdAt',
+						dir: 'desc',
+						date: true,
+					}),
+				},
+				select: {
+					id: true,
+					status: true,
+					storageKey: true,
+					createdAt: true,
+					place: { select: { name: true, slug: true, community: { select: { slug: true } } } },
+				},
+				orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+				take: q.limit + 1,
+			});
+			return toPage(rows, q.limit, (i) => dateKey(i.createdAt));
+		},
 		countForPlace(placeId: string) {
 			return db.placeImage.count({ where: { placeId, status: { not: 'REJECTED' } } });
 		},

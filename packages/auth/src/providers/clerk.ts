@@ -9,6 +9,9 @@ type Options = {
 	authorizedParties?: string[];
 };
 
+/** The most user ids Clerk's list endpoint accepts in one `userId` filter. */
+const USER_ID_FILTER_MAX = 100;
+
 function toIdentity(u: User): ExternalIdentity {
 	const email = u.primaryEmailAddress?.emailAddress ?? u.emailAddresses[0]?.emailAddress;
 	return {
@@ -44,6 +47,15 @@ export function clerkAuthProvider(opts: Options): AuthProvider {
 			return { provider: 'clerk', subject: auth.userId };
 		},
 		fetchIdentity,
+		async existingSubjects(subjects) {
+			const found = new Set<string>();
+			for (let i = 0; i < subjects.length; i += USER_ID_FILTER_MAX) {
+				const userId = subjects.slice(i, i + USER_ID_FILTER_MAX);
+				const { data } = await clerk.users.getUserList({ userId, limit: userId.length });
+				for (const u of data) found.add(u.id);
+			}
+			return found;
+		},
 		async deleteUser(subject) {
 			try {
 				await clerk.users.deleteUser(subject);

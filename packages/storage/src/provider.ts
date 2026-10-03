@@ -6,6 +6,8 @@ export interface StorageProvider {
 	readonly name: string;
 	put(key: string, body: Uint8Array, contentType: string): Promise<void>;
 	delete(key: string): Promise<void>;
+	/** Whether the object is there. Throws on anything but a clear yes/no (bad credentials must not look like "missing"). */
+	exists(key: string): Promise<boolean>;
 	publicUrl(key: string): string;
 	/** Only the local provider serves files itself; others return null (CDN/public bucket). */
 	serve?(key: string): Promise<Response | null>;
