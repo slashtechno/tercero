@@ -2,6 +2,7 @@
 // Admin console: the owner's "no manual SQL" surface. Each tab is a component in $features/admin.
 import { hasRole } from '@tercero/authz';
 import CommunitiesAdmin from '$features/admin/CommunitiesAdmin.svelte';
+import MaintenanceAdmin from '$features/admin/MaintenanceAdmin.svelte';
 import TaxonomyAdmin from '$features/admin/TaxonomyAdmin.svelte';
 import UsersAdmin from '$features/admin/UsersAdmin.svelte';
 import { api, unwrap } from '$lib/api/client.ts';
@@ -34,8 +35,9 @@ $effect(() => {
 {:else if !hasRole(me.principal, 'ADMIN')}
 	<EmptyState title="Admins only" />
 {:else}
-	<Tabs tabs={[{ key: 'communities', label: 'Communities' }, { key: 'taxonomy', label: 'Taxonomy' }, { key: 'users', label: 'Users' }]} bind:active={tab} />
+	<Tabs tabs={[{ key: 'communities', label: 'Communities' }, { key: 'taxonomy', label: 'Taxonomy' }, { key: 'users', label: 'Users' }, { key: 'maintenance', label: 'Maintenance' }]} bind:active={tab} />
 	{#if tab === 'communities'}<CommunitiesAdmin {communities} onchanged={refresh} />
 	{:else if tab === 'taxonomy'}<TaxonomyAdmin {categories} {tags} onchanged={refresh} />
+	{:else if tab === 'maintenance'}<MaintenanceAdmin />
 	{:else}<UsersAdmin />{/if}
 {/if}
