@@ -24,6 +24,8 @@ type Base = {
 	requires?: string;
 	/** `members`: the API sends this value only to signed-in users. */
 	visibility?: 'members';
+	/** Show a one-tap filter chip for this yes/no field in the place list. */
+	quick?: true;
 };
 export type AmenityDef =
 	| (Base & { kind: 'bool' })

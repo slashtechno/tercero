@@ -18,7 +18,7 @@ let {
 	openNow?: boolean;
 } = $props();
 
-const boolAmenities = amenities.filter((a) => a.kind === 'bool' && !a.requires);
+const boolAmenities = amenities.filter((a) => a.kind === 'bool' && a.quick);
 const toggle = (key: string, value: string | boolean = true) => {
 	const v = `${key}=${value}`;
 	amenity = amenity.includes(v) ? amenity.filter((a) => a !== v) : [...amenity, v];
