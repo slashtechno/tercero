@@ -44,11 +44,11 @@ const toInput = (c: Community): CommunityInput => ({
 		<Button size="sm" onclick={() => (creating = true)}>New community</Button>
 	{/if}
 </div>
-<div class="grid gap-2">
+<ul class="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface">
 	{#each communities as c (c.id)}
-		<div class="rounded-xl border border-line bg-surface px-3 py-2 text-sm">
+		<li class="p-3 text-sm">
 			<div class="flex items-center justify-between gap-2">
-				<span>{c.name} <span class="text-ink-muted">· {c._count.places} places · {c.timezone}</span></span>
+				<span class="min-w-0"><span class="block truncate font-medium">{c.name}</span><span class="block text-ink-muted">{c._count.places} places · {c.timezone}</span></span>
 				<div class="flex gap-2">
 					<Button size="sm" variant="secondary" onclick={() => (editing = editing === c.id ? null : c.id)}>Edit</Button>
 					<Button size="sm" variant="ghost" onclick={() => remove(c.id)} disabled={c._count.places > 0}>Delete</Button>
@@ -57,6 +57,6 @@ const toInput = (c: Community): CommunityInput => ({
 			{#if editing === c.id}
 				<div class="mt-3"><CommunityForm initial={toInput(c)} submitLabel="Save" onsubmit={(input) => update(c.id, input)} oncancel={() => (editing = null)} /></div>
 			{/if}
-		</div>
+		</li>
 	{/each}
-</div>
+</ul>
