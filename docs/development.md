@@ -76,9 +76,7 @@ review flow, or the web shell, also run `bun run e2e`. CI runs `check` and the n
 | `amenity-defs.ts` or another registry | nothing (derived) |
 
 ## Other changes
-- **Swap the sign-in provider.** Add `packages/auth/src/providers/<new>.ts`, a case in the factory, and a web bridge in
-  `apps/web/src/lib/auth/providers/`. Backfill `User.authProvider` and `User.authSubject` by email, then change the
-  environment variable. See [decision 0002](decisions.md#0002).
+- **Swap the sign-in provider.** See [roles-and-auth](roles-and-auth.md#add-or-swap-a-provider) and [decision 0002](decisions.md#0002).
 - **Rename the project.** The web app reads its name from `packages/shared/src/brand.ts` (`name`, `slug`, `tagline`,
   `description`). A test fails if `apps/web/src` hard-codes the old name. `slug` is also the `tercero://` link scheme and
   the prefix of saved browser state, so changing it signs users out of saved filters. Files that cannot import

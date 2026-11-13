@@ -31,6 +31,10 @@ permissions.
 
 The API refuses `dev` in production, and whenever `API_CORS_ORIGINS` includes a public address.
 
+Only `clerk` and `dev` exist. `AUTH_PROVIDER` (API, read at start) and `PUBLIC_AUTH_PROVIDER` (web, fixed at build)
+only choose between providers that are already written, and must match. An unknown value stops the API at start and
+the web build. Another provider is code, not a setting: see *Add or swap a provider* below.
+
 On the first request from a new person the API creates a `User` row, keyed by `(authProvider, authSubject)`. About
 once a day it copies the email and names from the provider. If the provider is slow or down, the request uses the
 stored copy. Web code reaches the provider only through `apps/web/src/lib/auth/providers/`.
@@ -59,10 +63,22 @@ email and names are cleared, and favorites, follows, notifications and check-ins
 withdrawn. Approved content stays. The account is then deleted at the sign-in provider. If that call fails, the next
 request answers 401 `ACCOUNT_DELETED` and the app retries it, then signs the user out.
 
+## Add or swap a provider
+Four edits, and the compiler lists what is missing:
+1. **API:** a file in `packages/auth/src/providers/` that implements `AuthProvider` (`packages/auth/src/provider.ts`):
+   `verifyRequest`, `fetchIdentity`, `existingSubjects`, `deleteUser`. Only this folder imports the vendor SDK.
+2. **API:** one `case` in `packages/auth/src/factory.ts`, plus its variables in `packages/config/src/spec.ts`
+   (then `bun run docs:generate`).
+3. **Web:** a `Root` and a `Form` component in `apps/web/src/lib/auth/providers/`, one branch in that folder's
+   `index.ts`, and the name in `WebAuthProvider` (`apps/web/src/lib/auth/config.ts`). `Root` pushes state into `session`.
+4. **Existing users:** accounts are keyed by `(User.authProvider, User.authSubject)`. A new vendor issues new
+   subjects, so match old rows by email and update both columns before you switch, or everyone becomes a new member.
+   Admins keep access if the same address is in `ADMIN_EMAILS`.
+Nothing else knows the vendor: routes, roles and the rest of the web app read `session` and the API principal.
+
 ## Change it
 - **New role or new wording:** edit `packages/shared/src/registries/roles.ts` and run `bun run docs:generate`. The
   check functions are in `packages/authz/src/policy.ts`.
 - **New route:** put it under the right prefix in `apps/api/src/features/<feature>/<tier>.routes.ts`. Reversible
   content work goes to `/staff`. Structure, people and anything irreversible goes to `/admin`.
-- **New sign-in provider:** a file in `packages/auth/src/providers/`, a `case` in the factory, and a bridge in
-  `apps/web/src/lib/auth/providers/`.
+- **New sign-in provider:** see *Add or swap a provider*.
