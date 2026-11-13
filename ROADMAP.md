@@ -69,6 +69,10 @@ What to build next, and why people would use the app because of it. Not a change
 - A short privacy page (strictly necessary cookies only, no analytics).
 - Rate limiting with the one free Vercel WAF rule.
 
+- Show errors, not empty lists, when a load fails on Staff, Admin, Me → Settings and the map (they read as "nothing here").
+- Screen-reader labels: photo descriptions in the gallery and viewer, and tab panels linked to their tabs.
+- A Follow button on the community map page (today it is only on the About page, and signed-out visitors see none).
+
 ## Not doing
 - Per-community roles. One global role is a deliberate limit ([decisions](docs/decisions.md)).
 - Paid map, analytics or email services. The cost target is $0.

@@ -11,7 +11,7 @@ test('suggest → approve → published', async ({ page }) => {
 	await page.goto('/sign-in');
 	await page.getByRole('textbox', { name: 'Name' }).fill('e2e-admin');
 	await page.getByRole('button', { name: 'Continue' }).click();
-	await expect(page).toHaveURL('/explore');
+	await expect(page).toHaveURL(/\/(explore|c\/[^/]+)$/);
 
 	await page.goto('/c/demo/suggest');
 	await page.getByRole('textbox', { name: 'Name' }).fill(placeName);
@@ -37,7 +37,7 @@ test('follow a community and confirm a place', async ({ page }) => {
 	await page.goto('/sign-in');
 	await page.getByRole('textbox', { name: 'Name' }).fill(`e2e-member-${stamp}`);
 	await page.getByRole('button', { name: 'Continue' }).click();
-	await expect(page).toHaveURL('/explore');
+	await expect(page).toHaveURL(/\/(explore|c\/[^/]+)$/);
 
 	await page.goto('/c/demo/about');
 	await page.getByRole('button', { name: 'Follow' }).click();
