@@ -38,7 +38,7 @@ test('follow a community and confirm a place', async ({ page }) => {
 	await page.getByRole('button', { name: 'Continue' }).click();
 	await expect(page).toHaveURL('/');
 
-	await page.goto('/c/demo');
+	await page.goto('/c/demo/about');
 	await page.getByRole('button', { name: 'Follow' }).click();
 	await expect(page.getByRole('button', { name: 'Following' })).toBeVisible();
 

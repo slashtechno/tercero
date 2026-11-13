@@ -5,9 +5,10 @@
 
 ## Goals (the owner set these; they override the status quo)
 - **UX target:** people choose this app over Google Maps to find a third place. Judge each screen by that. Speed, a good map, honest filters, and clear place pages matter most.
+- **UI balance:** show enough to decide, and no more. Keep each screen to one main action. Put rare filters and details behind one control. Use defaults instead of questions. Fewer choices beat more choices.
 - **DX target:** a hobbyist developer can maintain and extend the app without AI. Keep code simple and explicit.
 - **Free reign:** nothing in the current structure, UI, UX, or schema is protected. Rewrite it if the result is simpler or better.
-- **Cost:** keep operating cost at $0. Hosting: Vercel free plan. Database: Neon free plan. Files and backups: Garage (S3) on your own server or Cloudflare R2.
+- **Cost:** keep operating cost at $0. Hosting: Vercel free plan. Database: Neon free plan. Photos: Cloudflare R2 (free). Backups: a cron script on your own server copies dumps and photos to Garage (S3-compatible).
 - **Operations:** deploy must need no manual SQL. Migrations and seed data run by themselves.
 - **Scope:** build what the app will need soon. Leave out far-fetched features.
 - **Language:** write docs, UI text, and errors in ASD-STE100 (short active sentences, one word for one meaning).
