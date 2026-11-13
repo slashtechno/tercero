@@ -158,10 +158,15 @@ async function submit(e: SubmitEvent) {
 	</div>
 	<Field label="Address" error={errors.address}><Input bind:value={address} placeholder="Street, city" /></Field>
 	<Field label="Description" error={errors.description}><Textarea bind:value={description} placeholder="What makes this a good place to spend time?" /></Field>
-	<div class="grid gap-4 sm:grid-cols-2">
-		<Field label="Website" error={errors.website}><Input bind:value={website} type="url" placeholder="https://" /></Field>
-		<Field label="Phone" error={errors.phone}><Input bind:value={phone} type="tel" /></Field>
-	</div>
+	<details open={!!(website || phone || errors.website || errors.phone)} class="border-y border-line">
+		<summary class="flex min-h-12 cursor-pointer list-none items-center justify-between font-semibold">
+			Contact<span class="text-sm font-normal text-ink-muted">{website || phone ? 'answered' : 'Optional'}</span>
+		</summary>
+		<div class="grid gap-4 pb-3 sm:grid-cols-2">
+			<Field label="Website" error={errors.website}><Input bind:value={website} type="url" placeholder="https://" /></Field>
+			<Field label="Phone" error={errors.phone}><Input bind:value={phone} type="tel" /></Field>
+		</div>
+	</details>
 	<AmenityFields bind:value={attributes} />
 	<HoursFields bind:value={hours} />
 	{#if tags.length}
