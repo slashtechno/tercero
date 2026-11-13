@@ -20,5 +20,5 @@ async function onShare() {
 <div class="flex flex-wrap gap-2">
 	<Button size="sm" href={directionsUrl(place, platform())}><Icon name="directions" />Directions</Button>
 	<Button size="sm" variant="secondary" onclick={onShare}><Icon name="share" />Share</Button>
-	<Button size="sm" variant="ghost" href="{suggestHref}?focus=location"><Icon name="flag" />Wrong location?</Button>
+	<Button size="sm" variant="ghost" class="-ml-3" href="{suggestHref}?focus=location"><Icon name="flag" />Wrong location?</Button>
 </div>

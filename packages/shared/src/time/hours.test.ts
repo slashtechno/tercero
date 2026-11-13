@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
 	formatHours,
+	groupHours,
 	isOpenAt,
 	localTime,
 	parseHours,
@@ -87,5 +88,24 @@ describe('exception housekeeping', () => {
 	it('puts exceptions in the review text, so a reviewer sees a holiday closure', () => {
 		expect(formatHours(hours)).toContain('Special: ');
 		expect(formatHours(hours)).toContain('2026-12-24 to 2026-12-25, Closed, Christmas');
+	});
+});
+
+describe('groupHours', () => {
+	const open = [{ open: '06:00', close: '22:00' }];
+	it('merges a place open at the same hours every day into one row', () => {
+		const h = weeklyHoursSchema.parse(
+			Object.fromEntries(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].map((d) => [d, open])),
+		);
+		expect(groupHours(h).map((r) => [r.label, r.text])).toEqual([['Every day', '06:00–22:00']]);
+	});
+	it('merges runs of days and keeps a different day apart', () => {
+		const h = weeklyHoursSchema.parse({
+			mon: open,
+			tue: open,
+			wed: open,
+			sat: [{ open: '09:00', close: '12:00' }],
+		});
+		expect(groupHours(h).map((r) => r.label)).toEqual(['Mon–Wed', 'Thu–Fri', 'Sat', 'Sun']);
 	});
 });

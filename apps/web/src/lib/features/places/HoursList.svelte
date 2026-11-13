@@ -1,12 +1,10 @@
 <script lang="ts">
 import {
 	formatException,
-	formatIntervals,
+	groupHours,
 	localTime,
 	upcomingExceptions,
 	type WeeklyHours,
-	weekdayLabels,
-	weekdays,
 } from '@tercero/shared';
 import { Badge, Icon } from '$ui';
 
@@ -30,10 +28,11 @@ const exceptions = $derived(
 	{#if !hours}
 		<p class="text-ink-muted">Unknown. Know them? Suggest an update.</p>
 	{:else}
-		<dl class="grid grid-cols-[3rem_1fr] gap-y-0.5">
-			{#each weekdays as d (d)}
-				<dt class={d === today ? 'font-medium' : 'text-ink-muted'}>{weekdayLabels[d]}</dt>
-				<dd class={d === today ? 'font-medium' : ''}>{formatIntervals(hours[d])}</dd>
+		<dl class="grid grid-cols-[5.5rem_1fr] gap-y-0.5">
+			{#each groupHours(hours) as row (row.label)}
+				{@const isToday = row.days.includes(today)}
+				<dt class={isToday ? 'font-medium' : 'text-ink-muted'}>{row.label}</dt>
+				<dd class={isToday ? 'font-medium' : ''}>{row.text}</dd>
 			{/each}
 		</dl>
 		{#if exceptions.length}

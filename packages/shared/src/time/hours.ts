@@ -145,9 +145,36 @@ export function formatException(e: HoursException): string {
 	return [dates, formatIntervals(e.intervals), e.note].filter(Boolean).join(', ');
 }
 
+/**
+ * The week as rows, with runs of days that share the same hours merged: "Mon–Fri 08:00–18:00", "Sat–Sun Closed".
+ * A run never wraps past Sunday, and a place open at the same hours every day becomes one row, "Every day".
+ */
+export function groupHours(h: WeeklyHours): { label: string; text: string; days: Weekday[] }[] {
+	const rows: { label: string; text: string; days: Weekday[] }[] = [];
+	for (const d of weekdays) {
+		const text = formatIntervals(h[d]);
+		const last = rows.at(-1);
+		if (last && last.text === text) last.days.push(d);
+		else rows.push({ label: '', text, days: [d] });
+	}
+	for (const row of rows) {
+		const first = row.days[0] as Weekday;
+		const end = row.days.at(-1) as Weekday;
+		row.label =
+			row.days.length === 7
+				? 'Every day'
+				: row.days.length === 1
+					? weekdayLabels[first]
+					: `${weekdayLabels[first]}–${weekdayLabels[end]}`;
+	}
+	return rows;
+}
+
 /** The whole schedule as text, for places that show a change (the review diff). */
 export function formatHours(h: WeeklyHours): string {
-	const week = weekdays.map((d) => `${weekdayLabels[d]} ${formatIntervals(h[d])}`).join('; ');
+	const week = groupHours(h)
+		.map((r) => `${r.label} ${r.text}`)
+		.join('; ');
 	return h.exceptions.length
 		? `${week}. Special: ${h.exceptions.map(formatException).join('; ')}`
 		: week;

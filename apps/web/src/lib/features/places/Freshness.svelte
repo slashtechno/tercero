@@ -1,7 +1,8 @@
 <script lang="ts">
 // "Last verified" + the one-tap check-in that refreshes it. Old data is called out, not hidden.
+import { page } from '$app/state';
 import { ApiRequestError, api, unwrap } from '$lib/api/client.ts';
-import { session } from '$lib/auth';
+import { session, signInHref } from '$lib/auth';
 import { plural } from '$lib/format/text.ts';
 import { daysSince, timeAgo } from '$lib/format/time.ts';
 import { Button, Icon, toasts } from '$ui';
@@ -26,8 +27,9 @@ async function confirm() {
 		fresh = { verifiedAt: String(r.verifiedAt), recentCheckIns: r.recentCheckIns, done: true };
 		toasts.push('success', 'Thanks for confirming!');
 	} catch (err) {
-		if (err instanceof ApiRequestError && err.status === 409) fresh.done = true;
-		toasts.push('error', err instanceof Error ? err.message : 'Failed');
+		const already = err instanceof ApiRequestError && err.status === 409;
+		if (already) fresh.done = true;
+		toasts.push(already ? 'info' : 'error', err instanceof Error ? err.message : 'Failed');
 	} finally {
 		busy = false;
 	}
@@ -40,7 +42,11 @@ async function confirm() {
 		{#if fresh.verifiedAt}Verified {timeAgo(fresh.verifiedAt)}{:else}Not verified yet{/if}{#if stale} — details may be out of date{/if}
 		{#if fresh.recentCheckIns}<span class="text-ink-muted"> · confirmed by {plural(fresh.recentCheckIns, 'person', 'people')} recently</span>{/if}
 	</p>
-	{#if session.signedIn && !fresh.done}
-		<Button size="sm" variant="secondary" loading={busy} onclick={confirm}>I was here, still accurate</Button>
+	{#if !fresh.done}
+		{#if session.signedIn}
+			<Button size="sm" variant="secondary" loading={busy} onclick={confirm}>I was here, still accurate</Button>
+		{:else}
+			<Button size="sm" variant="secondary" href={signInHref(page.url)}>Sign in to confirm</Button>
+		{/if}
 	{/if}
 </section>
