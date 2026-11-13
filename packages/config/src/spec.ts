@@ -270,14 +270,16 @@ export const configSpec = [
 	{
 		key: 'DECISIONS_API_KEY',
 		group: 'AI triage',
-		description: 'Bearer token, if the decision server wants one (Jev does). Empty for a local Ollama.',
+		description:
+			'Bearer token, if the decision server wants one (Jev does). Empty for a local Ollama.',
 		secret: true,
 		usedBy: ['tools'],
 	},
 	{
 		key: 'DECISIONS_MODEL',
 		group: 'AI triage',
-		description: 'Model name sent with each request (for Ollama, a decision model such as `d3`). Empty = the server default.',
+		description:
+			'Model name sent with each request (for Ollama, a decision model such as `d3`). Empty = the server default.',
 		usedBy: ['tools'],
 	},
 ] as const satisfies readonly VarSpec[];

@@ -13,9 +13,7 @@ const dry = args.includes('--dry');
 
 const ctx = createCtx();
 const decisions = createDecisionProvider();
-console.log(
-	`triage: decisions=${decisions?.name ?? 'none (rules only)'} dry=${dry}`,
-);
+console.log(`triage: decisions=${decisions?.name ?? 'none (rules only)'} dry=${dry}`);
 
 const pending = await ctx.repos.suggestions.listUntriaged(limit);
 console.log(`${pending.length} suggestion(s) to triage`);
