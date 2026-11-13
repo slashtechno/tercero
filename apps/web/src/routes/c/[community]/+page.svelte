@@ -1,7 +1,6 @@
 <script lang="ts">
 import { goto } from '$app/navigation';
 import { navigating, page } from '$app/state';
-import FollowButton from '$features/communities/FollowButton.svelte';
 import PlaceCard from '$features/places/PlaceCard.svelte';
 import PlaceFilters from '$features/places/PlaceFilters.svelte';
 import PlaceMap from '$features/places/PlaceMap.svelte';
@@ -9,7 +8,7 @@ import { api, unwrap } from '$lib/api/client.ts';
 import { Paged } from '$lib/api/paged.svelte.ts';
 import type { PlaceSummary } from '$lib/api/types.ts';
 import { currentPosition } from '$lib/platform';
-import { Button, Chip, EmptyState, Icon, LoadMore, PageHeader, toasts } from '$ui';
+import { Button, EmptyState, Icon, LoadMore, PageHeader, toasts } from '$ui';
 
 const { data } = $props();
 
@@ -89,34 +88,52 @@ const href = (p: { slug: string }) => `/c/${data.community.slug}/p/${p.slug}`;
 
 <PageHeader title={data.community.name} subtitle={data.community.description} back="/">
 	{#snippet actions()}
-		<FollowButton communityId={data.community.id} />
-		<Button size="sm" variant="secondary" href="/c/{data.community.slug}/about">About</Button>
+		<Button size="sm" variant="secondary" href="/c/{data.community.slug}/suggest"><Icon name="plus" />Add a place</Button>
 	{/snippet}
 </PageHeader>
 
-<PlaceFilters categories={data.categories} bind:q={f.q} bind:category={f.category} bind:amenity={f.amenity} bind:openNow={f.openNow} />
+<PlaceFilters
+	categories={data.categories}
+	bind:q={f.q}
+	bind:category={f.category}
+	bind:amenity={f.amenity}
+	bind:openNow={f.openNow}
+	nearest={!!f.near}
+	{locating}
+	onnearest={toggleNearest}
+/>
 
-<div class="mt-3 flex items-center justify-between gap-2">
-	<Chip active={!!f.near} disabled={locating} onclick={toggleNearest}><Icon name="locate" class="mr-1 inline size-4" />Nearest first</Chip>
-	<div class="flex gap-2">
-		<Button variant="secondary" size="sm" onclick={() => (view = view === 'list' ? 'map' : 'list')}>
-			<Icon name={view === 'list' ? 'map' : 'list'} />{view === 'list' ? 'Map' : 'List'}
-		</Button>
-		<Button size="sm" href="/c/{data.community.slug}/suggest"><Icon name="plus" />Add</Button>
+<div class="mt-4 flex items-center justify-between">
+	<p class="text-sm text-ink-muted" aria-live="polite">
+		{list.items.length}{list.hasMore ? '+' : ''} {list.items.length === 1 ? 'place' : 'places'}
+	</p>
+	<div class="inline-flex rounded-lg border border-line bg-surface p-0.5" role="group" aria-label="View">
+		{#each [{ id: 'list', label: 'List', icon: 'list' }, { id: 'map', label: 'Map', icon: 'map' }] as v (v.id)}
+			<button
+				type="button"
+				aria-pressed={view === v.id}
+				onclick={() => (view = v.id as 'list' | 'map')}
+				class="inline-flex min-h-10 items-center gap-1.5 rounded-md px-3 text-sm {view === v.id ? 'bg-ink text-white' : 'text-ink-muted'}"
+			><Icon name={v.icon} class="size-4" />{v.label}</button>
+		{/each}
 	</div>
 </div>
 
-<div class="mt-4 transition-opacity {refreshing ? 'opacity-60' : ''}" aria-busy={refreshing}>
+<div class="mt-3 transition-opacity {refreshing ? 'opacity-60' : ''}" aria-busy={refreshing}>
 	{#if list.items.length === 0}
-		<EmptyState title="No places match" body="Try fewer filters, or add the place you have in mind.">
-			<Button href="/c/{data.community.slug}/suggest">Suggest a place</Button>
+		<EmptyState title="No places match" body="Remove a filter, or add the place you have in mind.">
+			<Button href="/c/{data.community.slug}/suggest">Add a place</Button>
 		</EmptyState>
 	{:else if view === 'map'}
 		<PlaceMap places={list.items} center={{ lat: data.community.lat, lng: data.community.lng }} hrefFor={href} />
 	{:else}
-		<div class="grid gap-3">
+		<div class="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface">
 			{#each list.items as p (p.id)}<PlaceCard place={p} href={href(p)} />{/each}
 		</div>
 	{/if}
 	<LoadMore hasMore={list.hasMore} busy={list.busy} onclick={() => list.more()} />
 </div>
+
+<p class="mt-6 text-center text-sm">
+	<a class="inline-flex min-h-11 items-center text-ink-muted underline" href="/c/{data.community.slug}/about">About {data.community.name}</a>
+</p>

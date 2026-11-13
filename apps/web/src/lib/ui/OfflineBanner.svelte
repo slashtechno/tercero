@@ -1,8 +1,13 @@
 <script lang="ts">
 // Tells the user they're seeing saved data. navigator.onLine works in browsers and in the native WebViews.
+import { onMount } from 'svelte';
 import Icon from './Icon.svelte';
 
 let online = $state(typeof navigator === 'undefined' ? true : navigator.onLine);
+// Read the real state again after hydration: the value at creation time can be stale.
+onMount(() => {
+	online = navigator.onLine;
+});
 </script>
 
 <svelte:window ononline={() => (online = true)} onoffline={() => (online = false)} />

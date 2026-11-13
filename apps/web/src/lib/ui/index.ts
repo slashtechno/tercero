@@ -11,6 +11,7 @@ export { default as Input } from './Input.svelte';
 export { default as LoadMore } from './LoadMore.svelte';
 export { default as OfflineBanner } from './OfflineBanner.svelte';
 export { default as PageHeader } from './PageHeader.svelte';
+export { default as PlaceTile } from './PlaceTile.svelte';
 export { default as Select } from './Select.svelte';
 export { default as Spinner } from './Spinner.svelte';
 export { default as Tabs } from './Tabs.svelte';
