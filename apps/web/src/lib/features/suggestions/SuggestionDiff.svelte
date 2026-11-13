@@ -4,10 +4,8 @@ import {
 	type Amenities,
 	amenities,
 	amenityValueLabel,
-	formatIntervals,
+	formatHours,
 	parseHours,
-	weekdayLabels,
-	weekdays,
 } from '@tercero/shared';
 
 let {
@@ -36,7 +34,7 @@ function fmt(key: string, v: unknown): string {
 	}
 	if (key === 'hours') {
 		const h = parseHours(v);
-		return h ? weekdays.map((d) => `${weekdayLabels[d]} ${formatIntervals(h[d])}`).join('; ') : '—';
+		return h ? formatHours(h) : '—';
 	}
 	if (Array.isArray(v)) return v.join(', ') || '—';
 	return String(v);

@@ -4,6 +4,7 @@ import {
 	type PlaceDetails,
 	type PlacePatch,
 	type PlaceStatus,
+	pruneExceptions,
 	uniqueSlug,
 	weeklyHoursSchema,
 } from '@tercero/shared';
@@ -24,7 +25,8 @@ function scalarColumns(input: PlacePatch): Partial<PlaceRow> {
 	}
 	if (input.attributes !== undefined) row.attributes = amenitiesSchema.parse(input.attributes);
 	if (input.hours !== undefined)
-		row.hours = input.hours === null ? Prisma.DbNull : weeklyHoursSchema.parse(input.hours);
+		row.hours =
+			input.hours === null ? Prisma.DbNull : pruneExceptions(weeklyHoursSchema.parse(input.hours));
 	return row;
 }
 

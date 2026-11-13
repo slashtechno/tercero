@@ -1,5 +1,6 @@
 <script lang="ts">
 import {
+	formatException,
 	formatIntervals,
 	localTime,
 	upcomingExceptions,
@@ -41,9 +42,7 @@ const exceptions = $derived(
 				<ul class="space-y-0.5">
 					{#each exceptions as e, i (i)}
 						<li>
-							<span class="font-medium">{e.from === e.to ? e.from : `${e.from}–${e.to}`}</span>
-							<span> · {formatIntervals(e.intervals)}</span>
-							{#if e.note}<span class="text-ink-muted"> · {e.note}</span>{/if}
+							{formatException(e)}
 						</li>
 					{/each}
 				</ul>
