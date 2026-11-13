@@ -72,8 +72,8 @@ generates the example file and the tables below. `bun run check` fails when they
 
 | Variable | Required | Default | Used by | Description |
 |---|---|---|---|---|
-| `DECISIONS_BASE_URL` | no | — | tools | System One endpoint: `laya-serve` locally or `https://api.typesafe.ai` (Jev). Unset = triage uses rules only. |
-| `DECISIONS_API_KEY` | no | — (secret) | tools | Bearer token for the decision endpoint (Jev). Empty for local Laya. |
+| `DECISIONS_BASE_URL` | no | — | tools | System One endpoint: Ollama 0.40.9+ (`http://localhost:11434`, a decision model such as `d3`), `laya-serve`, or `https://api.typesafe.ai` (Jev). Unset = triage uses rules only. |
+| `DECISIONS_API_KEY` | no | — (secret) | tools | Bearer token for the decision endpoint (Jev). Empty for local Ollama or Laya. |
 | `DECISIONS_MODEL` | no | — | tools | Model name passed to the endpoint, if it supports several. |
 | `OLLAMA_BASE_URL` | no | — | tools | Ollama server for text extraction. Unset = disabled. |
 | `OLLAMA_MODEL` | no | `gemma4:e2b` | tools | Ollama model tag. |

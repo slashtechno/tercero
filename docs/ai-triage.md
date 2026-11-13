@@ -35,7 +35,7 @@ New places are never auto-published.
 
 | Env | Provider | Notes |
 |---|---|---|
-| `DECISIONS_BASE_URL` | System One HTTP (`POST /v1/systemone`) | same wire protocol for **Laya** (`pip install "laya[serve]" && laya-serve`, free, local, Apple Silicon OK) and **Jev** (`https://api.typesafe.ai`, paid, set `DECISIONS_API_KEY`) |
+| `DECISIONS_BASE_URL` | System One HTTP (`POST /v1/systemone`) | same wire protocol for **Ollama** (0.40.9 or newer; `ollama pull d3`, free, local; decision models accept images), **Laya** (`pip install "laya[serve]" && laya-serve`, free, local, Apple Silicon OK) and **Jev** (`https://api.typesafe.ai`, paid, set `DECISIONS_API_KEY`) |
 | `OLLAMA_BASE_URL`, `OLLAMA_MODEL` | Ollama (`gemma4:e2b`) | `LanguageProvider.extract` with JSON schema; reserved for normalizing free text / describing photos. Not used by the pipeline yet |
 
 Known limits (Sept 2026): Laya zero-shot accuracy is near random until fine-tuned, hence the conservative

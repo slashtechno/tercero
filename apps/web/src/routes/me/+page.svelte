@@ -14,7 +14,7 @@ import { Paged } from '$lib/api/paged.svelte.ts';
 import type { Community, Favorite, Suggestion } from '$lib/api/types.ts';
 import { session, signInHref } from '$lib/auth';
 import { me } from '$lib/auth/me.svelte.ts';
-import { Button, Card, EmptyState, LoadMore, PageHeader, Spinner, Tabs } from '$ui';
+import { Button, EmptyState, LoadMore, Spinner, Tabs } from '$ui';
 
 let tab = $state('favorites');
 const favorites = new Paged<Favorite>((cursor) =>
@@ -59,11 +59,14 @@ async function withdraw(id: string) {
 }
 </script>
 
-<PageHeader title={me.user?.displayName ?? session.displayName ?? 'You'} subtitle={me.principal && me.principal.role !== 'MEMBER' ? roleInfo[me.principal.role].label : undefined}>
-	{#snippet actions()}
-		{#if session.signedIn}<Button variant="secondary" size="sm" onclick={() => session.signOut()}>Sign out</Button>{/if}
-	{/snippet}
-</PageHeader>
+<header class="mb-5 flex items-center gap-3">
+	<span class="flex size-14 shrink-0 items-center justify-center rounded-full bg-brand text-xl font-semibold text-white" aria-hidden="true">{(me.user?.displayName ?? session.displayName ?? '?').slice(0, 1).toUpperCase()}</span>
+	<div class="min-w-0 flex-1">
+		<h1 class="truncate text-2xl font-semibold tracking-tight">{me.user?.displayName ?? session.displayName ?? 'You'}</h1>
+		{#if me.principal && me.principal.role !== 'MEMBER'}<p class="text-sm text-ink-muted">{roleInfo[me.principal.role].label}</p>{/if}
+	</div>
+	{#if session.signedIn}<Button variant="secondary" size="sm" onclick={() => session.signOut()}>Sign out</Button>{/if}
+</header>
 
 {#if session.status === 'loading'}
 	<Spinner />
@@ -112,14 +115,14 @@ async function withdraw(id: string) {
 			<div>
 				<h2 class="mb-2 font-medium">Communities you follow</h2>
 				{#if followed.length === 0}<p class="text-sm text-ink-muted">None yet. Tap Follow on a community page.</p>{/if}
-				<div class="grid gap-2">
+				<ul class="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface empty:hidden">
 					{#each followed as c (c.id)}
-						<Card class="flex items-center justify-between p-3">
-							<a href="/c/{c.slug}" class="font-medium">{c.name}</a>
+						<li class="flex min-h-14 items-center justify-between gap-2 px-3">
+							<a href="/c/{c.slug}" class="min-w-0 flex-1 truncate font-medium">{c.name}</a>
 							<Button size="sm" variant="ghost" onclick={() => setFollowing(c.id, false)}>Unfollow</Button>
-						</Card>
+						</li>
 					{/each}
-				</div>
+				</ul>
 			</div>
 			{#if me.user}<DeleteAccount />{/if}
 		</section>
