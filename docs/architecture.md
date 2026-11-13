@@ -16,7 +16,7 @@ flowchart LR
   M -- Hono RPC --> A
   A --> C[packages/core<br/>domain services]
   C --> D[(Postgres via Prisma)]
-  C --> S[StorageProvider<br/>local / S3]
+  C --> S[StorageProvider<br/>none / local / S3]
   C --> N[EmailProvider<br/>log / Resend]
   A --> AU[AuthProvider<br/>dev / Clerk]
   T[tools/triage<br/>batch, run by hand] --> C

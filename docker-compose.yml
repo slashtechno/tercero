@@ -18,6 +18,7 @@ services:
     environment:
       NODE_ENV: production # overrides .env: refuses dev auth and localhost URLs
       DATABASE_URL: postgresql://${POSTGRES_USER:-tercero}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-tercero}
+      STORAGE_PROVIDER: ${STORAGE_PROVIDER:-local}
       STORAGE_LOCAL_DIR: /data/uploads
     volumes: [uploads:/data/uploads]
     depends_on:

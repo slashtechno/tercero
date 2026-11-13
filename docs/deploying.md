@@ -12,7 +12,7 @@ something on the first try. If Services fails, [decision 0024](decisions.md#0024
 |---|---|---|
 | [Vercel](https://vercel.com) | hosting the web app and the API | Hobby plan |
 | [Neon](https://neon.tech) | Postgres | free project |
-| An S3 bucket | photos (public read). Cloudflare R2, Backblaze B2, or your own Garage if the internet can reach it | R2 and B2: 10 GB |
+| An S3 bucket (optional) | photos (public read). Cloudflare R2, Backblaze B2, or your own Garage if the internet can reach it. Skip it and photos are off | R2 and B2: 10 GB |
 | [Clerk](https://clerk.com) | sign-in | free tier |
 | [Resend](https://resend.com) | email (optional) | free tier |
 | A GitHub repository | the code, CI, and optional backups | free |
@@ -20,7 +20,7 @@ something on the first try. If Services fails, [decision 0024](decisions.md#0024
 ## 2. Create the services
 1. **Neon:** create a project. Copy two connection strings: the **pooled** one (`DATABASE_URL`) and the **direct** one
    (`DATABASE_URL_UNPOOLED`). Migrations need the direct string.
-2. **Bucket:** create a bucket with public read. Note the endpoint, bucket name, an access key and secret, and the
+2. **Bucket (optional):** create a bucket with public read. Note the endpoint, bucket name, an access key and secret, and the
    public URL for objects. ([photos](photos.md#storage) compares services.)
 3. **Clerk:** create an application with email sign-in. Copy the publishable key and the secret key. A Clerk
    *production* instance needs a domain you own. Without one, use a *development* instance (`pk_test_` keys) and expect
@@ -45,7 +45,7 @@ In Vercel → Settings → Environment Variables, for **Production**. The servic
 | `PUBLIC_WEB_ORIGIN` | `https://<your domain>` |
 | `API_CORS_ORIGINS` | the same `https://<your domain>` (the production API refuses the localhost default) |
 | `PUBLIC_API_BASE_URL` | `/api` |
-| `STORAGE_PROVIDER` | `s3` |
+| `STORAGE_PROVIDER` | `s3`, or leave unset to run without photos |
 | `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_REGION`, `S3_PUBLIC_BASE_URL` | from the bucket |
 | `PUBLIC_MAP_TILE_URL`, `PUBLIC_MAP_ATTRIBUTION` | a tile service, before real traffic (the default public OpenStreetMap server allows light use only) |
 | `EMAIL_PROVIDER`, `RESEND_API_KEY`, `EMAIL_FROM` | only for email: `resend`, the key, and an address on your verified domain |
@@ -62,7 +62,7 @@ applies migrations and upserts the categories. Preview deploys skip that step. R
 1. Open the site, then sign up and sign in with the address in `ADMIN_EMAILS`. The **Staff** and **Admin** tabs appear.
 2. *Admin → Communities*: create your first community (name, map centre, radius, time zone).
 3. Suggest a place, then approve it under *Staff*. It appears on the map.
-4. Upload a photo, then approve it. The image loads from the bucket.
+4. With a bucket: upload a photo, then approve it. The image loads from the bucket.
 
 ## 7. Check it works
 - [ ] `GET https://<your domain>/api/public/health` answers 200.
@@ -70,7 +70,7 @@ applies migrations and upserts the categories. Preview deploys skip that step. R
   (up to 24 hours later). If you fixed `ADMIN_EMAILS` after a first sign-in, wait, or delete the account and sign up again.
 - [ ] The Staff and Admin tabs appear for the admin account, and not for a second, ordinary account.
 - [ ] A second account's approved suggestion sends it an inbox notice (and an email if configured).
-- [ ] A photo loads from the bucket's public URL.
+- [ ] With a bucket: a photo loads from the bucket's public URL.
 - [ ] Optional: set up [backups](operations.md#backups).
 
 ## Later deploys
@@ -84,7 +84,7 @@ It calls the API from another origin. Build it with `PUBLIC_API_BASE_URL=https:/
 ## If an outside service is down
 | Service | What users see |
 |---|---|
-| Photo storage | Pages load; photos show the category tile; uploads answer 503 |
+| Photo storage, or storage turned off | Pages load; photos show the category tile; uploads answer 503 |
 | Email provider | Reviews still work; the inbox still fills; the email is lost (logged) |
 | Sign-in provider | Signed-out browsing works; signing in and member actions fail |
 | Database | The app is down |
@@ -94,6 +94,6 @@ It calls the API from another origin. Build it with `PUBLIC_API_BASE_URL=https:/
 1. Create `.env` next to `docker-compose.yml` with `POSTGRES_PASSWORD`, `AUTH_PROVIDER=clerk`, the Clerk keys,
    `ADMIN_EMAILS`, `API_PUBLIC_URL`, `API_CORS_ORIGINS`, `PUBLIC_API_BASE_URL` (the API's full URL), `PUBLIC_WEB_ORIGIN`.
 2. `docker compose up -d --build`. The API container applies migrations before it serves. The web image bakes in the
-   `PUBLIC_*` values, so rebuild it when they change. Photos go to the `uploads` volume unless you set `s3`.
+   `PUBLIC_*` values, so rebuild it when they change. Photos go to the `uploads` volume (`local`) unless you set `STORAGE_PROVIDER` to `s3` or `none`.
 3. Put a TLS reverse proxy in front of web (`:3000`) and the API (`:8787`). Health check: `/public/health`.
 4. Continue at step 6 above.

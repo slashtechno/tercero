@@ -43,6 +43,7 @@ Sign in on the **Me** tab with any name. More in [development](docs/development.
 | How photos are uploaded, reviewed and stored | [photos](docs/photos.md) |
 | How the optional AI triage works | [ai-triage](docs/ai-triage.md) |
 | How to run, change and check the code | [development](docs/development.md) |
+| How the database connects, migrates and resets | [database](docs/database.md) |
 | How the code is organised | [architecture](docs/architecture.md), [data-model](docs/data-model.md), [api](docs/api.md) |
 | How to put it on the internet | [deploying](docs/deploying.md), then [configuration](docs/configuration.md) |
 | How to keep it healthy (backups, drift checks) | [operations](docs/operations.md) |

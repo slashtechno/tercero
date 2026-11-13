@@ -22,7 +22,7 @@ Open http://localhost:5173 and sign in on the **Me** tab with any name. To try t
 under Staff.
 
 The Docker database uses port **5433**, so it does not clash with a Postgres already on 5432. Dev sign-in starts only when every `API_CORS_ORIGINS`
-entry is localhost or a private-network address, so you can test on a phone over the LAN. To try the `s3` photo
+entry is localhost or a private-network address, so you can test on a phone over the LAN. Photos are off until `STORAGE_PROVIDER=local` is set in `.env` (the sample `.env.example` leaves it commented out). To try the `s3` photo
 provider locally, start the optional MinIO container (`--profile s3`).
 
 ## Commands you will use
@@ -94,13 +94,7 @@ review flow, or the web shell, also run `bun run e2e`. CI runs `check` and the n
   Run `bun run check` at the end. It finds leftovers in the web code and stale generated docs.
 
 ## Local database
-With Postgres.app (or any local Postgres), `createdb tercero` is the only setup. Point `DATABASE_URL` at it. To start over,
-stop the API, then:
-```
-dropdb tercero && createdb tercero
-bun run db:migrate && bun run db:seed
-```
-Migrations, backups and deletion rules are in [data-model](data-model.md) and [operations](operations.md).
+See [database](database.md#set-up-locally).
 
 ## When something is wrong
 | You see | Cause and fix |
@@ -108,8 +102,8 @@ Migrations, backups and deletion rules are in [data-model](data-model.md) and [o
 | No **Staff** tab after signing in | Your user is a `MEMBER`. Run `bun run db:grant-admin <name>`, then reload. |
 | The API exits with "AUTH_PROVIDER=dev is only allowed outside production…" | `AUTH_PROVIDER=dev` only starts when every `API_CORS_ORIGINS` entry is localhost or a private address. |
 | A new suggestion is not on the map | It is `PENDING`. A moderator must approve it under *Staff → Suggestions*. |
-| A photo upload answers 503 | Storage is unreachable or misconfigured. Check the `STORAGE_*` and `S3_*` values ([photos](photos.md)). |
-| Migrations fail on Neon | They need the direct connection. Set `DATABASE_URL_UNPOOLED` ([configuration](configuration.md)). |
+| A photo upload answers 503 | Storage is off (`STORAGE_PROVIDER` unset) or unreachable. Check `STORAGE_PROVIDER` and the `S3_*` values ([photos](photos.md)). |
+| Migrations fail on Neon | They need the direct connection. Set `DATABASE_URL_UNPOOLED` ([database](database.md)). |
 | A preview deploy has no new tables | By design, previews skip migrations. Production applies them at build ([deploying](deploying.md)). |
 | `bun run check` says docs are out of date | Run `bun run docs:generate` and commit the result. |
 

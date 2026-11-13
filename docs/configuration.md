@@ -40,7 +40,7 @@ Docker, set the same names in the platform.
 
 | Variable | Required | Default | Used by | Description |
 |---|---|---|---|---|
-| `STORAGE_PROVIDER` | no | `local` | api, tools | `local` (disk, served by the API; Docker/VPS only) or `s3` (any S3-compatible bucket: Garage, R2, B2, MinIO, AWS; use this on Vercel). |
+| `STORAGE_PROVIDER` | no | — | api, tools | Where photos go. Unset or `none`: photos are off and the app still runs. `local`: disk, served by the API (local dev and Docker only). `s3`: any S3-compatible bucket (Garage, R2, B2, MinIO, AWS); use this on Vercel. |
 | `STORAGE_LOCAL_DIR` | no | `./data/uploads` | api, tools | Upload folder for the `local` provider. |
 | `S3_ENDPOINT` | when STORAGE_PROVIDER=s3 | — | api, tools | S3-compatible endpoint, e.g. `https://<account>.r2.cloudflarestorage.com` or `http://localhost:9000`. |
 | `S3_REGION` | no | `auto` | api, tools | Region; use `auto` or `garage` or `us-east-1` as your service says. |

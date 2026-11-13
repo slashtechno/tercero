@@ -37,6 +37,8 @@ export async function uploadPlaceImage(
 		autoApprove: boolean;
 	},
 ) {
+	if (ctx.storage.name === 'none')
+		throw new DomainError('UNAVAILABLE', 'Photo uploads are turned off right now.');
 	const place = await ctx.repos.places.findById(args.placeId);
 	if (!place) throw new DomainError('NOT_FOUND', 'Place not found');
 	assertNotMerged(place);

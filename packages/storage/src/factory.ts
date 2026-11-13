@@ -1,11 +1,18 @@
 import { readVar, requireVar } from '@tercero/config';
 import type { StorageProvider } from './provider.ts';
 import { localStorageProvider } from './providers/local.ts';
+import { noStorageProvider } from './providers/none.ts';
 import { s3StorageProvider } from './providers/s3.ts';
 
 export function createStorageProvider(env: NodeJS.ProcessEnv = process.env): StorageProvider {
 	const name = readVar('STORAGE_PROVIDER', env);
 	switch (name) {
+		case undefined:
+		case 'none':
+			console.warn(
+				'STORAGE_PROVIDER is not set: photo uploads are turned off. Set it to s3 (or local) to turn them on.',
+			);
+			return noStorageProvider();
 		case 'local':
 			return localStorageProvider({
 				dir: requireVar('STORAGE_LOCAL_DIR', undefined, env),
@@ -23,6 +30,6 @@ export function createStorageProvider(env: NodeJS.ProcessEnv = process.env): Sto
 			});
 		}
 		default:
-			throw new Error(`Unknown STORAGE_PROVIDER "${name}" (local or s3)`);
+			throw new Error(`Unknown STORAGE_PROVIDER "${name}" (none, local or s3)`);
 	}
 }

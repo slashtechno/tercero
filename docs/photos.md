@@ -29,6 +29,7 @@ limits run in the browser and on the server.
 
 | Value | Files go to | Use |
 |---|---|---|
+| unset or `none` | nowhere: photos are off | the default; also a safe way to pause storage (for example during a bucket move) |
 | `local` | a folder on the API host, served by `/public/files/*` | local dev, Docker |
 | `s3` | any S3-compatible bucket | Vercel and any production |
 
@@ -36,9 +37,11 @@ The bucket must allow public reads, because pages link straight to the files. Op
 reachable from the internet), Cloudflare R2, Backblaze B2. Variables are in [configuration](configuration.md). To
 switch stores, copy the files yourself first. Nothing migrates them.
 
-If you leave `STORAGE_PROVIDER` unset in production, it is `local`. The API then refuses to start: on Vercel it says to
-use `s3`, and elsewhere it names `API_PUBLIC_URL` if that is still a localhost value. Photos need a bucket. Without
-one, nothing else is affected, but the API will not run until you set it.
+**With photos off** the API starts and logs one warning. Pages load and show the category tile. Uploads answer 503
+("Photo uploads are turned off right now"). Deleting a place still works and leaves any stored files where they are.
+The admin file checks answer 503. To pause storage, unset `STORAGE_PROVIDER` (or set `none`) and redeploy. To turn it
+back on, set it again. Photos already approved show again once the same bucket is back. On Vercel, `local` stops the
+API on purpose: its disk is temporary.
 
 ## When something fails
 | Failure | Result |

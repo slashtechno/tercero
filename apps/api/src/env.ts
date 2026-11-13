@@ -20,7 +20,7 @@ if (env.NODE_ENV === 'production') {
 	// Vercel's disk is read-only and temporary, so `local` storage cannot keep photos there.
 	if (env.STORAGE_PROVIDER === 'local' && process.env.VERCEL)
 		throw new Error(
-			'STORAGE_PROVIDER=local cannot keep files on Vercel; set STORAGE_PROVIDER=s3 (docs/photos.md)',
+			'STORAGE_PROVIDER=local cannot keep files on Vercel; use s3, or unset it to turn photos off (docs/photos.md)',
 		);
 	if (stale.length)
 		throw new Error(

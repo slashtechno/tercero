@@ -108,8 +108,8 @@ export const configSpec = [
 		key: 'STORAGE_PROVIDER',
 		group: 'Storage',
 		description:
-			'`local` (disk, served by the API; Docker/VPS only) or `s3` (any S3-compatible bucket: Garage, R2, B2, MinIO, AWS; use this on Vercel).',
-		default: 'local',
+			'Where photos go. Unset or `none`: photos are off and the app still runs. `local`: disk, served by the API (local dev and Docker only). `s3`: any S3-compatible bucket (Garage, R2, B2, MinIO, AWS); use this on Vercel.',
+		example: 's3',
 		usedBy: ['api', 'tools'],
 	},
 	{

@@ -1,6 +1,6 @@
 # Data model
 
-The schema is `packages/db/prisma/schema.prisma`. Read it for columns. This page has the relations and what happens
+The schema is `packages/db/prisma/schema.prisma`. Read it for columns. [database](database.md) covers connecting and migrating. This page has the relations and what happens
 when a row is deleted. Repositories (`packages/db/src/repositories`) are the only code that queries the database.
 
 ```mermaid
@@ -53,8 +53,4 @@ erDiagram
   and gates triage auto-apply. Members never see it.
 
 ## Migrations
-- Change `schema.prisma`, then `bun run db:migrate --name <what-changed>`. It writes a migration under
-  `packages/db/prisma/migrations` and applies it locally.
-- Commit the migration with the schema change. Never edit one that has been deployed. Write a new one.
-- Production applies migrations during the API build (`scripts/migrate-on-deploy.sh`). CI runs `bun run db:deploy`.
-- Reference data (categories) is upserted by `bun run db:bootstrap`, which the deploy also runs.
+See [database](database.md#change-the-schema).
