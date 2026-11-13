@@ -1,8 +1,7 @@
 /**
  * Generates every doc fragment that has a source of truth in code, so it can never drift:
- *   .env.example + docs/operations.md variables table   ← packages/config/src/spec.ts
- *   docs/api.md roles table                             ← packages/shared/src/registries/roles.ts (roleInfo)
- *   README.md scripts list                              ← root package.json
+ *   .env.example + docs/configuration.md variables table   ← packages/config/src/spec.ts
+ *   docs/roles-and-auth.md roles table                            ← packages/shared/src/registries/roles.ts (roleInfo)
  * `bun run docs:generate` writes; `bun run docs:check` (inside `bun run check`) fails when stale.
  * Fragments live between `<!-- gen:<name> -->` … `<!-- /gen -->` markers.
  */
@@ -75,14 +74,6 @@ function rolesTable() {
 	return ['', '| Role | Can |', '|---|---|', ...rows].join('\n');
 }
 
-async function scriptsList() {
-	const pkg = (await Bun.file(resolve(root, 'package.json')).json()) as {
-		scripts: Record<string, string>;
-	};
-	const names = Object.keys(pkg.scripts).filter((s) => !s.startsWith('test:'));
-	return `\n\`${names.join('` · `')}\`\n\nRun \`bun run <name>\`; each is one line in the root \`package.json\`.`;
-}
-
 async function syncFile(path: string, next: string, label: string) {
 	const file = Bun.file(path);
 	const current = (await file.exists()) ? await file.text() : '';
@@ -106,9 +97,8 @@ async function syncFragment(relPath: string, name: string, body: string) {
 }
 
 await syncFile(resolve(root, '.env.example'), envExample(), '.env.example');
-await syncFragment('docs/operations.md', 'config', configTable());
-await syncFragment('docs/api.md', 'roles', rolesTable());
-await syncFragment('README.md', 'scripts', await scriptsList());
+await syncFragment('docs/configuration.md', 'config', configTable());
+await syncFragment('docs/roles-and-auth.md', 'roles', rolesTable());
 
 if (stale) {
 	console.error('\nRun: bun run docs:generate');

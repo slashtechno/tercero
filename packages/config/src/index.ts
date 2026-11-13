@@ -22,7 +22,7 @@ export function requireVar(
 	const v = readVar(key, env);
 	if (v === undefined)
 		throw new Error(
-			`${key} is required${because ? ` when ${because}` : ''} — see docs/operations.md`,
+			`${key} is required${because ? ` when ${because}` : ''} — see docs/configuration.md`,
 		);
 	return v;
 }

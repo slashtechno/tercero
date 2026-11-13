@@ -1,7 +1,7 @@
 # AGENTS.md — instructions for AI agents working in this repo
 
-> For AI agents, **not** human documentation. Keep it short. The human docs are `README.md` (entry point) and
-> `docs/` (one file per topic); read them first and update them as part of any change.
+> For AI agents, **not** human documentation. Keep it short. The human docs are `README.md` (entry point, with a
+> question → page table) and `docs/` (one file per question or task); read them first and update them as part of any change.
 
 ## Goals (the owner set these; they override the status quo)
 - **UX target:** people choose this app over Google Maps to find a third place. Judge each screen by that. Speed, a good map, honest filters, and clear place pages matter most.
@@ -19,8 +19,9 @@
 - **Sources of truth are code, not prose.** Schema → `schema.prisma`; lists → `packages/shared/src/registries`;
   roles → `registries/roles.ts` + `packages/authz/src/policy.ts`; env vars → `packages/config/src/spec.ts`; triage thresholds →
   `tools/triage/src/policy.ts`. Never restate these in docs or UI; derive or generate (`bun run docs:generate`).
-- **Do not add doc files.** Extend the matching `docs/` topic file or the README. No per-module READMEs, no ADR files
-  (use `docs/decisions.md`), no onboarding/contributing files.
+- **Docs answer questions.** Name a page after what a reader asks ("how does email work?"), not after a module. Extend the
+  matching `docs/` page first; add a page only for a new question, and add it to the README table. No per-module READMEs,
+  no ADR files (use `docs/decisions.md`). Never restate a fact that code declares; link it.
 - **Auth is structural.** Routes exist only under `/public`, `/me`, `/staff` (MODERATOR), `/admin` (ADMIN); gates
   live on the tier router (`tiers.test.ts` enforces). One global role, no per-community permissions
   (decisions 0008) — don't reintroduce them. Business rules go in `packages/core`, never in handlers.

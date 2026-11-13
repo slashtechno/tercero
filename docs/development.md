@@ -1,0 +1,85 @@
+# Development
+
+How to run the app, change it, and check your work. Read [architecture](architecture.md) first if you want the map.
+
+## Run it locally
+You need [Bun](https://bun.sh) and Docker.
+
+```
+bun install
+bun run infra:up                 # Postgres in Docker on localhost:5433
+cp .env.example .env             # defaults: dev sign-in (any name, localhost only), photos on disk
+bun run db:migrate && bun run db:seed
+bun run dev                      # api on :8787, web on :5173
+```
+
+Open http://localhost:5173 and sign in on the **Me** tab with any name. To try the review side, run
+`bun run db:grant-admin <name>` and reload. A **Staff** tab appears. Add a place from a community page, then approve it
+under Staff.
+
+Docker Postgres uses port **5433**, because 5432 is often taken. Dev sign-in starts only when every `API_CORS_ORIGINS`
+entry is localhost or a private-network address, so you can test on a phone over the LAN. To try the `s3` photo
+provider locally, start the optional MinIO container (`--profile s3`).
+
+## Commands you will use
+| Command | Use it to |
+|---|---|
+| `bun run check` | run every check CI runs: generated docs, types (including the web app), lint, tests |
+| `bun run e2e` | run the browser test of the suggest → approve loop (first time: `bunx playwright install chromium` in `apps/web`) |
+| `bun run db:migrate --name <x>` | create a migration after you change `schema.prisma` |
+| `bun run db:doctor` | report data problems; `--fix` applies the safe repairs |
+| `bun run docs:generate` | rewrite the parts of the docs that code declares (env vars, roles) |
+| `bun run api:routes` | list every API route |
+
+Every script is one line in the root `package.json`.
+
+## Change something
+Each recipe lists every file you touch. If a recipe needs more files than it lists, the seam is wrong; fix the seam.
+
+**Add or change a detail field (amenity).** Edit `packages/shared/src/registries/amenity-defs.ts`. Validation, forms,
+the place page, filters, and the suggestion diff all derive from it. Options on an entry:
+- `requires`: a parent field. The field shows only while the parent has a value.
+- `visibility: 'members'`: the API sends it only to signed-in members.
+- `quick`: a one-tap filter chip for a yes/no field.
+
+A new icon goes in `packages/shared/src/registries/icons.ts`. A new category goes there too, in `registries/categories.ts`.
+
+**Add an endpoint.** Pick the tier (`/public`, `/me`, `/staff`, `/admin`) and add the route to
+`apps/api/src/features/<feature>/<tier>.routes.ts`. The tier applies auth where it is mounted, so a handler never
+checks the role. Put the business rule in `packages/core`, and call it from the handler. Use `validate(...)` for
+inputs. Add the row to the CRUD matrix in [api](api.md). For a long list, wrap the fetch in `Paged` (`apps/web/src/lib/api/paged.svelte.ts`); it drops stale responses and pairs with the `LoadMore` button. On web, add a `Data<Api[...]>` type to
+`apps/web/src/lib/api/types.ts` and call the endpoint with `unwrap()`.
+
+**Add a suggestion type.** Edit `registries/suggestion-types.ts` and add the variant to `schemas/suggestion.ts`. Add
+the `case` to `applyPayload` in `packages/core/src/suggestions/service.ts`. Copy
+`routes/c/[community]/suggest/+page.svelte` for the form. Add the Prisma enum value and run `bun run db:migrate --name …`.
+
+**Add a vendor (storage, auth, email, map, AI).** Write one file in the seam's `providers/` folder. Add one `case` to
+the seam's factory. Add its variables to `packages/config/src/spec.ts`. Callers do not change.
+
+## Before you commit
+Run `bun run check` (generated docs, typecheck including the web app, lint, tests). If you changed the suggest or
+review flow, or the web shell, also run `bun run e2e`. CI runs `check` and the node build.
+
+| You changed | Also update |
+|---|---|
+| `schema.prisma` | a migration; the ERD and deletion table in [data-model](data-model.md) |
+| an API route | the CRUD matrix in [api](api.md) (`bun run api:routes` lists the routes) |
+| `registries/roles.ts` | run `bun run docs:generate` (it rewrites the table in [roles-and-auth](roles-and-auth.md)) |
+| an env var | `packages/config/src/spec.ts`, then `bun run docs:generate` |
+| a provider | [deploying](deploying.md) or the page for that seam ([email](email.md), [photos](photos.md), [roles-and-auth](roles-and-auth.md)), and [decisions](decisions.md) |
+| triage thresholds or questions | [ai-triage](ai-triage.md) |
+| `amenity-defs.ts` or another registry | nothing (derived) |
+
+## Other changes
+- **Swap the sign-in provider.** Add `packages/auth/src/providers/<new>.ts`, a case in the factory, and a web bridge in
+  `apps/web/src/lib/auth/providers/`. Backfill `User.authProvider` and `User.authSubject` by email, then change the
+  environment variable. See [decision 0002](decisions.md#0002).
+- **Rename the project.** Replace `@tercero/` (package names) and `tercero` in the compose files, `.env.example`,
+  and titles. Replace `app.tercero` in `mobile/capacitor.config.ts`, and the `tercero:*` localStorage keys in
+  `apps/web/src/lib` (users lose saved state). Then rename the folder.
+
+## CI
+`.github/workflows/check.yml` has two jobs, and both must pass on `main` and on pull requests. Job `check` starts
+Postgres, applies migrations, runs `bun run check`, then builds the web app with `BUILD_TARGET=node`. Job `e2e` does the
+same setup, seeds data, installs Chromium and runs `bun run e2e`.

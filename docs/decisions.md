@@ -30,8 +30,8 @@ Owner's call: upfront complexity over later rework. `User.globalRole` + `Communi
 carry `:communityId` in the URL so scope is explicit and enforced.
 
 ## 0007 — Docs: one README, few topic docs <a id="0007"></a>
-Audience is one returning developer and maybe a friend. Entry point is the README (run, mental model, worked
-examples, change map); `docs/` holds one file per topic. Docs point at code for anything the code declares.
+Audience is one returning developer and maybe a friend. Entry point is the README (what it is, how to run it, and a
+"find an answer" table); `docs/` holds one file per question. Docs point at code for anything the code declares.
 
 ## 0008 — One global role; communities carry no permissions <a id="0008"></a>
 Supersedes 0006. Per-community roles meant every staff route had to prove each id belonged to the URL's community
@@ -155,3 +155,10 @@ output paths have open bugs; server rendering calls the public URL, so a preview
 it. If Services breaks, the fallback is two Vercel projects (api with Root Directory `apps/api`, web with
 `apps/web`, `PUBLIC_API_BASE_URL` set to the api origin, `API_CORS_ORIGINS` set to the web origin). The config
 has not run on a real deploy yet.
+
+## 0025 — Docs are organised by the reader's question <a id="0025"></a>
+The first docs followed the code: one page per module, with "Paged lists" as the first feature. A reader who asked "how do
+emails work?" or "what are the roles?" had to know which module held the answer. Pages now carry the question as their
+title (email, roles-and-auth, photos, places, suggestions-and-review). Reference pages (configuration, api, data-model)
+stay separate, and code-declared facts are generated. The README holds one table that maps questions to pages. The
+deploy, running and mobile guides are split so each opens for one task. Diataxis and Google's documentation guide agree.

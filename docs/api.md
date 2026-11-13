@@ -1,7 +1,7 @@
-# API, auth & permissions
+# API reference
 
-Code: `apps/api/src` (tiers, features, http, middleware), `packages/auth`, `packages/authz`,
-`apps/web/src/lib/auth`. Route list: `bun run api:routes`.
+The shape of the HTTP API: the four tiers, which operations exist, and the rules every endpoint follows. Code:
+`apps/api/src`. List the real routes with `bun run api:routes`. Who may call each tier is in [roles-and-auth](roles-and-auth.md).
 
 ## Tiers: the only four prefixes
 
@@ -55,35 +55,4 @@ payload after submission. To change a payload, reject the suggestion and submit 
 - Abuse limits: core counts rows in the DB (`MAX_PENDING_SUGGESTIONS`, `MAX_PENDING_IMAGES` per member) and answers 429
   `RATE_LIMITED`. The API has no in-memory rate limiter, because it is serverless; the platform must handle request floods.
 
-## Identity (`packages/auth`)
-`AuthProvider { verifyRequest, fetchIdentity, deleteUser }`; `AUTH_PROVIDER` selects it:
-
-| Provider | Verifies | Notes |
-|---|---|---|
-| `dev` | `x-dev-user: <name>` header | refused in production and unless every `API_CORS_ORIGINS` entry is localhost or a private-network address |
-| `clerk` | session cookie or `Authorization: Bearer`, from `API_CORS_ORIGINS` + Capacitor origins only | `@clerk/backend`; no webhooks |
-
-Each authenticated request finds or creates the `User` by `(provider, subject)`, which is safe when first requests
-race. It builds `Principal { userId, role }` (`core.resolveCaller`). The API pulls email and private names from the vendor at most once a day. This is a best effort. Nothing relies on the vendor to push changes. A deleted account answers
-401 `ACCOUNT_DELETED`, and the web signs out. The API retries the delete on that request when the vendor still has the
-account. Web: `providers/ClerkBridge` or `providers/DevBridge` fills the `session` store; only
-`apps/web/src/lib/auth/providers/` imports `svelte-clerk`. Sign-in accepts `?next=`, same-origin paths only.
-
-## Roles <a id="permissions"></a>
-One role per user (`User.role`) for the whole app. The first admin comes from `ADMIN_EMAILS`: a user whose email the
-sign-in provider verified and which is on the list becomes ADMIN. Use `db:grant-admin` only for local development and
-tests. Code: `packages/authz/src/policy.ts` (`hasRole`, `canRemovePending`). `bun run docs:generate` makes the table
-from `roleInfo` in `packages/shared/src/registries/roles.ts`, and the admin role picker shows the same list.
-
-<!-- gen:roles -->
-| Role | Can |
-|---|---|
-| `MEMBER` | Suggest places and updates, upload photos, check in, favorite, follow communities. |
-| `MODERATOR` | Everything a member can, in every community: review suggestions and photos, edit, close, archive and merge places, view history, export CSV. Nothing a moderator does is irreversible. |
-| `ADMIN` | Everything a moderator can, plus create/edit/delete communities, manage categories and tags, set roles, and permanently delete places. |
-<!-- /gen -->
-
-The app removed per-community moderators on purpose ([decisions](decisions.md#0008)). If they become necessary, add an
-optional community list to the user and check it in the `/staff` tier only.
-
-The web calls the same functions to show or hide UI elements. These calls are never the only check.
+Sign-in and roles: see [roles-and-auth](roles-and-auth.md).
