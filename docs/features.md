@@ -70,7 +70,7 @@ Code: `…/features/images`, `packages/core/src/images`, `packages/storage`, sch
 | Deletion | always `core.deleteImage` (object, then row); place hard-delete removes objects first |
 | Serving | `publicUrl(key)`; `local` provider serves via `/public/files/*` |
 
-Providers: `local` (dev) · `s3` (R2, MinIO, AWS). Uploads go through the API, not presigned URLs:
+Providers: `local` (dev) · `s3` (Garage, R2, B2, MinIO, AWS). Uploads go through the API, not presigned URLs:
 [decisions](decisions.md#0004).
 
 ## Communities

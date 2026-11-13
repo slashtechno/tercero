@@ -13,7 +13,7 @@
 - **Scope:** build what the app will need soon. Leave out far-fetched features.
 - **Language:** write docs, UI text, and errors in plain English. Use short sentences, active voice, and one word for one meaning where that helps the reader. Do not force a sentence into fragments to follow a rule.
 
-## Rules that are not obvious from the README
+## Rules that are not obvious from the docs
 - **Humans maintain this without AI.** Boring, explicit code over clever abstractions. If a change needs a
   paragraph to explain, restructure it or put the paragraph in the relevant `docs/` topic file.
 - **Sources of truth are code, not prose.** Schema → `schema.prisma`; lists → `packages/shared/src/registries`;
@@ -38,5 +38,5 @@
   (absent in the Capacitor build). Authed areas set `ssr = false`. Repeated Tailwind → a `$ui` component.
 - **Done means:** `bun run check` passes (docs:check + typecheck incl. web svelte-check + lint + tests),
   `BUILD_TARGET=node bun run --cwd apps/web build` succeeds (CI runs both), and `bun run e2e` if the suggest/review
-  flow or the web shell changed. Follow the change map in `README.md`.
+  flow or the web shell changed. Follow the change map in `docs/architecture.md` (Before you commit).
 - Files stay under ~300 lines; commit messages are one imperative line; no attribution trailers.

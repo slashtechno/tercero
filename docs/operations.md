@@ -38,10 +38,10 @@ generates the example file and the tables below. `bun run check` fails when they
 
 | Variable | Required | Default | Used by | Description |
 |---|---|---|---|---|
-| `STORAGE_PROVIDER` | no | `local` | api, tools | `local` (disk, served by the API; Docker/VPS only) or `s3` (R2 / MinIO / AWS; use this on Vercel). |
+| `STORAGE_PROVIDER` | no | `local` | api, tools | `local` (disk, served by the API; Docker/VPS only) or `s3` (any S3-compatible bucket: Garage, R2, B2, MinIO, AWS; use this on Vercel). |
 | `STORAGE_LOCAL_DIR` | no | `./data/uploads` | api, tools | Upload folder for the `local` provider. |
 | `S3_ENDPOINT` | when STORAGE_PROVIDER=s3 | — | api, tools | S3-compatible endpoint, e.g. `https://<account>.r2.cloudflarestorage.com` or `http://localhost:9000`. |
-| `S3_REGION` | no | `auto` | api, tools | Region; `auto` for R2 and MinIO. |
+| `S3_REGION` | no | `auto` | api, tools | Region; use `auto` or `garage` or `us-east-1` as your service says. |
 | `S3_BUCKET` | when STORAGE_PROVIDER=s3 | — | api, tools | Bucket name. |
 | `S3_ACCESS_KEY_ID` | when STORAGE_PROVIDER=s3 | — | api, tools | Access key. |
 | `S3_SECRET_ACCESS_KEY` | when STORAGE_PROVIDER=s3 | — (secret) | api, tools | Secret key. |
@@ -85,13 +85,13 @@ Vercel and the Dockerfile set `NODE_ENV=production`. In production, the API refu
 refuses localhost defaults of `PUBLIC_WEB_ORIGIN`, `API_CORS_ORIGINS`, `API_PUBLIC_URL` (local storage) and
 `EMAIL_FROM` (resend). The error names the variables. Never put `NODE_ENV` in `.env`.
 
-<details><summary>Free tier: Vercel + Neon + R2 + Clerk</summary>
+<details><summary>Free tier: Vercel + Neon + an S3 bucket + Clerk</summary>
 
 1. Neon → set `DATABASE_URL` on the api project for the **Production** environment only. Use the **pooled**
    connection string; each function instance opens its own pool. Also set `DATABASE_URL_UNPOOLED` to the direct
    string (Neon's Vercel integration does this). Migrations need a direct connection. The production build applies migrations and category
    data by itself (`scripts/migrate-on-deploy.sh`). Preview builds and builds without `DATABASE_URL` skip it.
-2. Cloudflare R2 bucket with public access → `STORAGE_PROVIDER=s3`, `S3_*` (endpoint `https://<account>.r2.cloudflarestorage.com`, region `auto`).
+2. An S3-compatible bucket with public read → `STORAGE_PROVIDER=s3`, `S3_*`. Your own Garage works if the internet can reach it (see the table below). R2 and B2 need nothing at home.
    `local` storage does not work on Vercel (read-only disk).
 3. Clerk app → keys (no webhook). Delete accounts in the app (Me → Settings, or Admin → Users); this also deletes
    them in Clerk. Changes in the Clerk dashboard are safe: the app picks up email and names within a day. An account
@@ -137,8 +137,8 @@ directly from the store, so it also needs a public read URL. Every S3-compatible
 
 | Service | Free tier | Notes |
 |---|---|---|
-| Cloudflare R2 | 10 GB, no download fees | Includes the Cloudflare CDN. The default choice. |
-| Garage (your homelab) | Free | Reachable from the internet only through a tunnel or port forward. Put Cloudflare in front for caching. |
+| Garage (your homelab) | Free | Works today. The internet must reach it, through a tunnel or port forward. Put a CDN in front for caching. |
+| Cloudflare R2 | 10 GB, no download fees | Nothing to run at home. Includes a CDN. |
 | Backblaze B2 | 10 GB | Free downloads through the Cloudflare partnership. |
 
 If the store is down, place pages still load. Photos show the category tile, and an upload returns a clear 503
