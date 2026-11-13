@@ -14,5 +14,8 @@ $effect(() => {
 
 <svelte:head><title>Sign in · {brand.name}</title></svelte:head>
 
-<PageHeader title="Sign in" back="/" />
-<authUi.Form mode="sign-in" {next} />
+<!-- One 400px column (the width of the sign-in card), centred, so the header lines up with the card. -->
+<div class="mx-auto max-w-[25rem] sm:pt-8">
+	<PageHeader title="Sign in" back="/" />
+	<authUi.Form mode="sign-in" {next} />
+</div>

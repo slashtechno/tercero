@@ -10,5 +10,8 @@ const next = $derived(safeNext(page.url));
 
 <svelte:head><title>Create account · {brand.name}</title></svelte:head>
 
-<PageHeader title="Create account" back="/" />
-<authUi.Form mode="sign-up" {next} />
+<!-- One 400px column (the width of the sign-in card), centred, so the header lines up with the card. -->
+<div class="mx-auto max-w-[25rem] sm:pt-8">
+	<PageHeader title="Create account" back="/" />
+	<authUi.Form mode="sign-up" {next} />
+</div>
