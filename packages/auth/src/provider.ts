@@ -7,6 +7,8 @@ export type VerifiedSubject = { provider: string; subject: string };
 /** What the auth vendor knows about a person. Names are private; the public name is derived in our DB. */
 export type ExternalIdentity = {
 	email?: string;
+	/** True only when the vendor confirmed that the person owns `email`. */
+	emailVerified?: boolean;
 	firstName?: string;
 	lastName?: string;
 	username?: string;

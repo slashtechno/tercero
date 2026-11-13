@@ -1,3 +1,4 @@
+import { readVar } from '@tercero/config';
 import type { Role } from '@tercero/shared';
 import type { Ctx } from '../context.ts';
 import { DomainError } from '../errors.ts';
@@ -24,14 +25,25 @@ export type Caller = { deleted: false; userId: string; role: Role } | { deleted:
  * vendor pushing changes to us. A deleted account stays deleted; if the vendor still has it (the delete call
  * failed earlier), finish removing it there now.
  */
+/** True when this verified email is listed in ADMIN_EMAILS. The dev provider never sets `emailVerified`. */
+export function isBootstrapAdmin(identity: { email?: string; emailVerified?: boolean }): boolean {
+	if (!identity.emailVerified || !identity.email) return false;
+	const list = (readVar('ADMIN_EMAILS') ?? '').split(',').map((e) => e.trim().toLowerCase());
+	return list.includes(identity.email.toLowerCase());
+}
+
 export async function resolveCaller(
 	ctx: Ctx,
 	subject: { provider: string; subject: string },
 ): Promise<Caller> {
 	const { users } = ctx.repos;
-	const user = await users.findOrCreateByIdentity(subject, () =>
-		ctx.auth.fetchIdentity(subject.subject),
-	);
+	let bootstrapAdmin = false;
+	let user = await users.findOrCreateByIdentity(subject, async () => {
+		const identity = await ctx.auth.fetchIdentity(subject.subject);
+		bootstrapAdmin = isBootstrapAdmin(identity);
+		return identity;
+	});
+	if (bootstrapAdmin && user.role !== 'ADMIN') user = await users.setRole(user.id, 'ADMIN');
 	if (user.deletedAt) {
 		await ctx.auth.deleteUser(subject.subject).catch(() => {});
 		return { deleted: true };
@@ -41,6 +53,9 @@ export async function resolveCaller(
 		try {
 			const identity = await withTimeout(ctx.auth.fetchIdentity(subject.subject));
 			const { email, firstName, lastName } = identity;
+			if (isBootstrapAdmin(identity) && user.role !== 'ADMIN') {
+				user = await users.setRole(user.id, 'ADMIN');
+			}
 			await users.syncFromProvider(subject.provider, subject.subject, {
 				email,
 				firstName,

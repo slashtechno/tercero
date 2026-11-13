@@ -16,6 +16,7 @@ function toIdentity(u: User): ExternalIdentity {
 	const email = u.primaryEmailAddress?.emailAddress ?? u.emailAddresses[0]?.emailAddress;
 	return {
 		email,
+		emailVerified: u.primaryEmailAddress?.verification?.status === 'verified',
 		firstName: u.firstName ?? undefined,
 		lastName: u.lastName ?? undefined,
 		username: u.username ?? undefined,

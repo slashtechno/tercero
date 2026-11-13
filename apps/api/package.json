@@ -8,7 +8,7 @@
 	"scripts": {
 		"dev": "bun --watch --env-file=../../.env src/serve.ts",
 		"start": "bun src/serve.ts",
-		"build": "prisma generate --schema ../../packages/db/prisma/schema.prisma",
+		"build": "prisma generate --schema ../../packages/db/prisma/schema.prisma && sh ../../scripts/migrate-on-deploy.sh",
 		"routes": "bun --env-file=../../.env src/routes.ts",
 		"typecheck": "tsc --noEmit"
 	},

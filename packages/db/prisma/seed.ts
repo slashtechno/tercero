@@ -1,16 +1,8 @@
-// Idempotent seed: categories from the registry + one demo community with a few places. Safe to re-run.
-import { categorySeeds } from '@tercero/shared';
+// Idempotent seed: categories from the registry + one demo community with a few places. Safe to re-run.// Demo data for local development: one community with a few places. Safe to re-run.
+// Categories come from reference.ts, which `bun run db:seed` runs first.
 import { getDb } from '../src/client.ts';
 
 const db = getDb();
-
-for (const [i, c] of categorySeeds.entries()) {
-	await db.category.upsert({
-		where: { slug: c.slug },
-		create: { slug: c.slug, name: c.name, icon: c.icon, sortOrder: i },
-		update: { name: c.name, icon: c.icon, sortOrder: i },
-	});
-}
 
 const demo = await db.community.upsert({
 	where: { slug: 'demo' },
@@ -75,7 +67,5 @@ for (const p of demoPlaces) {
 	});
 }
 
-console.log(
-	`seeded ${categorySeeds.length} categories, the demo community and ${demoPlaces.length} places`,
-);
+console.log(`seeded the demo community and ${demoPlaces.length} places`);
 await db.$disconnect();
