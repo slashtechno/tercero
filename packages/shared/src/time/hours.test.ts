@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { isOpenAt, localTime, upcomingExceptions, weeklyHoursSchema } from './hours.ts';
+import {
+	formatHours,
+	isOpenAt,
+	localTime,
+	parseHours,
+	pruneExceptions,
+	upcomingExceptions,
+	weeklyHoursSchema,
+} from './hours.ts';
 
 const tz = 'America/New_York';
 // 2026-09-29 is a Tuesday. 16:00 UTC = 12:00 in New York (EDT, UTC-4).
@@ -56,5 +64,28 @@ describe('hours exceptions', () => {
 	it('accepts old data without exceptions and lists only upcoming ones', () => {
 		expect(weeklyHoursSchema.parse({}).exceptions).toEqual([]);
 		expect(upcomingExceptions(hours, '2026-10-01').map((e) => e.from)).toEqual(['2026-12-24']);
+	});
+});
+
+describe('exception housekeeping', () => {
+	const hours = weeklyHoursSchema.parse({
+		exceptions: [
+			{ from: '2026-01-01', to: '2026-01-01', note: 'Old holiday' },
+			{ from: '2026-12-24', to: '2026-12-25', note: 'Christmas' },
+		],
+	});
+	it('drops exceptions that are past in every time zone, and keeps the rest', () => {
+		const kept = pruneExceptions(hours, at('2026-11-13T12:00:00Z')).exceptions;
+		expect(kept.map((e) => e.note)).toEqual(['Christmas']);
+	});
+	it('prunes when it reads stored JSON, so the editor never shows old dates', () => {
+		const stored = {
+			exceptions: [{ from: '2020-01-01', to: '2020-01-02', intervals: [], note: '' }],
+		};
+		expect(parseHours(stored)?.exceptions).toEqual([]);
+	});
+	it('puts exceptions in the review text, so a reviewer sees a holiday closure', () => {
+		expect(formatHours(hours)).toContain('Special: ');
+		expect(formatHours(hours)).toContain('2026-12-24 to 2026-12-25, Closed, Christmas');
 	});
 });

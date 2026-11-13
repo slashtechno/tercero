@@ -130,9 +130,32 @@ export function formatIntervals(intervals: HoursInterval[]): string {
 		.join(', ');
 }
 
+/**
+ * Drops exceptions that ended before yesterday in UTC. That is past in every time zone, so no zone lookup is needed.
+ * Reads and writes both call it, so old holidays never pile up and nobody has to clean them by hand.
+ */
+export function pruneExceptions(hours: WeeklyHours, now: Date = new Date()): WeeklyHours {
+	const cutoff = previousDate(now.toISOString().slice(0, 10));
+	return { ...hours, exceptions: hours.exceptions.filter((e) => e.to >= cutoff) };
+}
+
+/** One exception as a line of text: the dates, the hours, and the note. */
+export function formatException(e: HoursException): string {
+	const dates = e.from === e.to ? e.from : `${e.from} to ${e.to}`;
+	return [dates, formatIntervals(e.intervals), e.note].filter(Boolean).join(', ');
+}
+
+/** The whole schedule as text, for places that show a change (the review diff). */
+export function formatHours(h: WeeklyHours): string {
+	const week = weekdays.map((d) => `${weekdayLabels[d]} ${formatIntervals(h[d])}`).join('; ');
+	return h.exceptions.length
+		? `${week}. Special: ${h.exceptions.map(formatException).join('; ')}`
+		: week;
+}
+
 /** Parses stored JSON; anything invalid is treated as unknown rather than crashing a page. */
 export function parseHours(raw: unknown): WeeklyHours | null {
 	if (raw === null || raw === undefined) return null;
 	const r = weeklyHoursSchema.safeParse(raw);
-	return r.success ? r.data : null;
+	return r.success ? pruneExceptions(r.data) : null;
 }

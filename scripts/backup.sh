@@ -5,7 +5,8 @@
 #   BACKUP_DIR          where the dump is written (default ./backups)
 #   BACKUP_S3_BUCKET    optional. Without it the dump stays in BACKUP_DIR. Use a PRIVATE bucket: dumps hold emails.
 #   BACKUP_S3_ENDPOINT  optional. The S3 endpoint of Garage, R2, B2, and so on. Unset uses AWS.
-#   AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_DEFAULT_REGION   credentials for that bucket
+#   AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_DEFAULT_REGION   credentials for that bucket.
+#                       The region is `garage` for Garage and `auto` for Cloudflare R2.
 #   KEEP_DAYS           delete uploaded dumps older than this (default 30)
 # Restore: gunzip -c tercero-<date>.sql.gz | psql "$DATABASE_URL"
 set -eu
@@ -23,6 +24,12 @@ if [ -z "${BACKUP_S3_BUCKET:-}" ]; then
 	echo "backup ok (local only): $file"
 	exit 0
 fi
+# Settings that S3-compatible stores (Garage, R2, B2, MinIO) need. Newer AWS CLIs add checksums and
+# virtual-host addressing by default, and many of these stores reject both.
+export AWS_REQUEST_CHECKSUM_CALCULATION=when_required AWS_RESPONSE_CHECKSUM_VALIDATION=when_required
+AWS_CONFIG_FILE="$(mktemp)"
+export AWS_CONFIG_FILE
+printf '[default]\ns3 =\n    addressing_style = path\n' > "$AWS_CONFIG_FILE"
 endpoint=""
 [ -z "${BACKUP_S3_ENDPOINT:-}" ] || endpoint="--endpoint-url $BACKUP_S3_ENDPOINT"
 # shellcheck disable=SC2086
