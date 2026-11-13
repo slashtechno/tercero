@@ -137,3 +137,15 @@ STE rules were applied to the docs, first by hand and then by a model. The resul
 reasons, and a hard word limit that split good sentences. The rule is now plain English. Short sentences and one term
 per meaning still help, but no tool enforces them. Decisions 0001–0015 and `ai-triage.md` have their earlier text back.
 
+## 0023 — A merged place is final <a id="0023"></a>
+A place has three statuses (`PUBLISHED`, `CLOSED`, `ARCHIVED`) and moves between them freely, with one exception. A
+merge sets `mergedIntoId` and archives the source. After that the source cannot change status, be edited, be merged
+again, or receive suggestions or photos, and a merged place cannot be the target of another merge. Before this rule, staff
+could republish a merged place, and two merges could point at each other, which made old links loop. `assertNotMerged` in
+`packages/core/src/places/service.ts` is the one guard. If a status machine grows, give it a transition table in that file.
+
+## 0024 — Two Vercel projects, not Vercel Services (for now) <a id="0024"></a>
+The web app and the API deploy as two Vercel projects. Vercel Services can run both in one project with one origin. It
+is in beta, and it needs the API under a path prefix. The API has no prefix today. The gain is no CORS and one project.
+The mobile app calls the API from another origin anyway, so CORS stays. Revisit when Services is generally available.
+
