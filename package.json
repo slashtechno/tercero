@@ -10,7 +10,7 @@
 		"mobile"
 	],
 	"scripts": {
-		"dev": "bun run --filter './apps/*' dev",
+		"dev": "bun run --parallel --filter './apps/*' dev",
 		"dev:api": "bun run --cwd apps/api dev",
 		"dev:web": "bun run --cwd apps/web dev",
 		"build": "bun run --filter './apps/*' build",
