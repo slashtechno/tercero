@@ -14,6 +14,7 @@ generates the example file and the tables below. `bun run check` fails when they
 | Variable | Required | Default | Used by | Description |
 |---|---|---|---|---|
 | `DATABASE_URL` | yes | — | db, api, tools | Postgres connection string. |
+| `DATABASE_URL_UNPOOLED` | no | — | db | Direct (not pooled) connection string. Migrations use it when set. Neon's Vercel integration sets it. Without it, migrations use `DATABASE_URL`, which must then not be a pooled connection. |
 
 ### API
 
@@ -87,7 +88,8 @@ refuses localhost defaults of `PUBLIC_WEB_ORIGIN`, `API_CORS_ORIGINS`, `API_PUBL
 <details><summary>Free tier: Vercel + Neon + R2 + Clerk</summary>
 
 1. Neon → set `DATABASE_URL` on the api project for the **Production** environment only. Use the **pooled**
-   connection string; each function instance opens its own pool. The production build applies migrations and category
+   connection string; each function instance opens its own pool. Also set `DATABASE_URL_UNPOOLED` to the direct
+   string (Neon's Vercel integration does this). Migrations need a direct connection. The production build applies migrations and category
    data by itself (`scripts/migrate-on-deploy.sh`). Preview builds and builds without `DATABASE_URL` skip it.
 2. Cloudflare R2 bucket with public access → `STORAGE_PROVIDER=s3`, `S3_*` (endpoint `https://<account>.r2.cloudflarestorage.com`, region `auto`).
    `local` storage does not work on Vercel (read-only disk).

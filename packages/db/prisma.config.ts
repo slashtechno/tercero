@@ -8,5 +8,6 @@ loadEnv({ path: resolve(import.meta.dirname, '../../.env') });
 export default defineConfig({
 	schema: 'prisma/schema.prisma',
 	migrations: { path: 'prisma/migrations', seed: 'bun run prisma/seed.ts' },
-	datasource: { url: env('DATABASE_URL') },
+	// Migrations take a lock that fails through a pooled connection. Use the direct URL when there is one.
+	datasource: { url: process.env.DATABASE_URL_UNPOOLED || env('DATABASE_URL') },
 });

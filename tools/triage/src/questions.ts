@@ -1,6 +1,6 @@
 import type { Suggestion } from '@tercero/db';
 import type { Questions } from '@tercero/decisions';
-import { categorySeeds } from '@tercero/shared';
+import { categorySeeds, hideMemberOnly, parseAmenities } from '@tercero/shared';
 
 /**
  * The typed questions asked of the System One model. Keep option sets small (< 20):
@@ -50,7 +50,8 @@ export function stateFor(s: Suggestion) {
 		description: typeof p.description === 'string' ? p.description.slice(0, 600) : undefined,
 		address: p.address,
 		website: p.website,
-		attributes: p.attributes,
+		// Members-only fields (the Wi-Fi password) never go to the outside decision endpoint.
+		attributes: hideMemberOnly(parseAmenities(p.attributes)),
 		reason: p.reason,
 		note: s.note.slice(0, 300),
 	};

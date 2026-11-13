@@ -3,8 +3,8 @@
 One section per feature: code location and how to extend it.
 
 ## Paged lists
-Every capped list returns `{ items, nextCursor }` and takes `?cursor=&limit=`. On the web, `Paged` (`lib/api/paged.svelte.ts`) holds the items and the cursor. It drops stale responses and
-appends items on `more()`. The `LoadMore` (`$ui`) button shows below the list. To add a list, wrap its fetch in `Paged`.
+Every capped list returns `{ items, nextCursor }` and takes `?cursor=&limit=`. On the web, `Paged` (`lib/api/paged.svelte.ts`) holds the items and
+the cursor. It drops stale responses and appends items on `more()`. The `LoadMore` (`$ui`) button sits below the list. To add a list, wrap its fetch in `Paged`.
 
 ## Places
 Code: `apps/api/src/features/places`, `apps/web/src/lib/features/places`, `packages/core/src/places`,
@@ -23,9 +23,10 @@ registries `amenities.ts` / `categories.ts`, schema `place.ts`.
 | Freshness | `verifiedAt` + a check-in ("I was here, still accurate", once/day) in `Freshness.svelte`; warns after a year |
 | List screen | one search field, one category row, a Filters sheet: open now, free, nearest first, quick amenity chips |
 | Place page | key facts first, then groups that open on demand; lightbox, directions, share, "Wrong location?" → map-focused update form |
-| Map | seam in `lib/map` (Leaflet provider, lazy-loaded); the tile server comes from `PUBLIC_MAP_TILE_URL` (default: public OSM, light use only); `PlaceMap`, `LocationPicker` ("Use my location"; an unmoved pin on a new place asks first) |
+| Map | seam in `lib/map` (Leaflet, lazy-loaded); tiles come from `PUBLIC_MAP_TILE_URL` (default: public OSM, light use only); `PlaceMap`, `LocationPicker` ("Use my location"; an unmoved pin on a new place asks first) |
 | Status | `PUBLISHED` → `ARCHIVED` (hidden everywhere) / `CLOSED` (hidden from lists, page shows a badge), staff only |
 | Creation | approved `NEW_PLACE` suggestion only → `core.createPlace` |
+| History | `PlaceEvent` rows; staff *History* tab |
 | Merge | staff *Merge* tab → `core.mergePlaces`: moves photos/favorites/check-ins/suggestions, archives the duplicate, old URL redirects |
 | Export | staff *Places → CSV* (`features/places/export.ts`), one column per amenity; the web downloads, the app shares |
 
@@ -69,7 +70,7 @@ Code: `…/features/images`, `packages/core/src/images`, `packages/storage`, sch
 | Deletion | always `core.deleteImage` (object, then row); place hard-delete removes objects first |
 | Serving | `publicUrl(key)`; `local` provider serves via `/public/files/*` |
 
-Providers: `local` (dev / single box) · `s3` (R2, MinIO, AWS). Uploads go through the API, not presigned URLs:
+Providers: `local` (dev) · `s3` (R2, MinIO, AWS). Uploads go through the API, not presigned URLs:
 [decisions](decisions.md#0004).
 
 ## Communities
@@ -95,7 +96,7 @@ web `features/notifications`.
 |---|---|
 | Kinds + wording | `notification-kinds.ts` (payload schema + `renderNotification`) |
 | Sent when | a suggestion or a photo is reviewed (`notify()`; never to yourself) |
-| Inbox | *Me → Inbox*, unread dot on the *Me* tab (refreshed on sign-in and app focus); a tap marks the item read |
+| Inbox | *Me → Inbox*, unread dot on the *Me* tab (refreshed on sign-in and app focus); a tap marks it read |
 | Email | `EMAIL_PROVIDER=log` (dev) or `resend`; users opt out in *Me → Settings* |
 | Push | not built; see [decisions](decisions.md#0011) |
 

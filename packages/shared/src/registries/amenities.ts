@@ -81,6 +81,22 @@ export function hideMemberOnly(attrs: Amenities): Amenities {
 	return out as Amenities;
 }
 
+/**
+ * Whether `key=value` is an allowed list filter. Only known yes/no and choice fields can filter. Free-text fields and
+ * members-only fields cannot: a filter on a hidden value would reveal it to anyone who guesses.
+ */
+export function isFilterableAmenity(entry: string): boolean {
+	const eq = entry.indexOf('=');
+	if (eq < 1) return false;
+	const key = entry.slice(0, eq);
+	const value = entry.slice(eq + 1);
+	const def = amenities.find((a) => a.key === key);
+	if (!def || def.visibility === 'members') return false;
+	if (def.kind === 'bool') return value === 'true' || value === 'false';
+	if (def.kind === 'enum') return def.options.some((o) => o.value === value);
+	return false;
+}
+
 export function amenityValueLabel(def: AmenityDef, value: unknown): string | undefined {
 	if (value === undefined || value === null) return undefined;
 	if (def.kind === 'bool') return value ? 'Yes' : 'No';

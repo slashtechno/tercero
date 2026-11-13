@@ -52,4 +52,12 @@ describe.skipIf(!hasDb)('members-only amenities', async () => {
 			expect(await res.text()).toContain('hunter2');
 		}
 	});
+	it('refuses to filter by a members-only or unknown field, so a guess cannot reveal the value', async () => {
+		const list = `/public/communities/${slug}/places`;
+		for (const query of ['wifiPassword=hunter2', 'nosuchfield=true', 'wifi=maybe', 'price=bogus']) {
+			const res = await app.request(`${list}?amenity=${query}`);
+			expect(res.status, query).toBe(400);
+		}
+		expect((await app.request(`${list}?amenity=wifi=true`)).status).toBe(200);
+	});
 });
