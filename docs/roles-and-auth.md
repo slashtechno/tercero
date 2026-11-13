@@ -63,6 +63,23 @@ email and names are cleared, and favorites, follows, notifications and check-ins
 withdrawn. Approved content stays. The account is then deleted at the sign-in provider. If that call fails, the next
 request answers 401 `ACCOUNT_DELETED` and the app retries it, then signs the user out.
 
+## Clerk settings
+In the Clerk dashboard (names may change; the reasons hold):
+
+| Setting | Choose | Why |
+|---|---|---|
+| Email address | required, verified (code or link) | Admin bootstrap trusts only a verified primary email |
+| First and last name | off | Optional. Without them the public name is the username, else "Member". Members pick their own in *Me → Settings* |
+| Username | off, or on if you want a nicer default public name | Not used for anything else |
+| Phone number | off | The app never reads it |
+| Social logins | fine | They return verified emails |
+| Users can delete their own account | off | Deleting in Clerk skips our scrub. Use *Me → Settings → Delete account*, which deletes both. *Admin → Maintenance* finds accounts deleted behind our back |
+| Restricted sign-up (allowlist) | off | The site is public |
+| Bot protection | on | Free, and the API has no other sign-up defence |
+
+Nothing else is needed: the app uses no webhooks and reads the profile on first sign-in, then about once a day.
+Production needs `API_CORS_ORIGINS` to equal your site's origin, because Clerk tokens are accepted only from there.
+
 ## Add or swap a provider
 Four edits, and the compiler lists what is missing:
 1. **API:** a file in `packages/auth/src/providers/` that implements `AuthProvider` (`packages/auth/src/provider.ts`):

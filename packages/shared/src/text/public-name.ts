@@ -6,10 +6,10 @@ export function defaultPublicName(p: {
 	firstName?: string;
 	lastName?: string;
 	username?: string;
-	email?: string;
 }): string {
 	const first = p.firstName?.trim();
 	const lastInitial = p.lastName?.trim().charAt(0);
 	if (first) return lastInitial ? `${first} ${lastInitial.toUpperCase()}.` : first;
-	return p.username?.trim() || p.email?.split('@')[0] || 'Member';
+	// Never the email: its first part often names the person. They can pick a name in Me → Settings.
+	return p.username?.trim() || 'Member';
 }
