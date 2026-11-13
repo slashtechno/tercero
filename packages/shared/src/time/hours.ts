@@ -22,11 +22,27 @@ const timeSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'HH:MM (24-hour
 export const hoursIntervalSchema = z.object({ open: timeSchema, close: timeSchema });
 export type HoursInterval = z.infer<typeof hoursIntervalSchema>;
 
-export const weeklyHoursSchema = z.object(
-	Object.fromEntries(
+/**
+ * A date range (local dates, both ends included) that replaces the weekly hours.
+ * Use it for holidays, special events, and seasonal closures. `intervals: []` means closed.
+ */
+const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'YYYY-MM-DD');
+export const hoursExceptionSchema = z
+	.object({
+		from: dateSchema,
+		to: dateSchema,
+		intervals: z.array(hoursIntervalSchema).max(3).default([]),
+		note: z.string().trim().max(100).default(''),
+	})
+	.refine((e) => e.from <= e.to, { message: '"to" must not be before "from"' });
+export type HoursException = z.infer<typeof hoursExceptionSchema>;
+
+export const weeklyHoursSchema = z.object({
+	...(Object.fromEntries(
 		weekdays.map((d) => [d, z.array(hoursIntervalSchema).max(3).default([])]),
-	) as Record<Weekday, z.ZodDefault<z.ZodArray<typeof hoursIntervalSchema>>>,
-);
+	) as Record<Weekday, z.ZodDefault<z.ZodArray<typeof hoursIntervalSchema>>>),
+	exceptions: z.array(hoursExceptionSchema).max(40).default([]),
+});
 export type WeeklyHours = z.infer<typeof weeklyHoursSchema>;
 
 export function isValidTimeZone(tz: string): boolean {
@@ -43,10 +59,16 @@ const toMinutes = (hhmm: string) => {
 	return h * 60 + m;
 };
 
-/** Weekday and minutes-since-midnight of `date` in `timeZone`. */
-export function localTime(date: Date, timeZone: string): { day: Weekday; minutes: number } {
+/** Local date (YYYY-MM-DD), weekday, and minutes-since-midnight of `date` in `timeZone`. */
+export function localTime(
+	date: Date,
+	timeZone: string,
+): { date: string; day: Weekday; minutes: number } {
 	const parts = new Intl.DateTimeFormat('en-US', {
 		timeZone,
+		year: 'numeric',
+		month: '2-digit',
+		day: '2-digit',
 		weekday: 'short',
 		hour: '2-digit',
 		minute: '2-digit',
@@ -54,7 +76,24 @@ export function localTime(date: Date, timeZone: string): { day: Weekday; minutes
 	}).formatToParts(date);
 	const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '';
 	const day = get('weekday').toLowerCase().slice(0, 3) as Weekday;
-	return { day, minutes: Number(get('hour')) * 60 + Number(get('minute')) };
+	return {
+		date: `${get('year')}-${get('month')}-${get('day')}`,
+		day,
+		minutes: Number(get('hour')) * 60 + Number(get('minute')),
+	};
+}
+
+/** The calendar day before a YYYY-MM-DD date. */
+export function previousDate(ymd: string): string {
+	const d = new Date(`${ymd}T00:00:00Z`);
+	d.setUTCDate(d.getUTCDate() - 1);
+	return d.toISOString().slice(0, 10);
+}
+
+/** The opening intervals for one local date. An exception wins over the weekly hours. */
+export function intervalsOn(hours: WeeklyHours, ymd: string, day: Weekday): HoursInterval[] {
+	const exception = hours.exceptions.find((e) => e.from <= ymd && ymd <= e.to);
+	return exception ? exception.intervals : hours[day];
 }
 
 const previousDay = (d: Weekday): Weekday =>
@@ -63,18 +102,23 @@ const previousDay = (d: Weekday): Weekday =>
 /** True/false when hours are known, null when they are not (unknown is not "closed"). */
 export function isOpenAt(hours: WeeklyHours | null, date: Date, timeZone: string): boolean | null {
 	if (!hours) return null;
-	const { day, minutes } = localTime(date, timeZone);
-	const today = hours[day].some((i) => {
+	const { date: ymd, day, minutes } = localTime(date, timeZone);
+	const today = intervalsOn(hours, ymd, day).some((i) => {
 		const open = toMinutes(i.open);
 		const close = toMinutes(i.close);
 		return close > open ? minutes >= open && minutes < close : minutes >= open;
 	});
 	// Yesterday's overnight intervals that have not closed yet.
-	const spill = hours[previousDay(day)].some((i) => {
+	const spill = intervalsOn(hours, previousDate(ymd), previousDay(day)).some((i) => {
 		const close = toMinutes(i.close);
 		return close <= toMinutes(i.open) && minutes < close;
 	});
 	return today || spill;
+}
+
+/** Exceptions that have not ended yet, soonest first. Past ones stay in the data and are ignored here. */
+export function upcomingExceptions(hours: WeeklyHours, today: string): HoursException[] {
+	return hours.exceptions.filter((e) => e.to >= today).sort((a, b) => a.from.localeCompare(b.from));
 }
 
 export function formatIntervals(intervals: HoursInterval[]): string {
