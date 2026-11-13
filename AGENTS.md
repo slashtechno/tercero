@@ -36,7 +36,7 @@
 - **Seams stay clean.** Vendor SDKs (Clerk, aws4fetch, Ollama…) are imported only inside `providers/` folders.
 - **Web data flow.** SvelteKit `load` → Hono RPC client (`unwrap()`); never `+page.server.ts` or form actions
   (absent in the Capacitor build). Authed areas set `ssr = false`. Repeated Tailwind → a `$ui` component.
-- **Done means:** `bun run check` passes (docs:check + typecheck incl. web svelte-check + lint + tests),
+- **Done means:** `bun run check` passes (docs:check, which also lints prose for sentence length and known non-STE words, + typecheck incl. web svelte-check + lint + tests),
   `BUILD_TARGET=node bun run --cwd apps/web build` succeeds (CI runs both), and `bun run e2e` if the suggest/review
   flow or the web shell changed. Follow the change map in `README.md`.
 - Files stay under ~300 lines; commit messages are one imperative line; no attribution trailers.
