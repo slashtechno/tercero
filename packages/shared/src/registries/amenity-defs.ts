@@ -4,6 +4,7 @@ import type { AmenityDef } from './amenities.ts';
  * The amenity list. Edit this file to add, remove, or change a field. Nothing else needs a change.
  * `requires`: show the field only when the named parent field is set (true, or any enum value except 'none').
  * `members`: send the value only to signed-in members.
+ * `quick`: show a one-tap filter chip for this yes/no field.
  * Order here is the order on the screen.
  */
 const yesNo = [
@@ -36,7 +37,7 @@ export const amenityDefs = [
 	{ key: 'localOwned', label: 'Locally owned', kind: 'bool', icon: 'heart', group: 'cost' },
 
 	// Facilities
-	{ key: 'wifi', label: 'Wi-Fi', kind: 'bool', icon: 'wifi', group: 'facilities' },
+	{ key: 'wifi', label: 'Wi-Fi', kind: 'bool', icon: 'wifi', group: 'facilities', quick: true },
 	{
 		key: 'wifiPassword',
 		label: 'Wi-Fi password',
@@ -47,8 +48,22 @@ export const amenityDefs = [
 		requires: 'wifi',
 		visibility: 'members',
 	},
-	{ key: 'outlets', label: 'Power outlets', kind: 'bool', icon: 'plug', group: 'facilities' },
-	{ key: 'restroom', label: 'Restroom', kind: 'bool', icon: 'restroom', group: 'facilities' },
+	{
+		key: 'outlets',
+		label: 'Power outlets',
+		kind: 'bool',
+		icon: 'plug',
+		group: 'facilities',
+		quick: true,
+	},
+	{
+		key: 'restroom',
+		label: 'Restroom',
+		kind: 'bool',
+		icon: 'restroom',
+		group: 'facilities',
+		quick: true,
+	},
 	{
 		key: 'restroomCount',
 		label: 'Restrooms',
@@ -103,10 +118,18 @@ export const amenityDefs = [
 		kind: 'bool',
 		icon: 'accessible',
 		group: 'access',
+		quick: true,
 	},
 	{ key: 'ramp', label: 'Wheelchair ramp', kind: 'bool', icon: 'accessible', group: 'access' },
 	{ key: 'transit', label: 'Near public transit', kind: 'bool', icon: 'bus', group: 'access' },
-	{ key: 'bikeParking', label: 'Bike parking', kind: 'bool', icon: 'bike', group: 'access' },
+	{
+		key: 'bikeParking',
+		label: 'Bike parking',
+		kind: 'bool',
+		icon: 'bike',
+		group: 'access',
+		quick: true,
+	},
 	{
 		key: 'parking',
 		label: 'Car parking',
@@ -197,7 +220,14 @@ export const amenityDefs = [
 	},
 	{ key: 'naturalLight', label: 'Natural light', kind: 'bool', icon: 'sun', group: 'vibe' },
 	{ key: 'liveMusic', label: 'Live music', kind: 'bool', icon: 'music', group: 'vibe' },
-	{ key: 'familyFriendly', label: 'Family friendly', kind: 'bool', icon: 'users', group: 'vibe' },
+	{
+		key: 'familyFriendly',
+		label: 'Family friendly',
+		kind: 'bool',
+		icon: 'users',
+		group: 'vibe',
+		quick: true,
+	},
 	{
 		key: 'revisit',
 		label: 'Worth many visits',
