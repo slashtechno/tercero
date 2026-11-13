@@ -17,6 +17,10 @@ Members never edit the catalogue. They send a suggestion, a moderator reviews it
   field-by-field diff of old → new. Then *Approve & apply* or *Reject*, with an optional note to the submitter.
 - *Photos* is the photo queue: approve, reject, reorder ([photos](photos.md)).
 
+**Adding a place as staff** takes the same path: a moderator or admin sends a *Suggest a place* form, opens it in
+*Staff → Suggestions*, and approves it. Self-review is allowed and sends no notice. Nothing publishes a place in one
+step yet (see [ROADMAP](../ROADMAP.md)).
+
 ## Types and states
 | Type | Approval does |
 |---|---|

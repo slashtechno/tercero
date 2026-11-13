@@ -127,4 +127,3 @@ async function nearMe() {
 	{#if others.length}{@render list(others)}{/if}
 {/if}
 
-<p class="mt-8 text-center text-sm text-ink-muted"><a href="/welcome" class="hover:text-ink hover:underline">About {brand.name}</a></p>

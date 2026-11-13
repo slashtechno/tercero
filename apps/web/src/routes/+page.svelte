@@ -13,4 +13,4 @@ $effect(() => {
 });
 </script>
 
-<Landing communities={data.communities} />
+<Landing communities={data.communities} featured={data.featured} />

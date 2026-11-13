@@ -36,6 +36,10 @@ The bucket must allow public reads, because pages link straight to the files. Op
 reachable from the internet), Cloudflare R2, Backblaze B2. Variables are in [configuration](configuration.md). To
 switch stores, copy the files yourself first. Nothing migrates them.
 
+If you leave `STORAGE_PROVIDER` unset in production, it is `local`. The API then refuses to start: on Vercel it says to
+use `s3`, and elsewhere it names `API_PUBLIC_URL` if that is still a localhost value. Photos need a bucket. Without
+one, nothing else is affected, but the API will not run until you set it.
+
 ## When something fails
 | Failure | Result |
 |---|---|

@@ -1,5 +1,5 @@
-import { loadCommunities } from '$features/communities/load.ts';
+import { loadLanding } from '$features/communities/load.ts';
 
 export async function load({ fetch }) {
-	return { communities: await loadCommunities(fetch) };
+	return await loadLanding(fetch);
 }

@@ -17,6 +17,11 @@ if (env.NODE_ENV === 'production') {
 	if (isLocal('API_CORS_ORIGINS')) stale.push('API_CORS_ORIGINS');
 	if (env.STORAGE_PROVIDER === 'local' && isLocal('API_PUBLIC_URL')) stale.push('API_PUBLIC_URL');
 	if (readVar('EMAIL_PROVIDER') !== 'log' && isLocal('EMAIL_FROM')) stale.push('EMAIL_FROM');
+	// Vercel's disk is read-only and temporary, so `local` storage cannot keep photos there.
+	if (env.STORAGE_PROVIDER === 'local' && process.env.VERCEL)
+		throw new Error(
+			'STORAGE_PROVIDER=local cannot keep files on Vercel; set STORAGE_PROVIDER=s3 (docs/photos.md)',
+		);
 	if (stale.length)
 		throw new Error(
 			`${stale.join(', ')} still point at localhost; set the production values (docs/configuration.md)`,

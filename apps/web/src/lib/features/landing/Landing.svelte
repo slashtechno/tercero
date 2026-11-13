@@ -1,11 +1,18 @@
 <script lang="ts">
 import { brand } from '@tercero/shared';
-import type { Community } from '$lib/api/types.ts';
+import PlaceCard from '$features/places/PlaceCard.svelte';
+import type { Community, PlaceSummary } from '$lib/api/types.ts';
 import { session } from '$lib/auth';
 import { plural } from '$lib/format/text.ts';
 import { Button, Icon } from '$ui';
 
-const { communities }: { communities: Community[] } = $props();
+const {
+	communities,
+	featured,
+}: {
+	communities: Community[];
+	featured: { community: Community; places: PlaceSummary[] } | null;
+} = $props();
 
 const points = [
 	{
@@ -47,7 +54,7 @@ const points = [
 				{/if}
 			</header>
 
-			<div class="mt-14 grid items-center gap-10 sm:mt-20 sm:grid-cols-[1.4fr_1fr]">
+			<div class="mt-14 grid items-center gap-10 sm:mt-20 sm:grid-cols-[1.2fr_1fr]">
 				<div>
 					<h1 class="text-4xl font-semibold leading-[1.05] tracking-tight sm:text-6xl">
 						Somewhere to be that is not home or work.
@@ -64,15 +71,26 @@ const points = [
 						{/if}
 					</div>
 				</div>
-				<svg viewBox="0 0 320 320" class="mx-auto w-48 sm:w-full" aria-hidden="true">
-					<circle cx="160" cy="180" r="130" fill="#f2c14e" opacity="0.16" />
-					<circle cx="160" cy="180" r="84" fill="#f2c14e" opacity="0.18" />
-					<g transform="translate(40 40) scale(0.234)">
-						<path d="M332 792V472a180 180 0 0 1 360 0v320" fill="none" stroke="#fff" stroke-width="84" stroke-linecap="round" stroke-linejoin="round" />
-						<circle cx="512" cy="560" r="62" fill="#f2c14e" />
-						<path d="M252 792h520" stroke="#fff" stroke-width="84" stroke-linecap="round" />
-					</g>
-				</svg>
+				{#if featured}
+					<div class="rounded-card bg-surface p-3 text-ink shadow-2xl shadow-black/30 sm:rotate-1">
+						<p class="px-2 pb-2 pt-1 text-sm font-medium text-ink-muted">Live in {featured.community.name}</p>
+						<ul class="divide-y divide-line">
+							{#each featured.places as p (p.id)}
+								<li><PlaceCard place={p} href="/c/{featured.community.slug}/p/{p.slug}" /></li>
+							{/each}
+						</ul>
+					</div>
+				{:else}
+					<svg viewBox="0 0 320 320" class="mx-auto w-48 sm:w-full" aria-hidden="true">
+						<circle cx="160" cy="180" r="130" fill="#f2c14e" opacity="0.16" />
+						<circle cx="160" cy="180" r="84" fill="#f2c14e" opacity="0.18" />
+						<g transform="translate(40 40) scale(0.234)">
+							<path d="M332 792V472a180 180 0 0 1 360 0v320" fill="none" stroke="#fff" stroke-width="84" stroke-linecap="round" stroke-linejoin="round" />
+							<circle cx="512" cy="560" r="62" fill="#f2c14e" />
+							<path d="M252 792h520" stroke="#fff" stroke-width="84" stroke-linecap="round" />
+						</g>
+					</svg>
+				{/if}
 			</div>
 		</div>
 	</section>
@@ -113,17 +131,10 @@ const points = [
 		<div class="mx-auto max-w-5xl px-5 py-12 sm:flex sm:items-center sm:justify-between sm:gap-8">
 			<div>
 				<h2 class="text-2xl font-semibold tracking-tight">Know a place that belongs here?</h2>
-				<p class="mt-1 text-ink-muted">Add it in a minute. A moderator checks it, then it appears on the map.</p>
+				<p class="mt-1 text-ink-muted">Add it in a minute. A moderator checks it, then it appears on the map. Places come from community members, so details can be out of date.</p>
 			</div>
 			<Button href={session.signedIn ? '/explore' : '/sign-up'} class="mt-5 shrink-0 sm:mt-0">{session.signedIn ? 'Choose a community' : 'Join and add a place'}</Button>
 		</div>
 	</section>
 
-	<footer class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-5 py-8 text-sm text-ink-muted">
-		<span>{brand.name}</span>
-		<nav class="flex gap-5" aria-label="Footer">
-			<a href="/explore" class="hover:text-ink">Explore</a>
-			<a href="/sign-in" class="hover:text-ink">Sign in</a>
-		</nav>
-	</footer>
 </div>

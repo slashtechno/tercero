@@ -35,6 +35,11 @@ What to build next, and why people would use the app because of it. Not a change
 - **Why:** sharing is how a local app grows.
 - **Touches:** web head tags; optionally `@vercel/og`.
 
+### Staff publish in one step
+- **What:** a *Publish now* option on the suggest form for moderators and admins. It runs the same approval code.
+- **Why:** adding a place today takes suggest, open the queue, approve. That is slow for the people filling a map.
+- **Touches:** `packages/core` suggestions service, the suggest page.
+
 ### Contributor feedback
 - **What:** a member sees how many of their suggestions were approved, and when one of their places is viewed or confirmed.
 - **Why:** contributors keep contributing when they see the result.

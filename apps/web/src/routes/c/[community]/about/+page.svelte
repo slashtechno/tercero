@@ -19,6 +19,7 @@ const c = $derived(data.community);
 	<h1 class="text-2xl font-semibold tracking-tight">{c.name}</h1>
 	<p class="mt-1 text-sm text-ink-muted">{plural(c.stats.places, 'place')} · {plural(c.stats.followers, 'follower')}</p>
 	{#if c.description}<p class="mt-3 text-[15px] leading-relaxed">{c.description}</p>{/if}
+	<p class="mt-3 text-xs text-ink-muted">Places and details come from community members and may be out of date.</p>
 	<div class="mt-4"><FollowButton communityId={c.id} /></div>
 </header>
 
