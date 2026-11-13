@@ -45,14 +45,11 @@ payload after submission. To change a payload, reject the suggestion and submit 
   `http/errors.ts` produces `{ error: { code, message, details? } }`.
 - Responses pass through `serializePlace` / `serializeImage`, which turn storage keys into URLs.
 - Every list is cursor-paginated: `{ items, nextCursor }` (plus extras like `unread`); the next page comes from
-  `?cursor=<nextCursor>&limit=` (1-100, default 30). Cursors are keyset: the sort value of the last item plus its id
-  (`shared/cursor.ts`, `repositories/pagination.ts`), so rows added or deleted between pages never skip or repeat
-  results, even when the cursor row is gone. Clients treat cursors as opaque; a malformed cursor is a 400. Bounded, not
+  `?cursor=<nextCursor>&limit=` (1-100, default 30). Cursors are keyset cursors. A cursor holds the sort value of the last item and its id (`shared/cursor.ts`, `repositories/pagination.ts`). Rows that change between pages never skip or repeat results. This is also true when the cursor row is gone. Clients treat cursors as opaque; a malformed cursor is a 400. Bounded, not
   paged: taxonomy (`/public/categories`, `/public/tags`), `/public/communities` and the CSV export.
 - Error codes come from `http/errors.ts`: a `ZodError` from a service gives 400 `VALIDATION`; the global `bodyLimit`
   gives 413 `TOO_LARGE`. The client treats an unknown code as `ERROR`.
-- Place lists use name order by default. `sort=relevance` (default when `q` is set; Postgres full-text) and
-  `sort=distance` (needs `near`) rank every matching place in memory; the cursor is the rank or distance plus the id.
+- Place lists use name order by default. `sort=relevance` is the default when `q` is set. It uses Postgres full-text search. `sort=distance` needs `near`. Both rank every matching place in memory. The cursor holds the rank or distance and the id.
   `openNow=true` filters on the structured hours and scans until the page is full (`packages/core/src/places/list.ts`).
 - A merged place answers 404 with `details.movedTo` set to the surviving slug. The web redirects.
 - Abuse limits: core counts rows in the DB (`MAX_PENDING_SUGGESTIONS`, `MAX_PENDING_IMAGES` per member) and answers 429
@@ -67,8 +64,7 @@ payload after submission. To change a payload, reject the suggestion and submit 
 | `clerk` | session cookie or `Authorization: Bearer`, from `API_CORS_ORIGINS` + Capacitor origins only | `@clerk/backend`; no webhooks |
 
 Each authenticated request finds or creates the `User` by `(provider, subject)`, which is safe when first requests
-race. It builds `Principal { userId, role }` (`core.resolveCaller`). The API pulls email and private names from the
-vendor at most once a day, as a best effort; nothing relies on the vendor to push changes. A deleted account answers
+race. It builds `Principal { userId, role }` (`core.resolveCaller`). The API pulls email and private names from the vendor at most once a day. This is a best effort. Nothing relies on the vendor to push changes. A deleted account answers
 401 `ACCOUNT_DELETED`, and the web signs out. The API retries the delete on that request when the vendor still has the
 account. Web: `providers/ClerkBridge` or `providers/DevBridge` fills the `session` store; only
 `apps/web/src/lib/auth/providers/` imports `svelte-clerk`. Sign-in accepts `?next=`, same-origin paths only.

@@ -94,7 +94,7 @@ async function exportCsv() {
 }
 </script>
 
-<PageHeader title="Moderation" subtitle="Every community; filter to focus on one">
+<PageHeader title="Review queue" subtitle={suggestions.items.length || images.items.length ? `${suggestions.items.length}${suggestions.hasMore ? "+" : ""} suggestions · ${images.items.length}${images.hasMore ? "+" : ""} photos waiting` : "Nothing is waiting"}>
 	{#snippet actions()}
 		{#if hasRole(me.principal, 'ADMIN')}<Button size="sm" variant="secondary" href="/admin">Admin</Button>{/if}
 	{/snippet}

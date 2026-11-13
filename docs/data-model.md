@@ -49,12 +49,8 @@ erDiagram
   To swap auth, set a new provider and backfill `authSubject`. No other table knows about Clerk.
 - **`Place.attributes` is JSONB**; `amenitiesSchema` checks it against the amenity registry. To add an amenity, edit the
   registry; no migration is needed. Filters use JSON path equality (`attributes->'wifi' = true`), sufficient at
-  community scale; add a GIN index above ~50k places. A registry entry can set `requires` (a parent key; the field stays
-  only while the parent has a value), `visibility: 'members'` (the API removes it for callers who are not signed in, see
-  `serializePlace` in `apps/api/src/features/places/serialize.ts`), and `quick` (a filter chip).
-- **No `DRAFT` place status.** Unpublished proposals are `Suggestion` rows. A `Place` row always represents a place
-  that was published before: `PUBLISHED` → `ARCHIVED` (hidden everywhere) or `CLOSED` (hidden from lists, badge on its
-  detail page).
+  community scale; add a GIN index above ~50k places. A registry entry can set three options. `requires` is a parent key: the field stays only while the parent has a value. `visibility: 'members'` makes the API remove the field for callers who are not signed in (see `serializePlace` in `apps/api/src/features/places/serialize.ts`). `quick` shows the field as a filter chip.
+- **No `DRAFT` place status.** Unpublished proposals are `Suggestion` rows. A `Place` row always is a place that was published before. It moves from `PUBLISHED` to `ARCHIVED` or `CLOSED`. `ARCHIVED` places are hidden everywhere. `CLOSED` places are hidden from lists and show a badge on their detail page.
 - **The `type` field fixes the `Suggestion.payload` shape** (`suggestionInputSchema` discriminated union). The apply
   logic is `packages/core/src/suggestions/service.ts#applyPayload`, one `case` per type.
 - **`Place.hours`** is JSON (`weeklyHoursSchema`); `null` = unknown, in `Community.timezone`. An `exceptions` list

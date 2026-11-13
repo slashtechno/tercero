@@ -28,7 +28,7 @@ $effect(() => {
 });
 </script>
 
-<PageHeader title="Admin" back="/staff" />
+<PageHeader title="Admin" subtitle="Communities, categories, people and upkeep" back="/staff" />
 
 {#if session.status === 'loading' || me.loading}<Spinner />
 {:else if !session.signedIn}<SignInPrompt action="manage the app" />

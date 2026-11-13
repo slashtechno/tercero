@@ -87,8 +87,7 @@ cannot satisfy the list. `db:grant-admin` remains for local development and end-
 so nothing runs on your own server.
 
 ## 0019 — The list is a list, and the details wait behind one control <a id="0019"></a>
-The goal is that people prefer the app to a map search. A place row shows a colored sign tile (the color comes from
-the category slug), the name, whether it is open, up to three facts, and the distance. The list screen has one
+The goal is that people prefer the app to a map search. A place row shows a colored sign tile, the name, the open state, up to three facts, and the distance. The category slug sets the color. The list screen has one
 search field, one row of categories, and one Filters button that opens a sheet. Follow and About moved to the About
 page. On the place page, key facts come first and each detail group opens on demand. The type is Atkinson Hyperlegible
 Next, bundled with the app so the offline build works. Its slashed zero is intentional and stays.
@@ -104,8 +103,5 @@ hard-coded to the public OpenStreetMap server, which allows light use only. `PUB
 
 ## 0021 — The leaderboard is removed <a id="0021"></a>
 A ranking of contributors adds a public score, a route, a query and an opt-out rule. A local-places catalogue does not
-need it, and it pushes people to submit many small edits. Research on contribution agrees: rank feedback widens the gap between
-users (Tsvetkova 2022), and the best-supported methods are one-tap confirms, a visible freshness date, and a quick
-human reply to each suggestion. The app has all three (check-ins, `Freshness`, review notifications). The activity feed stays and still hides members who opt out.
-The merge tool, the CSV export, check-ins and `db-doctor` stay: each one keeps catalogue data correct, and a
-hobbyist maintainer cannot do that work by hand in SQL. Remove them only when a real need to do so appears.
+need it, and it pushes people to submit many small edits. Research agrees. Rank feedback widens the gap between users (Tsvetkova 2022). The best-supported methods are one-tap confirms, a visible freshness date, and a quick human reply to each suggestion. The app has all three (check-ins, `Freshness`, review notifications). The activity feed stays and still hides members who opt out.
+The merge tool, the CSV export, check-ins and `db-doctor` stay. Each one keeps catalogue data correct. A hobbyist maintainer cannot do that work by hand in SQL. The Capacitor mobile build also stays. The owner asked for it, and the build is generated, so it needs no upkeep until the owner changes it. Remove them only when a real need to do so appears.
