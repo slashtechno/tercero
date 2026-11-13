@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isOpenAt, localTime, weeklyHoursSchema } from './hours.ts';
+import { isOpenAt, localTime, upcomingExceptions, weeklyHoursSchema } from './hours.ts';
 
 const tz = 'America/New_York';
 // 2026-09-29 is a Tuesday. 16:00 UTC = 12:00 in New York (EDT, UTC-4).
@@ -13,7 +13,11 @@ describe('opening hours', () => {
 	});
 
 	it('reads local weekday and time', () => {
-		expect(localTime(at('2026-09-29T16:00:00Z'), tz)).toEqual({ day: 'tue', minutes: 720 });
+		expect(localTime(at('2026-09-29T16:00:00Z'), tz)).toEqual({
+			date: '2026-09-29',
+			day: 'tue',
+			minutes: 720,
+		});
 	});
 	it('is open inside an interval and closed outside', () => {
 		expect(isOpenAt(hours, at('2026-09-29T16:00:00Z'), tz)).toBe(true);
@@ -27,5 +31,30 @@ describe('opening hours', () => {
 	it('treats 00:00–00:00 as 24 hours and unknown as null', () => {
 		expect(isOpenAt(hours, at('2026-10-04T15:00:00Z'), tz)).toBe(true); // Sun 11:00
 		expect(isOpenAt(null, at('2026-10-04T15:00:00Z'), tz)).toBeNull();
+	});
+});
+
+describe('hours exceptions', () => {
+	const hours = weeklyHoursSchema.parse({
+		tue: [{ open: '08:00', close: '20:00' }],
+		wed: [{ open: '08:00', close: '20:00' }],
+		exceptions: [
+			{ from: '2026-09-29', to: '2026-09-29', note: 'Holiday' }, // Tue: closed all day
+			{ from: '2026-12-24', to: '2026-12-25', intervals: [{ open: '10:00', close: '14:00' }] },
+		],
+	});
+	it('closes the place on an exception day with no intervals', () => {
+		expect(isOpenAt(hours, at('2026-09-29T16:00:00Z'), tz)).toBe(false); // Tue 12:00
+	});
+	it('uses the exception intervals instead of the weekly ones', () => {
+		expect(isOpenAt(hours, at('2026-12-24T17:00:00Z'), tz)).toBe(true); // Thu 12:00
+		expect(isOpenAt(hours, at('2026-12-24T22:00:00Z'), tz)).toBe(false); // Thu 17:00
+	});
+	it('keeps normal hours on other dates', () => {
+		expect(isOpenAt(hours, at('2026-10-06T16:00:00Z'), tz)).toBe(true); // next Tue 12:00
+	});
+	it('accepts old data without exceptions and lists only upcoming ones', () => {
+		expect(weeklyHoursSchema.parse({}).exceptions).toEqual([]);
+		expect(upcomingExceptions(hours, '2026-10-01').map((e) => e.from)).toEqual(['2026-12-24']);
 	});
 });

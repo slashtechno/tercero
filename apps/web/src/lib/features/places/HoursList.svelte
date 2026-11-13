@@ -2,6 +2,7 @@
 import {
 	formatIntervals,
 	localTime,
+	upcomingExceptions,
 	type WeeklyHours,
 	weekdayLabels,
 	weekdays,
@@ -14,6 +15,9 @@ let {
 	openNow,
 }: { hours: WeeklyHours | null; timezone: string; openNow: boolean | null } = $props();
 const today = $derived(localTime(new Date(), timezone).day);
+const exceptions = $derived(
+	hours ? upcomingExceptions(hours, localTime(new Date(), timezone).date) : [],
+);
 </script>
 
 <section class="rounded-card border border-line bg-surface p-3 text-sm">
@@ -31,5 +35,19 @@ const today = $derived(localTime(new Date(), timezone).day);
 				<dd class={d === today ? 'font-medium' : ''}>{formatIntervals(hours[d])}</dd>
 			{/each}
 		</dl>
+		{#if exceptions.length}
+			<div class="mt-2 border-t border-line pt-2">
+				<p class="mb-1 font-medium">Special hours</p>
+				<ul class="space-y-0.5">
+					{#each exceptions as e, i (i)}
+						<li>
+							<span class="font-medium">{e.from === e.to ? e.from : `${e.from}–${e.to}`}</span>
+							<span> · {formatIntervals(e.intervals)}</span>
+							{#if e.note}<span class="text-ink-muted"> · {e.note}</span>{/if}
+						</li>
+					{/each}
+				</ul>
+			</div>
+		{/if}
 	{/if}
 </section>

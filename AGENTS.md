@@ -3,6 +3,15 @@
 > For AI agents, **not** human documentation. Keep it short. The human docs are `README.md` (entry point) and
 > `docs/` (one file per topic); read them first and update them as part of any change.
 
+## Goals (the owner set these; they override the status quo)
+- **UX target:** people choose this app over Google Maps to find a third place. Judge each screen by that. Speed, a good map, honest filters, and clear place pages matter most.
+- **DX target:** a hobbyist developer can maintain and extend the app without AI. Keep code simple and explicit.
+- **Free reign:** nothing in the current structure, UI, UX, or schema is protected. Rewrite it if the result is simpler or better.
+- **Cost:** keep operating cost at $0. Hosting: Vercel free plan. Database: Neon free plan. Files and backups: Garage (S3) on the owner's homelab or Cloudflare R2.
+- **Operations:** deploy must need no manual SQL. Migrations and seed data run by themselves.
+- **Scope:** build what the app will need soon. Leave out far-fetched features.
+- **Language:** write docs, UI text, and errors in ASD-STE100 (short active sentences, one word for one meaning).
+
 ## Rules that are not obvious from the README
 - **Humans maintain this without AI.** Boring, explicit code over clever abstractions. If a change needs a
   paragraph to explain, restructure it or put the paragraph in the relevant `docs/` topic file.
