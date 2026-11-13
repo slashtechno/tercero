@@ -108,7 +108,7 @@ export const configSpec = [
 		key: 'STORAGE_PROVIDER',
 		group: 'Storage',
 		description:
-			'`local` (disk, served by the API; Docker/VPS only) or `s3` (R2 / MinIO / AWS; use this on Vercel).',
+			'`local` (disk, served by the API; Docker/VPS only) or `s3` (any S3-compatible bucket: Garage, R2, B2, MinIO, AWS; use this on Vercel).',
 		default: 'local',
 		usedBy: ['api', 'tools'],
 	},
@@ -131,7 +131,7 @@ export const configSpec = [
 	{
 		key: 'S3_REGION',
 		group: 'Storage',
-		description: 'Region; `auto` for R2 and MinIO.',
+		description: 'Region; use `auto` or `garage` or `us-east-1` as your service says.',
 		default: 'auto',
 		usedBy: ['api', 'tools'],
 	},

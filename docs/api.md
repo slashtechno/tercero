@@ -41,7 +41,7 @@ payload after submission. To change a payload, reject the suggestion and submit 
 ## Conventions
 - Inputs: call `validate(target, schema)` with schemas from `@tercero/shared`. Do not call `zValidator` directly; the
   400 literal it returns lets the web client separate the error type from the success type.
-- Parent params: `param(c, 'communityId')`. Errors: throw `DomainError` (core) or `HTTPException`. The one mapper in
+- Parent params: `param(c, 'communitySlug')`. Errors: throw `DomainError` (core) or `HTTPException`. The one mapper in
   `http/errors.ts` produces `{ error: { code, message, details? } }`.
 - Responses pass through `serializePlace` / `serializeImage`, which turn storage keys into URLs.
 - Every list is cursor-paginated: `{ items, nextCursor }` (plus extras like `unread`); the next page comes from
