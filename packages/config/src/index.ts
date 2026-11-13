@@ -1,16 +1,18 @@
+import { platformDefaults } from './platform.ts';
 import { type ConfigKey, configSpec, type VarSpec } from './spec.ts';
 
+export { platformDefaults } from './platform.ts';
 export { type ConfigKey, configSpec, type VarSpec } from './spec.ts';
 
 // Widen: `as const` narrows away optional fields on individual entries.
 const spec: readonly VarSpec[] = configSpec;
 const specByKey = new Map(spec.map((v) => [v.key, v]));
 
-/** Value of one variable with the spec default applied. Empty strings count as unset. */
+/** Value of one variable: the environment, else what the platform knows (Vercel), else the spec default. Empty counts as unset. */
 export function readVar(key: ConfigKey, env: NodeJS.ProcessEnv = process.env): string | undefined {
 	const raw = env[key];
 	if (raw !== undefined && raw !== '') return raw;
-	return specByKey.get(key)?.default;
+	return platformDefaults(env)[key] ?? specByKey.get(key)?.default;
 }
 
 /** Like readVar but throws a message that names the condition, e.g. requireVar('S3_BUCKET', 'STORAGE_PROVIDER=s3'). */
@@ -51,4 +53,24 @@ export function corsOrigins(env: NodeJS.ProcessEnv = process.env): string[] {
 		.split(',')
 		.map((s) => s.trim())
 		.filter(Boolean);
+}
+
+/**
+ * Fills the PUBLIC_* variables the web build needs (SvelteKit inlines them and fails the build when one is missing).
+ * Called from apps/web/vite.config.ts before SvelteKit reads the environment.
+ * A production build on Vercel must name its sign-in provider, so a forgotten one fails here with a clear message.
+ */
+export function applyWebBuildEnv(env: NodeJS.ProcessEnv = process.env): void {
+	const set = (key: ConfigKey, value: string | undefined) => {
+		if (value !== undefined && (env[key] === undefined || env[key] === '')) env[key] = value;
+	};
+	const production = Boolean(env.VERCEL) && env.VERCEL_ENV === 'production';
+	if (production && !env.PUBLIC_AUTH_PROVIDER)
+		throw new Error('Set PUBLIC_AUTH_PROVIDER=clerk in Vercel (docs/deploying.md, step 4)');
+	if (production && env.PUBLIC_AUTH_PROVIDER === 'clerk' && !env.PUBLIC_CLERK_PUBLISHABLE_KEY)
+		throw new Error('Set PUBLIC_CLERK_PUBLISHABLE_KEY in Vercel (docs/deploying.md, step 4)');
+	for (const [key, value] of Object.entries(platformDefaults(env))) set(key as ConfigKey, value);
+	for (const v of spec) if (v.key.startsWith('PUBLIC_')) set(v.key as ConfigKey, v.default);
+	// Read by name, so they must exist even when empty.
+	set('PUBLIC_CLERK_PUBLISHABLE_KEY', '');
 }

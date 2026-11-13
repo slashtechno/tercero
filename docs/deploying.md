@@ -31,7 +31,10 @@ something on the first try. If Services fails, [decision 0024](decisions.md#0024
 ## 3. Create the Vercel project
 1. Import the GitHub repository. Set **Root Directory** to `.` and turn on *Include source files outside of the Root
    Directory*. The root `vercel.json` defines two services: `web` (`apps/web`) and `api` (`apps/api`, served under `/api`).
-2. Note the project's domain (`something.vercel.app`, or add your own). You need it for step 4.
+2. Optional: add your own domain. The site's address, the API's allowed origin and `PUBLIC_API_BASE_URL` (`/api`) are
+   filled in from Vercel's system variables, so you do not set them. Keep *Automatically expose System Environment
+   Variables* on (the default). To use a different address than Vercel's production domain, set `PUBLIC_WEB_ORIGIN` and
+   `API_CORS_ORIGINS` yourself.
 
 ## 4. Set environment variables
 In Vercel → Settings → Environment Variables, for **Production**. The services share them.
@@ -42,16 +45,14 @@ In Vercel → Settings → Environment Variables, for **Production**. The servic
 | `AUTH_PROVIDER`, `PUBLIC_AUTH_PROVIDER` | `clerk` |
 | `CLERK_SECRET_KEY`, `CLERK_PUBLISHABLE_KEY`, `PUBLIC_CLERK_PUBLISHABLE_KEY` | from Clerk (the two publishable keys are the same value) |
 | `ADMIN_EMAILS` | your email. That account becomes admin on first sign-in |
-| `PUBLIC_WEB_ORIGIN` | `https://<your domain>` |
-| `API_CORS_ORIGINS` | the same `https://<your domain>` (the production API refuses the localhost default) |
-| `PUBLIC_API_BASE_URL` | `/api` |
 | `STORAGE_PROVIDER` | `s3`, or leave unset to run without photos |
 | `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_REGION`, `S3_PUBLIC_BASE_URL` | from the bucket |
 | `PUBLIC_MAP_TILE_URL`, `PUBLIC_MAP_ATTRIBUTION` | a tile service, before real traffic (the default public OpenStreetMap server allows light use only) |
 | `EMAIL_PROVIDER`, `RESEND_API_KEY`, `EMAIL_FROM` | only for email: `resend`, the key, and an address on your verified domain |
 
-The production API refuses to start while `PUBLIC_WEB_ORIGIN` or `API_CORS_ORIGINS` still holds a localhost value, and
-the error names the variable. Use the origin without a trailing slash.
+If you set `PUBLIC_WEB_ORIGIN` or `API_CORS_ORIGINS` yourself, use the origin without a trailing slash. The production
+API refuses to start while either holds a localhost value, and the error names the variable. A production build
+without `PUBLIC_AUTH_PROVIDER` (or without the Clerk key when it is `clerk`) fails with a message that says so.
 
 ## 5. Deploy
 Trigger a production deploy (push to `main`, or *Redeploy*). The API build runs `scripts/migrate-on-deploy.sh`: it

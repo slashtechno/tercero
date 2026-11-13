@@ -65,7 +65,7 @@ export const configSpec = [
 		key: 'API_CORS_ORIGINS',
 		group: 'API',
 		description:
-			'Comma-separated browser origins allowed to call the API. Capacitor origins are always allowed.',
+			'Comma-separated browser origins allowed to call the API. Capacitor origins are always allowed. Set automatically on Vercel (the same origin as the site).',
 		default: 'http://localhost:5173',
 		usedBy: ['api'],
 	},
@@ -200,7 +200,7 @@ export const configSpec = [
 		key: 'PUBLIC_API_BASE_URL',
 		group: 'Web',
 		description:
-			'API base URL the browser and the Capacitor app call. On Vercel: `/api` (same origin). For Docker or the mobile build: the full URL, e.g. `https://example.com/api` or `https://api.example.com`.',
+			'API base URL the browser and the Capacitor app call. Set automatically on Vercel (`/api`, same origin). For Docker or the mobile build: the full URL, e.g. `https://example.com/api` or `https://api.example.com`.',
 		default: 'http://localhost:8787',
 		usedBy: ['web'],
 	},
@@ -208,7 +208,7 @@ export const configSpec = [
 		key: 'PUBLIC_WEB_ORIGIN',
 		group: 'Web',
 		description:
-			'Public origin of the website. Used for share links (the native app has no web origin of its own) and by the API for links in emails, so set it on both.',
+			'Public origin of the website. Set automatically on Vercel (the production domain, or the deployment URL on previews). Used for share links (the native app has no web origin of its own) and by the API for links in emails, so set it on both.',
 		default: 'http://localhost:5173',
 		usedBy: ['web', 'api'],
 	},
