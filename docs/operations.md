@@ -59,7 +59,7 @@ generates the example file and the tables below. `bun run check` fails when they
 
 | Variable | Required | Default | Used by | Description |
 |---|---|---|---|---|
-| `PUBLIC_API_BASE_URL` | no | `http://localhost:8787` | web | API origin the browser and the Capacitor app call. |
+| `PUBLIC_API_BASE_URL` | no | `http://localhost:8787` | web | API base URL the browser and the Capacitor app call. On Vercel: `/api` (same origin). For Docker or the mobile build: the full URL, e.g. `https://example.com/api` or `https://api.example.com`. |
 | `PUBLIC_WEB_ORIGIN` | no | `http://localhost:5173` | web, api | Public origin of the website. Used for share links (the native app has no web origin of its own) and by the API for links in emails, so set it on both. |
 | `PUBLIC_AUTH_PROVIDER` | no | `dev` | web | `dev` or `clerk`; must match the API. |
 | `PUBLIC_CLERK_PUBLISHABLE_KEY` | when PUBLIC_AUTH_PROVIDER=clerk | — | web | Clerk publishable key for the browser SDK. |
@@ -98,10 +98,13 @@ refuses localhost defaults of `PUBLIC_WEB_ORIGIN`, `API_CORS_ORIGINS`, `API_PUBL
    deleted there shows under Admin → Maintenance → *Accounts deleted at the sign-in provider*. Delete it here too;
    it keeps its name and email until then.
 4. Resend → `EMAIL_PROVIDER=resend`, `RESEND_API_KEY`, `EMAIL_FROM` on a verified domain (or keep `log`).
-5. Vercel project **api**: Root Directory `apps/api`, enable *Include source files outside of the Root Directory*.
-   Vercel detects Hono (`src/index.ts` default-exports the app; `build` runs `prisma generate`; Node runtime).
-   Env: the api/tools rows of the table, `AUTH_PROVIDER=clerk`, `API_CORS_ORIGINS` = web origin, `PUBLIC_WEB_ORIGIN`.
-6. Vercel project **web**: Root Directory `apps/web` (SvelteKit). Env: every `PUBLIC_*` row (the build bakes them in).
+5. One Vercel project, using Vercel Services (beta). The root `vercel.json` defines two services: **web** (`apps/web`,
+   SvelteKit) and **api** (`apps/api`, Hono). The api answers under `/api` (`apps/api/src/index.ts`); the web serves
+   everything else. Import the repository with Root Directory `.`, and enable *Include source files outside of the
+   Root Directory*. Both services share one set of env vars: the api/tools rows of the table, `AUTH_PROVIDER=clerk`,
+   `PUBLIC_API_BASE_URL=/api`, `PUBLIC_WEB_ORIGIN` = the site origin, and every other `PUBLIC_*` row (the build bakes them in).
+   One origin means no CORS for the website. `API_CORS_ORIGINS` can stay at its default.
+6. The mobile build calls the API from another origin. Build it with `PUBLIC_API_BASE_URL=https://<your domain>/api`.
 7. First admin: set `ADMIN_EMAILS` to your email. Sign in once with that verified email.
 </details>
 

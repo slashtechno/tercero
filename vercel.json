@@ -1,0 +1,10 @@
+{
+	"services": {
+		"web": { "root": "apps/web", "framework": "sveltekit" },
+		"api": { "root": "apps/api", "framework": "hono", "entrypoint": "src/index.ts" }
+	},
+	"rewrites": [
+		{ "source": "/api/(.*)", "destination": { "service": "api" } },
+		{ "source": "/(.*)", "destination": { "service": "web" } }
+	]
+}

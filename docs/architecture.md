@@ -33,7 +33,7 @@ validate(zod) → handler → core service → repo`. One map in `apps/api/src/h
 
 | `BUILD_TARGET` | Adapter | SSR | Used for |
 |---|---|---|---|
-| `vercel` (default) | adapter-vercel | public pages yes; `/me` `/staff` `/admin` no | Vercel Hobby |
+| `vercel` (default) | adapter-vercel | public pages yes; `/me` `/staff` `/admin` no | Vercel Hobby (the `web` service) |
 | `node` | adapter-node | same | Docker / Coolify / VPS (`apps/web/Dockerfile`) |
 | `capacitor` | adapter-static, `fallback: index.html` | none (`ssr=false` globally) | iOS/Android shell |
 
@@ -49,7 +49,7 @@ deploy. A page that is not cached shows an inline offline page.
 
 | Shape | Web | API | DB | Files | Cost |
 |---|---|---|---|---|---|
-| Free tier | Vercel | Vercel Functions (Node) | Neon (pooled URL) | any S3-compatible bucket (`s3`) | $0 |
+| Free tier | Vercel Services (one project, `/api` for the API) | Vercel Functions (Node) | Neon (pooled URL) | any S3-compatible bucket (`s3`) | $0 |
 | Self-hosted (later) | `apps/web/Dockerfile` | `apps/api/Dockerfile` (migrates on start) | Postgres container | volume (`local`) or an S3 bucket (`s3`) | VPS |
 
 `docker-compose.yml` holds the self-hosted stack. `docker-compose.dev.yml` holds local infrastructure only. Steps: [operations](operations.md#deploy).

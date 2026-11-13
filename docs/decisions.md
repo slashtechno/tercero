@@ -144,8 +144,14 @@ again, or receive suggestions or photos, and a merged place cannot be the target
 could republish a merged place, and two merges could point at each other, which made old links loop. `assertNotMerged` in
 `packages/core/src/places/service.ts` is the one guard. If a status machine grows, give it a transition table in that file.
 
-## 0024 — Two Vercel projects, not Vercel Services (for now) <a id="0024"></a>
-The web app and the API deploy as two Vercel projects. Vercel Services can run both in one project with one origin. It
-is in beta, and it needs the API under a path prefix. The API has no prefix today. The gain is no CORS and one project.
-The mobile app calls the API from another origin anyway, so CORS stays. Revisit when Services is generally available.
-
+## 0024 — Vercel Services: one project, one origin (supersedes the first draft of 0024) <a id="0024"></a>
+The web app and the API deploy as two services of one Vercel project (`vercel.json` at the repo root). The API answers
+under `/api`, so the website needs no CORS. Only `apps/api/src/index.ts` adds the prefix, so Docker, Bun and the typed
+RPC client are unchanged. `PUBLIC_API_BASE_URL=/api` is a relative URL in the browser. For server rendering,
+`handleFetch` in `apps/web/src/hooks.server.ts` sends `/api` calls over the network, because SvelteKit would answer
+them itself and return 404. The security headers moved into the same file, so they also apply in Docker. Vercel
+Services is in beta. Known risks: both services deploy and roll back together; framework detection and workspace
+output paths have open bugs; server rendering calls the public URL, so a preview protected by Vercel login can block
+it. If Services breaks, the fallback is two Vercel projects (api with Root Directory `apps/api`, web with
+`apps/web`, `PUBLIC_API_BASE_URL` set to the api origin, `API_CORS_ORIGINS` set to the web origin). The config
+has not run on a real deploy yet.

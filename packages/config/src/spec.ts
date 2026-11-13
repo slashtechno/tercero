@@ -199,7 +199,8 @@ export const configSpec = [
 	{
 		key: 'PUBLIC_API_BASE_URL',
 		group: 'Web',
-		description: 'API origin the browser and the Capacitor app call.',
+		description:
+			'API base URL the browser and the Capacitor app call. On Vercel: `/api` (same origin). For Docker or the mobile build: the full URL, e.g. `https://example.com/api` or `https://api.example.com`.',
 		default: 'http://localhost:8787',
 		usedBy: ['web'],
 	},
