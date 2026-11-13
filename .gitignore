@@ -17,3 +17,6 @@ coverage/
 .playwright-mcp/
 test-results/
 playwright-report/
+
+# Local notes and to-do lists (not part of the project)
+scratch/
