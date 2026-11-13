@@ -1,16 +1,9 @@
 <script lang="ts">
-// Picks the auth implementation once, at the root layout. Nothing else knows which one is active.
+// Wraps the app in whichever sign-in implementation is active. Nothing else knows which one it is.
 import type { Snippet } from 'svelte';
-import { webAuthProvider } from './config.ts';
-import ClerkRoot from './providers/ClerkRoot.svelte';
-import DevBridge from './providers/DevBridge.svelte';
+import { authUi } from './providers/index.ts';
 
 const { children }: { children: Snippet } = $props();
 </script>
 
-{#if webAuthProvider === 'clerk'}
-	<ClerkRoot>{@render children()}</ClerkRoot>
-{:else}
-	<DevBridge />
-	{@render children()}
-{/if}
+<authUi.Root>{@render children()}</authUi.Root>

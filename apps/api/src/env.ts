@@ -16,7 +16,7 @@ if (env.NODE_ENV === 'production') {
 	if (isLocal('PUBLIC_WEB_ORIGIN')) stale.push('PUBLIC_WEB_ORIGIN');
 	if (isLocal('API_CORS_ORIGINS')) stale.push('API_CORS_ORIGINS');
 	if (env.STORAGE_PROVIDER === 'local' && isLocal('API_PUBLIC_URL')) stale.push('API_PUBLIC_URL');
-	if (readVar('EMAIL_PROVIDER') === 'resend' && isLocal('EMAIL_FROM')) stale.push('EMAIL_FROM');
+	if (readVar('EMAIL_PROVIDER') !== 'log' && isLocal('EMAIL_FROM')) stale.push('EMAIL_FROM');
 	if (stale.length)
 		throw new Error(
 			`${stale.join(', ')} still point at localhost; set the production values (docs/operations.md)`,

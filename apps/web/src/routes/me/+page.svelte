@@ -80,7 +80,7 @@ async function withdraw(id: string) {
 	<Tabs
 		tabs={[
 			{ key: 'favorites', label: 'Saved' },
-			{ key: 'suggestions', label: 'Mine' },
+			{ key: 'suggestions', label: 'Suggested' },
 			{ key: 'inbox', label: 'Inbox', count: inbox.unread || undefined },
 			{ key: 'settings', label: 'Settings' },
 		]}
@@ -88,14 +88,14 @@ async function withdraw(id: string) {
 	/>
 	{#if tab === 'favorites'}
 		{#if favorites.loading && favorites.items.length === 0}<Spinner />
-		{:else if favorites.items.length === 0}<EmptyState title="Nothing saved yet" />
+		{:else if favorites.items.length === 0}<EmptyState title="Nothing saved yet" body="Tap Save on a place to keep it here."><Button href="/" variant="secondary">Find places</Button></EmptyState>
 		{:else}
 			<div class="grid gap-3">{#each favorites.items as f (f.place.id)}<PlaceCard place={f.place} href="/c/{f.place.community.slug}/p/{f.place.slug}" />{/each}</div>
 			<LoadMore hasMore={favorites.hasMore} busy={favorites.busy} onclick={() => favorites.more()} />
 		{/if}
 	{:else if tab === 'suggestions'}
 		{#if suggestions.loading && suggestions.items.length === 0}<Spinner />
-		{:else if suggestions.items.length === 0}<EmptyState title="No suggestions yet" body="Found a great spot? Add it from any community page." />
+		{:else if suggestions.items.length === 0}<EmptyState title="No suggestions yet" body="Know a place that is missing, or a fact that is wrong? Add or correct it from any place page." />
 		{:else}
 			<ul class="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface">
 				{#each suggestions.items as s (s.id)}
