@@ -4,7 +4,7 @@ What to do after the app is live. Setup is in [deploying](deploying.md).
 
 ## Backups
 
-A GitHub Actions job (`.github/workflows/backup.yml`) backs up the database every day. It runs `scripts/backup.sh`:
+Backups are optional but worth the ten minutes. Neon keeps only a short restore window of its own. A GitHub Actions job (`.github/workflows/backup.yml`) backs up the database every day. It runs `scripts/backup.sh`:
 `pg_dump`, then an upload to an S3 bucket. Nothing runs on your own machines.
 
 1. Create a **private** bucket for backups. A dump holds emails, so never use the public photo bucket.
@@ -12,8 +12,11 @@ A GitHub Actions job (`.github/workflows/backup.yml`) backs up the database ever
    `BACKUP_S3_BUCKET`, `BACKUP_S3_ENDPOINT`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_DEFAULT_REGION`.
 3. Open *Actions → backup → Run workflow* once. Check that a file appears in the bucket.
 
-The job deletes dumps older than 30 days (`KEEP_DAYS`). Any S3 service works (Garage, R2, Backblaze B2, AWS). Neon also
-keeps its own short restore window.
+The job deletes dumps older than 30 days (`KEEP_DAYS`). Any S3 service works (Garage, R2, Backblaze B2, AWS).
+
+Know the limits. The job stores your production `DATABASE_URL` as a GitHub secret. GitHub switches off scheduled
+workflows on a public repo after 60 days without activity, so check *Actions* now and then (the weekly routine below).
+The dump covers the database only. Photos live in the photo bucket, so use that service's own versioning or copy it.
 
 ### Restore
 Restore into an empty database. Use a new Neon branch or a scratch database first, and compare row counts before you
@@ -35,6 +38,6 @@ hand. Each check is read-only and lists what it found. Delete the items one at a
 | How often | Do |
 |---|---|
 | Weekly | Review the queue. Check *Actions → backup* is green. |
-| Monthly | Run *Admin → Maintenance*. Merge dependency update pull requests (Dependabot opens them; CI must pass). |
+| Monthly | Run *Admin → Maintenance*. Update dependencies when you want to: `bun update`, then `bun run check`. |
 | After changing Clerk or the bucket | Run *Admin → Maintenance*. |
 | Before you rely on a backup | Restore it into a scratch database once. |

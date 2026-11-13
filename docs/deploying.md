@@ -1,62 +1,96 @@
 # Deploying
 
-Two supported setups: the **free tier** (Vercel, Neon, an S3 bucket, Clerk) and **self-hosted** (Docker). Neither needs
-manual SQL. The deploy applies migrations and category data. Every setting is in [configuration](configuration.md). The
-mobile app is in [mobile](mobile.md).
+From nothing to a live site on the free tier. About an hour, most of it account setup. Nothing here needs manual SQL:
+the build applies migrations and category data. For Docker, see the end. Every setting is in
+[configuration](configuration.md).
 
-## What happens on each deploy
-1. The API build runs `scripts/migrate-on-deploy.sh`: `prisma generate`, then `db:bootstrap` (apply migrations, upsert
-   categories). It is skipped for preview builds and when `DATABASE_URL` is unset, so a pull request cannot change the
-   production database.
-2. The web build bakes in every `PUBLIC_*` variable.
-3. New code goes live. There is no step to run by hand. To roll back, redeploy the previous build in Vercel. A
-   migration is not undone: write a new migration to change the schema back.
+The Vercel Services setup (one project, web and API on one domain) has never run on a real deploy. Expect to fix
+something on the first try. If Services fails, [decision 0024](decisions.md#0024) lists the two-project fallback.
 
-## Free tier
-Do these once, in order. Set variables for the **Production** environment.
+## 1. Accounts
+| Account | For | Free tier |
+|---|---|---|
+| [Vercel](https://vercel.com) | hosting the web app and the API | Hobby plan |
+| [Neon](https://neon.tech) | Postgres | free project |
+| An S3 bucket | photos (public read). Cloudflare R2, Backblaze B2, or your own Garage if the internet can reach it | R2 and B2: 10 GB |
+| [Clerk](https://clerk.com) | sign-in | free tier |
+| [Resend](https://resend.com) | email (optional) | free tier |
+| A GitHub repository | the code, CI, and optional backups | free |
 
-1. **Neon.** Create a database. Set `DATABASE_URL` (pooled string) and `DATABASE_URL_UNPOOLED` (direct string; Neon's
-   Vercel integration sets both). Migrations use the direct one.
-2. **Bucket.** Create an S3-compatible bucket with public read. Set `STORAGE_PROVIDER=s3` and the `S3_*` values.
-   [photos](photos.md#storage) compares services. `local` storage does not work on Vercel.
-3. **Clerk.** Create an app. Set the Clerk keys and `AUTH_PROVIDER=clerk`. There is no webhook to configure.
-4. **Email (optional).** Set `EMAIL_PROVIDER=resend`, `RESEND_API_KEY`, and `EMAIL_FROM` on a verified domain. Without
-   it, emails are only printed to the log ([email](email.md)).
-5. **Vercel.** Import the repository as one project with Root Directory `.`, and enable *Include source files outside of
-   the Root Directory*. The root `vercel.json` defines two services, `web` (`apps/web`) and `api` (`apps/api`, served
-   under `/api`). Both share one set of variables. Set `PUBLIC_API_BASE_URL=/api` and `PUBLIC_WEB_ORIGIN` to the site's
-   origin. The website and API share one origin, so `API_CORS_ORIGINS` can stay at its default. Vercel Services is in
-   beta. If it fails you, [decision 0024](decisions.md#0024) lists the two-project fallback.
-6. **First admin.** Set `ADMIN_EMAILS` to your email and sign in with that address.
-7. **Backups.** Set up the GitHub Action ([operations](operations.md#backups)).
+## 2. Create the services
+1. **Neon:** create a project. Copy two connection strings: the **pooled** one (`DATABASE_URL`) and the **direct** one
+   (`DATABASE_URL_UNPOOLED`). Migrations need the direct string.
+2. **Bucket:** create a bucket with public read. Note the endpoint, bucket name, an access key and secret, and the
+   public URL for objects. ([photos](photos.md#storage) compares services.)
+3. **Clerk:** create an application with email sign-in. Copy the publishable key and the secret key. A Clerk
+   *production* instance needs a domain you own. Without one, use a *development* instance (`pk_test_` keys) and expect
+   a development banner. Check Clerk's current rules; this has not been tested here.
+4. **Resend (optional):** verify a sending domain and create an API key. Skip it and email stays in the logs
+   ([email](email.md)).
 
-The mobile app calls the API from another origin. Build it with `PUBLIC_API_BASE_URL=https://<your domain>/api`.
+## 3. Create the Vercel project
+1. Import the GitHub repository. Set **Root Directory** to `.` and turn on *Include source files outside of the Root
+   Directory*. The root `vercel.json` defines two services: `web` (`apps/web`) and `api` (`apps/api`, served under `/api`).
+2. Note the project's domain (`something.vercel.app`, or add your own). You need it for step 4.
 
-## Self-hosted
-1. Create `.env` next to `docker-compose.yml` with `POSTGRES_PASSWORD`, the Clerk keys, `API_PUBLIC_URL`,
-   `API_CORS_ORIGINS`, `PUBLIC_API_BASE_URL` and `PUBLIC_WEB_ORIGIN`, plus `ADMIN_EMAILS`.
-2. Run `docker compose up -d --build`. The API container applies migrations before it serves. The web image bakes in
-   the `PUBLIC_*` values, so rebuild it when they change. Photos go to the `uploads` volume unless you set `s3`.
-3. Put a TLS reverse proxy in front of web (`:3000`) and the API (`:8787`). The web container waits for the API's
-   health check (`/public/health`).
+## 4. Set environment variables
+In Vercel → Settings → Environment Variables, for **Production**. The services share them.
 
-The compose file for local infrastructure is `docker-compose.dev.yml` and is not for production.
+| Variable | Value |
+|---|---|
+| `DATABASE_URL`, `DATABASE_URL_UNPOOLED` | the two Neon strings |
+| `AUTH_PROVIDER`, `PUBLIC_AUTH_PROVIDER` | `clerk` |
+| `CLERK_SECRET_KEY`, `CLERK_PUBLISHABLE_KEY`, `PUBLIC_CLERK_PUBLISHABLE_KEY` | from Clerk (the two publishable keys are the same value) |
+| `ADMIN_EMAILS` | your email. That account becomes admin on first sign-in |
+| `PUBLIC_WEB_ORIGIN` | `https://<your domain>` |
+| `PUBLIC_API_BASE_URL` | `/api` |
+| `STORAGE_PROVIDER` | `s3` |
+| `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_REGION`, `S3_PUBLIC_BASE_URL` | from the bucket |
+| `PUBLIC_MAP_TILE_URL`, `PUBLIC_MAP_ATTRIBUTION` | a tile service, before real traffic (the default public OpenStreetMap server allows light use only) |
+| `EMAIL_PROVIDER`, `RESEND_API_KEY`, `EMAIL_FROM` | only for email: `resend`, the key, and an address on your verified domain |
 
-## If something outside is down
+`API_CORS_ORIGINS` can stay at its default: the website and the API share one origin. The production API refuses to
+start on localhost values, and the error names the variable.
+
+## 5. Deploy
+Trigger a production deploy (push to `main`, or *Redeploy*). The API build runs `scripts/migrate-on-deploy.sh`: it
+applies migrations and upserts the categories. Preview deploys skip that step. Read the build log for
+`migrate-on-deploy` to confirm it ran.
+
+## 6. First run
+1. Open the site, then sign up and sign in with the address in `ADMIN_EMAILS`. The **Staff** and **Admin** tabs appear.
+2. *Admin → Communities*: create your first community (name, map centre, radius, time zone).
+3. Suggest a place, then approve it under *Staff*. It appears on the map.
+4. Upload a photo, then approve it. The image loads from the bucket.
+
+## 7. Check it works
+- [ ] `GET https://<your domain>/api/public/health` answers 200.
+- [ ] The Staff and Admin tabs appear for the admin account, and not for a second, ordinary account.
+- [ ] A second account's approved suggestion sends it an inbox notice (and an email if configured).
+- [ ] A photo loads from the bucket's public URL.
+- [ ] Optional: set up [backups](operations.md#backups).
+
+## Later deploys
+Push to `main`. The build applies new migrations. To roll back, redeploy the previous build in Vercel. A migration is not
+undone: write a new one. If a deploy fails after a migration ran, fix forward.
+
+## The mobile app
+It calls the API from another origin. Build it with `PUBLIC_API_BASE_URL=https://<your domain>/api`
+([mobile](mobile.md)).
+
+## If an outside service is down
 | Service | What users see |
 |---|---|
 | Photo storage | Pages load; photos show the category tile; uploads answer 503 |
-| Email provider | Reviews still work; the in-app inbox still fills; the email is lost (logged) |
+| Email provider | Reviews still work; the inbox still fills; the email is lost (logged) |
 | Sign-in provider | Signed-out browsing works; signing in and member actions fail |
 | Database | The app is down |
-| Triage model | Nothing: triage is a batch you run by hand |
+| Triage model | Nothing. Triage is a batch you run by hand |
 
-## Verify after a deploy
-- [ ] `GET /api/public/health` returns 200 over HTTPS (on Docker the path is `/public/health`).
-- [ ] The build log shows migrations applied. The first deploy also seeds the categories.
-- [ ] Sign in with the address in `ADMIN_EMAILS`. The **Staff** and **Admin** tabs appear.
-- [ ] Create a community in *Admin → Communities*, then suggest a place and approve it. It appears on the map.
-- [ ] Upload a photo and approve it. The photo loads from the bucket URL.
-- [ ] Approve something as a second account: the submitter gets the inbox notice (and email if configured).
-- [ ] Run *Actions → backup* once. A file appears in the private bucket.
-
+## Self-hosted (Docker)
+1. Create `.env` next to `docker-compose.yml` with `POSTGRES_PASSWORD`, `AUTH_PROVIDER=clerk`, the Clerk keys,
+   `ADMIN_EMAILS`, `API_PUBLIC_URL`, `API_CORS_ORIGINS`, `PUBLIC_API_BASE_URL` (the API's full URL), `PUBLIC_WEB_ORIGIN`.
+2. `docker compose up -d --build`. The API container applies migrations before it serves. The web image bakes in the
+   `PUBLIC_*` values, so rebuild it when they change. Photos go to the `uploads` volume unless you set `s3`.
+3. Put a TLS reverse proxy in front of web (`:3000`) and the API (`:8787`). Health check: `/public/health`.
+4. Continue at step 6 above.
