@@ -87,3 +87,43 @@ webhook endpoint, secret or signature code. Drift that happens outside the app (
 vendor's dashboard, a file deleted from or added to the bucket) is cleaned up on demand from Admin → Maintenance: read-only checks
 that page through the records, one outside request per page of 100, and list what no longer exists there; the admin
 then deletes each through the normal single-record delete. No automatic polling, no bulk-delete endpoint.
+
+## 0016 — Amenity fields depend on each other, and some are for members only <a id="0016"></a>
+Amends the amenity registry. A field can have `requires: '<parent key>'`. The form shows it, and the API keeps it,
+only while the parent has a value. This covers restroom → gender-neutral and cleanliness, and parking → time limit →
+enforced. Categories are database rows that an admin can add, so no code depends on a category. A field with
+`visibility: 'members'` (the Wi-Fi password) leaves the answer for anonymous callers. `serializePlace` does this on the
+server, because a hidden form field still travels in the JSON. `quick: true` makes a yes/no field a filter chip.
+The old `cost` field became `price` (a level), `purchaseRequired`, and `localOwned`, because one field answered
+three questions. No data migration was needed: no real deploy existed, and unknown keys are ignored.
+
+## 0017 — Holiday and special hours are date ranges inside the hours JSON <a id="0017"></a>
+`Place.hours` has an `exceptions` list. Each item has `from`, `to` (local dates), `intervals` (empty = closed), and
+a `note`. An exception replaces the weekly hours for those dates, so one concept covers holidays, events, and seasonal
+closures. "Open now" looks at exceptions first, in the community time zone. Recurring rules ("every 4th Thursday of
+November") are not supported: an editor adds the dates each year. Past exceptions stay in the data and are not shown.
+
+## 0018 — A deploy needs no manual step <a id="0018"></a>
+The API build on Vercel runs `scripts/migrate-on-deploy.sh`: it applies migrations and upserts the categories. Preview
+builds and builds without `DATABASE_URL` skip it, so a pull request cannot change the production database. The Docker
+image runs the same `db:bootstrap` at start. The first admin comes from `ADMIN_EMAILS`: a user whose email the sign-in
+provider verified, and which is on the list, becomes ADMIN. The `dev` provider never reports a verified email, so it
+cannot satisfy the list. `db:grant-admin` remains for local development and end-to-end tests only.
+`scripts/backup.sh` runs in a daily GitHub Actions job. It dumps the database and uploads the dump to a private S3 bucket,
+so nothing runs on the owner's homelab.
+
+## 0019 — The list is a list, and the details wait behind one control <a id="0019"></a>
+The goal is that people prefer the app to a map search. A place row shows a colored sign tile (the color comes from
+the category slug), the name, whether it is open, up to three facts, and the distance. The list screen has one
+search field, one row of categories, and one Filters button that opens a sheet. Follow and About moved to the About
+page. On the place page, key facts come first and each detail group opens on demand. The type is Atkinson Hyperlegible
+Next, bundled with the app so the offline build works. Its slashed zero is intentional and stays.
+
+## 0020 — Outside services degrade; the map tile server is configuration <a id="0020"></a>
+Photo storage can be down while the rest of the app works. An upload then returns `UNAVAILABLE` (HTTP 503) with a plain
+message, and its record is rolled back. A delete removes the records first and leaves an undeletable file for
+Admin → Maintenance. A photo that fails to load shows the category tile. Failover between two stores is not built:
+it needs a record of which store holds which file. Add it when a real outage shows the need. The map tile server was
+hard-coded to the public OpenStreetMap server, which allows light use only. `PUBLIC_MAP_TILE_URL` and
+`PUBLIC_MAP_ATTRIBUTION` now set it, and `apps/web/src/lib/map/providers/leaflet.ts` is the only file that reads them. The map is a seam too: components use
+`MapView` (`lib/map/types.ts`). To use another library, add a provider file and change `createMap` in `lib/map/index.ts`.

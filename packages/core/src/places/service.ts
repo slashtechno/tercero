@@ -106,12 +106,17 @@ export async function setPlaceStatus(ctx: Ctx, placeId: string, status: PlaceSta
 	return updated;
 }
 
-/** Hard delete: removes storage objects first so nothing is orphaned in the bucket. */
+/**
+ * Hard delete. The records go first, so a storage outage cannot block the delete. A file that fails to delete
+ * stays in the bucket until Admin → Maintenance removes it.
+ */
 export async function deletePlace(ctx: Ctx, placeId: string) {
 	await placeOr404(ctx, placeId);
 	const keys = await ctx.repos.images.keysForPlace(placeId);
-	await Promise.all(keys.map((k) => ctx.storage.delete(k.storageKey)));
 	await ctx.repos.places.delete(placeId);
+	const results = await Promise.allSettled(keys.map((k) => ctx.storage.delete(k.storageKey)));
+	for (const r of results)
+		if (r.status === 'rejected') console.error('photo storage delete failed', r.reason);
 }
 
 /**

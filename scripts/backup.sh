@@ -1,24 +1,37 @@
 #!/bin/sh
-# Backup for the free-tier setup. Run it from cron on the homelab, for example once a day:
-#   0 3 * * *  DATABASE_URL=... BACKUP_DIR=/srv/tercero-backups /path/to/scripts/backup.sh
-# It needs `pg_dump`. For the optional copy to Garage (or any S3 store) it also needs `rclone`.
-#   BACKUP_DIR      where dumps go (default ./backups)
-#   KEEP_DAYS       delete dumps older than this (default 30)
-#   RCLONE_DEST     optional, for example "garage:tercero-backups". Copies the dumps there.
-#   RCLONE_PHOTOS   optional, for example "r2:tercero-photos garage:tercero-photos-mirror".
-#                   Two remotes: source, then destination. Copies the photos.
-# Restore: gunzip -c dump.sql.gz | psql "$DATABASE_URL"
+# Dump the database and, if a backup bucket is set, upload the dump to it. GitHub Actions runs this every day
+# (.github/workflows/backup.yml). You can also run it by hand. It needs `pg_dump`; the upload needs the `aws` CLI.
+#   DATABASE_URL        required
+#   BACKUP_DIR          where the dump is written (default ./backups)
+#   BACKUP_S3_BUCKET    optional. Without it the dump stays in BACKUP_DIR. Use a PRIVATE bucket: dumps hold emails.
+#   BACKUP_S3_ENDPOINT  optional. The S3 endpoint of Garage, R2, B2, and so on. Unset uses AWS.
+#   AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_DEFAULT_REGION   credentials for that bucket
+#   KEEP_DAYS           delete uploaded dumps older than this (default 30)
+# Restore: gunzip -c tercero-<date>.sql.gz | psql "$DATABASE_URL"
 set -eu
 : "${DATABASE_URL:?DATABASE_URL is required}"
 BACKUP_DIR="${BACKUP_DIR:-./backups}"
 KEEP_DAYS="${KEEP_DAYS:-30}"
 mkdir -p "$BACKUP_DIR"
-file="$BACKUP_DIR/tercero-$(date +%Y%m%d-%H%M%S).sql.gz"
+name="tercero-$(date -u +%Y%m%d-%H%M%S).sql.gz"
+file="$BACKUP_DIR/$name"
 pg_dump --no-owner --no-privileges "$DATABASE_URL" | gzip > "$file"
 # A dump smaller than 1 KB means pg_dump failed quietly.
 [ "$(wc -c < "$file")" -gt 1024 ] || { echo "backup too small: $file" >&2; rm -f "$file"; exit 1; }
-find "$BACKUP_DIR" -name 'tercero-*.sql.gz' -mtime +"$KEEP_DAYS" -delete
-[ -z "${RCLONE_DEST:-}" ] || rclone copy "$BACKUP_DIR" "$RCLONE_DEST"
+
+if [ -z "${BACKUP_S3_BUCKET:-}" ]; then
+	echo "backup ok (local only): $file"
+	exit 0
+fi
+endpoint=""
+[ -z "${BACKUP_S3_ENDPOINT:-}" ] || endpoint="--endpoint-url $BACKUP_S3_ENDPOINT"
 # shellcheck disable=SC2086
-[ -z "${RCLONE_PHOTOS:-}" ] || rclone copy $RCLONE_PHOTOS
-echo "backup ok: $file"
+aws s3 cp $endpoint "$file" "s3://$BACKUP_S3_BUCKET/tercero/$name"
+cutoff=$(date -u -d "-$KEEP_DAYS days" +%Y-%m-%dT%H:%M:%S 2>/dev/null || date -u -v-"$KEEP_DAYS"d +%Y-%m-%dT%H:%M:%S)
+# shellcheck disable=SC2086
+old=$(aws s3api list-objects-v2 $endpoint --bucket "$BACKUP_S3_BUCKET" --prefix tercero/ \
+	--query "Contents[?LastModified<'$cutoff'].Key" --output text)
+for key in $old; do
+	[ "$key" = "None" ] || aws s3 rm $endpoint "s3://$BACKUP_S3_BUCKET/$key"
+done
+echo "backup ok: s3://$BACKUP_S3_BUCKET/tercero/$name"

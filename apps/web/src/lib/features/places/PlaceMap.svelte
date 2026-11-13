@@ -1,8 +1,7 @@
 <script lang="ts">
-import type * as Leaflet from 'leaflet';
 import { onMount } from 'svelte';
 import type { PlaceSummary } from '$lib/api/types.ts';
-import { loadLeaflet, tileLayer } from './leaflet.ts';
+import { createMap, type MapView } from '$lib/map';
 
 let {
 	places,
@@ -14,18 +13,18 @@ let {
 	hrefFor: (p: PlaceSummary) => string;
 } = $props();
 let el: HTMLDivElement;
-let map: Leaflet.Map | undefined;
-let L = $state<typeof Leaflet | null>(null);
-let layer = $state<Leaflet.LayerGroup | null>(null);
+let view = $state<MapView | null>(null);
 
 onMount(() => {
-	loadLeaflet().then((lib) => {
-		map = lib.map(el).setView([center.lat, center.lng], 13);
-		lib.tileLayer(tileLayer.url, { attribution: tileLayer.attribution }).addTo(map);
-		layer = lib.layerGroup().addTo(map);
-		L = lib;
+	let gone = false;
+	createMap(el, { center, zoom: 13 }).then((v) => {
+		if (gone) v.destroy();
+		else view = v;
 	});
-	return () => map?.remove();
+	return () => {
+		gone = true;
+		view?.destroy();
+	};
 });
 
 // Popups are DOM nodes with textContent: place names are user-submitted, never HTML.
@@ -40,23 +39,11 @@ function popup(p: PlaceSummary) {
 	return box;
 }
 
-// Re-render markers whenever the filtered list changes, and frame them.
+// Re-render markers whenever the filtered list changes.
 $effect(() => {
-	if (!L || !layer || !map) return;
-	layer.clearLayers();
-	// A styled div instead of Leaflet's default PNG marker, whose image path breaks in bundled builds.
-	const icon = L.divIcon({
-		className: '',
-		html: '<span class="block size-4 rounded-full border-2 border-white bg-brand shadow"></span>',
-		iconSize: [16, 16],
-	});
-	for (const p of places)
-		L.marker([p.lat, p.lng], { icon, title: p.name }).bindPopup(popup(p)).addTo(layer);
-	if (places.length)
-		map.fitBounds(L.latLngBounds(places.map((p) => [p.lat, p.lng])), {
-			padding: [24, 24],
-			maxZoom: 16,
-		});
+	view?.setMarkers(
+		places.map((p) => ({ at: { lat: p.lat, lng: p.lng }, title: p.name, popup: popup(p) })),
+	);
 });
 </script>
 

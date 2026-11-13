@@ -21,6 +21,8 @@ const facts = $derived.by(() => {
 	return out;
 });
 const cover = $derived(place.images[0]);
+// A photo that fails to load (storage down) falls back to the sign tile.
+let coverBroken = $state(false);
 const distance = $derived(
 	place.distanceKm == null
 		? null
@@ -31,8 +33,8 @@ const distance = $derived(
 </script>
 
 <a {href} class="flex min-h-16 items-center gap-3 px-4 py-3 transition hover:bg-surface-muted">
-	{#if cover}
-		<img src={cover.url} alt="" class="size-12 shrink-0 rounded-lg object-cover" loading="lazy" />
+	{#if cover && !coverBroken}
+		<img src={cover.url} alt="" class="size-12 shrink-0 rounded-lg object-cover" loading="lazy" onerror={() => (coverBroken = true)} />
 	{:else}
 		<PlaceTile category={place.category} />
 	{/if}

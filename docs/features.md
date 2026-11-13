@@ -1,11 +1,10 @@
 # Features
 
-One section per feature. Each lists where its code lives and the one-line answer to "how do I extend it".
+One section per feature: code location and how to extend it.
 
 ## Paged lists
-Every capped list returns `{ items, nextCursor }` and takes `?cursor=&limit=`. On the web, `lib/api/paged.svelte.ts`
-(`Paged`) holds the items and cursor, drops stale responses, and appends on `more()`; the `$ui` `LoadMore` button
-renders under the list. Add a new list by wrapping its fetch in `Paged` rather than hand-rolling a cursor.
+Every capped list returns `{ items, nextCursor }` and takes `?cursor=&limit=`. On the web, `Paged` (`lib/api/paged.svelte.ts`) holds the items and the cursor. It drops stale responses and
+appends items on `more()`. The `LoadMore` (`$ui`) button shows below the list. To add a list, wrap its fetch in `Paged`.
 
 ## Places
 Code: `apps/api/src/features/places`, `apps/web/src/lib/features/places`, `packages/core/src/places`,
@@ -15,25 +14,26 @@ registries `amenities.ts` / `categories.ts`, schema `place.ts`.
 |---|---|
 | Fields & validation | `placeDetailsSchema` / `placePatchSchema` |
 | Amenities | registry → schema, `AmenityFields` (edit), `AmenityList` (show), filter chips, diff view |
-| Categories | DB table seeded from `categorySeeds`; admins add more; keep the list short (it is a triage choice set, see [ai-triage](ai-triage.md)) |
-| Tags | curated in DB; proposed via suggestions, created by admins |
-| Listing | `core/places/list.ts`: full-text `q` (relevance), category, tag, amenity `key=value`, `openNow`, `near` + "Nearest first" |
-| Search | Postgres generated `searchVector` + prefix matching ([decisions](decisions.md#0009)) |
-| Hours | `time/hours.ts` (schema, `isOpenAt`), `HoursFields` (edit), `HoursList` (show); community timezone |
-| Freshness | `verifiedAt` + check-ins ("I was here, still accurate", once/day): `Freshness.svelte`, `core/places/check-in.ts`; warns after a year |
-| Place page | lightbox (`Lightbox.svelte`), directions (`directionsUrl`), share (`$lib/platform/share.ts`), "Wrong location?" → update form focused on the map |
-| Map | Leaflet + OSM tiles, lazy-loaded; `PlaceMap` (markers are `L.divIcon`, popups built as DOM nodes), `LocationPicker` ("Use my location"; a new place whose pin was never moved asks for confirmation) |
-| Status | `PUBLISHED` → `ARCHIVED` (hidden everywhere) / `CLOSED` (hidden from lists, detail page shows a badge), staff only |
-| Creation | only via approved `NEW_PLACE` suggestion → `core.createPlace` (unique slug per community) |
-| History | `PlaceEvent` rows written by core place services; staff *History* tab (`PlaceHistory.svelte`) |
+| Amenity fields | price level, purchase required, locally owned, Wi-Fi (members-only password), restrooms (count, gender-neutral, cleanliness), step-free entrance, ramp, bike parking, car parking (time limit, enforcement), indoor/outdoor, noise, lighting, natural light, live music, family friendly, worth many visits |
+| Field rules | `requires` shows a child field only when its parent has a value; members-only fields go to signed-in users only |
+| Categories | DB table from `categorySeeds` (trail and trailhead, courts and fields); admins add more; keep it short (see [ai-triage](ai-triage.md)) |
+| Listing | `core/places/list.ts`: full-text `q`, category, tag, amenity `key=value`, `openNow`, `near` + "Nearest first" |
+| Search | Postgres `searchVector` + prefix matching ([decisions](decisions.md#0009)) |
+| Hours | `time/hours.ts` (`isOpenAt`), `HoursFields`, `HoursList`; community timezone; a date-range exception replaces the weekly hours for holidays, events and seasonal closures; no recurring rules |
+| Freshness | `verifiedAt` + a check-in ("I was here, still accurate", once/day) in `Freshness.svelte`; warns after a year |
+| List screen | one search field, one category row, a Filters sheet: open now, free, nearest first, quick amenity chips |
+| Place page | key facts first, then groups that open on demand; lightbox, directions, share, "Wrong location?" → map-focused update form |
+| Map | seam in `lib/map` (Leaflet provider, lazy-loaded); the tile server comes from `PUBLIC_MAP_TILE_URL` (default: public OSM, light use only); `PlaceMap`, `LocationPicker` ("Use my location"; an unmoved pin on a new place asks first) |
+| Status | `PUBLISHED` → `ARCHIVED` (hidden everywhere) / `CLOSED` (hidden from lists, page shows a badge), staff only |
+| Creation | approved `NEW_PLACE` suggestion only → `core.createPlace` |
 | Merge | staff *Merge* tab → `core.mergePlaces`: moves photos/favorites/check-ins/suggestions, archives the duplicate, old URL redirects |
-| Export | staff *Places → CSV* (`features/places/export.ts`), one column per amenity; web downloads, the native app opens the share sheet (`$lib/platform/save-file.ts`) |
+| Export | staff *Places → CSV* (`features/places/export.ts`), one column per amenity; the web downloads, the app shares |
 
-Extend: add a registry entry. Nothing else.
+Extend: add a registry entry.
 
 ## Suggestions
 Code: `…/features/suggestions` (api, web), `packages/core/src/suggestions`, registry `suggestion-types.ts`,
-schema `suggestion.ts`. The only path by which members change catalog data.
+schema `suggestion.ts`. Members change catalog data only this way.
 
 ```mermaid
 stateDiagram-v2
@@ -45,15 +45,15 @@ stateDiagram-v2
 
 | Type | Payload | Apply |
 |---|---|---|
-| `NEW_PLACE` | `placeDetailsSchema` | `createPlace`; likely duplicates shown to reviewer |
+| `NEW_PLACE` | `placeDetailsSchema` | `createPlace`; reviewer sees likely duplicates |
 | `UPDATE_PLACE` | `placePatchSchema` (touched fields only) | `patchPlace` |
 | `REPORT_CLOSED` | `{ reason }` | `setPlaceStatus('CLOSED')` |
 
-Routes: `/me/suggestions` (submit, list own, withdraw); `/staff/suggestions` (queue with `?communityId=` filter,
-detail, review, `review-batch` for multi-select approve/reject in `SuggestionQueue.svelte`). Forms are route pages: `routes/c/[community]/suggest` (new place) and `…/p/[place]/suggest` (update /
-report closed); each has an optional note for moderators. Signed-out visitors get a sign-in prompt that returns them
-here (`?next=`). The staff queue keeps its filter and tab in the URL (`/staff?communityId=&tab=`) and shows up to 100
-items with a "more waiting" note. Approval bumps the submitter's `trustScore`. Extend: see the README worked example.
+Routes: `/me/suggestions` (submit, list own, withdraw); `/staff/suggestions` (queue with `?communityId=` filter, review,
+`review-batch` in `SuggestionQueue.svelte`). Forms are route pages: `routes/c/[community]/suggest` (new place) and
+`…/p/[place]/suggest` (update / report closed). Each form has an optional note for moderators. A signed-out visitor
+gets a sign-in prompt (`?next=`). The queue keeps its filter and tab in the URL (`/staff?communityId=&tab=`), shows up
+to 100 items, then a "more waiting" note. Approval raises the submitter's `trustScore`. Extend: see the README.
 
 ## Images
 Code: `…/features/images`, `packages/core/src/images`, `packages/storage`, schema `image.ts`.
@@ -61,29 +61,29 @@ Code: `…/features/images`, `packages/core/src/images`, `packages/storage`, sch
 | Step | Where |
 |---|---|
 | Browser resize ≤ 2048 px WebP, ≤ 3 MB | `resize.ts` |
-| Upload (multipart: file, width, height, alt) | `POST /me/images/places/:placeId` → `uploadPlaceImage` (record first, then file, so a stored file always has a record) |
+| Upload (multipart: file, width, height, alt) | `POST /me/images/places/:placeId` → `uploadPlaceImage` |
 | Server checks | magic bytes, size, dimensions, per-place cap (`imageLimits`) |
 | Storage key | `places/<placeId>/<uuid>.<ext>` via `StorageProvider.put` |
-| Moderation | lands `PENDING`; staff approve/reject/reorder under `/staff/images`; uploader is notified |
+| Moderation | the image lands `PENDING`; staff approve/reject/reorder under `/staff/images`; the uploader gets a notice |
 | Viewing | gallery → full-screen `Lightbox` (swipe, arrows, Esc) |
 | Deletion | always `core.deleteImage` (object, then row); place hard-delete removes objects first |
 | Serving | `publicUrl(key)`; `local` provider serves via `/public/files/*` |
 
-Providers: `local` (dev / single box) · `s3` (R2, MinIO, AWS). Why uploads go through the API
-rather than presigned URLs: [decisions](decisions.md#0004).
+Providers: `local` (dev / single box) · `s3` (R2, MinIO, AWS). Uploads go through the API, not presigned URLs:
+[decisions](decisions.md#0004).
 
 ## Communities
 Code: `…/features/communities`, web `routes/c/[community]` (list, `about`), `routes/admin`.
-A community is a geographic scope (center, radius, timezone) with its own places. It carries **no permissions**
+A community is a geographic scope (center, radius, timezone) with its own places. It has **no permissions**
 ([decisions](decisions.md#0008)).
 
 | Aspect | Where |
 |---|---|
 | Create / edit / delete | admin (`CommunityForm`: map-click center, radius, timezone); delete refused while places exist |
-| Follow | `CommunityFollow`; `FollowButton`, followed ones listed first on the home page and in *Me → Settings* |
-| About page | stats, top contributors (approved suggestions, 90 days), activity feed (from `PlaceEvent`); both show **public names** only and skip members with `publicCredit` off (*Me → Settings*, `ProfileSettings.svelte`) |
-| Nearest | home *Find places near me* → `nearestCommunity()` (inside a radius first, else closest) |
-| Remember last visited | `features/communities/store.ts`; auto-opens once per app session |
+| Follow | `CommunityFollow`; `FollowButton` on the About page; followed communities come first on the home page and in *Me → Settings* |
+| About page | follows, stats, top contributors (approved suggestions, 90 days), activity feed (`PlaceEvent`); both show **public names** only and skip members with `publicCredit` off |
+| Nearest | home *Find places near me* → `nearestCommunity()` (in a radius first, else closest) |
+| Remember last visited | `features/communities/store.ts`; opens once per app session |
 
 Not built yet: per-community settings.
 
@@ -93,15 +93,14 @@ web `features/notifications`.
 
 | Aspect | Where |
 |---|---|
-| Kinds + wording | `notification-kinds.ts` (payload schema + `renderNotification`, shared by inbox and email) |
-| Sent when | suggestion reviewed, photo reviewed (`notify()` in core; never to yourself) |
-| Inbox | *Me → Inbox*, unread dot on the *Me* tab (refreshed on sign-in and app focus); tapping a notification marks it read |
+| Kinds + wording | `notification-kinds.ts` (payload schema + `renderNotification`) |
+| Sent when | a suggestion or a photo is reviewed (`notify()`; never to yourself) |
+| Inbox | *Me → Inbox*, unread dot on the *Me* tab (refreshed on sign-in and app focus); a tap marks the item read |
 | Email | `EMAIL_PROVIDER=log` (dev) or `resend`; users opt out in *Me → Settings* |
 | Push | not built; see [decisions](decisions.md#0011) |
 
-Extend: add a kind to the registry, call `notify()` where it happens.
+Extend: add a kind to the registry and call `notify()`.
 
 ## Favorites
 Code: `…/features/favorites`, `FavoriteButton.svelte`, `/me` "Saved" tab. Private bookmarks;
-`PUT/DELETE /me/favorites/:placeId`, idempotent. Reviews/ratings were left out of v1 on purpose; if added, they
-get their own section and folders, not this one.
+`PUT/DELETE /me/favorites/:placeId`, idempotent. Reviews and ratings stay out of v1: they need their own section.

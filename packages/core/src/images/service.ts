@@ -77,7 +77,8 @@ export async function uploadPlaceImage(
 		await ctx.storage.put(key, args.body, contentType);
 	} catch (err) {
 		await ctx.repos.images.delete(image.id).catch(() => {});
-		throw err;
+		console.error('photo storage put failed', err);
+		throw new DomainError('UNAVAILABLE', 'Photo storage is not available. Try again later.');
 	}
 	return image;
 }
@@ -85,8 +86,12 @@ export async function uploadPlaceImage(
 export async function deleteImage(ctx: Ctx, imageId: string) {
 	const img = await ctx.repos.images.findById(imageId);
 	if (!img) throw new DomainError('NOT_FOUND', 'Image not found');
-	await ctx.storage.delete(img.storageKey);
+	// Record first: if storage is down the photo still leaves the app. A file left behind shows up in
+	// Admin → Maintenance, which deletes it.
 	await ctx.repos.images.delete(imageId);
+	await ctx.storage.delete(img.storageKey).catch((err) => {
+		console.error('photo storage delete failed; the file stays until Maintenance removes it', err);
+	});
 }
 
 /** Staff decision on a pending photo; tells the uploader. */

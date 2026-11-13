@@ -7,6 +7,7 @@ export class DomainError extends Error {
 			| 'INVALID'
 			| 'FORBIDDEN'
 			| 'RATE_LIMITED'
+			| 'UNAVAILABLE'
 			| 'ACCOUNT_DELETED',
 		message: string,
 		public readonly details?: unknown,

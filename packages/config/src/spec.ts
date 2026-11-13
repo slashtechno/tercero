@@ -218,6 +218,22 @@ export const configSpec = [
 		usedBy: ['web'],
 	},
 	{
+		key: 'PUBLIC_MAP_TILE_URL',
+		group: 'Web',
+		description:
+			'Map tile URL template, for example `https://tiles.example.com/{z}/{x}/{y}.png`. Unset uses the public OpenStreetMap server, which is for light use only. Set a tile service before real traffic.',
+		example: 'https://tiles.example.com/{z}/{x}/{y}.png',
+		usedBy: ['web', 'web-build'],
+	},
+	{
+		key: 'PUBLIC_MAP_ATTRIBUTION',
+		group: 'Web',
+		description:
+			'HTML credit line for the tile service. Required by most services. Pair it with `PUBLIC_MAP_TILE_URL`.',
+		example: '&copy; Example Maps',
+		usedBy: ['web', 'web-build'],
+	},
+	{
 		key: 'PUBLIC_BUILD_TARGET',
 		group: 'Web',
 		description: 'Runtime hint matching `BUILD_TARGET`; `capacitor` turns SSR off.',
