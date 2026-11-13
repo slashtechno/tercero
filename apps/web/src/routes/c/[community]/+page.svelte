@@ -87,7 +87,7 @@ const href = (p: { slug: string }) => `/c/${data.community.slug}/p/${p.slug}`;
 	<meta name="description" content={data.community.description || `Third spaces in ${data.community.name}, curated by the community.`} />
 </svelte:head>
 
-<PageHeader title={data.community.name} subtitle={data.community.description} back="/">
+<PageHeader title={data.community.name} subtitle={data.community.description} back="/explore">
 	{#snippet actions()}
 		<Button size="sm" variant="secondary" href="/c/{data.community.slug}/suggest"><Icon name="plus" />Add a place</Button>
 	{/snippet}

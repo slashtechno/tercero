@@ -1,0 +1,62 @@
+# Roadmap
+
+What to build next, and why people would use the app because of it. Not a changelog: git is the changelog.
+
+## How this file is organised (keep it this way)
+1. **Three lists only: Now, Next, Later.** No other sections except *Not doing*. Do not add a list per feature area.
+2. **Size caps.** Now: at most 3 items. Next: at most 7. Later: at most 12. A full list means something must move or go.
+3. **One item = one heading line plus at most 3 lines**: *What* (what users or the owner get), *Why* (the adoption or
+   safety reason), *Touches* (the code areas). Detail belongs in `docs/` after it ships, not here.
+4. **Order = priority.** The top item of a list is the next one to build. Items move down a list only: Later → Next → Now.
+5. **When an item ships, delete it** in the same commit, and document the result in the matching `docs/` page.
+   Never mark items done. Never keep history here.
+6. **Rejected ideas go to *Not doing*** with one line of reason, so nobody proposes them again. Keep 10 lines at most.
+7. **Owner-only chores** (accounts, keys, a first real deploy) are not features. They live in `docs/deploying.md`.
+
+## Now
+### Bulk place import
+- **What:** staff import a CSV (or an OpenStreetMap extract) into a community. Rows become pending suggestions or published places.
+- **Why:** a new community starts empty, and an empty map gives nobody a reason to return.
+- **Touches:** `packages/core` (new import service), `/staff` route and `docs/api.md` row, a staff page.
+
+### Search-engine visibility
+- **What:** `sitemap.xml` and schema.org `LocalBusiness` data on place pages.
+- **Why:** people search "quiet café near me" before they open an app. Today the pages cannot be found that way.
+- **Touches:** web `+server.ts` route (skipped in the Capacitor build), place page head.
+
+## Next
+### Still accurate?
+- **What:** ask a member who is at or near a place whether hours and amenities are still right. One tap to confirm.
+- **Why:** stale data is why people stop trusting a directory.
+- **Touches:** check-ins in `packages/core`, place page.
+
+### Share cards
+- **What:** a link to a place shows its name, photo and open state in chat apps.
+- **Why:** sharing is how a local app grows.
+- **Touches:** web head tags; optionally `@vercel/og`.
+
+### Contributor feedback
+- **What:** a member sees how many of their suggestions were approved, and when one of their places is viewed or confirmed.
+- **Why:** contributors keep contributing when they see the result.
+- **Touches:** `/me` route, `packages/core` stats.
+
+### Error tracking and uptime alerts
+- **What:** free Sentry and a free uptime check on `/` and `/api/public/health`.
+- **Why:** the owner learns about an outage before users do.
+- **Touches:** a new provider file behind a typed seam; `docs/operations.md`.
+
+### Member data export
+- **What:** `/me/export` downloads a member's own data as JSON.
+- **Why:** privacy promise. Delete account already exists.
+- **Touches:** `/me` route, `packages/core`, `docs/api.md`.
+
+## Later
+- Content-Security-Policy, in report-only mode first (Clerk injects scripts).
+- Accessibility checks in CI (`pa11y-ci`).
+- A monthly restore test of the newest backup into a scratch Neon branch.
+- A short privacy page (strictly necessary cookies only, no analytics).
+- Rate limiting with the one free Vercel WAF rule.
+
+## Not doing
+- Per-community roles. One global role is a deliberate limit ([decisions](docs/decisions.md)).
+- Paid map, analytics or email services. The cost target is $0.

@@ -42,16 +42,18 @@ const onRejection = (e: PromiseRejectionEvent) => {
 };
 
 const community = $derived(page.params.community);
+// The landing page has its own header and footer, and no tab bar.
+const landing = $derived(page.url.pathname === '/' || page.url.pathname === '/welcome');
 const tabs = $derived([
-	{ href: community ? `/c/${community}` : '/', label: 'Explore', icon: 'map' },
+	{ href: community ? `/c/${community}` : '/explore', label: 'Explore', icon: 'map' },
 	{ href: '/me', label: 'Me', icon: 'user', badge: inbox.unread },
 	...(hasRole(me.principal, 'MODERATOR')
 		? [{ href: '/staff', label: 'Staff', icon: 'shield' }]
 		: []),
 ]);
 const isActive = (href: string) =>
-	href === '/' || href.startsWith('/c/')
-		? page.url.pathname === '/' || page.url.pathname.startsWith('/c/')
+	href === '/explore' || href.startsWith('/c/')
+		? page.url.pathname === '/explore' || page.url.pathname.startsWith('/c/')
 		: page.url.pathname.startsWith(href);
 </script>
 
@@ -60,6 +62,9 @@ const isActive = (href: string) =>
 
 <AuthProvider>
 	<OfflineBanner />
+	{#if landing}
+		{@render children()}
+	{:else}
 	<div class="mx-auto flex min-h-dvh max-w-2xl flex-col">
 		<main class="flex-1 px-4 pb-24 pt-4">{@render children()}</main>
 		<nav aria-label="Main" class="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 backdrop-blur safe-bottom">
@@ -72,5 +77,6 @@ const isActive = (href: string) =>
 			</div>
 		</nav>
 	</div>
+	{/if}
 	<Toaster />
 </AuthProvider>

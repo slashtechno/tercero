@@ -88,7 +88,7 @@ async function withdraw(id: string) {
 	/>
 	{#if tab === 'favorites'}
 		{#if favorites.loading && favorites.items.length === 0}<Spinner />
-		{:else if favorites.items.length === 0}<EmptyState title="Nothing saved yet" body="Tap Save on a place to keep it here."><Button href="/" variant="secondary">Find places</Button></EmptyState>
+		{:else if favorites.items.length === 0}<EmptyState title="Nothing saved yet" body="Tap Save on a place to keep it here."><Button href="/explore" variant="secondary">Find places</Button></EmptyState>
 		{:else}
 			<div class="grid gap-3">{#each favorites.items as f (f.place.id)}<PlaceCard place={f.place} href="/c/{f.place.community.slug}/p/{f.place.slug}" />{/each}</div>
 			<LoadMore hasMore={favorites.hasMore} busy={favorites.busy} onclick={() => favorites.more()} />

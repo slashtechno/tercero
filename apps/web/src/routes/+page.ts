@@ -1,6 +1,5 @@
-import { createApi, unwrap } from '$lib/api/client.ts';
+import { loadCommunities } from '$features/communities/load.ts';
 
 export async function load({ fetch }) {
-	const api = createApi(fetch);
-	return { communities: await unwrap(api.public.communities.$get()) };
+	return { communities: await loadCommunities(fetch) };
 }

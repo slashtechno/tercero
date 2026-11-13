@@ -2,7 +2,7 @@
 	"name": "Tercero",
 	"short_name": "Tercero",
 	"description": "Community-curated third spaces: cafés, libraries, parks, and everywhere in between.",
-	"start_url": "/",
+	"start_url": "/explore",
 	"display": "standalone",
 	"background_color": "#2f6f5e",
 	"theme_color": "#2f6f5e",

@@ -48,6 +48,7 @@ Sign in on the **Me** tab with any name. More in [development](docs/development.
 | How to keep it healthy (backups, drift checks) | [operations](docs/operations.md) |
 | How to build the iOS and Android app | [mobile](docs/mobile.md) |
 | Why it is built this way | [decisions](docs/decisions.md) |
+| What is planned next | [ROADMAP](ROADMAP.md) |
 
 The schema, the registries, and `packages/config/src/spec.ts` are the source of truth. Docs explain how things work and
 why. `bun run docs:generate` writes the facts that code declares (environment variables, roles), and `bun run check`
