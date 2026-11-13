@@ -1,5 +1,6 @@
 {
 	"name": "@tercero/db-doctor",
+	"description": "Consistency report for the database, with safe repairs.",
 	"private": true,
 	"type": "module",
 	"scripts": {

@@ -1,5 +1,6 @@
 {
 	"name": "@tercero/triage",
+	"description": "Batch AI triage: rules, decision model, policy, auto-apply.",
 	"private": true,
 	"type": "module",
 	"scripts": {

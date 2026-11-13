@@ -35,3 +35,12 @@ the `uploads` volume. Web waits until the api healthcheck (`/public/health`) pas
 front of `:3000` (web) and `:8787` (api).
 First admin: set `ADMIN_EMAILS` to your email, then sign in once with that verified email.
 
+## Verify after a deploy
+- [ ] `GET /api/public/health` returns 200 over HTTPS (on Docker the path is `/public/health`).
+- [ ] The build log shows migrations applied. The first deploy also seeds the categories.
+- [ ] Sign in with the address in `ADMIN_EMAILS`. The **Staff** and **Admin** tabs appear.
+- [ ] Create a community in *Admin → Communities*, then suggest a place and approve it. It appears on the map.
+- [ ] Upload a photo and approve it. The photo loads from the bucket URL.
+- [ ] Approve something as a second account: the submitter gets the inbox notice (and email if configured).
+- [ ] Run *Actions → backup* once. A file appears in the private bucket.
+

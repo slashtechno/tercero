@@ -1,5 +1,6 @@
 {
 	"name": "@tercero/auth",
+	"description": "Sign-in seam: verifies a request and returns the vendor identity (dev, Clerk).",
 	"private": true,
 	"type": "module",
 	"exports": {

@@ -21,7 +21,7 @@
   `tools/triage/src/policy.ts`. Never restate these in docs or UI; derive or generate (`bun run docs:generate`).
 - **Docs answer questions.** Name a page after what a reader asks ("how does email work?"), not after a module. Extend the
   matching `docs/` page first; add a page only for a new question, and add it to the README table. No per-module READMEs,
-  no ADR files (use `docs/decisions.md`). Describe what the user sees, how the code works, and what else it affects. Do not justify choices (that is `docs/decisions.md`). Never restate a fact that code declares; name the constant or link the file. `docs:check` fails on a doc path that does not exist.
+  no ADR files (use `docs/decisions.md`). Describe what the user sees, how the code works, and what else it affects. Do not justify choices (that is `docs/decisions.md`). Write what a thing is, what it does and what breaks, for a reader about to change the code. If a flow needs paragraphs to explain, simplify the code first, then document what is left. Do not write change summaries (git is the changelog). Never restate a fact that code declares; name the constant or link the file. `docs:check` fails on a doc path that does not exist.
 - **Auth is structural.** Routes exist only under `/public`, `/me`, `/staff` (MODERATOR), `/admin` (ADMIN); gates
   live on the tier router (`tiers.test.ts` enforces). One global role, no per-community permissions
   (decisions 0008) — don't reintroduce them. Business rules go in `packages/core`, never in handlers.
@@ -39,5 +39,5 @@
   (absent in the Capacitor build). Authed areas set `ssr = false`. Repeated Tailwind → a `$ui` component.
 - **Done means:** `bun run check` passes (docs:check + typecheck incl. web svelte-check + lint + tests),
   `BUILD_TARGET=node bun run --cwd apps/web build` succeeds (CI runs both), and `bun run e2e` if the suggest/review
-  flow or the web shell changed. Follow the change map in `docs/architecture.md` (Before you commit).
+  flow or the web shell changed. Follow the change map in `docs/development.md` (Before you commit). The module list is generated in `docs/architecture.md`.
 - Files stay under ~300 lines; commit messages are one imperative line; no attribution trailers.

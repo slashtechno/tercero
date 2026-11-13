@@ -1,5 +1,6 @@
 {
 	"name": "@tercero/storage",
+	"description": "Photo storage seam: local disk and S3-compatible providers.",
 	"private": true,
 	"type": "module",
 	"exports": {

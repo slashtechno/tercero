@@ -1,5 +1,6 @@
 {
 	"name": "@tercero/docs-gen",
+	"description": "Writes the parts of the docs that code declares and checks doc paths.",
 	"private": true,
 	"type": "module",
 	"scripts": {

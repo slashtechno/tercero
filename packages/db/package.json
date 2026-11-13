@@ -1,5 +1,6 @@
 {
 	"name": "@tercero/db",
+	"description": "schema.prisma, migrations, seed and the repositories. The only place Prisma is called.",
 	"private": true,
 	"type": "module",
 	"exports": {

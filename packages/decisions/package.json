@@ -1,5 +1,6 @@
 {
 	"name": "@tercero/decisions",
+	"description": "Decision-model seam for AI triage (System One protocol: Ollama, Laya, Jev).",
 	"private": true,
 	"type": "module",
 	"exports": {

@@ -22,18 +22,26 @@ flowchart LR
   T --> AI[DecisionProvider<br/>Ollama / Laya / Jev]
 ```
 
-The diagram above is the runtime view. This is the code view:
+The diagram above is the runtime view. This table is the code view. It comes from each package's `description`.
 
-```
-packages/shared   zod schemas and registries         start here for any data shape
-packages/db       schema.prisma and repositories     the only place Prisma is called
-packages/core     services: what "approve" or "delete image" does
-packages/authz    can(principal, action): the whole permission model
-packages/auth, storage, notify, decisions   seams with providers/
-apps/api          Hono routes in four tiers: /public, /me, /staff, /admin
-apps/web          SvelteKit app (lib/ui, lib/features, routes)
-tools/            triage, db-doctor, docs-gen
-```
+<!-- gen:modules -->
+| Directory | What it is |
+|---|---|
+| `apps/api` | Hono HTTP API in four tiers (/public, /me, /staff, /admin). Routes only call packages/core. |
+| `apps/web` | SvelteKit app: Vercel, Docker (Node) and Capacitor builds share every route. |
+| `packages/auth` | Sign-in seam: verifies a request and returns the vendor identity (dev, Clerk). |
+| `packages/authz` | The whole permission model: role checks used by the API and the web. |
+| `packages/config` | Environment variable spec and the readVar/requireVar readers. |
+| `packages/core` | Business rules: what approve, merge, upload and delete do. Called by the API and tools. |
+| `packages/db` | schema.prisma, migrations, seed and the repositories. The only place Prisma is called. |
+| `packages/decisions` | Decision-model seam for AI triage (System One protocol: Ollama, Laya, Jev). |
+| `packages/notify` | Email seam: log and Resend providers. |
+| `packages/shared` | Zod schemas, registries (amenities, categories, roles) and pure helpers such as hours. |
+| `packages/storage` | Photo storage seam: local disk and S3-compatible providers. |
+| `tools/db-doctor` | Consistency report for the database, with safe repairs. |
+| `tools/docs-gen` | Writes the parts of the docs that code declares and checks doc paths. |
+| `tools/triage` | Batch AI triage: rules, decision model, policy, auto-apply. |
+<!-- /gen -->
 
 Business rules live in `packages/core`. API routes and batch tools only call it.
 
@@ -69,3 +77,23 @@ deploy. A page that is not cached shows an inline offline page.
 | Self-hosted (later) | `apps/web/Dockerfile` | `apps/api/Dockerfile` (migrates on start) | Postgres container | volume (`local`) or an S3 bucket (`s3`) | VPS |
 
 `docker-compose.yml` holds the self-hosted stack. `docker-compose.dev.yml` holds local infrastructure only. Steps: [deploying](deploying.md).
+
+## Glossary
+Each term names one thing.
+
+| Term | Meaning |
+|---|---|
+| community | A city or region with a map centre, radius and time zone. Places belong to one. It has no permissions. |
+| place | One third place (café, library, park, trail). Has a category, amenities, hours, photos and a status. |
+| amenity | One detail field on a place (Wi-Fi, restrooms, parking). Defined once in `registries/amenity-defs.ts`. |
+| registry | A typed list in `packages/shared/src/registries` that other code derives from (amenities, categories, roles, notification kinds). |
+| suggestion | A member's proposed change: a new place, an update, or a closed report. Applied only when a moderator approves. |
+| review | A moderator's decision on a suggestion or a photo. |
+| triage | The optional batch that recommends a review decision. See [ai-triage](ai-triage.md). |
+| check-in | A member's "still accurate" confirmation of a place. Refreshes `verifiedAt`. |
+| merge | Staff move a duplicate place into another. The duplicate is archived and final. |
+| principal | The signed-in caller on one request: `{ userId, role }`. |
+| tier | One of the four route prefixes: `/public`, `/me`, `/staff`, `/admin`. |
+| seam | A typed interface with swappable `providers/` (auth, storage, notify, decisions, map). |
+| provider | One implementation behind a seam, for example `s3` for storage. |
+

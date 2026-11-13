@@ -83,6 +83,26 @@ review flow, or the web shell, also run `bun run e2e`. CI runs `check` and the n
   and titles. Replace `app.tercero` in `mobile/capacitor.config.ts`, and the `tercero:*` localStorage keys in
   `apps/web/src/lib` (users lose saved state). Then rename the folder.
 
+## Local database
+With Postgres.app (or any local Postgres), `createdb tercero` is the only setup. Point `DATABASE_URL` at it. To start over,
+stop the API, then:
+```
+dropdb tercero && createdb tercero
+bun run db:migrate && bun run db:seed
+```
+Migrations, backups and deletion rules are in [data-model](data-model.md) and [operations](operations.md).
+
+## When something is wrong
+| You see | Cause and fix |
+|---|---|
+| No **Staff** tab after signing in | Your user is a `MEMBER`. Run `bun run db:grant-admin <name>`, then reload. |
+| The API exits with "AUTH_PROVIDER=dev is only allowed outside production…" | `AUTH_PROVIDER=dev` only starts when every `API_CORS_ORIGINS` entry is localhost or a private address. |
+| A new suggestion is not on the map | It is `PENDING`. A moderator must approve it under *Staff → Suggestions*. |
+| A photo upload answers 503 | Storage is unreachable or misconfigured. Check the `STORAGE_*` and `S3_*` values ([photos](photos.md)). |
+| Migrations fail on Neon | They need the direct connection. Set `DATABASE_URL_UNPOOLED` ([configuration](configuration.md)). |
+| A preview deploy has no new tables | By design, previews skip migrations. Production applies them at build ([deploying](deploying.md)). |
+| `bun run check` says docs are out of date | Run `bun run docs:generate` and commit the result. |
+
 ## CI
 `.github/workflows/check.yml` has two jobs, and both must pass on `main` and on pull requests. Job `check` starts
 Postgres, applies migrations, runs `bun run check`, then builds the web app with `BUILD_TARGET=node`. Job `e2e` does the

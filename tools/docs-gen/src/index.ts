@@ -1,12 +1,13 @@
 /**
  * Generates every doc fragment that has a source of truth in code, so it can never drift:
  *   .env.example + docs/configuration.md variables table   ← packages/config/src/spec.ts
+ *   docs/architecture.md module table                   ← the `description` in each package.json
  *   docs/roles-and-auth.md roles table                            ← packages/shared/src/registries/roles.ts (roleInfo)
  * `docs:check` also fails when a doc names a repo file or folder that does not exist (stale path).
  * `bun run docs:generate` writes; `bun run docs:check` (inside `bun run check`) fails when stale.
  * Fragments live between `<!-- gen:<name> -->` … `<!-- /gen -->` markers.
  */
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { configSpec as raw, type VarSpec } from '@tercero/config';
 import { roleInfo, roles } from '@tercero/shared';
@@ -76,6 +77,21 @@ function rolesTable() {
 	return ['', '| Role | Can |', '|---|---|', ...rows].join('\n');
 }
 
+/** One row per app, package and tool, from the `description` in its package.json. */
+function modulesTable() {
+	const rows: string[] = [];
+	for (const group of ['apps', 'packages', 'tools']) {
+		for (const dir of readdirSync(resolve(root, group)).sort()) {
+			const file = resolve(root, group, dir, 'package.json');
+			if (!existsSync(file)) continue;
+			const { description } = JSON.parse(readFileSync(file, 'utf8')) as { description?: string };
+			if (!description) throw new Error(`${group}/${dir}/package.json needs a "description"`);
+			rows.push(`| \`${group}/${dir}\` | ${description} |`);
+		}
+	}
+	return ['', '| Directory | What it is |', '|---|---|', ...rows].join('\n');
+}
+
 async function syncFile(path: string, next: string, label: string) {
 	const file = Bun.file(path);
 	const current = (await file.exists()) ? await file.text() : '';
@@ -101,6 +117,7 @@ async function syncFragment(relPath: string, name: string, body: string) {
 await syncFile(resolve(root, '.env.example'), envExample(), '.env.example');
 await syncFragment('docs/configuration.md', 'config', configTable());
 await syncFragment('docs/roles-and-auth.md', 'roles', rolesTable());
+await syncFragment('docs/architecture.md', 'modules', modulesTable());
 
 /** Every `backticked/repo/path` in the docs must exist. Placeholders (<x>, [x], *, …) and build output (`build*`) are skipped. */
 async function checkPaths() {

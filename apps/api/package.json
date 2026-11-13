@@ -1,5 +1,6 @@
 {
 	"name": "@tercero/api",
+	"description": "Hono HTTP API in four tiers (/public, /me, /staff, /admin). Routes only call packages/core.",
 	"private": true,
 	"type": "module",
 	"exports": {

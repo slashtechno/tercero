@@ -23,6 +23,16 @@ bun run dev                      # web on http://localhost:5173, api on :8787
 
 Sign in on the **Me** tab with any name. More in [development](docs/development.md).
 
+## Parts
+| Directory | What runs there |
+|---|---|
+| `apps/web` | SvelteKit app. Builds for Vercel, Docker and the Capacitor mobile shell from the same routes. |
+| `apps/api` | Hono API in four tiers: `/public`, `/me`, `/staff`, `/admin`. |
+| `packages/` | `core` (business rules), `db` (Prisma), `shared` (schemas, registries) and the swappable seams: `auth`, `storage`, `notify`, `decisions`. |
+| `tools/` | Batch AI triage, a database consistency report, and the docs generator. |
+
+[architecture](docs/architecture.md) has the full module list and a glossary.
+
 ## Find an answer
 | You want to know | Read |
 |---|---|

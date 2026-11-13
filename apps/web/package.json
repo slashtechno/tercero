@@ -1,5 +1,6 @@
 {
 	"name": "@tercero/web",
+	"description": "SvelteKit app: Vercel, Docker (Node) and Capacitor builds share every route.",
 	"private": true,
 	"type": "module",
 	"scripts": {

@@ -1,5 +1,6 @@
 {
 	"name": "@tercero/config",
+	"description": "Environment variable spec and the readVar/requireVar readers.",
 	"private": true,
 	"type": "module",
 	"exports": {

@@ -1,5 +1,6 @@
 {
 	"name": "@tercero/notify",
+	"description": "Email seam: log and Resend providers.",
 	"private": true,
 	"type": "module",
 	"exports": {

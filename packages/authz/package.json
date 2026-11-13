@@ -1,5 +1,6 @@
 {
 	"name": "@tercero/authz",
+	"description": "The whole permission model: role checks used by the API and the web.",
 	"private": true,
 	"type": "module",
 	"exports": {

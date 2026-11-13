@@ -1,5 +1,6 @@
 {
 	"name": "@tercero/shared",
+	"description": "Zod schemas, registries (amenities, categories, roles) and pure helpers such as hours.",
 	"private": true,
 	"type": "module",
 	"exports": {
