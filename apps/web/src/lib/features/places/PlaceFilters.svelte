@@ -18,9 +18,9 @@ let {
 	openNow?: boolean;
 } = $props();
 
-const boolAmenities = amenities.filter((a) => a.kind === 'bool');
-const toggle = (key: string) => {
-	const v = `${key}=true`;
+const boolAmenities = amenities.filter((a) => a.kind === 'bool' && !a.requires);
+const toggle = (key: string, value: string | boolean = true) => {
+	const v = `${key}=${value}`;
 	amenity = amenity.includes(v) ? amenity.filter((a) => a !== v) : [...amenity, v];
 };
 </script>
@@ -35,6 +35,7 @@ const toggle = (key: string) => {
 	</div>
 	<div class="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
 		<Chip active={openNow} onclick={() => (openNow = !openNow)}>Open now</Chip>
+		<Chip active={amenity.includes('price=free')} onclick={() => toggle('price', 'free')}>Free</Chip>
 		{#each boolAmenities as a (a.key)}
 			<Chip active={amenity.includes(`${a.key}=true`)} onclick={() => toggle(a.key)}>{a.label}</Chip>
 		{/each}

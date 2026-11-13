@@ -1,104 +1,37 @@
 import { z } from 'zod';
+import { amenityDefs } from './amenity-defs.ts';
 
 /**
- * Amenity registry — the ONLY place an amenity is defined.
- * Adding an entry here automatically adds it to: the Place.attributes validation schema,
- * the suggestion diff schema, the place page, the edit form, and the list filters.
- * Removing one: delete the entry; existing JSON values are ignored (never crash on unknown keys).
+ * Amenity registry. The list is in `amenity-defs.ts`; this file has the types and the helpers.
+ * A new entry appears in the Place.attributes schema, the suggestion diff, the place page, the edit form,
+ * and the list filters. To remove one, delete the entry. Old stored values are ignored.
  */
-export type AmenityDef =
-	| { key: string; label: string; kind: 'bool'; icon: string; group: AmenityGroup }
-	| {
-			key: string;
-			label: string;
-			kind: 'enum';
-			icon: string;
-			group: AmenityGroup;
-			options: readonly { value: string; label: string }[];
-	  }
-	| {
-			key: string;
-			label: string;
-			kind: 'text';
-			icon: string;
-			group: AmenityGroup;
-			placeholder: string;
-	  };
-
-export type AmenityGroup = 'basics' | 'comfort' | 'access';
+export type AmenityGroup = 'cost' | 'facilities' | 'access' | 'vibe';
 
 export const amenityGroups: Record<AmenityGroup, string> = {
-	basics: 'Basics',
-	comfort: 'Comfort',
+	cost: 'Cost',
+	facilities: 'Facilities',
 	access: 'Access',
+	vibe: 'Vibe',
 };
 
-export const amenities = [
-	{ key: 'wifi', label: 'Wi-Fi', kind: 'bool', icon: 'wifi', group: 'basics' },
-	{ key: 'restroom', label: 'Restroom', kind: 'bool', icon: 'restroom', group: 'basics' },
-	{ key: 'outlets', label: 'Power outlets', kind: 'bool', icon: 'plug', group: 'basics' },
-	{
-		key: 'cost',
-		label: 'Cost to stay',
-		kind: 'enum',
-		icon: 'coins',
-		group: 'basics',
-		options: [
-			{ value: 'free', label: 'Free' },
-			{ value: 'purchase', label: 'Purchase expected' },
-			{ value: 'paid', label: 'Paid entry' },
-		],
-	},
-	{
-		key: 'noise',
-		label: 'Noise level',
-		kind: 'enum',
-		icon: 'volume',
-		group: 'comfort',
-		options: [
-			{ value: 'quiet', label: 'Quiet' },
-			{ value: 'moderate', label: 'Moderate' },
-			{ value: 'lively', label: 'Lively' },
-		],
-	},
-	{
-		key: 'seating',
-		label: 'Seating',
-		kind: 'enum',
-		icon: 'chair',
-		group: 'comfort',
-		options: [
-			{ value: 'none', label: 'None' },
-			{ value: 'limited', label: 'Limited' },
-			{ value: 'plenty', label: 'Plenty' },
-		],
-	},
-	{ key: 'outdoor', label: 'Outdoor space', kind: 'bool', icon: 'sun', group: 'comfort' },
-	{
-		key: 'food',
-		label: 'Food & drink',
-		kind: 'enum',
-		icon: 'cup',
-		group: 'comfort',
-		options: [
-			{ value: 'none', label: 'None' },
-			{ value: 'drinks', label: 'Drinks' },
-			{ value: 'snacks', label: 'Snacks' },
-			{ value: 'meals', label: 'Meals' },
-		],
-	},
-	{
-		key: 'accessible',
-		label: 'Wheelchair accessible',
-		kind: 'bool',
-		icon: 'accessible',
-		group: 'access',
-	},
-	{ key: 'transit', label: 'Near public transit', kind: 'bool', icon: 'bus', group: 'access' },
-	// Opening hours are a structured Place field (time/hours.ts), not an amenity.
-] as const satisfies readonly AmenityDef[];
+type Base = {
+	key: string;
+	label: string;
+	icon: string;
+	group: AmenityGroup;
+	/** Show and keep this field only while the parent field has a value. */
+	requires?: string;
+	/** `members`: the API sends this value only to signed-in users. */
+	visibility?: 'members';
+};
+export type AmenityDef =
+	| (Base & { kind: 'bool' })
+	| (Base & { kind: 'enum'; options: readonly { value: string; label: string }[] })
+	| (Base & { kind: 'text'; placeholder: string });
 
-export type AmenityKey = (typeof amenities)[number]['key'];
+export const amenities: readonly AmenityDef[] = amenityDefs;
+export type AmenityKey = (typeof amenityDefs)[number]['key'];
 
 function fieldSchema(def: AmenityDef) {
 	switch (def.kind) {
@@ -107,7 +40,7 @@ function fieldSchema(def: AmenityDef) {
 		case 'enum':
 			return z.enum(def.options.map((o) => o.value) as [string, ...string[]]);
 		case 'text':
-			return z.string().trim().max(200);
+			return z.string().trim().min(1).max(200);
 	}
 }
 
@@ -118,17 +51,31 @@ export const amenitiesSchema = z
 
 export type Amenities = z.infer<typeof amenitiesSchema>;
 
+/** A value counts as "set" when it is true, a non-empty text, or an enum value other than 'none'. */
+export function isSet(value: unknown): boolean {
+	return (
+		value !== undefined && value !== null && value !== false && value !== '' && value !== 'none'
+	);
+}
+
 /**
- * Reads stored attributes JSON: keeps only registry keys with valid values, in registry order. Unknown keys and
- * values a registry change made invalid are dropped (treated as unknown) instead of failing the whole place.
+ * Reads stored attributes JSON. Keeps only registry keys with valid values, in registry order.
+ * Unknown keys, invalid values, and children whose parent is not set are dropped.
  */
 export function parseAmenities(raw: unknown): Amenities {
 	const input = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
 	const out: Record<string, unknown> = {};
 	for (const a of amenities) {
 		const r = fieldSchema(a).safeParse(input[a.key]);
-		if (r.success) out[a.key] = r.data;
+		if (r.success && (!a.requires || isSet(out[a.requires]))) out[a.key] = r.data;
 	}
+	return out as Amenities;
+}
+
+/** Removes the `members` fields. The API calls this for every caller who is not signed in. */
+export function hideMemberOnly(attrs: Amenities): Amenities {
+	const out: Record<string, unknown> = { ...attrs };
+	for (const a of amenities) if (a.visibility === 'members') delete out[a.key];
 	return out as Amenities;
 }
 

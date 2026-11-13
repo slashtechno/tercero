@@ -12,7 +12,7 @@ export const favoritesMember = new Hono<AuthedEnv>()
 		return c.json({
 			items: page.items.map((f) => ({
 				createdAt: f.createdAt,
-				place: serializePlace(ctx, f.place),
+				place: serializePlace(ctx, f.place, true),
 			})),
 			nextCursor: page.nextCursor,
 		});

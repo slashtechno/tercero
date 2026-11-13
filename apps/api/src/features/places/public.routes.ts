@@ -12,7 +12,10 @@ export const placesPublic = new Hono<AppEnv>()
 		const ctx = c.get('ctx');
 		const community = await communityBySlugOr404(ctx, param(c, 'communitySlug'));
 		const page = await listPlaces(ctx, community, c.req.valid('query'));
-		return c.json({ ...page, items: page.items.map((p) => serializePlace(ctx, p)) });
+		return c.json({
+			...page,
+			items: page.items.map((p) => serializePlace(ctx, p, !!c.get('principal'))),
+		});
 	})
 	.get('/:placeSlug', async (c) => {
 		const ctx = c.get('ctx');
@@ -28,7 +31,7 @@ export const placesPublic = new Hono<AppEnv>()
 			? await ctx.repos.favorites.isFavorite(principal.userId, place.id)
 			: false;
 		return c.json({
-			...serializePlace(ctx, place),
+			...serializePlace(ctx, place, !!principal),
 			favorited,
 			openNow: isOpenAt(parseHours(place.hours), new Date(), community.timezone),
 			recentCheckIns: await recentCheckIns(ctx, place.id),

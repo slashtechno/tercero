@@ -39,7 +39,7 @@ const demoPlaces = [
 		address: '300 Bartlett St',
 		lat: 37.7502,
 		lng: -122.4193,
-		attributes: { wifi: true, restroom: true, outlets: true, cost: 'free', noise: 'quiet' },
+		attributes: { wifi: true, restroom: true, outlets: true, price: 'free', noise: 'quiet' },
 		hours: { ...every('10:00', '18:00'), sun: [] },
 	},
 	{
@@ -50,7 +50,7 @@ const demoPlaces = [
 		address: 'Dolores St & 19th St',
 		lat: 37.7596,
 		lng: -122.4269,
-		attributes: { restroom: true, outdoor: true, cost: 'free', noise: 'lively' },
+		attributes: { restroom: true, setting: 'outdoor', price: 'free', noise: 'lively' },
 		hours: every('06:00', '22:00'),
 	},
 	{
@@ -61,7 +61,7 @@ const demoPlaces = [
 		address: '1200 Valencia St',
 		lat: 37.7545,
 		lng: -122.4211,
-		attributes: { wifi: true, outlets: true, cost: 'purchase', food: 'snacks' },
+		attributes: { wifi: true, outlets: true, price: 'low', purchaseRequired: true, food: 'snacks' },
 		hours: every('18:00', '02:00'),
 	},
 ];
