@@ -20,12 +20,18 @@ const set = (key: string, v: string | boolean | undefined) => {
 const visible = (a: AmenityDef) => !a.requires || isSet(value[a.requires]);
 </script>
 
-<div class="space-y-5">
+<!-- Every group is closed at first, so the form stays short. A group with answers opens, and shows how many. -->
+<div class="divide-y divide-line border-y border-line">
 	{#each Object.entries(amenityGroups) as [gkey, glabel] (gkey)}
-		<fieldset>
-			<legend class="mb-2 text-xs font-medium uppercase tracking-wide text-ink-muted">{glabel}</legend>
-			<div class="grid gap-2 sm:grid-cols-2">
-				{#each amenities.filter((a) => a.group === gkey && visible(a)) as a (a.key)}
+		{@const fields = amenities.filter((a) => a.group === gkey)}
+		{@const answered = fields.filter((a) => value[a.key] !== undefined).length}
+		<details open={answered > 0}>
+			<summary class="flex min-h-12 cursor-pointer list-none items-center justify-between font-semibold">
+				{glabel}
+				<span class="text-sm font-normal text-ink-muted">{answered ? `${answered} answered` : 'Optional'}</span>
+			</summary>
+			<div class="grid gap-2 pb-3 sm:grid-cols-2">
+				{#each fields.filter(visible) as a (a.key)}
 					{#if a.kind === 'bool'}
 						<Toggle label={a.label} value={value[a.key] as boolean | undefined} onchange={(v) => set(a.key, v)} />
 					{:else if a.kind === 'enum'}
@@ -39,6 +45,6 @@ const visible = (a: AmenityDef) => !a.requires || isSet(value[a.requires]);
 					{/if}
 				{/each}
 			</div>
-		</fieldset>
+		</details>
 	{/each}
 </div>
