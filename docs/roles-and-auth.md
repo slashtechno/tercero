@@ -69,6 +69,7 @@ In the Clerk dashboard (names may change; the reasons hold):
 | Setting | Choose | Why |
 |---|---|---|
 | Email address | required, verified (code or link) | Admin bootstrap trusts only a verified primary email |
+| Password | off. Sign in with an email code; passkeys are fine | The app never sees credentials, so any method works. Passwordless means nothing to leak or reset, and a code also proves the email, which admin bootstrap needs. Sign-in then depends on Clerk's email delivery |
 | First and last name | off | Optional. Without them the public name is the username, else "Member". Members pick their own in *Me → Settings* |
 | Username | off, or on if you want a nicer default public name | Not used for anything else |
 | Phone number | off | The app never reads it |
