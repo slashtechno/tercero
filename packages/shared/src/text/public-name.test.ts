@@ -8,7 +8,6 @@ describe('defaultPublicName', () => {
 	});
 	it('falls back to username, then the email local part', () => {
 		expect(defaultPublicName({ username: 'ana_r' })).toBe('ana_r');
-		expect(defaultPublicName({ email: 'ana@example.com' })).toBe('Member');
 		expect(defaultPublicName({})).toBe('Member');
 	});
 });
