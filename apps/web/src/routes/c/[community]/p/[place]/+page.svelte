@@ -1,5 +1,5 @@
 <script lang="ts">
-import { isWebUrl } from '@tercero/shared';
+import { brand, isWebUrl } from '@tercero/shared';
 import { invalidate } from '$app/navigation';
 import ImageGallery from '$features/images/ImageGallery.svelte';
 import ImageUploader from '$features/images/ImageUploader.svelte';
@@ -33,7 +33,7 @@ const summary = $derived(
 </script>
 
 <svelte:head>
-	<title>{place.name} · {data.community.name} · Tercero</title>
+	<title>{place.name} · {data.community.name} · {brand.name}</title>
 	<meta name="description" content={summary} />
 	<meta property="og:type" content="website" />
 	<meta property="og:title" content="{place.name} · {data.community.name}" />

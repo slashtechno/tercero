@@ -1,5 +1,7 @@
-const KEY = 'tercero:community';
-const OPENED = 'tercero:auto-opened';
+import { brand } from '@tercero/shared/brand';
+
+const KEY = `${brand.slug}:community`;
+const OPENED = `${brand.slug}:auto-opened`;
 
 /** Remembers the last community so the app opens where the user left off (once per app session). */
 export const lastCommunity = {

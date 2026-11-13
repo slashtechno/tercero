@@ -1,10 +1,12 @@
+import { brand } from '@tercero/shared/brand';
+
 /**
  * Keeps the last successful response of public GET requests in localStorage, and serves it when the network
  * is down. Enough to reopen a community or place you looked at recently on a subway. Small on purpose:
  * at most MAX_ENTRIES responses of at most MAX_BYTES each, oldest evicted first. Browser only.
  */
-const PREFIX = 'tercero:cache:';
-const INDEX = 'tercero:cache-index';
+const PREFIX = `${brand.slug}:cache:`;
+const INDEX = `${brand.slug}:cache-index`;
 const MAX_ENTRIES = 40;
 /** 40 × 100 KB stays under the ~5 MB localStorage quota. */
 const MAX_BYTES = 100_000;
@@ -69,7 +71,7 @@ export function withOfflineCache(inner: typeof fetch): typeof fetch {
 			if (body === null) throw err;
 			return new Response(body, {
 				status: 200,
-				headers: { 'content-type': 'application/json', 'x-tercero-offline': '1' },
+				headers: { 'content-type': 'application/json', [`x-${brand.slug}-offline`]: '1' },
 			});
 		}
 	};

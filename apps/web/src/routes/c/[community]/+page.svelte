@@ -1,4 +1,5 @@
 <script lang="ts">
+import { brand } from '@tercero/shared';
 import { goto } from '$app/navigation';
 import { navigating, page } from '$app/state';
 import PlaceCard from '$features/places/PlaceCard.svelte';
@@ -82,7 +83,7 @@ const href = (p: { slug: string }) => `/c/${data.community.slug}/p/${p.slug}`;
 </script>
 
 <svelte:head>
-	<title>{data.community.name} · Tercero</title>
+	<title>{data.community.name} · {brand.name}</title>
 	<meta name="description" content={data.community.description || `Third spaces in ${data.community.name}, curated by the community.`} />
 </svelte:head>
 

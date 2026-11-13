@@ -1,4 +1,5 @@
 <script lang="ts">
+import { brand } from '@tercero/shared';
 import { invalidateAll } from '$app/navigation';
 import { page } from '$app/state';
 import { Button, EmptyState } from '$ui';
@@ -17,7 +18,7 @@ const body = $derived(
 );
 </script>
 
-<svelte:head><title>{title} · Tercero</title></svelte:head>
+<svelte:head><title>{title} · {brand.name}</title></svelte:head>
 
 <EmptyState {title} {body}>
 	<div class="flex justify-center gap-2">

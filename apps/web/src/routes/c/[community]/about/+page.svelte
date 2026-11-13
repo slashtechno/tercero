@@ -1,4 +1,5 @@
 <script lang="ts">
+import { brand } from '@tercero/shared';
 import ActivityFeed from '$features/communities/ActivityFeed.svelte';
 import FollowButton from '$features/communities/FollowButton.svelte';
 import { plural } from '$lib/format/text.ts';
@@ -9,7 +10,7 @@ const c = $derived(data.community);
 </script>
 
 <svelte:head>
-	<title>About {c.name} · Tercero</title>
+	<title>About {c.name} · {brand.name}</title>
 	<meta name="description" content={c.description || `Recent activity in ${c.name}.`} />
 </svelte:head>
 

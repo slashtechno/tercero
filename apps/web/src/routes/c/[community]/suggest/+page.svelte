@@ -1,5 +1,6 @@
 <script lang="ts">
 import type { PlaceDetails } from '@tercero/shared';
+import { brand } from '@tercero/shared';
 import { goto } from '$app/navigation';
 import PlaceForm from '$features/places/PlaceForm.svelte';
 import { api, unwrap } from '$lib/api/client.ts';
@@ -25,7 +26,7 @@ async function submit(details: Partial<PlaceDetails>) {
 }
 </script>
 
-<svelte:head><title>Suggest a place · {data.community.name} · Tercero</title></svelte:head>
+<svelte:head><title>Suggest a place · {data.community.name} · {brand.name}</title></svelte:head>
 
 <PageHeader title="Suggest a place" subtitle="in {data.community.name}" back="/c/{data.community.slug}" />
 

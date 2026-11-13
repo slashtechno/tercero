@@ -1,4 +1,5 @@
 <script lang="ts">
+import { brand } from '@tercero/shared';
 import { goto } from '$app/navigation';
 import { page } from '$app/state';
 import { toDetails } from '$features/places/details.ts';
@@ -39,7 +40,7 @@ async function submitClosed(e: SubmitEvent) {
 }
 </script>
 
-<svelte:head><title>Suggest a change · {place.name} · Tercero</title></svelte:head>
+<svelte:head><title>Suggest a change · {place.name} · {brand.name}</title></svelte:head>
 
 <PageHeader title="Suggest a change" subtitle={place.name} back={placeHref} />
 

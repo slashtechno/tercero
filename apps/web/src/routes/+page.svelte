@@ -1,5 +1,5 @@
 <script lang="ts">
-import { nearestCommunity } from '@tercero/shared';
+import { brand, nearestCommunity } from '@tercero/shared';
 import { onMount } from 'svelte';
 import { goto } from '$app/navigation';
 import { lastCommunity } from '$features/communities/store.ts';
@@ -42,8 +42,8 @@ async function nearMe() {
 </script>
 
 <svelte:head>
-	<title>Tercero · Find your third space</title>
-	<meta name="description" content="Community-curated third spaces: cafés, libraries, parks, and everywhere in between." />
+	<title>{brand.name} · {brand.tagline}</title>
+	<meta name="description" content={brand.description} />
 </svelte:head>
 
 <header class="mb-6 pt-2">

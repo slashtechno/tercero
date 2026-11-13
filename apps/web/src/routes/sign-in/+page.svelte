@@ -1,4 +1,5 @@
 <script lang="ts">
+import { brand } from '@tercero/shared';
 import { goto } from '$app/navigation';
 import { page } from '$app/state';
 import { safeNext, session } from '$lib/auth';
@@ -11,7 +12,7 @@ $effect(() => {
 });
 </script>
 
-<svelte:head><title>Sign in · Tercero</title></svelte:head>
+<svelte:head><title>Sign in · {brand.name}</title></svelte:head>
 
 <PageHeader title="Sign in" back="/" />
 <authUi.Form mode="sign-in" {next} />

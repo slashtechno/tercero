@@ -9,6 +9,7 @@
  *   Both caches are per deploy: a cached page only works with the JS/CSS of the build that rendered it.
  * API data offline is handled separately by $lib/api/offline-cache.ts (the API is another origin).
  */
+import { brand } from '@tercero/shared/brand';
 import { build, files, version } from '$service-worker';
 
 const sw = self as unknown as ServiceWorkerGlobalScope;
@@ -56,7 +57,7 @@ sw.addEventListener('fetch', (event) => {
 function offlinePage() {
 	const html =
 		'<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
-		'<title>Offline · Tercero</title><p style="font:16px system-ui;padding:2rem;color:#1c1b18">' +
+		`<title>Offline · ${brand.name}</title><p style="font:16px system-ui;padding:2rem;color:#1c1b18">` +
 		'You’re offline and this page isn’t saved yet. <a href="/">Open the home page</a></p>';
 	return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8' } });
 }

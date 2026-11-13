@@ -79,9 +79,19 @@ review flow, or the web shell, also run `bun run e2e`. CI runs `check` and the n
 - **Swap the sign-in provider.** Add `packages/auth/src/providers/<new>.ts`, a case in the factory, and a web bridge in
   `apps/web/src/lib/auth/providers/`. Backfill `User.authProvider` and `User.authSubject` by email, then change the
   environment variable. See [decision 0002](decisions.md#0002).
-- **Rename the project.** Replace `@tercero/` (package names) and `tercero` in the compose files, `.env.example`,
-  and titles. Replace `app.tercero` in `mobile/capacitor.config.ts`, and the `tercero:*` localStorage keys in
-  `apps/web/src/lib` (users lose saved state). Then rename the folder.
+- **Rename the project.** The web app reads its name from `packages/shared/src/brand.ts` (`name`, `slug`, `tagline`,
+  `description`). A test fails if `apps/web/src` hard-codes the old name. `slug` is also the `tercero://` link scheme and
+  the prefix of saved browser state, so changing it signs users out of saved filters. Files that cannot import
+  `brand` need a manual edit:
+  - `apps/web/static/manifest.webmanifest` (`name`, `short_name`)
+  - `mobile/capacitor.config.ts` (`appId`, `appName`) and `mobile/native.yaml` (permission text, `CFBundleURLName`, URL
+    scheme in iOS and Android blocks; the scheme must equal `brand.slug`)
+  - `packages/config/src/spec.ts` (`EMAIL_FROM` default and the examples), then `bun run docs:generate`
+  - `scripts/backup.sh` (file name and bucket prefix; old backups keep the old prefix), `.github/workflows` (database
+    names, artifact names), `docker-compose*.yml`, `mobile/assets/logo.svg` comment
+  - `@tercero/` in every `package.json` and import: replace it everywhere, then run `bun install`
+  - the README title, then the folder name
+  Run `bun run check` at the end. It finds leftovers in the web code and stale generated docs.
 
 ## Local database
 With Postgres.app (or any local Postgres), `createdb tercero` is the only setup. Point `DATABASE_URL` at it. To start over,

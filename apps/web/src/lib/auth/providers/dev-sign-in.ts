@@ -1,7 +1,8 @@
+import { brand } from '@tercero/shared/brand';
 import { clearOfflineCache } from '$lib/api/offline-cache.ts';
 import { session } from '../session.svelte.ts';
 
-const KEY = 'tercero:dev-user';
+const KEY = `${brand.slug}:dev-user`;
 
 /** Dev-provider sign-in (no Clerk). Used by the /sign-in page when webAuthProvider === 'dev'. */
 export function devSignIn(name: string) {

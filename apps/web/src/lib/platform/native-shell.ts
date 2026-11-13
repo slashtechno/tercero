@@ -1,7 +1,8 @@
 import { Capacitor } from '@capacitor/core';
+import { brand } from '@tercero/shared/brand';
 
 /** URL scheme registered in Info.plist / AndroidManifest: tercero://c/demo opens /c/demo. */
-export const APP_SCHEME = 'tercero';
+export const APP_SCHEME = brand.slug;
 
 /**
  * Native-only wiring, called once from the root layout. No-op on the web.
