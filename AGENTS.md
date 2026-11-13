@@ -8,10 +8,10 @@
 - **UI balance:** show enough to decide, and no more. Keep each screen to one main action. Put rare filters and details behind one control. Use defaults instead of questions. Fewer choices beat more choices.
 - **DX target:** a hobbyist developer can maintain and extend the app without AI. Keep code simple and explicit.
 - **Free reign:** nothing in the current structure, UI, UX, or schema is protected. Rewrite it if the result is simpler or better.
-- **Cost:** keep operating cost at $0. Hosting: Vercel free plan. Database: Neon free plan. Photos: Cloudflare R2 (free). Backups: a cron script on the owner's homelab copies dumps and photos to Garage (S3-compatible).
+- **Cost:** keep operating cost at $0. Hosting: Vercel free plan. Database: Neon free plan. Photos and backups: any S3-compatible bucket (the owner has Garage; R2 and B2 also work). Backups run as a GitHub Actions job, so nothing runs on the owner's machines.
 - **Operations:** deploy must need no manual SQL. Migrations and seed data run by themselves.
 - **Scope:** build what the app will need soon. Leave out far-fetched features.
-- **Language:** write docs, UI text, and errors in ASD-STE100 (short active sentences, one word for one meaning).
+- **Language:** write docs, UI text, and errors in plain English. Use short sentences, active voice, and one word for one meaning where that helps the reader. Do not force a sentence into fragments to follow a rule.
 
 ## Rules that are not obvious from the README
 - **Humans maintain this without AI.** Boring, explicit code over clever abstractions. If a change needs a
@@ -36,7 +36,7 @@
 - **Seams stay clean.** Vendor SDKs (Clerk, aws4fetch, Ollama…) are imported only inside `providers/` folders.
 - **Web data flow.** SvelteKit `load` → Hono RPC client (`unwrap()`); never `+page.server.ts` or form actions
   (absent in the Capacitor build). Authed areas set `ssr = false`. Repeated Tailwind → a `$ui` component.
-- **Done means:** `bun run check` passes (docs:check, which also lints prose for sentence length and known non-STE words, + typecheck incl. web svelte-check + lint + tests),
+- **Done means:** `bun run check` passes (docs:check + typecheck incl. web svelte-check + lint + tests),
   `BUILD_TARGET=node bun run --cwd apps/web build` succeeds (CI runs both), and `bun run e2e` if the suggest/review
   flow or the web shell changed. Follow the change map in `README.md`.
 - Files stay under ~300 lines; commit messages are one imperative line; no attribution trailers.
