@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { amenitiesSchema } from '../registries/amenities.ts';
+import { amenitiesSchema, isFilterableAmenity } from '../registries/amenities.ts';
 import { weeklyHoursSchema } from '../time/hours.ts';
 import { idSchema, latLngSchema, paginationSchema, slugSchema } from './common.ts';
 
@@ -65,12 +65,14 @@ export const placeSorts = ['name', 'distance', 'relevance'] as const;
  * Every sort pages with a keyset `cursor`: `name` (default) by name, `relevance` (needs `q`) by rank and
  * `distance` (needs `near`) by distance, each with the id as tie-breaker.
  */
+const amenityFilterSchema = z.string().refine(isFilterableAmenity, 'Not an allowed amenity filter');
+
 export const placeListQuerySchema = paginationSchema.extend({
 	q: z.string().trim().max(80).optional(),
 	category: slugSchema.optional(),
 	tag: slugSchema.optional(),
-	/** amenity filters: `wifi=true`, `cost=free` — validated against the registry at runtime */
-	amenity: z.array(z.string()).or(z.string()).optional(),
+	/** Amenity filters such as `wifi=true` or `price=free`. Checked against the registry (see isFilterableAmenity). */
+	amenity: z.array(amenityFilterSchema).or(amenityFilterSchema).optional(),
 	near: z
 		.string()
 		.regex(/^-?\d+(\.\d+)?,-?\d+(\.\d+)?$/)

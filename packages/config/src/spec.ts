@@ -30,6 +30,14 @@ export const configSpec = [
 		usedBy: ['db', 'api', 'tools'],
 	},
 
+	{
+		key: 'DATABASE_URL_UNPOOLED',
+		group: 'Database',
+		description:
+			"Direct (not pooled) connection string. Migrations use it when set. Neon's Vercel integration sets it. Without it, migrations use `DATABASE_URL`, which must then not be a pooled connection.",
+		usedBy: ['db'],
+	},
+
 	// ── API
 	{
 		key: 'NODE_ENV',
