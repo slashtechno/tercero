@@ -39,9 +39,9 @@ model User {
   /// Private: from sign-up, shown only to the user and admins.
   firstName          String    @default("")
   lastName           String    @default("")
-  /// PUBLIC name ("Ana R." by default): the only name other members see (leaderboards, activity).
+  /// PUBLIC name ("Ana R." by default): the only name other members see (activity).
   displayName        String
-  /// "Credit me publicly": false hides the user from leaderboards and activity credits.
+  /// "Credit me publicly": false hides the user from activity credits.
   publicCredit       Boolean   @default(true)
   avatarUrl          String?
   role               Role      @default(MEMBER)

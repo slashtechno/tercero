@@ -4,8 +4,6 @@ import { Hono } from 'hono';
 import type { AppEnv } from '../../http/context.ts';
 import { validate } from '../../http/validate.ts';
 
-const LEADERBOARD_DAYS = 90;
-
 export const communitiesPublic = new Hono<AppEnv>()
 	.get('/', async (c) => c.json(await c.get('ctx').repos.communities.list()))
 	.get('/:slug', async (c) => {
@@ -28,13 +26,4 @@ export const communitiesPublic = new Hono<AppEnv>()
 			return { ...e, by: by && !by.deletedAt && by.publicCredit ? by.displayName : null };
 		});
 		return c.json({ items, nextCursor: page.nextCursor });
-	})
-	.get('/:slug/leaderboard', async (c) => {
-		const ctx = c.get('ctx');
-		const community = await communityBySlugOr404(ctx, c.req.param('slug'));
-		const since = new Date(Date.now() - LEADERBOARD_DAYS * 86_400_000);
-		return c.json({
-			days: LEADERBOARD_DAYS,
-			items: await ctx.repos.communities.leaderboard(community.id, since),
-		});
 	});
