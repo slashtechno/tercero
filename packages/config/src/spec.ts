@@ -262,14 +262,14 @@ export const configSpec = [
 		key: 'DECISIONS_BASE_URL',
 		group: 'AI triage',
 		description:
-			'System One endpoint: `laya-serve` locally or `https://api.typesafe.ai` (Jev). Unset = triage uses rules only.',
+			'System One endpoint: Ollama 0.40.9+ (`http://localhost:11434`, a decision model such as `d3`), `laya-serve`, or `https://api.typesafe.ai` (Jev). Unset = triage uses rules only.',
 		example: 'http://localhost:8000',
 		usedBy: ['tools'],
 	},
 	{
 		key: 'DECISIONS_API_KEY',
 		group: 'AI triage',
-		description: 'Bearer token for the decision endpoint (Jev). Empty for local Laya.',
+		description: 'Bearer token for the decision endpoint (Jev). Empty for local Ollama or Laya.',
 		secret: true,
 		usedBy: ['tools'],
 	},

@@ -66,7 +66,7 @@ const isActive = (href: string) =>
 			<div class="mx-auto flex max-w-2xl">
 				{#each tabs as t (t.href)}
 					<a href={t.href} aria-current={isActive(t.href) ? 'page' : undefined} class="flex flex-1 flex-col items-center gap-0.5 py-2 text-xs {isActive(t.href) ? 'text-brand' : 'text-ink-muted'}">
-						<span class="relative"><Icon name={t.icon} class="size-5" />{#if 'badge' in t && t.badge}<span class="absolute -right-1.5 -top-1 size-2.5 rounded-full bg-danger"></span>{/if}</span>{t.label}{#if 'badge' in t && t.badge}<span class="sr-only">, {t.badge} unread</span>{/if}
+						<span class="relative rounded-full px-4 py-1 {isActive(t.href) ? 'bg-brand/10' : ''}"><Icon name={t.icon} class="size-5" />{#if 'badge' in t && t.badge}<span class="absolute right-2 top-0.5 size-2.5 rounded-full bg-danger"></span>{/if}</span>{t.label}{#if 'badge' in t && t.badge}<span class="sr-only">, {t.badge} unread</span>{/if}
 					</a>
 				{/each}
 			</div>

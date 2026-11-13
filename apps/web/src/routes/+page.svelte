@@ -7,7 +7,8 @@ import type { Community } from '$lib/api/types.ts';
 import { me } from '$lib/auth/me.svelte.ts';
 import { plural } from '$lib/format/text.ts';
 import { currentPosition } from '$lib/platform';
-import { Button, Card, EmptyState, Icon, PageHeader, toasts } from '$ui';
+import { categoryColor } from '$lib/ui/categoryColor.ts';
+import { Button, EmptyState, Icon, toasts } from '$ui';
 
 const { data } = $props();
 let locating = $state(false);
@@ -45,27 +46,39 @@ async function nearMe() {
 	<meta name="description" content="Community-curated third spaces: cafés, libraries, parks, and everywhere in between." />
 </svelte:head>
 
-<PageHeader title="Tercero" subtitle="Community-curated third spaces: cafés, libraries, parks, and everywhere in between." />
+<header class="mb-6 pt-2">
+	<h1 class="text-3xl font-semibold tracking-tight">Where to, today?</h1>
+	<p class="mt-1 text-ink-muted">Cafés, libraries, parks and trails that people near you keep up to date.</p>
+</header>
 
 {#snippet list(items: Community[])}
-	<div class="grid gap-3">
+	<ul class="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface">
 		{#each items as c (c.id)}
-			<Card href="/c/{c.slug}">
-				<h2 class="font-medium">{c.name}</h2>
-				<p class="text-sm text-ink-muted">{c.description || plural(c._count.places, 'place')}</p>
-			</Card>
+			<li>
+				<a href="/c/{c.slug}" class="flex min-h-16 items-center gap-3 p-3 hover:bg-canvas">
+					<span
+						class="flex size-12 shrink-0 items-center justify-center rounded-lg text-lg font-semibold text-white"
+						style="background:{categoryColor(c.slug)}"
+						aria-hidden="true">{c.name.slice(0, 1).toUpperCase()}</span>
+					<span class="min-w-0 flex-1">
+						<span class="block truncate font-medium">{c.name}</span>
+						<span class="block truncate text-sm text-ink-muted">{plural(c._count.places, 'place')}{c.description ? ` · ${c.description}` : ''}</span>
+					</span>
+					<Icon name="chevron-right" class="size-5 shrink-0 text-ink-muted" />
+				</a>
+			</li>
 		{/each}
-	</div>
+	</ul>
 {/snippet}
 
 {#if data.communities.length === 0}
 	<EmptyState title="No communities yet" body="An admin needs to create the first community." />
 {:else}
-	<Button class="mb-5 w-full" variant="secondary" loading={locating} onclick={nearMe}><Icon name="locate" />Find places near me</Button>
+	<Button class="mb-6 w-full" loading={locating} onclick={nearMe}><Icon name="locate" />Find places near me</Button>
 	{#if followed.length}
 		<h2 class="mb-2 text-sm font-medium text-ink-muted">Following</h2>
 		{@render list(followed)}
 		<h2 class="mb-2 mt-6 text-sm font-medium text-ink-muted">All communities</h2>
 	{/if}
-	{@render list(others)}
+	{#if others.length}{@render list(others)}{/if}
 {/if}
