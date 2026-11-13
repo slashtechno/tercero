@@ -125,7 +125,10 @@ A GitHub Actions job (`.github/workflows/backup.yml`) backs up the database ever
    `BACKUP_S3_BUCKET`, `BACKUP_S3_ENDPOINT`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_DEFAULT_REGION`.
 3. Open *Actions → backup → Run workflow* once. Check that a file appears in the bucket.
 
-The job deletes dumps older than 30 days (`KEEP_DAYS`). To restore: `gunzip -c tercero-<date>.sql.gz | psql "$DATABASE_URL"`.
+The job deletes dumps older than 30 days (`KEEP_DAYS`). To restore into an empty database, run
+`gunzip -c tercero-<date>.sql.gz | psql -v ON_ERROR_STOP=1 "$DATABASE_URL"`. This was tested: a dump restored with the same
+row counts, and the search column came back. Restore into a new Neon branch or a scratch database first, and check
+the counts, before you point the app at it.
 Any S3 service works (Garage, R2, Backblaze B2, AWS). Neon also keeps its own short restore window.
 </details>
 

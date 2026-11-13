@@ -26,11 +26,20 @@ $effect(() => {
 	authAtLoad = status;
 	if (refetch) invalidate('app:place');
 });
+const summary = $derived(
+	place.description ||
+		`${place.name}, a ${place.category.name.toLowerCase()} in ${data.community.name}`,
+);
 </script>
 
 <svelte:head>
 	<title>{place.name} · {data.community.name} · Tercero</title>
-	<meta name="description" content={place.description || `${place.name}, a ${place.category.name.toLowerCase()} in ${data.community.name}`} />
+	<meta name="description" content={summary} />
+	<meta property="og:type" content="website" />
+	<meta property="og:title" content="{place.name} · {data.community.name}" />
+	<meta property="og:description" content={summary} />
+	{#if place.images[0]}<meta property="og:image" content={place.images[0].url} />{/if}
+	<meta name="twitter:card" content={place.images[0] ? 'summary_large_image' : 'summary'} />
 </svelte:head>
 
 <PageHeader title={place.name} subtitle="{place.category.name}{place.address ? ` · ${place.address}` : ''}" back={base}>
