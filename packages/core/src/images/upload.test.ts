@@ -56,7 +56,7 @@ describe.skipIf(!hasDb)('uploading a photo', () => {
 		expect(seen).toEqual([true]);
 	});
 
-	it('leaves no record behind when the file cannot be stored', async () => {
+	it('answers UNAVAILABLE and leaves no record behind when the file cannot be stored', async () => {
 		const before = await f.db.placeImage.count({ where: { placeId } });
 		const storage = {
 			name: 'fake',
@@ -64,7 +64,9 @@ describe.skipIf(!hasDb)('uploading a photo', () => {
 				throw new Error('bucket down');
 			},
 		} as unknown as StorageProvider;
-		await expect(uploadPlaceImage({ ...f.ctx, storage }, args())).rejects.toThrow('bucket down');
+		await expect(uploadPlaceImage({ ...f.ctx, storage }, args())).rejects.toMatchObject({
+			code: 'UNAVAILABLE',
+		});
 		expect(await f.db.placeImage.count({ where: { placeId } })).toBe(before);
 	});
 });

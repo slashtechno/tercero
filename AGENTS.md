@@ -26,6 +26,13 @@
   (decisions 0008) — don't reintroduce them. Business rules go in `packages/core`, never in handlers.
 - **Intentional CRUD.** Every operation is a row in the matrix in `docs/api.md`; add the row with the endpoint. No raw
   SQL endpoints, no bulk deletes; deleting referenced taxonomy/communities returns 409; orphans are prevented by FK `onDelete`.
+- **Modular by default.** Every outside service (storage, auth, email, AI, map tiles, backups, hosting) sits behind
+  a typed interface in its own package or file. Callers import the interface, never a vendor. To add a vendor:
+  write one file in `providers/`, add one `case` in the factory, add its variables to `packages/config/src/spec.ts`.
+  To change the interface, change the type first: the compiler then lists every provider and caller to update.
+  A change of stack must never need an edit in every caller. If it does, the seam is wrong: fix the seam.
+- **Degrade, do not crash.** When an outside service is down, the app keeps working with less. Photos missing:
+  show the category tile. Storage down: uploads return a clear 503 message. Never let one vendor outage break a page.
 - **Seams stay clean.** Vendor SDKs (Clerk, aws4fetch, Ollama…) are imported only inside `providers/` folders.
 - **Web data flow.** SvelteKit `load` → Hono RPC client (`unwrap()`); never `+page.server.ts` or form actions
   (absent in the Capacitor build). Authed areas set `ssr = false`. Repeated Tailwind → a `$ui` component.

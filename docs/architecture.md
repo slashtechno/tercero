@@ -21,14 +21,12 @@ flowchart LR
   T --> LLM[LanguageProvider<br/>Ollama gemma4]
 ```
 
-Where each layer lives is the tree in the README. Two rules the tree cannot show: `packages/shared` has no I/O
-imports, and the seams (`auth`, `storage`, `notify`, `decisions`) import vendor SDKs only inside `providers/` and pick one in
-`factory.ts` from config. <a id="seams"></a>
+Where each layer lives is the tree in the README. It cannot show two rules. First, `packages/shared` has no I/O imports. Second, the seams (`auth`, `storage`, `notify`, `decisions`) import vendor SDKs only in `providers/`, and `factory.ts` selects one SDK from config. <a id="seams"></a>
 
 ## Request flow (API)
 `logger → cors → secureHeaders → bodyLimit → attachContext (ctx + principal) → tier router (requireAuth / requireRole) →
-validate(zod) → handler → core service → repo`. Errors of any kind are mapped once in `apps/api/src/http/errors.ts` to
-`{ error: { code, message, details? } }`. In production the API refuses to boot on localhost URLs or dev auth
+validate(zod) → handler → core service → repo`. One map in `apps/api/src/http/errors.ts` turns every error into
+`{ error: { code, message, details? } }`. In production the API refuses to start on localhost URLs or dev auth
 (`apps/api/src/env.ts`, `packages/auth/src/factory.ts`).
 
 ## Build targets (web)
@@ -39,13 +37,13 @@ validate(zod) → handler → core service → repo`. Errors of any kind are map
 | `node` | adapter-node | same | Docker / Coolify / VPS (`apps/web/Dockerfile`) |
 | `capacitor` | adapter-static, `fallback: index.html` | none (`ssr=false` globally) | iOS/Android shell |
 
-Because authed areas are client-rendered everywhere, the SSR path never needs a user token and the three
-targets share every route file. Rule: no `+page.server.ts` / form actions. All web packages are `devDependencies`
-so adapter-node bundles them and `build/` runs without `node_modules` (the Docker image relies on this).
+Authed areas render on the client in every target. Thus the SSR path needs no user token, and the three targets
+share every route file. Rule: do not use `+page.server.ts` or form actions. All web packages are `devDependencies`,
+so adapter-node bundles them and `build/` runs without `node_modules`; the Docker image relies on this.
 
-Web-side rules: errors reach the user through one global toast (unhandled rejections; error toasts stay until
-dismissed); `svelte-clerk` is imported only in `apps/web/src/lib/auth/providers/`; the service worker's caches are
-versioned per deploy, and an uncached page opened offline shows an inline offline page.
+Web rules: one global toast shows errors to the user, including unhandled rejections. An error toast stays until the
+user dismisses it. Only `apps/web/src/lib/auth/providers/` imports `svelte-clerk`. The service worker keeps one cache version for each
+deploy. A page that is not cached shows an inline offline page.
 
 ## Deployment shapes
 
@@ -54,4 +52,4 @@ versioned per deploy, and an uncached page opened offline shows an inline offlin
 | Free tier (now) | Vercel | Vercel Functions (Node) | Neon (pooled URL) | Cloudflare R2 (`s3`) | $0 |
 | Self-hosted (later) | `apps/web/Dockerfile` | `apps/api/Dockerfile` (migrates on start) | Postgres container | volume (`local`) or R2 (`s3`) | VPS |
 
-`docker-compose.yml` is the self-hosted stack; `docker-compose.dev.yml` is local infra only. Steps: [operations](operations.md#deploy).
+`docker-compose.yml` holds the self-hosted stack. `docker-compose.dev.yml` holds local infrastructure only. Steps: [operations](operations.md#deploy).

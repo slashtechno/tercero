@@ -1,12 +1,12 @@
 # Operations
 
 Code: root scripts, `.env.example`, `docker-compose*.yml`, `apps/*/Dockerfile`, `mobile/`, `tools/db-doctor`, CI.
-Local setup is in the README.
+Read the README for the local setup.
 
 ## Environment variables
-One `.env` at the repo root (`cp .env.example .env`). The spec is `packages/config/src/spec.ts`; code reads values
-through `readVar` / `requireVar` from `@tercero/config`, never `process.env`. The example file and the tables below
-are generated (`bun run docs:generate`) and `bun run check` fails when they drift.
+Keep one `.env` at the repo root (`cp .env.example .env`). The spec is `packages/config/src/spec.ts`. Code reads
+values through `readVar` / `requireVar` from `@tercero/config`, never `process.env`. `bun run docs:generate`
+generates the example file and the tables below. `bun run check` fails when they drift.
 
 <!-- gen:config -->
 ### Database
@@ -62,6 +62,8 @@ are generated (`bun run docs:generate`) and `bun run check` fails when they drif
 | `PUBLIC_WEB_ORIGIN` | no | `http://localhost:5173` | web, api | Public origin of the website. Used for share links (the native app has no web origin of its own) and by the API for links in emails, so set it on both. |
 | `PUBLIC_AUTH_PROVIDER` | no | `dev` | web | `dev` or `clerk`; must match the API. |
 | `PUBLIC_CLERK_PUBLISHABLE_KEY` | when PUBLIC_AUTH_PROVIDER=clerk | — | web | Clerk publishable key for the browser SDK. |
+| `PUBLIC_MAP_TILE_URL` | no | — | web, web-build | Map tile URL template, for example `https://tiles.example.com/{z}/{x}/{y}.png`. Unset uses the public OpenStreetMap server, which is for light use only. Set a tile service before real traffic. |
+| `PUBLIC_MAP_ATTRIBUTION` | no | — | web, web-build | HTML credit line for the tile service. Required by most services. Pair it with `PUBLIC_MAP_TILE_URL`. |
 | `PUBLIC_BUILD_TARGET` | no | `vercel` | web, web-build | Runtime hint matching `BUILD_TARGET`; `capacitor` turns SSR off. |
 | `BUILD_TARGET` | no | `vercel` | web-build | Adapter: `vercel`, `node` (Docker) or `capacitor` (static SPA for the native app). |
 
@@ -78,58 +80,93 @@ are generated (`bun run docs:generate`) and `bun run check` fails when they drif
 
 ## Deploy
 
-In production (`NODE_ENV=production`, which Vercel and the Dockerfile set) the API refuses to start with
-`AUTH_PROVIDER=dev` or with `PUBLIC_WEB_ORIGIN` / `API_CORS_ORIGINS` / `API_PUBLIC_URL` (local storage) /
-`EMAIL_FROM` (resend) still on their localhost defaults; the error names the variables. Never put `NODE_ENV` in `.env`.
+Vercel and the Dockerfile set `NODE_ENV=production`. In production, the API refuses `AUTH_PROVIDER=dev`. It also
+refuses localhost defaults of `PUBLIC_WEB_ORIGIN`, `API_CORS_ORIGINS`, `API_PUBLIC_URL` (local storage) and
+`EMAIL_FROM` (resend). The error names the variables. Never put `NODE_ENV` in `.env`.
 
 <details><summary>Free tier: Vercel + Neon + R2 + Clerk</summary>
 
-1. Neon → `DATABASE_URL` (use the **pooled** connection string; each function instance opens its own pool).
-   Run `bun run db:deploy` from your machine against it before each deploy that adds a migration.
+1. Neon → set `DATABASE_URL` on the api project for the **Production** environment only. Use the **pooled**
+   connection string; each function instance opens its own pool. The production build applies migrations and category
+   data by itself (`scripts/migrate-on-deploy.sh`). Preview builds and builds without `DATABASE_URL` skip it.
 2. Cloudflare R2 bucket with public access → `STORAGE_PROVIDER=s3`, `S3_*` (endpoint `https://<account>.r2.cloudflarestorage.com`, region `auto`).
    `local` storage does not work on Vercel (read-only disk).
-3. Clerk app → keys (no webhook). Accounts are deleted in the app (Me → Settings, or Admin → Users), which also
-   deletes them in Clerk. Changes made in Clerk's dashboard are fine: email and names are picked up within a day,
-   and an account deleted there shows up under Admin → Maintenance → *Accounts deleted at the sign-in provider*,
-   where you delete it here too (until then it keeps its name and email).
+3. Clerk app → keys (no webhook). Delete accounts in the app (Me → Settings, or Admin → Users); this also deletes
+   them in Clerk. Changes in the Clerk dashboard are safe: the app picks up email and names within a day. An account
+   deleted there shows under Admin → Maintenance → *Accounts deleted at the sign-in provider*. Delete it here too;
+   it keeps its name and email until then.
 4. Resend → `EMAIL_PROVIDER=resend`, `RESEND_API_KEY`, `EMAIL_FROM` on a verified domain (or keep `log`).
 5. Vercel project **api**: Root Directory `apps/api`, enable *Include source files outside of the Root Directory*.
-   Hono is auto-detected (`src/index.ts` default-exports the app; `build` runs `prisma generate`; Node runtime).
+   Vercel detects Hono (`src/index.ts` default-exports the app; `build` runs `prisma generate`; Node runtime).
    Env: the api/tools rows of the table, `AUTH_PROVIDER=clerk`, `API_CORS_ORIGINS` = web origin, `PUBLIC_WEB_ORIGIN`.
-6. Vercel project **web**: Root Directory `apps/web` (SvelteKit). Env: every `PUBLIC_*` row (they are baked in at build time).
-7. First admin: sign in once on the live site, then `DATABASE_URL=<prod> bun run db:grant-admin <Clerk user id>`.
+6. Vercel project **web**: Root Directory `apps/web` (SvelteKit). Env: every `PUBLIC_*` row (the build bakes them in).
+7. First admin: set `ADMIN_EMAILS` to your email. Sign in once with that verified email.
 </details>
 
 <details><summary>Self-hosted: Docker / Coolify / VPS</summary>
 
-`docker compose up -d --build` with a `.env` next to it: `POSTGRES_PASSWORD`, the Clerk keys, `API_PUBLIC_URL`,
-`API_CORS_ORIGINS`, `PUBLIC_API_BASE_URL`, `PUBLIC_WEB_ORIGIN` (the `PUBLIC_*` ones are baked into the web image).
-The api container runs `db:deploy` before serving and stores uploads on the `uploads` volume; web waits until the
-api healthcheck (`/public/health`) passes. Put a TLS reverse proxy in front of `:3000` (web) and `:8787` (api).
-First admin: `docker compose exec api bun run db:grant-admin <Clerk user id>`.
+Run `docker compose up -d --build` with a `.env` next to it. The file needs `POSTGRES_PASSWORD`, the Clerk keys,
+`API_PUBLIC_URL`, `API_CORS_ORIGINS`, `PUBLIC_API_BASE_URL` and `PUBLIC_WEB_ORIGIN`. The web image bakes in the
+`PUBLIC_*` ones. The api container runs `db:bootstrap` (migrations and categories) before it serves. Uploads go to
+the `uploads` volume. Web waits until the api healthcheck (`/public/health`) passes. Put a TLS reverse proxy in
+front of `:3000` (web) and `:8787` (api).
+First admin: set `ADMIN_EMAILS` to your email, then sign in once with that verified email.
+</details>
+
+<details><summary>Backups</summary>
+
+A GitHub Actions job (`.github/workflows/backup.yml`) backs up the database every day. It runs `scripts/backup.sh`:
+`pg_dump`, then an upload to an S3 bucket. Nothing runs on your own machines.
+
+1. Create a **private** bucket for backups. A dump holds emails, so never use the public photo bucket.
+2. In the repository, open *Settings → Secrets and variables → Actions*. Add these secrets: `DATABASE_URL`,
+   `BACKUP_S3_BUCKET`, `BACKUP_S3_ENDPOINT`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_DEFAULT_REGION`.
+3. Open *Actions → backup → Run workflow* once. Check that a file appears in the bucket.
+
+The job deletes dumps older than 30 days (`KEEP_DAYS`). To restore: `gunzip -c tercero-<date>.sql.gz | psql "$DATABASE_URL"`.
+Any S3 service works (Garage, R2, Backblaze B2, AWS). Neon also keeps its own short restore window.
+</details>
+
+<details><summary>Photo storage: which service?</summary>
+
+Vercel has no disk, so photos need an object store that the API reaches over the internet. Browsers load photos
+directly from the store, so it also needs a public read URL. Every S3-compatible service works with
+`STORAGE_PROVIDER=s3`; only the `S3_*` values change.
+
+| Service | Free tier | Notes |
+|---|---|---|
+| Cloudflare R2 | 10 GB, no download fees | Includes the Cloudflare CDN. The default choice. |
+| Garage (self-hosted) | Free | Reachable from the internet only through a tunnel or port forward. Put Cloudflare in front for caching. |
+| Backblaze B2 | 10 GB | Free downloads through the Cloudflare partnership. |
+
+If the store is down, place pages still load. Photos show the category tile, and an upload returns a clear 503
+message. To add a service that does not speak S3 (for example Vercel Blob), add one file under
+`packages/storage/src/providers/` and one `case` in `factory.ts`.
 </details>
 
 ## Mobile
 
-**How it works, in plain terms.** There is no separate mobile codebase. `bun run mobile:build` compiles the
-SvelteKit app into plain HTML/JS (`apps/web/build-capacitor`). Capacitor wraps that folder in a native shell: an
-Xcode project (iOS) or a Gradle project (Android) whose only screen is a full-size web view that loads the
-bundle from disk and calls your API over HTTPS. "Compiling the app" is therefore: build the web bundle →
-`cap sync` copies it into the native project → the native toolchain compiles the shell.
+**How it works.** There is no separate mobile codebase. `bun run mobile:build` compiles the SvelteKit app into
+plain HTML/JS (`apps/web/build-capacitor`). Capacitor wraps that folder in a native shell: an Xcode project (iOS)
+or a Gradle project (Android). Its only screen is a full-size web view. The web view loads the bundle from disk
+and calls your API over HTTPS. "Compiling the app" has three steps. Build the web bundle. `cap sync` copies it into
+the native project. The native toolchain then compiles the shell.
 
 | Platform | Toolchain | What you get | How to install it |
 |---|---|---|---|
 | Android | Java 21 + Android SDK (Gradle) | `app-debug.apk`, signed with a throwaway debug key | copy to the phone, allow "unknown sources", tap it |
 | iOS | Xcode on macOS | unsigned `.ipa` (a zip of `App.app`) | Apple only runs signed apps: a sideloader (iLoader, AltStore, Sideloadly) signs it with **your** Apple ID. Free Apple IDs: app expires after 7 days, ≤ 3 apps; a $99/yr developer account removes that |
 
-**The GitHub workflow does all of it** (`.github/workflows/mobile.yml`): *Actions → mobile → Run workflow*, enter the
-API URL and website origin (share links use it), download the two artifacts. It also runs on `v*` tags.
+**The GitHub workflow does all of it** (`.github/workflows/mobile.yml`): *Actions → mobile → Run workflow*. Enter
+the API URL and website origin (share links use it), then download the two artifacts. The workflow also runs on
+`v*` tags.
 
-Local, if you have the tools: `PUBLIC_API_BASE_URL=https://… bun run mobile:prepare` (or `… mobile:prepare ios`),
-then `bun run --cwd mobile open:ios` / `open:android` and press Run. After web-only changes, `bun run mobile:sync`.
+Local, if you have the tools: run `PUBLIC_API_BASE_URL=https://… bun run mobile:prepare` (or `… mobile:prepare ios`).
+Then run `bun run --cwd mobile open:ios` / `open:android` and press Run. After web-only changes, run
+`bun run mobile:sync`.
 
-**You never edit Xcode or Android Studio files.** `mobile/ios` and `mobile/android` are generated output
-(git-ignored); `mobile:prepare` deletes and recreates them (`mobile/scripts/prepare.sh`):
+**You never edit Xcode or Android Studio files.** `mobile:prepare` generates `mobile/ios` and `mobile/android`
+(git-ignored). It deletes and recreates them (`mobile/scripts/prepare.sh`):
 
 | Step | Tool (Capacitor's recommended one) | Configured in |
 |---|---|---|
@@ -139,42 +176,44 @@ then `bun run --cwd mobile open:ios` / `open:android` and press Run. After web-o
 | Copy the web bundle + plugins in | `cap sync` | — |
 
 Native plugins (app/back button + links, status-bar, splash-screen, share, geolocation, filesystem) are listed in both
-`mobile/package.json` and `apps/web/package.json` and used only through `apps/web/src/lib/platform`. They have
-web implementations too, so the same call works in the browser. Adding a plugin: `bun add` it in both packages,
-use it from `$lib/platform`, and put any permission it needs in `native.yaml`.
+`mobile/package.json` and `apps/web/package.json`. Use them only through `apps/web/src/lib/platform`. They have
+web implementations too, so the same call works in the browser. To add a plugin: `bun add` it in both packages,
+use it from `$lib/platform`, and put its permission in `native.yaml`.
 
-Changed the logo? `bun run mobile:web-icons` regenerates the website's PWA icons + manifest (commit those);
-native icons are regenerated by every `mobile:prepare`.
+Changed the logo? `bun run mobile:web-icons` regenerates the website's PWA icons + manifest (commit those).
+Every `mobile:prepare` regenerates the native icons.
 
 **PWA / offline.** The website is installable (`static/manifest.webmanifest`, icons from `@capacitor/assets`) and
-registers SvelteKit's service worker (`apps/web/src/service-worker.ts`) for the app shell; the native build skips
-it (its files are on the device). Public API responses you've viewed are kept in localStorage
-(`$lib/api/offline-cache.ts`) and shown with an offline banner when the network is gone, on web and native alike;
-signing out clears that cache. Service-worker caches are versioned per deploy.
+registers SvelteKit's service worker (`apps/web/src/service-worker.ts`) for the app shell. The native build skips
+the service worker; its files are on the device. The app keeps viewed public API responses in localStorage
+(`$lib/api/offline-cache.ts`). It shows an offline banner when the network is gone, on web and native alike.
+Signing out clears that cache. The service-worker caches are versioned per deploy.
 
-**Not done yet (needs paid accounts):** push notifications (APNs requires the $99/yr Apple program; see
-[decisions](decisions.md#0011)), App Store / Play Store releases (signing keys, store listings), and
-universal/app links (`https://` links opening the app need a verified domain file).
+**Not done yet (needs paid accounts):**
+- Push notifications: APNs needs the $99/yr Apple program; see [decisions](decisions.md#0011).
+- App Store / Play Store releases: signing keys and store listings.
+- Universal/app links: `https://` links need a verified domain file.
 
-Keep it working: no `+page.server.ts` / form actions; API allows Capacitor origins (`middleware/cors.ts`);
-Clerk OAuth providers need a custom URL scheme redirect (email/password works as-is).
+Keep it working. Do not add `+page.server.ts` or form actions. The API allows Capacitor origins
+(`middleware/cors.ts`). Clerk OAuth providers need a custom URL scheme redirect; email/password works as-is.
 
 ## CI
-`.github/workflows/check.yml`: job `check` (Postgres service, `.env` from the example, `db:generate` + `db:deploy`,
-`bun run check`, then a `BUILD_TARGET=node` web build) and job `e2e` (same plus seed, Chromium, `bun run e2e`). Both
-must pass on `main` and PRs. The mobile workflow stops early if the API URL, web origin or Clerk key is missing.
+`.github/workflows/check.yml` has two jobs. Job `check`: Postgres service, `.env` from the example, `db:generate` + `db:deploy`,
+`bun run check`, then a `BUILD_TARGET=node` web build. Job `e2e`: the same steps plus seed, Chromium, `bun run e2e`.
+Both jobs must pass on `main` and on PRs. The mobile workflow stops early if the API URL, web origin or Clerk key is missing.
 
 ## Routine
-- **Admin → Maintenance** — checks for drift caused outside the app: accounts deleted in the sign-in provider's
-  dashboard, photos whose file was deleted from the storage bucket, and stored files no photo refers to. Run them now and then, and after editing
-  either dashboard by hand. Each is read-only; you delete what it finds one record at a time.
-- `bun run db:doctor` — consistency report (aging queues, communities without an admin, …); `--fix` applies the unambiguous repairs. Add a check to
-  `tools/db-doctor/src/checks.ts` when a new failure mode shows up. Orphans are prevented by FK cascades, not by scripts.
-- `bun run e2e` — browser smoke test of the core loop; CI runs it too. First time: `bunx playwright install chromium` in `apps/web`.
-- Rename the project: replace `@tercero/` (package names), `tercero` in compose files / `.env.example` / titles,
-  `app.tercero` in `mobile/capacitor.config.ts`, the localStorage keys `tercero:*` in `apps/web/src/lib` (users' saved
-  state resets), the folder.
-- Swap auth provider: add `packages/auth/src/providers/<new>.ts` + a factory case + a web bridge in
-  `apps/web/src/lib/auth/providers/`; backfill `User.authProvider/authSubject` by email; flip env. See [decisions](decisions.md#0002).
-- Local quirks: Docker Postgres is on **5433** (5432 was taken); MinIO for trying `s3` locally is optional (`--profile s3`).
-  Dev auth boots only when every `API_CORS_ORIGINS` entry is localhost or a private-network address (so phone testing over the LAN works).
+- **Admin → Maintenance** — finds drift caused outside the app. It reports accounts deleted in the sign-in provider's
+  dashboard, photos whose file is missing from the storage bucket, and stored files that no photo uses. Run the
+  checks now and then, and after you edit either dashboard by hand. Each check is read-only. Delete what it finds
+  one record at a time.
+- `bun run db:doctor` — consistency report (aging queues, communities without an admin, …). `--fix` applies the unambiguous repairs. Add a check to
+  `tools/db-doctor/src/checks.ts` when a new failure mode shows up. FK cascades in the database prevent orphans.
+- `bun run e2e` — browser smoke test of the core loop; CI runs it too. First time: run `bunx playwright install chromium` in `apps/web`.
+- Rename the project. Replace `@tercero/` (package names) and `tercero` in compose files / `.env.example` / titles.
+  Replace `app.tercero` in `mobile/capacitor.config.ts` and the localStorage keys `tercero:*` in `apps/web/src/lib`;
+  users' saved state resets. Then rename the folder.
+- Swap auth provider: add `packages/auth/src/providers/<new>.ts`, a factory case, and a web bridge in
+  `apps/web/src/lib/auth/providers/`. Backfill `User.authProvider/authSubject` by email, then flip env. See [decisions](decisions.md#0002).
+- Local quirks: Docker Postgres is on **5433** (5432 was taken). MinIO for trying `s3` locally is optional (`--profile s3`).
+  Dev auth boots only when every `API_CORS_ORIGINS` entry is localhost or a private-network address, so phone testing over the LAN works.

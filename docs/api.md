@@ -12,9 +12,9 @@ Code: `apps/api/src` (tiers, features, http, middleware), `packages/auth`, `pack
 | `/staff` | `requireAuth` + `requireRole('MODERATOR')` | moderators and admins, **every community** |
 | `/admin` | `requireAuth` + `requireRole('ADMIN')` | admins |
 
-`apps/api/src/tiers.test.ts` fails if a route is outside a tier. Communities carry no permissions: staff lists
-take `?communityId=` purely as a filter. Rule of thumb for placing an endpoint: reversible content work → `/staff`;
-structure, people, or anything irreversible → `/admin`.
+`apps/api/src/tiers.test.ts` fails when a route is outside a tier. Communities have no permissions; a staff list takes
+`?communityId=` only as a filter. To select a tier, use this rule: reversible content work goes to `/staff`; structure,
+people, or anything irreversible goes to `/admin`.
 
 ## CRUD matrix (intentional; extend deliberately)
 
@@ -36,49 +36,49 @@ structure, people, or anything irreversible → `/admin`.
 Also: `GET /staff/places/export.csv?communityId=` (catalog only, no user data; formula-safe cells) and
 `GET /public/communities/:slug/leaderboard` (display names, approved suggestions in the last 90 days).
 
-Not exposed on purpose: raw queries, bulk deletes, editing someone else's profile, editing a suggestion's
-payload after submission (reject and resubmit).
+Not exposed on purpose: raw queries, bulk deletes, edits to another member's profile, and edits to a suggestion
+payload after submission. To change a payload, reject the suggestion and submit a new one.
 
 ## Conventions
-- Inputs: `validate(target, schema)` with schemas from `@tercero/shared`. Never `zValidator` directly (the 400
-  literal it returns is what lets the web client separate error from success types).
-- Parent params: `param(c, 'communityId')`. Errors: throw `DomainError` (core) or `HTTPException`; the single
-  mapper in `http/errors.ts` produces `{ error: { code, message, details? } }`.
-- Responses pass through `serializePlace` / `serializeImage` so storage keys become URLs.
-- Every list is cursor-paginated: `{ items, nextCursor }` (plus extras like `unread`), next page via
-  `?cursor=<nextCursor>&limit=` (1-100, default 30). Cursors are keyset: the last item's sort value plus its id
+- Inputs: call `validate(target, schema)` with schemas from `@tercero/shared`. Do not call `zValidator` directly; the
+  400 literal it returns lets the web client separate the error type from the success type.
+- Parent params: `param(c, 'communityId')`. Errors: throw `DomainError` (core) or `HTTPException`. The one mapper in
+  `http/errors.ts` produces `{ error: { code, message, details? } }`.
+- Responses pass through `serializePlace` / `serializeImage`, which turn storage keys into URLs.
+- Every list is cursor-paginated: `{ items, nextCursor }` (plus extras like `unread`); the next page comes from
+  `?cursor=<nextCursor>&limit=` (1-100, default 30). Cursors are keyset: the sort value of the last item plus its id
   (`shared/cursor.ts`, `repositories/pagination.ts`), so rows added or deleted between pages never skip or repeat
-  results, even if the cursor row is gone. Clients treat them as opaque; a malformed one is a 400. Bounded by design, not
-  paged: taxonomy (`/public/categories`, `/public/tags`), `/public/communities`, the leaderboard (top 10), and the CSV export.
-- Error codes are whatever `http/errors.ts` maps (a `ZodError` from a service → 400 `VALIDATION`; the global
-  `bodyLimit` → 413 `TOO_LARGE`); the client treats unknown codes as `ERROR`.
-- Place lists are name-ordered by default. `sort=relevance` (default when `q` is set; Postgres full-text) and
-  `sort=distance` (needs `near`) rank every matching place in memory (cursor = rank or distance + id);
-  `openNow=true` filters on structured hours and keeps scanning until the page is full
-  (`packages/core/src/places/list.ts`).
-- A merged place answers 404 with `details.movedTo` = the surviving slug; the web redirects.
-- Abuse limits: DB-count quotas in core (`MAX_PENDING_SUGGESTIONS`, `MAX_PENDING_IMAGES` per member) → 429
-  `RATE_LIMITED`. No in-memory rate limiter (serverless); rely on the platform for request floods.
+  results, even when the cursor row is gone. Clients treat cursors as opaque; a malformed cursor is a 400. Bounded, not
+  paged: taxonomy (`/public/categories`, `/public/tags`), `/public/communities`, the leaderboard (top 10) and the CSV export.
+- Error codes come from `http/errors.ts`: a `ZodError` from a service gives 400 `VALIDATION`; the global `bodyLimit`
+  gives 413 `TOO_LARGE`. The client treats an unknown code as `ERROR`.
+- Place lists use name order by default. `sort=relevance` (default when `q` is set; Postgres full-text) and
+  `sort=distance` (needs `near`) rank every matching place in memory; the cursor is the rank or distance plus the id.
+  `openNow=true` filters on the structured hours and scans until the page is full (`packages/core/src/places/list.ts`).
+- A merged place answers 404 with `details.movedTo` set to the surviving slug. The web redirects.
+- Abuse limits: core counts rows in the DB (`MAX_PENDING_SUGGESTIONS`, `MAX_PENDING_IMAGES` per member) and answers 429
+  `RATE_LIMITED`. The API has no in-memory rate limiter, because it is serverless; the platform must handle request floods.
 
 ## Identity (`packages/auth`)
-`AuthProvider { verifyRequest, fetchIdentity, deleteUser }`, chosen by `AUTH_PROVIDER`:
+`AuthProvider { verifyRequest, fetchIdentity, deleteUser }`; `AUTH_PROVIDER` selects it:
 
 | Provider | Verifies | Notes |
 |---|---|---|
 | `dev` | `x-dev-user: <name>` header | refused in production and unless every `API_CORS_ORIGINS` entry is localhost or a private-network address |
 | `clerk` | session cookie or `Authorization: Bearer`, from `API_CORS_ORIGINS` + Capacitor origins only | `@clerk/backend`; no webhooks |
 
-Each authenticated request finds or creates the `User` by `(provider, subject)` (safe when first requests race) and
-builds `Principal { userId, role }` (`core.resolveCaller`). Email and private names are pulled from the vendor at
-most once a day, best effort; nothing relies on the vendor pushing changes. A deleted account answers 401
-`ACCOUNT_DELETED` (the web signs out), and if the vendor still has it, the delete is retried on that request.
-Web: the `session` store is filled by `providers/ClerkBridge` or `providers/DevBridge`; only files in
-`apps/web/src/lib/auth/providers/` import `svelte-clerk`. Sign-in accepts `?next=` (same-origin paths only).
+Each authenticated request finds or creates the `User` by `(provider, subject)`, which is safe when first requests
+race. It builds `Principal { userId, role }` (`core.resolveCaller`). The API pulls email and private names from the
+vendor at most once a day, as a best effort; nothing relies on the vendor to push changes. A deleted account answers
+401 `ACCOUNT_DELETED`, and the web signs out. The API retries the delete on that request when the vendor still has the
+account. Web: `providers/ClerkBridge` or `providers/DevBridge` fills the `session` store; only
+`apps/web/src/lib/auth/providers/` imports `svelte-clerk`. Sign-in accepts `?next=`, same-origin paths only.
 
 ## Roles <a id="permissions"></a>
-One role per user (`User.role`), for the whole app; bootstrap the first admin with `db:grant-admin`. Code:
-`packages/authz/src/policy.ts` (`hasRole`, `canRemovePending`). The table is generated from `roleInfo` in
-`packages/shared/src/registries/roles.ts`, which the admin role picker also shows.
+One role per user (`User.role`) for the whole app. The first admin comes from `ADMIN_EMAILS`: a user whose email the
+sign-in provider verified and which is on the list becomes ADMIN. Use `db:grant-admin` only for local development and
+tests. Code: `packages/authz/src/policy.ts` (`hasRole`, `canRemovePending`). `bun run docs:generate` makes the table
+from `roleInfo` in `packages/shared/src/registries/roles.ts`, and the admin role picker shows the same list.
 
 <!-- gen:roles -->
 | Role | Can |
@@ -88,7 +88,7 @@ One role per user (`User.role`), for the whole app; bootstrap the first admin wi
 | `ADMIN` | Everything a moderator can, plus create/edit/delete communities, manage categories and tags, set roles, and permanently delete places. |
 <!-- /gen -->
 
-Per-community moderators were removed on purpose ([decisions](decisions.md#0008)). If one ever becomes necessary,
-add an optional list of communities to the user and check it in the `/staff` tier only.
+The app removed per-community moderators on purpose ([decisions](decisions.md#0008)). If they become necessary, add an
+optional community list to the user and check it in the `/staff` tier only.
 
-The web calls the same functions to show/hide UI, never as the only check.
+The web calls the same functions to show or hide UI elements. These calls are never the only check.
