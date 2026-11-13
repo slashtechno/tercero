@@ -27,7 +27,13 @@ class Inbox {
 		if (!n || n.readAt) return;
 		n.readAt = new Date().toISOString();
 		this.unread = Math.max(0, this.unread - 1);
-		await unwrap(api.me.notifications.read.$post({ json: { ids: [id] } }));
+		try {
+			await unwrap(api.me.notifications.read.$post({ json: { ids: [id] } }));
+		} catch (err) {
+			n.readAt = null; // the server did not record it, so show it as unread again
+			this.unread += 1;
+			throw err;
+		}
 	}
 	async markAllRead() {
 		await unwrap(api.me.notifications.read.$post({ json: {} }));
