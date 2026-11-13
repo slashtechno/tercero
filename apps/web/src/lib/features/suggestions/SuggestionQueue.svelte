@@ -39,7 +39,7 @@ async function bulk(decision: 'APPROVED' | 'REJECTED') {
 </script>
 
 {#if items.length === 0}
-	<EmptyState title="Queue is empty" body="Nothing pending. Nice." />
+	<EmptyState title="Queue is empty" body="Nothing is waiting for review." />
 {:else}
 	{#if chosen.length}
 		<div class="sticky top-2 z-10 mb-3 flex items-center justify-between gap-2 rounded-card border border-line bg-surface p-2 shadow-sm">
@@ -50,14 +50,14 @@ async function bulk(decision: 'APPROVED' | 'REJECTED') {
 			</div>
 		</div>
 	{/if}
-	<div class="grid gap-3">
+	<ul class="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface">
 		{#each items as s (s.id)}
-			<div class="flex items-center gap-3">
+			<li class="flex items-center">
 				<label class="flex size-11 shrink-0 items-center justify-center">
 					<input type="checkbox" class="size-5 accent-brand" aria-label="Select {titleOf(s)}" checked={selected.includes(s.id)} onchange={() => toggle(s.id)} />
 				</label>
 				<div class="min-w-0 flex-1"><SuggestionCard suggestion={s} href="/staff/suggestions/{s.id}{page.url.search}" /></div>
-			</div>
+			</li>
 		{/each}
-	</div>
+	</ul>
 {/if}

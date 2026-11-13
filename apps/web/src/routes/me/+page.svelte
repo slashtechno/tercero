@@ -97,14 +97,14 @@ async function withdraw(id: string) {
 		{#if suggestions.loading && suggestions.items.length === 0}<Spinner />
 		{:else if suggestions.items.length === 0}<EmptyState title="No suggestions yet" body="Found a great spot? Add it from any community page." />
 		{:else}
-			<div class="grid gap-3">
+			<ul class="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface">
 				{#each suggestions.items as s (s.id)}
-					<div>
+					<li>
 						<SuggestionCard suggestion={s} />
-						{#if s.status === 'PENDING'}<Button size="sm" variant="ghost" class="mt-1" loading={withdrawing === s.id} onclick={() => withdraw(s.id)}>Withdraw</Button>{/if}
-					</div>
+						{#if s.status === 'PENDING'}<div class="px-3 pb-3"><Button size="sm" variant="ghost" loading={withdrawing === s.id} onclick={() => withdraw(s.id)}>Withdraw</Button></div>{/if}
+					</li>
 				{/each}
-			</div>
+			</ul>
 			<LoadMore hasMore={suggestions.hasMore} busy={suggestions.busy} onclick={() => suggestions.more()} />
 		{/if}
 	{:else if tab === 'inbox'}
