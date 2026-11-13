@@ -64,7 +64,7 @@ describe.skipIf(!hasDb)('place services', () => {
 			null,
 			staff(),
 		);
-		await f.db.place.update({ where: { id: p.id }, data: { attributes: { cost: 'cheap' } } });
+		await f.db.place.update({ where: { id: p.id }, data: { attributes: { price: 'cheap' } } });
 		const updated = await patchPlace(f.ctx, p.id, { phone: '42' }, staff());
 		expect(updated.phone).toBe('42');
 	});

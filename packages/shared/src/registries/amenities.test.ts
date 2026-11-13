@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { amenities, amenitiesSchema, parseAmenities } from './amenities.ts';
+import { amenities, amenitiesSchema, hideMemberOnly, parseAmenities } from './amenities.ts';
 
 describe('amenity registry', () => {
 	it('has unique keys', () => {
@@ -7,17 +7,41 @@ describe('amenity registry', () => {
 		expect(new Set(keys).size).toBe(keys.length);
 	});
 	it('derives a schema that accepts partial data and strips unknown keys', () => {
-		const parsed = amenitiesSchema.parse({ wifi: true, cost: 'free', legacyKey: 1 });
-		expect(parsed).toEqual({ wifi: true, cost: 'free' });
+		const parsed = amenitiesSchema.parse({ wifi: true, price: 'free', legacyKey: 1 });
+		expect(parsed).toEqual({ wifi: true, price: 'free' });
 	});
 	it('rejects invalid enum values', () => {
-		expect(() => amenitiesSchema.parse({ cost: 'cheap' })).toThrow();
+		expect(() => amenitiesSchema.parse({ price: 'cheap' })).toThrow();
 	});
 	it('reads stored JSON tolerantly, in registry order', () => {
-		const parsed = parseAmenities({ cost: 'cheap', legacyKey: 1, outlets: true, wifi: false });
+		const parsed = parseAmenities({ price: 'cheap', legacyKey: 1, outlets: true, wifi: false });
 		expect(parsed).toEqual({ wifi: false, outlets: true });
 		expect(Object.keys(parsed)).toEqual(['wifi', 'outlets']);
 		expect(parseAmenities(null)).toEqual({});
 		expect(parseAmenities('nonsense')).toEqual({});
+	});
+});
+
+describe('amenity dependencies and visibility', () => {
+	it('drops a child whose parent is not set', () => {
+		expect(parseAmenities({ restroom: false, restroomNeutral: true })).toEqual({ restroom: false });
+		expect(parseAmenities({ restroom: true, restroomNeutral: true })).toEqual({
+			restroom: true,
+			restroomNeutral: true,
+		});
+		expect(parseAmenities({ parking: 'none', parkingLimit: '2 hours' })).toEqual({
+			parking: 'none',
+		});
+	});
+	it('only points at parents that exist and come first', () => {
+		const keys = amenities.map((a) => a.key as string);
+		for (const a of amenities as readonly { key: string; requires?: string }[]) {
+			if (a.requires) expect(keys.indexOf(a.requires)).toBeGreaterThanOrEqual(0);
+			if (a.requires) expect(keys.indexOf(a.requires)).toBeLessThan(keys.indexOf(a.key));
+		}
+	});
+	it('hides members-only values from anonymous readers', () => {
+		const attrs = parseAmenities({ wifi: true, wifiPassword: 'secret' });
+		expect(hideMemberOnly(attrs)).toEqual({ wifi: true });
 	});
 });

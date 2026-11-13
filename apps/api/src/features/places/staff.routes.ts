@@ -30,7 +30,7 @@ export const placesStaff = new Hono<AuthedEnv>()
 		const page = await listPlaces(ctx, community, c.req.valid('query'), {
 			includeUnpublished: true,
 		});
-		return c.json({ ...page, items: page.items.map((p) => serializePlace(ctx, p)) });
+		return c.json({ ...page, items: page.items.map((p) => serializePlace(ctx, p, true)) });
 	})
 	// Declared before '/:id' so "export.csv" is not read as an id.
 	.get('/export.csv', validate('query', communityQuery), async (c) => {
@@ -43,7 +43,7 @@ export const placesStaff = new Hono<AuthedEnv>()
 		});
 	})
 	.get('/:id', async (c) =>
-		c.json(serializePlace(c.get('ctx'), await placeOr404(c.get('ctx'), c.req.param('id')))),
+		c.json(serializePlace(c.get('ctx'), await placeOr404(c.get('ctx'), c.req.param('id')), true)),
 	)
 	.get('/:id/history', validate('query', paginationSchema), async (c) => {
 		const page = await c
@@ -67,7 +67,7 @@ export const placesStaff = new Hono<AuthedEnv>()
 		const ctx = c.get('ctx');
 		const actor = { userId: c.get('principal').userId };
 		const place = await patchPlace(ctx, c.req.param('id'), c.req.valid('json'), actor);
-		return c.json(serializePlace(ctx, place));
+		return c.json(serializePlace(ctx, place, true));
 	})
 	.post('/:id/status', validate('json', z.object({ status: z.enum(placeStatuses) })), async (c) => {
 		const actor = { userId: c.get('principal').userId };
@@ -84,5 +84,5 @@ export const placesStaff = new Hono<AuthedEnv>()
 			c.req.valid('json').intoPlaceId,
 			actor,
 		);
-		return c.json(serializePlace(ctx, merged));
+		return c.json(serializePlace(ctx, merged, true));
 	});

@@ -4,6 +4,8 @@ import {
 	type Amenities,
 	type AmenityDef,
 	amenityGroups,
+	isSet,
+	parseAmenities,
 	amenities as registry,
 } from '@tercero/shared';
 import { Field, Input, Select, Toggle } from '$ui';
@@ -11,9 +13,11 @@ import { Field, Input, Select, Toggle } from '$ui';
 let { value = $bindable<Amenities>({}) }: { value?: Amenities } = $props();
 // Widened so every kind (including ones no entry currently uses, like `text`) keeps rendering.
 const amenities: readonly AmenityDef[] = registry;
+// parseAmenities also drops a child value when its parent is cleared.
 const set = (key: string, v: string | boolean | undefined) => {
-	value = { ...value, [key]: v === '' ? undefined : v };
+	value = parseAmenities({ ...value, [key]: v === '' ? undefined : v });
 };
+const visible = (a: AmenityDef) => !a.requires || isSet(value[a.requires]);
 </script>
 
 <div class="space-y-5">
@@ -21,7 +25,7 @@ const set = (key: string, v: string | boolean | undefined) => {
 		<fieldset>
 			<legend class="mb-2 text-xs font-medium uppercase tracking-wide text-ink-muted">{glabel}</legend>
 			<div class="grid gap-2 sm:grid-cols-2">
-				{#each amenities.filter((a) => a.group === gkey) as a (a.key)}
+				{#each amenities.filter((a) => a.group === gkey && visible(a)) as a (a.key)}
 					{#if a.kind === 'bool'}
 						<Toggle label={a.label} value={value[a.key] as boolean | undefined} onchange={(v) => set(a.key, v)} />
 					{:else if a.kind === 'enum'}
