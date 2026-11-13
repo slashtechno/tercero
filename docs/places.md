@@ -6,6 +6,9 @@ place holds, what readers see, and what else changes when a place changes.
 ## What users see
 - **Explore:** a map and a list for the chosen community. One search field, one row of category chips, and a *Filters*
   sheet (open now, free, nearest first, quick amenity chips such as Wi-Fi or outlets). Filters live in the URL.
+- **Opening the app:** `/explore` opens a community once per session: the last one used, else the one nearest the
+  user (browser location), else the one with the most places. It shows the community list only when none of these
+  works, or when the user comes back to it (the community page's back button). Code: `routes/explore/+page.svelte`.
 - **List row:** a coloured category tile, the name, open or closed now, up to three facts, and the distance.
 - **Place page:** key facts first, then groups of details that open on demand. It also has the map, photos, hours,
   directions, share, favorite, *Suggest a change* and *Report closed*. Hours show grouped ("Mon–Fri 08:00–18:00"), with

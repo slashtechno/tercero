@@ -8,7 +8,7 @@ import { me } from '$lib/auth/me.svelte.ts';
 import { plural } from '$lib/format/text.ts';
 import { currentPosition } from '$lib/platform';
 import { categoryColor } from '$lib/ui/categoryColor.ts';
-import { Button, EmptyState, Icon, toasts } from '$ui';
+import { Button, EmptyState, Icon, Spinner, toasts } from '$ui';
 
 const { data } = $props();
 let locating = $state(false);
@@ -16,10 +16,47 @@ let locating = $state(false);
 const followed = $derived(data.communities.filter((c) => me.follows.has(c.id)));
 const others = $derived(data.communities.filter((c) => !me.follows.has(c.id)));
 
-onMount(() => {
-	const slug = lastCommunity.get();
-	if (slug && lastCommunity.claimAutoOpen() && data.communities.some((c) => c.slug === slug))
-		goto(`/c/${slug}`, { replaceState: true });
+/** True while the first visit of a session picks a community. The list only shows when that finds nothing. */
+let opening = $state(true);
+
+/** Where to open: the last community, else the one nearest the user, else the one with the most places. */
+async function pickCommunity(): Promise<{ slug: string; note?: string } | null> {
+	const list = data.communities;
+	const remembered = lastCommunity.get();
+	if (remembered && list.some((c) => c.slug === remembered)) return { slug: remembered };
+	try {
+		const here = await Promise.race([
+			currentPosition(),
+			new Promise<never>((_, reject) => setTimeout(() => reject(new Error('timeout')), 5000)),
+		]);
+		const best = nearestCommunity(list, here);
+		if (best)
+			return {
+				slug: best.community.slug,
+				note: best.inside
+					? undefined
+					: `Closest is ${best.community.name}, ${Math.round(best.distanceKm)} km away`,
+			};
+	} catch {
+		// Location denied, unavailable or slow: use the biggest community instead.
+	}
+	const biggest = [...list].sort((a, b) => b._count.places - a._count.places)[0];
+	return biggest ? { slug: biggest.slug } : null;
+}
+
+onMount(async () => {
+	// Opening once per session keeps "Back" to this page from bouncing the user away again.
+	if (!lastCommunity.claimAutoOpen()) {
+		opening = false;
+		return;
+	}
+	const dest = await pickCommunity();
+	if (!dest) {
+		opening = false;
+		return;
+	}
+	if (dest.note) toasts.push('info', dest.note);
+	goto(`/c/${dest.slug}`, { replaceState: true });
 });
 
 async function nearMe() {
@@ -74,7 +111,9 @@ async function nearMe() {
 	</ul>
 {/snippet}
 
-{#if data.communities.length === 0}
+{#if opening && data.communities.length}
+	<div class="text-center text-ink-muted"><Spinner /><p>Finding places near you…</p></div>
+{:else if data.communities.length === 0}
 	<EmptyState title="No communities yet" body="An admin needs to create the first community." />
 {:else}
 	{#if followed.length}
