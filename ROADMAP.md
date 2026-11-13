@@ -40,6 +40,13 @@ What to build next, and why people would use the app because of it. Not a change
 - **Why:** adding a place today takes suggest, open the queue, approve. That is slow for the people filling a map.
 - **Touches:** `packages/core` suggestions service, the suggest page.
 
+### Close the gaps found in review
+- **What:** make one-per-user caps (check-ins, photos, pending suggestions) atomic; recover a suggestion stuck `APPROVED`
+  with no place; refuse photo moderation unless `PENDING`; stop serving rejected photos; keep the log email provider
+  from printing addresses in production; fail the API build when `ADMIN_EMAILS` is missing.
+- **Why:** each is a small race or sharp edge that a busy or hostile user can hit.
+- **Touches:** `packages/core` services, `packages/db` schema, `packages/notify`, `apps/api/src/env.ts`.
+
 ### Contributor feedback
 - **What:** a member sees how many of their suggestions were approved, and when one of their places is viewed or confirmed.
 - **Why:** contributors keep contributing when they see the result.

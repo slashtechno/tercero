@@ -43,14 +43,15 @@ In Vercel → Settings → Environment Variables, for **Production**. The servic
 | `CLERK_SECRET_KEY`, `CLERK_PUBLISHABLE_KEY`, `PUBLIC_CLERK_PUBLISHABLE_KEY` | from Clerk (the two publishable keys are the same value) |
 | `ADMIN_EMAILS` | your email. That account becomes admin on first sign-in |
 | `PUBLIC_WEB_ORIGIN` | `https://<your domain>` |
+| `API_CORS_ORIGINS` | the same `https://<your domain>` (the production API refuses the localhost default) |
 | `PUBLIC_API_BASE_URL` | `/api` |
 | `STORAGE_PROVIDER` | `s3` |
 | `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_REGION`, `S3_PUBLIC_BASE_URL` | from the bucket |
 | `PUBLIC_MAP_TILE_URL`, `PUBLIC_MAP_ATTRIBUTION` | a tile service, before real traffic (the default public OpenStreetMap server allows light use only) |
 | `EMAIL_PROVIDER`, `RESEND_API_KEY`, `EMAIL_FROM` | only for email: `resend`, the key, and an address on your verified domain |
 
-`API_CORS_ORIGINS` can stay at its default: the website and the API share one origin. The production API refuses to
-start on localhost values, and the error names the variable.
+The production API refuses to start while `PUBLIC_WEB_ORIGIN` or `API_CORS_ORIGINS` still holds a localhost value, and
+the error names the variable. Use the origin without a trailing slash.
 
 ## 5. Deploy
 Trigger a production deploy (push to `main`, or *Redeploy*). The API build runs `scripts/migrate-on-deploy.sh`: it
@@ -65,6 +66,8 @@ applies migrations and upserts the categories. Preview deploys skip that step. R
 
 ## 7. Check it works
 - [ ] `GET https://<your domain>/api/public/health` answers 200.
+- [ ] You signed in with an address in `ADMIN_EMAILS`. Admin rights are set when the account is created or refreshed
+  (up to 24 hours later). If you fixed `ADMIN_EMAILS` after a first sign-in, wait, or delete the account and sign up again.
 - [ ] The Staff and Admin tabs appear for the admin account, and not for a second, ordinary account.
 - [ ] A second account's approved suggestion sends it an inbox notice (and an email if configured).
 - [ ] A photo loads from the bucket's public URL.
