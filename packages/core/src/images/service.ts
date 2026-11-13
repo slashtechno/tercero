@@ -2,6 +2,7 @@ import { imageLimits } from '@tercero/shared';
 import type { Ctx } from '../context.ts';
 import { DomainError } from '../errors.ts';
 import { notify } from '../notifications/service.ts';
+import { assertNotMerged } from '../places/service.ts';
 
 /** Most photos a member may have waiting for review at once (cheap abuse limit; no in-memory rate limiter). */
 export const MAX_PENDING_IMAGES = 10;
@@ -38,6 +39,8 @@ export async function uploadPlaceImage(
 ) {
 	const place = await ctx.repos.places.findById(args.placeId);
 	if (!place) throw new DomainError('NOT_FOUND', 'Place not found');
+	assertNotMerged(place);
+	if (place.status === 'ARCHIVED') throw new DomainError('CONFLICT', 'This place is archived');
 	if (args.body.byteLength > imageLimits.maxBytes)
 		throw new DomainError('INVALID', 'Image too large');
 	const contentType = sniffImageType(args.body);

@@ -29,12 +29,15 @@ class Me {
 			const data = await unwrap(api.me.$get());
 			if (run === this.latest) this.set(data);
 		} catch (err) {
-			// Behave as a plain member. Offline is already shown by the banner; API errors reach the global toast.
-			if (run === this.latest) this.set(null);
 			if (err instanceof ApiRequestError && err.code === 'ACCOUNT_DELETED') {
+				if (run === this.latest) this.set(null);
 				await session.signOut();
 				toasts.push('info', 'This account was deleted.');
-			} else if (!isNetworkError(err)) throw err;
+				return;
+			}
+			// Any other failure (offline, a 500) keeps what we knew: it must not turn a moderator into a member.
+			if (run === this.latest) this.loading = false;
+			if (!isNetworkError(err)) throw err;
 		}
 	}
 

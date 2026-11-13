@@ -65,7 +65,12 @@ $effect(() => {
 		});
 		return;
 	}
-	untrack(reload);
+	// Clear the lists first: old rows must not stay on screen (and selectable) under a new filter.
+	untrack(() => {
+		suggestions.reset();
+		images.reset();
+		reload();
+	});
 });
 // Search as you type: debounced; Paged drops responses for an older query or community.
 $effect(() => {

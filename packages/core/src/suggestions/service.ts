@@ -4,7 +4,13 @@ import type { Ctx } from '../context.ts';
 import { DomainError } from '../errors.ts';
 import { notify } from '../notifications/service.ts';
 import type { Actor } from '../places/events.ts';
-import { createPlace, patchPlace, placeOr404, setPlaceStatus } from '../places/service.ts';
+import {
+	assertNotMerged,
+	createPlace,
+	patchPlace,
+	placeOr404,
+	setPlaceStatus,
+} from '../places/service.ts';
 
 const TRUST_PER_APPROVAL = 1;
 /** Most suggestions a member may have waiting for review at once (cheap abuse limit; no in-memory rate limiter). */
@@ -22,6 +28,8 @@ export async function submitSuggestion(ctx: Ctx, input: SuggestionInput, submitt
 		communityId = (await communityOr404(ctx, input.communityId)).id;
 	} else {
 		const place = await placeOr404(ctx, input.placeId);
+		assertNotMerged(place);
+		if (place.status === 'ARCHIVED') throw new DomainError('CONFLICT', 'This place is archived');
 		communityId = place.communityId;
 		placeId = place.id;
 	}
@@ -147,7 +155,11 @@ export async function reviewSuggestions(ctx: Ctx, ids: string[], review: Review)
 	return results;
 }
 
-export async function withdrawSuggestion(ctx: Ctx, suggestionId: string) {
+/** Withdraw is the submitter's own action (moderators reject instead). */
+export async function withdrawSuggestion(ctx: Ctx, suggestionId: string, userId: string) {
+	const s = await ctx.repos.suggestions.findById(suggestionId);
+	if (!s) throw new DomainError('NOT_FOUND', 'Suggestion not found');
+	if (s.submittedById !== userId) throw new DomainError('FORBIDDEN', 'Not allowed');
 	if (!(await ctx.repos.suggestions.withdraw(suggestionId)))
 		throw new DomainError('CONFLICT', 'Only pending suggestions can be withdrawn');
 	return { id: suggestionId, status: 'WITHDRAWN' as const };

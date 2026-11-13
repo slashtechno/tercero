@@ -64,8 +64,11 @@ describe.skipIf(!hasDb)('suggestions service', () => {
 			{ type: 'REPORT_CLOSED', placeId: place.id, payload: { reason: 'moved away' }, note: '' },
 			f.user.id,
 		);
-		expect((await withdrawSuggestion(f.ctx, s.id)).status).toBe('WITHDRAWN');
-		await expect(withdrawSuggestion(f.ctx, s.id)).rejects.toThrow();
+		await expect(withdrawSuggestion(f.ctx, s.id, f.staff.id)).rejects.toMatchObject({
+			code: 'FORBIDDEN',
+		});
+		expect((await withdrawSuggestion(f.ctx, s.id, f.user.id)).status).toBe('WITHDRAWN');
+		await expect(withdrawSuggestion(f.ctx, s.id, f.user.id)).rejects.toThrow();
 	});
 
 	it('applies a suggestion once when two reviews race', async () => {

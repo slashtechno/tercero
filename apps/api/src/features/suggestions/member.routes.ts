@@ -19,11 +19,7 @@ export const suggestionsMember = new Hono<AuthedEnv>()
 		return c.json(await submitSuggestion(c.get('ctx'), c.req.valid('json'), userId), 201);
 	})
 	.post('/:id/withdraw', async (c) => {
-		const ctx = c.get('ctx');
-		const s = await ctx.repos.suggestions.findById(c.req.param('id'));
-		if (!s) throw new HTTPException(404, { message: 'Suggestion not found' });
-		// Withdraw is the submitter's own action (moderators reject instead).
-		if (s.submittedById !== c.get('principal').userId)
-			throw new HTTPException(403, { message: 'Not allowed' });
-		return c.json(await withdrawSuggestion(ctx, s.id));
+		return c.json(
+			await withdrawSuggestion(c.get('ctx'), c.req.param('id'), c.get('principal').userId),
+		);
 	});

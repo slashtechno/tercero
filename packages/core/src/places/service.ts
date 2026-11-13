@@ -48,6 +48,15 @@ async function resolveDetails(ctx: Ctx, input: PlacePatch) {
 	return { row, tagIds };
 }
 
+/**
+ * Place lifecycle: PUBLISHED, CLOSED and ARCHIVED move freely, with one exception. A merged place (`mergedIntoId`
+ * set) is final. It stays ARCHIVED, so it cannot be edited, republished, merged again, or receive suggestions or photos.
+ */
+export function assertNotMerged(place: { mergedIntoId: string | null }) {
+	if (place.mergedIntoId)
+		throw new DomainError('CONFLICT', 'This place was merged into another place');
+}
+
 export async function placeOr404(ctx: Ctx, placeId: string) {
 	const place = await ctx.repos.places.findById(placeId);
 	if (!place) throw new DomainError('NOT_FOUND', 'Place not found');
@@ -78,6 +87,7 @@ export async function createPlace(
 /** Applies a partial update. Records only the fields that actually changed, with before/after values. */
 export async function patchPlace(ctx: Ctx, placeId: string, patch: PlacePatch, actor: Actor) {
 	const existing = await placeOr404(ctx, placeId);
+	assertNotMerged(existing);
 	const current = toDetails(existing);
 	const keys = changedKeys(current, patch);
 	const { row, tagIds } = await resolveDetails(ctx, patch);
@@ -102,6 +112,7 @@ export async function patchPlace(ctx: Ctx, placeId: string, patch: PlacePatch, a
 
 export async function setPlaceStatus(ctx: Ctx, placeId: string, status: PlaceStatus, actor: Actor) {
 	const existing = await placeOr404(ctx, placeId);
+	assertNotMerged(existing);
 	const updated = await ctx.repos.places.setStatus(placeId, status);
 	if (existing.status !== status)
 		await recordEvent(ctx, placeId, 'STATUS_CHANGED', { from: existing.status, to: status }, actor);
@@ -134,6 +145,8 @@ export async function mergePlaces(ctx: Ctx, sourceId: string, targetId: string, 
 	if (source.communityId !== target.communityId)
 		throw new DomainError('INVALID', 'Places are in different communities');
 	if (source.mergedIntoId) throw new DomainError('CONFLICT', 'Place was already merged');
+	// A merged place cannot be a target: two merged places could point at each other and links would loop.
+	assertNotMerged(target);
 	if (target.status === 'ARCHIVED')
 		throw new DomainError('CONFLICT', 'Cannot merge into an archived place');
 	await ctx.repos.places.mergeInto(sourceId, targetId);
