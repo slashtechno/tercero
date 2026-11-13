@@ -19,8 +19,7 @@ flowchart LR
   C --> S[StorageProvider<br/>local / S3]
   A --> AU[AuthProvider<br/>dev / Clerk]
   T[tools/triage<br/>batch, dev machine] --> C
-  T --> AI[DecisionProvider<br/>laya-serve / Jev]
-  T --> LLM[LanguageProvider<br/>Ollama gemma4]
+  T --> AI[DecisionProvider<br/>Ollama / Laya / Jev]
 ```
 
 The diagram above is the runtime view. This is the code view:

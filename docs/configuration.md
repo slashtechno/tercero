@@ -69,11 +69,9 @@ from `@tercero/config`, never `process.env`. `bun run docs:generate` writes `.en
 
 | Variable | Required | Default | Used by | Description |
 |---|---|---|---|---|
-| `DECISIONS_BASE_URL` | no | — | tools | System One endpoint: Ollama 0.40.9+ (`http://localhost:11434`, a decision model such as `d3`), `laya-serve`, or `https://api.typesafe.ai` (Jev). Unset = triage uses rules only. |
-| `DECISIONS_API_KEY` | no | — (secret) | tools | Bearer token for the decision endpoint (Jev). Empty for local Ollama or Laya. |
-| `DECISIONS_MODEL` | no | — | tools | Model name passed to the endpoint, if it supports several. |
-| `OLLAMA_BASE_URL` | no | — | tools | Ollama server for text extraction. Unset = disabled. |
-| `OLLAMA_MODEL` | no | `gemma4:e2b` | tools | Ollama model tag. |
+| `DECISIONS_BASE_URL` | no | — | tools | Base URL of a System One decision server. Ollama 0.40.9+ works (`http://localhost:11434` after `ollama pull d3`); so do Laya and Jev (`https://api.typesafe.ai`). Unset = triage uses its rules only. |
+| `DECISIONS_API_KEY` | no | — (secret) | tools | Bearer token, if the decision server wants one (Jev does). Empty for a local Ollama. |
+| `DECISIONS_MODEL` | no | — | tools | Model name sent with each request (for Ollama, a decision model such as `d3`). Empty = the server default. |
 <!-- /gen -->
 
 

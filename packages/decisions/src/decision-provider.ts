@@ -1,5 +1,5 @@
 /**
- * "System One" decision models (TypeSafe Jev, Laya) share one wire protocol:
+ * "System One" decision models (Ollama, Laya, TypeSafe Jev) share one wire protocol:
  * POST /v1/systemone { state, questions } → { answers, usage }.
  * They return typed, calibrated answers — never free text. Use for classify / score / yes-no gates.
  */

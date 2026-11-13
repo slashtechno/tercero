@@ -2,7 +2,7 @@ import type { Answer, Answers, DecisionProvider, Questions } from '../decision-p
 
 type Options = { baseUrl: string; apiKey?: string; model?: string };
 
-/** Works for laya-serve (local) and TypeSafe Jev (cloud) by changing baseUrl/apiKey. */
+/** Works with any server that speaks System One (Ollama, laya-serve, TypeSafe Jev): change baseUrl, apiKey and model. */
 export function systemOneHttpProvider(opts: Options): DecisionProvider {
 	return {
 		name: 'system-one-http',

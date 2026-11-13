@@ -263,35 +263,21 @@ export const configSpec = [
 		key: 'DECISIONS_BASE_URL',
 		group: 'AI triage',
 		description:
-			'System One endpoint: Ollama 0.40.9+ (`http://localhost:11434`, a decision model such as `d3`), `laya-serve`, or `https://api.typesafe.ai` (Jev). Unset = triage uses rules only.',
+			'Base URL of a System One decision server. Ollama 0.40.9+ works (`http://localhost:11434` after `ollama pull d3`); so do Laya and Jev (`https://api.typesafe.ai`). Unset = triage uses its rules only.',
 		example: 'http://localhost:8000',
 		usedBy: ['tools'],
 	},
 	{
 		key: 'DECISIONS_API_KEY',
 		group: 'AI triage',
-		description: 'Bearer token for the decision endpoint (Jev). Empty for local Ollama or Laya.',
+		description: 'Bearer token, if the decision server wants one (Jev does). Empty for a local Ollama.',
 		secret: true,
 		usedBy: ['tools'],
 	},
 	{
 		key: 'DECISIONS_MODEL',
 		group: 'AI triage',
-		description: 'Model name passed to the endpoint, if it supports several.',
-		usedBy: ['tools'],
-	},
-	{
-		key: 'OLLAMA_BASE_URL',
-		group: 'AI triage',
-		description: 'Ollama server for text extraction. Unset = disabled.',
-		example: 'http://localhost:11434',
-		usedBy: ['tools'],
-	},
-	{
-		key: 'OLLAMA_MODEL',
-		group: 'AI triage',
-		description: 'Ollama model tag.',
-		default: 'gemma4:e2b',
+		description: 'Model name sent with each request (for Ollama, a decision model such as `d3`). Empty = the server default.',
 		usedBy: ['tools'],
 	},
 ] as const satisfies readonly VarSpec[];

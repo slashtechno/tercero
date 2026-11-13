@@ -1,5 +1,5 @@
 /**
- * Exports human decisions paired with model verdicts as JSONL — the fine-tuning set for Laya.
+ * Exports human decisions paired with model verdicts as JSONL — a training set for fine-tuning a decision model.
  * `bun run db:export-labels [--since 2026-01-01] > labels.jsonl`
  */
 import { getDb, suggestionsRepo } from '@tercero/db';

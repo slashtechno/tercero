@@ -1,6 +1,6 @@
 import type { Ctx } from '@tercero/core';
 import type { Prisma, Suggestion } from '@tercero/db';
-import type { Answers, DecisionProvider, LanguageProvider } from '@tercero/decisions';
+import type { Answers, DecisionProvider } from '@tercero/decisions';
 import { decide } from './policy.ts';
 import { questionsFor, stateFor } from './questions.ts';
 import { runRules } from './rules.ts';
@@ -8,7 +8,6 @@ import { runRules } from './rules.ts';
 export type Deps = {
 	ctx: Ctx;
 	decisions: DecisionProvider | null;
-	language: LanguageProvider | null;
 };
 
 export type TriageOutcome = {
