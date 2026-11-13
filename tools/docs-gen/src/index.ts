@@ -9,6 +9,7 @@
 import { resolve } from 'node:path';
 import { configSpec as raw, type VarSpec } from '@tercero/config';
 import { roleInfo, roles } from '@tercero/shared';
+import { lintDocs } from './ste-lint.ts';
 
 const root = resolve(import.meta.dirname, '../../..');
 const check = process.argv.includes('--check');
@@ -114,4 +115,12 @@ if (stale) {
 	console.error('\nRun: bun run docs:generate');
 	process.exit(1);
 }
-if (check) console.log('✔ generated docs are in sync');
+if (check) {
+	console.log('✔ generated docs are in sync');
+	const problems = lintDocs(root);
+	if (problems.length) {
+		console.error(`\nProse style (see src/ste-lint.ts):\n${problems.join('\n')}`);
+		process.exit(1);
+	}
+	console.log('✔ docs prose passes the style lint');
+}

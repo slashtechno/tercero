@@ -1,7 +1,7 @@
 # AI triage
 
 Code: `packages/decisions`, `tools/triage`. Runs **only** as a batch on a dev machine (or cron), never in
-the request path. The app is fully functional with triage never run: everything simply waits for a human.
+the request path. The app is fully functional with triage never run: everything waits for a human.
 
 ## Pipeline (`tools/triage/src`)
 
