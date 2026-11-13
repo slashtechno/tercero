@@ -3,90 +3,64 @@
 Short log of choices that are not obvious from the code. Supersede an entry rather than deleting it.
 
 ## 0001 — Prisma 7 over Drizzle <a id="0001"></a>
-`schema.prisma` doubles as readable data-model documentation; `onDelete` is declarative; migrations are
-familiar; v7 has no Rust engine so Bun/serverless are fine. Repositories in `packages/db` are the only Prisma
-callers, so a later swap touches one package.
+
+`schema.prisma` also gives readable data-model documentation. `onDelete` is declarative. The migrations are familiar. v7 has no Rust engine, so Bun and serverless work. Repositories in `packages/db` are the only Prisma callers. A later swap touches one package.
 
 ## 0002 — Clerk behind an auth seam <a id="0002"></a>
-Users have internal ids; the only vendor link is `(authProvider, authSubject)`. Providers implement
-`AuthProvider`; the web wraps the SDK in a `session` store + bridge components. Cost: no Clerk organizations
-(roles live in our DB instead).
+Users have internal ids. The only vendor link is `(authProvider, authSubject)`. Providers implement
+`AuthProvider`. The web wraps the SDK in a `session` store and bridge components. Cost: Clerk organizations
+are not available. Roles live in our DB instead.
 
 ## 0003 — Members change data only through suggestions <a id="0003"></a>
-Keeps the catalog trustworthy with tiny staff, gives one review surface for humans and AI, and every change is
-auditable. Growth is gated by review throughput; `trustScore` + triage auto-apply are the release valves.
+This rule keeps the catalog trustworthy with a small staff. It gives one review surface for humans and AI. Every change is auditable. Review throughput limits growth. `trustScore` and triage auto-apply reduce this limit.
 
 ## 0004 — Uploads pass through the API <a id="0004"></a>
-Browser resizes (≤ 2048 px WebP, ≤ 3 MB), API validates and calls `StorageProvider.put`. One client path for
-`local`/`s3` (Blob was removed in [0014](#0014)), and 3 MB fits Vercel's 4.5 MB body limit. Revisit with
-presigned S3 uploads if images become large or numerous.
+The browser resizes each image (≤ 2048 px WebP, ≤ 3 MB). The API validates the image and calls `StorageProvider.put`. The app uses one client path for `local` and `s3` (Blob was removed in [0014](#0014)). 3 MB fits in Vercel's 4.5 MB body limit. Revisit this design with presigned S3 uploads if images become large or numerous.
 
 ## 0005 — SSR for public pages, client-only for authenticated areas <a id="0005"></a>
-The SSR path never needs a user token, so one set of route files works on Vercel, in Docker and inside the
-native shell. `/me`, `/staff`, `/admin`, `/sign-in`, `/sign-up` set `ssr = false`. No `+page.server.ts` or form actions anywhere.
+The SSR path does not need a user token. So one set of route files works on Vercel, in Docker, and in the native shell. The routes `/me`, `/staff`, `/admin`, `/sign-in`, and `/sign-up` set `ssr = false`. The app has no `+page.server.ts` files and no form actions.
 
 ## 0006 — Community-scoped roles from day one (superseded by 0008) <a id="0006"></a>
-Owner's call: upfront complexity over later rework. `User.globalRole` + `CommunityMembership.role`; staff routes
-carry `:communityId` in the URL so scope is explicit and enforced.
+The owner accepted more complexity now to prevent later rework. The schema uses `User.globalRole` and `CommunityMembership.role`. Staff routes include `:communityId` in the URL. The URL shows the scope, and the code enforces it.
 
 ## 0007 — Docs: one README, few topic docs <a id="0007"></a>
-Audience is one returning developer and maybe a friend. Entry point is the README (run, mental model, worked
-examples, change map); `docs/` holds one file per topic. Docs point at code for anything the code declares.
+The audience is one developer who returns, and possibly a friend. The entry point is the README: how to run, the mental model, worked examples, and the change map. The `docs/` directory holds one file for each topic. Docs point to the code for all items that the code declares.
 
 ## 0008 — One global role; communities carry no permissions <a id="0008"></a>
-Supersedes 0006. Per-community roles meant every staff route had to prove each id belonged to the URL's community
-(one IDOR slipped through), plus a members UI and join/leave rules. Owner's call: multiple cities, but moderators
-are trusted everywhere. `User.role` = MEMBER/MODERATOR/ADMIN; `/staff` = reversible content work,
-`/admin` = structure, people, irreversible. Following communities is a plain `CommunityFollow` table. If per-city
-moderators are ever needed, add an optional community list checked only in the `/staff` tier.
+
+This record supersedes 0006. Per-community roles had a cost. Every staff route had to prove that each id belonged to the community in the URL. One IDOR slipped through. The roles also needed a members UI and join/leave rules. The owner decided: the app serves multiple cities, but moderators are trusted everywhere. `User.role` = MEMBER/MODERATOR/ADMIN. `/staff` does reversible content work. `/admin` does structure, people, and irreversible work. Following a community is a plain `CommunityFollow` table. If per-city moderators are ever needed, add an optional community list. Check that list only in the `/staff` tier.
 
 ## 0009 — Full-text search via a generated column <a id="0009"></a>
-`Place.searchVector` is a Postgres `GENERATED … STORED` tsvector (name > description > address, `simple` config,
-prefix matching, accents folded by the `fold_accents` SQL function on both the column and the query: Unicode NFD with combining marks removed, so "Quán Cà Phê" matches "quan ca phe") with a GIN index. Prisma can't express generated columns, so the migration is hand-edited and the
-schema declares it `Unsupported` with `dbgenerated(<Postgres's own rendering>)` to avoid drift. It is the app's one
-raw query (`placesRepo.search`). Ranked modes sort every match in memory (id, position, hours only) and page with a keyset cursor (rank or
-distance + id), so inserts and deletes between pages change nothing already seen; cost grows with the matches per
-request, fine for a community catalog, revisit at tens of thousands of places.
+`Place.searchVector` is a Postgres `GENERATED … STORED` tsvector. It has a GIN index. Its weights are name, then description, then address. It uses the `simple` config and prefix matching. The `fold_accents` SQL function folds accents on the column and on the query. It uses Unicode NFD and removes combining marks, so "Quán Cà Phê" matches "quan ca phe". Prisma cannot express generated columns. Thus the migration is hand-edited. The schema declares the column `Unsupported` with `dbgenerated(<Postgres's own rendering>)` to prevent drift. It is the app's one raw query (`placesRepo.search`). Ranked modes sort every match in memory (id, position, hours only). They page with a keyset cursor (rank or distance + id). Inserts and deletes between pages change nothing already seen. Cost grows with the matches per request. That is fine for a community catalog. Revisit it at tens of thousands of places.
 
 ## 0010 — Place history is an event log, not suggestion rows <a id="0010"></a>
-Staff edit places directly and merge/close them, which never produce suggestions. `PlaceEvent` (written only by
-core place services) records CREATED/UPDATED (before/after of changed fields)/STATUS_CHANGED/MERGED, links the
-suggestion that caused it, and powers both the staff history view and the public activity feed.
+Staff edit places directly. Staff also merge or close places. These actions never produce suggestions. Only core place services write `PlaceEvent`. `PlaceEvent` records CREATED/UPDATED (before/after of changed fields)/STATUS_CHANGED/MERGED. The event links the suggestion that caused it. `PlaceEvent` powers the staff history view and the public activity feed.
 
 ## 0011 — Email via Resend behind a seam; no push yet <a id="0011"></a>
-`notify()` always writes an in-app `Notification` row, then emails through `EmailProvider` (`log` locally,
-`resend` in production; add providers as files). Native push is deferred: APNs needs a paid Apple Developer
-account and sideloaded builds can't hold the push entitlement. When that changes, push is another delivery
-channel inside `notify()`.
+`notify()` always writes an in-app `Notification` row. Then it sends email through `EmailProvider`. Locally the provider is `log`. In production the provider is `resend`. To add a provider, add a file. Native push stays deferred: APNs needs a paid Apple Developer account. Sideloaded builds cannot hold the push entitlement. When that changes, push is one more delivery channel inside `notify()`.
 
 ## 0012 — Native projects are generated, configured from TS/YAML <a id="0012"></a>
-The owner doesn't use Xcode/Android Studio. `mobile/ios` and `mobile/android` stay git-ignored and are recreated
-by `mobile:prepare`: `cap add` → Trapeze applies `native.yaml` (permissions, URL scheme) → `@capacitor/assets`
-renders icons/splash from `logo.svg` → `cap sync`. Both tools are the ones Capacitor's docs recommend. Revisit
-only if a native change can't be expressed in Trapeze; then committing the folders is the fallback.
-PWA: Capacitor suggests a manifest + a service worker library (Workbox); SvelteKit's built-in service worker
-covers the same app-shell caching without another dependency.
+The owner does not use Xcode or Android Studio. Git ignores `mobile/ios` and `mobile/android`. `mobile:prepare` recreates both folders. The steps are: `cap add` → Trapeze applies `native.yaml` (permissions, URL scheme) → `@capacitor/assets` renders icons/splash from `logo.svg` → `cap sync`. Both tools are the ones that Capacitor's docs recommend. Revisit this decision only if Trapeze cannot express a native change. In that case, commit the folders as the fallback.
+PWA: Capacitor suggests a manifest and a service worker library (Workbox). The built-in service worker in SvelteKit gives the same app-shell caching with no other dependency.
 
 ## 0013 — Private names, chosen public name <a id="0013"></a>
-Leaderboards and the activity feed are public, so the full name from sign-up must never appear there. First/last
-name are private (user + admins); `displayName` is a separate public name defaulting to "First L.", and
-`publicCredit` lets anyone opt out of being credited. Existing users were backfilled to "First L." by migration.
+The activity feed is public. The full name from sign-up must never appear there. First and last name are private, and only the user and admins can see them. `displayName` is a separate public name, and its default is "First L.". `publicCredit` lets each user opt out of being credited. A migration backfilled existing users to "First L.".
 
 ## 0014 — No Vercel Blob provider; production fails closed <a id="0014"></a>
-Amends 0004. The Blob provider kept object URLs in memory, so images broke on every cold start; R2 through the `s3`
-provider is the $0 Vercel path, `local` is for Docker. Dev auth ("sign in as any name") is refused unless
-`NODE_ENV` isn't production **and** every `API_CORS_ORIGINS` entry is localhost or a private-network address, because `NODE_ENV` alone is one
-pasted `.env` away from being wrong; production also refuses localhost URLs at boot.
+Amends 0004. The Blob provider kept object URLs in memory. Thus images broke on every cold start. R2 through the `s3`
+provider is the $0 Vercel path. `local` is for Docker. The app refuses dev auth ("sign in as any name") unless
+`NODE_ENV` is not production **and** every `API_CORS_ORIGINS` entry is localhost or a private-network address. A single pasted `.env` can make `NODE_ENV` alone wrong. Production also refuses localhost URLs at boot.
 
 ## 0015 — The app owns the account lifecycle; no vendor webhooks <a id="0015"></a>
-Correctness must not depend on the auth vendor reaching us: servers go down and retries run out. So accounts are
-deleted in the app (`core.deleteAccount`: scrub the row, drop personal rows, withdraw pending suggestions, then delete
-at the vendor; if that last call fails, the next request from the still-valid token retries it), and email and
-private names are pulled from the vendor at most once a day (`core.resolveCaller`) instead of pushed. There is no
-webhook endpoint, secret or signature code. Drift that happens outside the app (an account deleted in the
-vendor's dashboard, a file deleted from or added to the bucket) is cleaned up on demand from Admin → Maintenance: read-only checks
-that page through the records, one outside request per page of 100, and list what no longer exists there; the admin
-then deletes each through the normal single-record delete. No automatic polling, no bulk-delete endpoint.
+Correctness must not depend on a connection from the auth vendor. Servers go down and retries stop. The app deletes
+the accounts. `core.deleteAccount` scrubs the row, drops personal rows, and withdraws pending suggestions. Then it
+deletes the account at the vendor. If that last call fails, the next request from the still-valid token retries it.
+The app pulls email and private names from the vendor at most once a day (`core.resolveCaller`). It does not push
+them. There is no webhook endpoint, secret, or signature code. Some drift occurs outside the app: the vendor's
+dashboard deletes an account, or a file is added to the bucket or deleted from it. You remove this drift on demand
+from Admin → Maintenance. The read-only checks page through the records, one outside request per page of 100. They
+list what no longer exists there. The admin then deletes each item through the normal single-record delete. There is
+no automatic polling and no bulk-delete endpoint.
 
 ## 0016 — Amenity fields depend on each other, and some are for members only <a id="0016"></a>
 Amends the amenity registry. A field can have `requires: '<parent key>'`. The form shows it, and the API keeps it,
@@ -127,3 +101,11 @@ it needs a record of which store holds which file. Add it when a real outage sho
 hard-coded to the public OpenStreetMap server, which allows light use only. `PUBLIC_MAP_TILE_URL` and
 `PUBLIC_MAP_ATTRIBUTION` now set it, and `apps/web/src/lib/map/providers/leaflet.ts` is the only file that reads them. The map is a seam too: components use
 `MapView` (`lib/map/types.ts`). To use another library, add a provider file and change `createMap` in `lib/map/index.ts`.
+
+## 0021 — The leaderboard is removed <a id="0021"></a>
+A ranking of contributors adds a public score, a route, a query and an opt-out rule. A local-places catalogue does not
+need it, and it pushes people to submit many small edits. Research on contribution agrees: rank feedback widens the gap between
+users (Tsvetkova 2022), and the best-supported methods are one-tap confirms, a visible freshness date, and a quick
+human reply to each suggestion. The app has all three (check-ins, `Freshness`, review notifications). The activity feed stays and still hides members who opt out.
+The merge tool, the CSV export, check-ins and `db-doctor` stay: each one keeps catalogue data correct, and a
+hobbyist maintainer cannot do that work by hand in SQL. Remove them only when a real need to do so appears.

@@ -43,7 +43,7 @@ erDiagram
 ## Choices worth knowing
 - **Private and public names.** `firstName`/`lastName` (from sign-up, editable) are private: only the user and admins
   see them. `displayName` is the **public** name ("Ana R." by default, `defaultPublicName`), the only name that other
-  members see. `publicCredit = false` keeps a user off leaderboards and makes the activity anonymous. The daily vendor
+  members see. `publicCredit = false` hides the user from the activity feed and makes the activity anonymous. The daily vendor
   refresh updates the private names only.
 - **Internal ids everywhere.** `User.id` is ours. `(authProvider, authSubject)` is the only link to the vendor.
   To swap auth, set a new provider and backfill `authSubject`. No other table knows about Clerk.

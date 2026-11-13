@@ -7,7 +7,6 @@ export type Community = Data<Api['public']['communities']['$get']>[number];
 export type ActivityItem = Data<
 	Api['public']['communities'][':slug']['activity']['$get']
 >['items'][number];
-export type Leaderboard = Data<Api['public']['communities'][':slug']['leaderboard']['$get']>;
 export type Category = Data<Api['public']['categories']['$get']>[number];
 export type Tag = Data<Api['public']['tags']['$get']>[number];
 export type Suggestion = Data<Api['me']['suggestions']['$get']>['items'][number];

@@ -33,8 +33,7 @@ people, or anything irreversible goes to `/admin`.
 | User | on first authenticated request; vendor email/names refreshed at most daily | self; admin list | self profile + email opt-out; admin role | self `DELETE /me`; admin `DELETE /admin/users/:id` (409 for the last admin); scrubbed, not removed; `GET /admin/maintenance/accounts` lists accounts the sign-in provider no longer has |
 | TriageResult | `tools/triage` | in staff views | re-run overwrites | cascades |
 
-Also: `GET /staff/places/export.csv?communityId=` (catalog only, no user data; formula-safe cells) and
-`GET /public/communities/:slug/leaderboard` (display names, approved suggestions in the last 90 days).
+Also: `GET /staff/places/export.csv?communityId=` (catalog only, no user data; formula-safe cells).
 
 Not exposed on purpose: raw queries, bulk deletes, edits to another member's profile, and edits to a suggestion
 payload after submission. To change a payload, reject the suggestion and submit a new one.
@@ -49,7 +48,7 @@ payload after submission. To change a payload, reject the suggestion and submit 
   `?cursor=<nextCursor>&limit=` (1-100, default 30). Cursors are keyset: the sort value of the last item plus its id
   (`shared/cursor.ts`, `repositories/pagination.ts`), so rows added or deleted between pages never skip or repeat
   results, even when the cursor row is gone. Clients treat cursors as opaque; a malformed cursor is a 400. Bounded, not
-  paged: taxonomy (`/public/categories`, `/public/tags`), `/public/communities`, the leaderboard (top 10) and the CSV export.
+  paged: taxonomy (`/public/categories`, `/public/tags`), `/public/communities` and the CSV export.
 - Error codes come from `http/errors.ts`: a `ZodError` from a service gives 400 `VALIDATION`; the global `bodyLimit`
   gives 413 `TOO_LARGE`. The client treats an unknown code as `ERROR`.
 - Place lists use name order by default. `sort=relevance` (default when `q` is set; Postgres full-text) and

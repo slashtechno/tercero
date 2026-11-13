@@ -1,6 +1,6 @@
 <script lang="ts">
 // Me → Settings. Private vs public identity is spelled out on screen: only the public name is ever shown to
-// other members (leaderboards, community activity), and members can opt out of being credited at all.
+// other members (community activity), and members can opt out of being credited at all.
 import { profilePatchSchema } from '@tercero/shared';
 import { api, unwrap } from '$lib/api/client.ts';
 import { me } from '$lib/auth/me.svelte.ts';
@@ -54,12 +54,12 @@ async function save(e: SubmitEvent) {
 
 	<fieldset class="space-y-3 rounded-card border border-brand/40 bg-brand-soft/40 p-4">
 		<legend class="px-1 text-sm font-medium"><Icon name="users" class="inline size-4" /> Public name <span class="font-normal text-ink-muted">· visible to everyone</span></legend>
-		<Field label="Shown on leaderboards and in community activity" error={errors.displayName} hint="Tip: a first name and initial, like “Ana R.”">
+		<Field label="Shown in community activity" error={errors.displayName} hint="Tip: a first name and initial, like “Ana R.”">
 			<Input bind:value={displayName} required maxlength={40} />
 		</Field>
 		<label class="flex items-start gap-3 text-sm">
 			<input type="checkbox" class="mt-0.5 size-5 accent-brand" bind:checked={publicCredit} />
-			<span><span class="font-medium">Credit me publicly</span><br /><span class="text-ink-muted">When off, your contributions still count but appear anonymously, and you're left off leaderboards.</span></span>
+			<span><span class="font-medium">Credit me publicly</span><br /><span class="text-ink-muted">When off, your contributions still count but appear anonymously.</span></span>
 		</label>
 	</fieldset>
 

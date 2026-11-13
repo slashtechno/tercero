@@ -32,31 +32,6 @@ export function communitiesRepo(db: Db) {
 			]);
 			return { places, followers };
 		},
-		/** Top contributors by approved suggestions since `since`. */
-		async leaderboard(communityId: string, since: Date, take = 10) {
-			const rows = await db.suggestion.groupBy({
-				by: ['submittedById'],
-				where: {
-					communityId,
-					status: 'APPROVED',
-					reviewedAt: { gte: since },
-					// Members who opted out of public credit are not ranked at all.
-					submittedBy: { deletedAt: null, publicCredit: true },
-				},
-				_count: { _all: true },
-				orderBy: { _count: { submittedById: 'desc' } },
-				take,
-			});
-			const ids = rows.flatMap((r) => (r.submittedById ? [r.submittedById] : []));
-			const users = await db.user.findMany({
-				where: { id: { in: ids } },
-				select: { id: true, displayName: true },
-			});
-			return rows.flatMap((r) => {
-				const user = users.find((u) => u.id === r.submittedById);
-				return user ? [{ user, approved: r._count._all }] : [];
-			});
-		},
 		/** Idempotent. */
 		follow(communityId: string, userId: string) {
 			return db.communityFollow.upsert({
