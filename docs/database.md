@@ -52,6 +52,26 @@ upsert reference data (categories). Preview builds skip it. A production build w
 | `bun run db:studio` | browse the data in a web UI |
 | `bun run db:doctor` | report data problems; `--fix` applies the safe repairs |
 
+## Neon defaults
+The default `neondb` database and `neondb_owner` role are fine. The app and the migrations both use the owner role, and
+Prisma needs a role that can create tables. A second, limited role gains little here.
+
+## Running SQL by hand
+Use the UI first. Admin screens cover roles, communities, categories and tags, and `bun run db:doctor` covers common
+repairs. When you need SQL:
+- **Where:** the Neon console's SQL editor, or `psql "<direct connection string>"`. `bun run db:studio` browses and edits rows.
+- **Before a risky change:** create a Neon branch (instant, free). Test there, or keep it as a restore point.
+- **Table names are quoted and case-sensitive:** `"User"`, `"Place"`, `"Suggestion"`. Columns are camelCase: `"mergedIntoId"`.
+- **Run the repo's tools against production:** `DATABASE_URL=<direct string> bun run db:doctor`. Do not put it in `.env`.
+
+| Task | How |
+|---|---|
+| Make someone admin | Sign in once, then *Admin → Users*. If you cannot reach that screen: `UPDATE "User" SET role = 'ADMIN' WHERE email = 'you@example.com';` |
+| Find a user's sign-in subject | `SELECT id, email, "authSubject", role FROM "User" WHERE email = '…';` |
+| Count places per community | `SELECT c.name, count(*) FROM "Place" p JOIN "Community" c ON c.id = p."communityId" GROUP BY c.name;` |
+| Delete a place or user | Use the app (*Staff → Places*, *Me → Delete account*). It removes stored files and related rows. Raw `DELETE` leaves files behind. |
+| Reset everything | Delete the Neon branch or database, create a new one, redeploy. The build migrates and seeds categories. |
+
 ## When something is wrong
 | You see | Cause and fix |
 |---|---|
