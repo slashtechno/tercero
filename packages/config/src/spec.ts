@@ -64,6 +64,14 @@ export const configSpec = [
 
 	// ── Auth
 	{
+		key: 'ADMIN_EMAILS',
+		group: 'Auth',
+		description:
+			'Comma-separated emails. A signed-in user with one of these emails, verified by the sign-in provider, becomes ADMIN. Never works with the `dev` provider.',
+		example: 'you@example.com',
+		usedBy: ['api'],
+	},
+	{
 		key: 'AUTH_PROVIDER',
 		group: 'Auth',
 		description:

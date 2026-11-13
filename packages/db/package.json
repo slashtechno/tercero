@@ -10,8 +10,9 @@
 		"migrate": "prisma migrate dev",
 		"deploy": "prisma migrate deploy",
 		"studio": "prisma studio",
-		"seed": "bun --env-file=../../.env run prisma/seed.ts",
+		"seed": "bun --env-file=../../.env run prisma/reference.ts && bun --env-file=../../.env run prisma/seed.ts",
 		"typecheck": "tsc --noEmit",
+		"bootstrap": "prisma migrate deploy && bun run prisma/reference.ts",
 		"grant-admin": "bun --env-file=../../.env run prisma/grant-admin.ts"
 	},
 	"dependencies": {

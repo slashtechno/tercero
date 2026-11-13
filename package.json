@@ -38,7 +38,8 @@
 		"docs:generate": "bun run --cwd tools/docs-gen generate",
 		"docs:check": "bun run --cwd tools/docs-gen check",
 		"mobile:prepare": "bun run mobile:build && bun run --cwd mobile prepare-native",
-		"mobile:web-icons": "bash mobile/scripts/web-icons.sh"
+		"mobile:web-icons": "bash mobile/scripts/web-icons.sh",
+		"db:bootstrap": "bun run --cwd packages/db bootstrap"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "^2.5.14",
