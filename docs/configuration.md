@@ -1,10 +1,15 @@
 # Configuration
 
-Every setting is an environment variable. Keep one `.env` at the repo root (`cp .env.example .env`). The list below is the
-full set. It comes from `packages/config/src/spec.ts`, and code reads values only through `readVar` / `requireVar`
-from `@tercero/config`, never `process.env`. `bun run docs:generate` writes `.env.example` and this table, and
-`bun run check` fails when they drift.
+Every setting is an environment variable. For local work, copy `.env.example` to `.env` at the repo root. On Vercel or
+Docker, set the same names in the platform.
 
+- `.env.example` and the table below are generated from `packages/config/src/spec.ts`. To add or change a variable, edit
+  the spec and run `bun run docs:generate`. `bun run check` fails when they differ.
+- Code reads values with `readVar` / `requireVar` from `@tercero/config`, never `process.env`.
+- `PUBLIC_*` variables are baked into the web build. After you change one, rebuild the web app.
+- Never put `NODE_ENV` in `.env`. Vercel and Docker set it to `production`.
+
+## Variables
 <!-- gen:config -->
 ### Database
 
@@ -76,7 +81,5 @@ from `@tercero/config`, never `process.env`. `bun run docs:generate` writes `.en
 
 
 ## Production checks
-
-Vercel and the Dockerfile set `NODE_ENV=production`. In production, the API refuses `AUTH_PROVIDER=dev`. It also
-refuses localhost defaults of `PUBLIC_WEB_ORIGIN`, `API_CORS_ORIGINS`, `API_PUBLIC_URL` (local storage) and
-`EMAIL_FROM` (resend). The error names the variables. Never put `NODE_ENV` in `.env`.
+In production the API refuses to start with `AUTH_PROVIDER=dev`, or with the localhost defaults of `PUBLIC_WEB_ORIGIN`,
+`API_CORS_ORIGINS`, `API_PUBLIC_URL` (local storage) and `EMAIL_FROM` (Resend). The error names the variables.

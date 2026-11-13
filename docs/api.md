@@ -13,10 +13,10 @@ The shape of the HTTP API: the four tiers, which operations exist, and the rules
 | `/admin` | `requireAuth` + `requireRole('ADMIN')` | admins |
 
 `apps/api/src/tiers.test.ts` fails when a route is outside a tier. Communities have no permissions; a staff list takes
-`?communityId=` only as a filter. To select a tier, use this rule: reversible content work goes to `/staff`; structure,
-people, or anything irreversible goes to `/admin`.
+`?communityId=` only as a filter. Reversible content work goes to `/staff`. Structure, people and anything irreversible go to `/admin`.
 
-## CRUD matrix (intentional; extend deliberately)
+## Operations (CRUD matrix)
+Every operation is a row here. Add the row when you add the endpoint.
 
 | Entity | Create | Read | Update | Delete |
 |---|---|---|---|---|

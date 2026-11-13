@@ -1,5 +1,8 @@
 # Mobile app
 
+The iOS and Android app is the website in a native shell (Capacitor). There is no separate mobile code. Build it with
+the GitHub workflow, or locally if you have Xcode or the Android toolchain. Nobody edits Xcode or Android Studio files.
+
 **How it works.** There is no separate mobile codebase. `bun run mobile:build` compiles the SvelteKit app into
 plain HTML/JS (`apps/web/build-capacitor`). Capacitor wraps that folder in a native shell: an Xcode project (iOS)
 or a Gradle project (Android). Its only screen is a full-size web view. The web view loads the bundle from disk
