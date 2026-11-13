@@ -3,6 +3,7 @@ import type { Ctx } from '../context.ts';
 import { DomainError } from '../errors.ts';
 import { notify } from '../notifications/service.ts';
 import { assertNotMerged } from '../places/service.ts';
+import { assertMove } from '../transitions.ts';
 
 /** Most photos a member may have waiting for review at once (cheap abuse limit; no in-memory rate limiter). */
 export const MAX_PENDING_IMAGES = 10;
@@ -108,8 +109,9 @@ export async function moderateImage(
 ) {
 	const img = await ctx.repos.images.findById(imageId);
 	if (!img) throw new DomainError('NOT_FOUND', 'Image not found');
+	assertMove('image', img.status, status, 'photo');
 	const updated = await ctx.repos.images.setStatus(imageId, status);
-	if (img.uploadedById && img.uploadedById !== moderatorId && img.status !== status) {
+	if (img.uploadedById && img.uploadedById !== moderatorId) {
 		const place = await ctx.repos.places.findById(img.placeId);
 		if (place)
 			await notify(ctx, img.uploadedById, {

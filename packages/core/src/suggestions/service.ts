@@ -11,6 +11,7 @@ import {
 	placeOr404,
 	setPlaceStatus,
 } from '../places/service.ts';
+import { assertMove } from '../transitions.ts';
 
 const TRUST_PER_APPROVAL = 1;
 /** Most suggestions a member may have waiting for review at once (cheap abuse limit; no in-memory rate limiter). */
@@ -106,6 +107,7 @@ async function notifySubmitter(
 export async function reviewSuggestion(ctx: Ctx, suggestionId: string, review: Review) {
 	const s = await ctx.repos.suggestions.findById(suggestionId);
 	if (!s) throw new DomainError('NOT_FOUND', 'Suggestion not found');
+	assertMove('suggestion', s.status, review.decision);
 	// Claim first (PENDING → decision in one conditional write) so a double click or a concurrent bulk review
 	// cannot apply the same suggestion twice.
 	const claimed = await ctx.repos.suggestions.claimForReview(suggestionId, {

@@ -142,7 +142,7 @@ A place has three statuses (`PUBLISHED`, `CLOSED`, `ARCHIVED`) and moves between
 merge sets `mergedIntoId` and archives the source. After that the source cannot change status, be edited, be merged
 again, or receive suggestions or photos, and a merged place cannot be the target of another merge. Before this rule, staff
 could republish a merged place, and two merges could point at each other, which made old links loop. `assertNotMerged` in
-`packages/core/src/places/service.ts` is the one guard. If a status machine grows, give it a transition table in that file.
+`packages/core/src/places/service.ts` is the one guard. Place, suggestion and photo statuses have move tables in `packages/core/src/transitions.ts`.
 
 ## 0024 — Vercel Services: one project, one origin (supersedes the first draft of 0024) <a id="0024"></a>
 The web app and the API deploy as two services of one Vercel project (`vercel.json` at the repo root). The API answers

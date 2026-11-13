@@ -41,9 +41,8 @@ What to build next, and why people would use the app because of it. Not a change
 - **Touches:** `packages/core` suggestions service, the suggest page.
 
 ### Close the gaps found in review
-- **What:** make one-per-user caps (check-ins, photos, pending suggestions) atomic; recover a suggestion stuck `APPROVED`
-  with no place; refuse photo moderation unless `PENDING`; stop serving rejected photos; keep the log email provider
-  from printing addresses in production; fail the API build when `ADMIN_EMAILS` is missing.
+- **What:** make one-per-user caps (check-ins, photos, pending suggestions) atomic; stop serving rejected photos; keep
+  the log email provider from printing addresses in production; fail the API build when `ADMIN_EMAILS` is missing.
 - **Why:** each is a small race or sharp edge that a busy or hostile user can hit.
 - **Touches:** `packages/core` services, `packages/db` schema, `packages/notify`, `apps/api/src/env.ts`.
 

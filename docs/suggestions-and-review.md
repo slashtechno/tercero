@@ -28,7 +28,7 @@ step yet (see [ROADMAP](../ROADMAP.md)).
 | `UPDATE_PLACE` | patches only the fields the member changed |
 | `REPORT_CLOSED` | sets the place to `CLOSED` |
 
-`PENDING` becomes `APPROVED`, `REJECTED` (the member withdrew it: `WITHDRAWN`). Nothing leaves a final state. A payload
+`PENDING` becomes `APPROVED`, `REJECTED` (the member withdrew it: `WITHDRAWN`). Nothing leaves a final state (the table is `packages/core/src/transitions.ts`). A payload
 cannot be edited after submission: the member withdraws and sends a new one.
 
 ## How it works

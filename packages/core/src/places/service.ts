@@ -11,6 +11,7 @@ import {
 import { communityOr404 } from '../communities/service.ts';
 import type { Ctx } from '../context.ts';
 import { DomainError } from '../errors.ts';
+import { assertMove } from '../transitions.ts';
 import { changedKeys, toDetails } from './details.ts';
 import { type Actor, recordEvent } from './events.ts';
 
@@ -113,9 +114,10 @@ export async function patchPlace(ctx: Ctx, placeId: string, patch: PlacePatch, a
 export async function setPlaceStatus(ctx: Ctx, placeId: string, status: PlaceStatus, actor: Actor) {
 	const existing = await placeOr404(ctx, placeId);
 	assertNotMerged(existing);
+	if (existing.status === status) return existing;
+	assertMove('place', existing.status, status);
 	const updated = await ctx.repos.places.setStatus(placeId, status);
-	if (existing.status !== status)
-		await recordEvent(ctx, placeId, 'STATUS_CHANGED', { from: existing.status, to: status }, actor);
+	await recordEvent(ctx, placeId, 'STATUS_CHANGED', { from: existing.status, to: status }, actor);
 	return updated;
 }
 
