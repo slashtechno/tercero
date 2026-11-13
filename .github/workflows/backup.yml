@@ -11,7 +11,7 @@ jobs:
   backup:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # pg_dump refuses a server that is newer than itself, and Ubuntu's own client is old.
       # Install the newest client from the PostgreSQL apt repository. A newer client dumps older servers.
       - name: Install the newest pg_dump
