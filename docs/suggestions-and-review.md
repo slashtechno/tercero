@@ -1,100 +1,54 @@
 # Suggestions and review
 
-This page answers how a change reaches the catalogue: what a member submits, what a moderator decides, and what each suggestion state means. Members never write catalogue rows directly; every change goes through a suggestion that a moderator approves (decision [0003](decisions.md#0003)).
+Members never edit the catalogue. They send a suggestion, a moderator reviews it, and approval applies the change.
 
-## The three types
+## What users see
+**Member**
+- On a community page, *Suggest a place* opens a form for a new place. On a place page, *Suggest a change* edits its
+  details and *Report closed* sends a reason. *Wrong location?* opens the update form on the map. Each form has an
+  optional note for moderators. Signed-out visitors get a sign-in prompt.
+- *Me → Suggested* lists their suggestions with a status. A pending one has *Withdraw*.
+- The inbox tells them the outcome ([email](email.md)).
 
-Each type has one payload shape and one apply step. The list lives in `packages/shared/src/registries/suggestion-types.ts`; the schemas are in `packages/shared/src/schemas/suggestion.ts`.
+**Moderator** (*Staff* tab)
+- *Suggestions* is the queue, oldest first. The community picker filters it. The filter and tab live in the URL.
+- Each row shows the type, the submitter and an AI badge if [triage](ai-triage.md) ran. Tick rows for bulk approve or
+  reject. Open a row for the review page: the note, the submitter's trust score, likely duplicates (new places), and a
+  field-by-field diff of old → new. Then *Approve & apply* or *Reject*, with an optional note to the submitter.
+- *Photos* is the photo queue: approve, reject, reorder ([photos](photos.md)).
 
-| Type | Payload | Approval does |
-|---|---|---|
-| New place (`NEW_PLACE`) | full place details, plus the community | creates a place |
-| Update details (`UPDATE_PLACE`) | only the fields the member touched | patches the place |
-| Report closed (`REPORT_CLOSED`) | a reason, 3–500 characters | sets the place status to `CLOSED` |
-
-One branch per type in `packages/core/src/suggestions/service.ts` (`applyPayload`). Add a type and the compiler asks you for a payload schema, a branch, and a form.
-
-## What a member does
-
-Two forms: `/c/[community]/suggest` for a new place, and `/c/[community]/p/[place]/suggest` for an update or a closed report. Each has an optional note for moderators (up to 500 characters). A signed-out visitor sees a sign-in prompt instead of the form.
-
-Submitted suggestions appear under `/me` → Suggested, newest first, with a status badge. A pending one has a Withdraw button; the others show only their state.
-
-If you already have the maximum number of suggestions waiting, the submit button returns a message telling you how many are pending and to try again after review. The cap is `MAX_PENDING_SUGGESTIONS` in `packages/core/src/suggestions/service.ts`.
-
-You cannot edit a submitted payload. There is no route for it: withdraw and submit again.
-
-## States
-
-| State | What it means |
+## Types and states
+| Type | Approval does |
 |---|---|
-| `PENDING` | waiting in the queue; the member can still withdraw |
-| `APPROVED` | the reviewer applied the payload; a new place exists, or the place is patched or closed |
-| `REJECTED` | nothing was applied; the member is told, with the reviewer's note if one was written |
-| `WITHDRAWN` | the member took it back; nothing was applied and no message is sent |
+| `NEW_PLACE` | creates the place in that community |
+| `UPDATE_PLACE` | patches only the fields the member changed |
+| `REPORT_CLOSED` | sets the place to `CLOSED` |
 
-## What a moderator does
+`PENDING` becomes `APPROVED`, `REJECTED` (the member withdrew it: `WITHDRAWN`). Nothing leaves a final state. A payload
+cannot be edited after submission: the member withdraws and sends a new one.
 
-The queue is `/staff?communityId=&tab=suggestions`. `?communityId=` narrows it to one community; it is a filter, not a permission. Rows are oldest first, paged (`limit` defaults to 30 and caps at 100).
+## How it works
+- **Submit** (`submitSuggestion`, `packages/core/src/suggestions/service.ts`): rejects a place that is merged or
+  archived, and a member with `MAX_PENDING_SUGGESTIONS` already waiting (answer 429).
+- **Review** (`reviewSuggestion`): *claims* the row first with one conditional write, so two reviewers or a double
+  click cannot apply it twice. It then applies the payload by type (`applyPayload`). If that throws, the claim is undone
+  and the suggestion stays pending. Approval adds one to the submitter's trust score and calls `notify`.
+- **Bulk** (`reviewMany`): up to `BULK_REVIEW_LIMIT` ids; each succeeds or fails alone. The API also filters ids by
+  the queue's community.
+- **Duplicates** (`findLikelyDuplicates`): published places in the same community with the same name nearby, or very
+  close. It only informs the reviewer.
+- **Staff edits** (*Staff → Places*, history, merge) do not use suggestions. They write place events directly
+  ([places](places.md)).
 
-Open one suggestion to get the review page at `/staff/suggestions/[id]`:
+## What it touches
+- A new place appears in lists, search and the map immediately on approval.
+- Approval sets `verifiedAt` on the place, which resets its freshness.
+- Triage may review a suggestion before a human does; the human then sees a finished one.
+- Withdraw is allowed for the submitter only, and only while pending.
 
-- who submitted it and their trust score, the submitted time, and the member's note;
-- the AI triage verdict, if triage has run;
-- possible duplicates, for a new place;
-- a field-by-field diff of current value → proposed value, including amenities and hours;
-- an optional note to the submitter, then Reject or Approve & apply.
-
-The queue also has checkboxes for bulk approve and reject. A batch takes one decision for many ids, at most `BULK_REVIEW_LIMIT`, and each id succeeds or fails on its own; the toast reports how many went through and the first error. Only rows visible under the current filter count as selected.
-
-## What happens when a review fails
-
-Reviewing claims the suggestion first: one conditional write moves it out of `PENDING`, so a double click or a concurrent review cannot apply it twice. If it is no longer pending, the request fails with "Suggestion is already …" and the reviewer sees that message.
-
-If applying the payload throws — an invalid payload, a place that can no longer be edited — the claim is undone. The suggestion stays `PENDING`, ready to review again, and the reviewer sees the error.
-
-## Duplicate hints
-
-For a new place, the review page lists published places in the same community within 0.5 km that share the name (ignoring case and punctuation) or sit within 50 m, nearest first, with the distance in metres. The app does not block the submission; the reviewer decides.
-
-## Photo review
-
-Photos upload from the browser and land `PENDING`; member uploads are never auto-approved. Staff approve or reject them under `/staff/images`, and can reorder a place's gallery there. When a photo is approved or rejected, the uploader gets a notice.
-
-Limits and failures come from `packages/core/src/images/service.ts` and `imageLimits` in `packages/shared/src/schemas/image.ts`:
-
-- too many photos waiting for review (`MAX_PENDING_IMAGES`), or the place already has its maximum: the upload is refused with a message saying so;
-- wrong file type, too big, or dimensions outside the allowed range: the upload is refused and the message names the problem;
-- storage down: the record is removed and the uploader sees "Photo storage is not available. Try again later." The rest of the page still works.
-
-The record is written before the file, so a stored file always has a record. A crash between the two leaves a record without a file, which Admin → Maintenance lists.
-
-## Notifications
-
-Two kinds, rendered in one place (`packages/shared/src/registries/notification-kinds.ts`), shown in the inbox and copied by email when the person keeps email notifications on:
-
-| Kind | Sent to | When |
-|---|---|---|
-| `suggestion_reviewed` | the submitter | the suggestion is approved or rejected, with the reviewer's note and a link to the place |
-| `image_reviewed` | the uploader | their photo is approved or rejected, with a link to the place |
-
-Neither is sent when you review your own suggestion or moderate your own photo. Withdrawing sends nothing.
-
-## Trust score
-
-Each approved suggestion adds one point to the submitter's trust score (`TRUST_PER_APPROVAL`). The review page shows the submitter's current score next to their name. How the score feeds triage thresholds is in [ai-triage](ai-triage.md).
-
-## AI triage
-
-An optional batch job outside the request path can recommend approve, reject, or review, and can apply low-risk updates on its own. The app works with triage never run: everything just waits for a human. Policy, providers and auto-apply rules are in [ai-triage](ai-triage.md).
-
-## Not allowed
-
-- Editing a suggestion payload after submission, by anyone.
-- Submitting a suggestion or a photo for a merged place, or on a merged place at all. A merge is final (decision [0023](decisions.md#0023)).
-- Submitting a suggestion or a photo for an archived place: the request is refused with "This place is archived".
-- Members changing catalogue data any other way. Staff edits and merges live under `/staff` and are their own audited actions.
-
-## Code map
-
-`packages/core/src/suggestions/service.ts` (submit, review, bulk review, withdraw, duplicate hints) · `apps/api/src/features/suggestions/member.routes.ts` and `staff.routes.ts` (routes) · `apps/web/src/lib/features/suggestions` (`SuggestionCard`, `SuggestionDiff`, `SuggestionQueue`) · `packages/core/src/images/service.ts` (upload, moderate, delete).
+## Change it
+- **New type:** add it to `registries/suggestion-types.ts` and `schemas/suggestion.ts`, add a `case` to `applyPayload`,
+  add the enum value in `schema.prisma` with a migration, and copy the form route under
+  `apps/web/src/routes/c/[community]/suggest`.
+- **Change what a reviewer sees:** `apps/web/src/lib/features/suggestions` (`SuggestionQueue`, `SuggestionDiff`).
+- **Limits:** the constants named above, in `service.ts`.

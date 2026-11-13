@@ -1,10 +1,7 @@
 # Roles and sign-in
 
-This page answers two questions: what roles exist and what each can do, and how someone signs in. It also covers what the app stores about a user, and how the API checks access on every request.
-
-## The three roles
-
-A user has exactly one role, stored on `User.role`. The list below is generated from `roleInfo` in `packages/shared/src/registries/roles.ts`, so the admin role picker and this page never disagree. Run `bun run docs:generate` to refresh it.
+Everyone is a member, a moderator or an admin. One role covers the whole app. Communities (cities) carry no
+permissions.
 
 <!-- gen:roles -->
 | Role | Can |
@@ -14,82 +11,58 @@ A user has exactly one role, stored on `User.role`. The list below is generated 
 | `ADMIN` | Everything a moderator can, plus create/edit/delete communities, manage categories and tags, set roles, and permanently delete places. |
 <!-- /gen -->
 
-Ranks come from `roleRank` in the same file. A higher role always passes a lower role's check, so an admin can do everything a moderator can.
-
-## Becoming an admin
-
-Two ways, and only one of them works in production.
-
-- The `ADMIN_EMAILS` list: when a user's email is on that list **and** the sign-in provider marked the email as verified, `isBootstrapAdmin` in `packages/core/src/users/service.ts` promotes that user to ADMIN on the first request and on later daily refreshes.
-- `db:grant-admin` for local development and end-to-end tests.
-
-The `dev` provider never reports a verified email, so it can never satisfy `ADMIN_EMAILS`. A user whose email leaves the list keeps the ADMIN role: the check only ever promotes.
-
-Admins set roles on the user list in the admin area, which calls `setUserRole`. It refuses to demote the last admin and answers 409 with "Can't remove the last admin; make someone else admin first". Without that guard nobody could reach `/admin` again.
+## What users see
+- **Signed out:** can browse everything public. Adding, saving, checking in and uploading show a sign-in prompt.
+  After sign-in the app returns to the page you came from.
+- **Member:** the **Me** tab: *Saved*, *Suggested*, *Inbox*, *Settings*.
+- **Moderator:** also a **Staff** tab: the review queue (*Suggestions*, *Photos*, *Places*) and the place editor
+  (*Edit*, *History*, *Merge*).
+- **Admin:** also **Admin** (button on Staff): *Communities*, *Taxonomy*, *Users*, *Maintenance*.
+- **Settings:** public name, a switch to hide your name from credits, the email switch, and delete account.
+  Your first and last name are private. Others see only the public name, "First L." by default.
 
 ## How sign-in works
+`AUTH_PROVIDER` selects the provider (`packages/auth/src/factory.ts`).
 
-The `AUTH_PROVIDER` variable picks the provider in `packages/auth/src/factory.ts`.
-
-| Provider | How a request proves who it is |
-|---|---|
-| `dev` | The `x-dev-user: <name>` header. The name becomes the user. |
-| `clerk` | A Clerk session cookie or `Authorization: Bearer`, accepted from `API_CORS_ORIGINS` plus the Capacitor origins only. |
-
-The `dev` provider fails closed. The factory refuses to build it when `NODE_ENV` is `production`, and also unless every `API_CORS_ORIGINS` entry is a localhost, private-network or `.local` host. Those checks live in `onlyPrivateOrigins` and `isPrivateHost`. If the provider is not set to a known name, the factory throws at boot.
-
-Both providers implement `AuthProvider` in `packages/auth/src/provider.ts`. Only files under `providers/` import a vendor SDK. To use a different vendor, add one provider file and one `case` in the factory.
-
-There are no webhooks. Nothing depends on the vendor pushing changes to the app.
-
-On the web, the session store is filled by `providers/ClerkBridge` or `providers/DevBridge` under `apps/web/src/lib/auth`. Sign-in accepts `?next=` and honours same-origin paths only.
-
-## What the app stores about a user
-
-The `User` model in `packages/db/prisma/schema.prisma` is the source of truth. The fields that matter here:
-
-- `authProvider` and `authSubject`: the only link to the vendor. Every other table references the internal `id`, never the vendor id.
-- `email`, `firstName`, `lastName`, `avatarUrl`: a copy of what the vendor knows.
-- `displayName` and `publicCredit`: the public identity, described below.
-- `role`, `trustScore`, `emailNotifications`, plus `createdAt`, `updatedAt`, `identitySyncedAt` and `deletedAt`.
-
-The account is created on the first authenticated request, keyed on the pair `(authProvider, authSubject)`, which is safe when two requests race. The email and private names are copied from the vendor at most once a day (`IDENTITY_TTL_MS`). The lookup gives up after three seconds. If the vendor is slow or down, the request continues with the stored copy, and the attempt is recorded so it is retried the next day rather than on every request.
-
-## Public name and private name
-
-Your first and last name are private: only you and admins see them. `displayName` is the only name other members see, on the activity feed and in credits. It defaults to "First L." and you can change it.
-
-`publicCredit` is a switch, on by default. Turn it off and activity credits no longer name you. The activity feed is public, so a full name must never reach it.
-
-## Deleting an account
-
-You delete your own account with `DELETE /me`; an admin can delete another account from the admin user list. Both routes call `core.deleteAccount`.
-
-The row is scrubbed, not removed, because content and history point at it. In one transaction the app deletes your favorites, community follows, notifications and check-ins, withdraws your pending suggestions, and clears the email, avatar and names. The display name becomes "Former member" and the role drops to MEMBER.
-
-Then the app deletes the account at the vendor. If that call fails, nothing breaks: the deleted account answers 401 `ACCOUNT_DELETED` on its next request, and the app retries the vendor delete then. The web signs out when it sees that error. Deleting the last admin is refused with 409.
-
-## How the API enforces access
-
-The API has four prefixes and nothing else. Gates sit on the tier router, not on single routes: `apps/api/src/tiers`.
-
-| Prefix | Gate | Who gets in |
+| Provider | Use | How a request proves who it is |
 |---|---|---|
-| `/public` | none. A principal may be present, used to personalize and never to gate. | anyone |
-| `/me` | `requireAuth` | any signed-in user; ownership of pending items is checked inline |
-| `/staff` | `requireAuth` + `requireRole('MODERATOR')` | moderators and admins, in every community |
-| `/admin` | `requireAuth` + `requireRole('ADMIN')` | admins |
+| `dev` | local only | header `x-dev-user: <name>`; the sign-in page asks for any name |
+| `clerk` | production | Clerk session cookie or `Authorization: Bearer` |
 
-`apps/api/src/tiers.test.ts` walks the route table and fails when a route sits outside all four prefixes. It also pins the unauthenticated answer.
+The API refuses `dev` in production, and whenever `API_CORS_ORIGINS` includes a public address.
 
-What you see when a check fails: 401 with "Sign in required" when there is no valid identity, and 403 with "Not allowed" when the role is too low. A route that does not exist answers 404 `NOT_FOUND`. Responses carry the envelope `{ error: { code, message, details? } }` from `apps/api/src/http/errors.ts`.
+On the first request from a new person the API creates a `User` row, keyed by `(authProvider, authSubject)`. About
+once a day it copies the email and names from the provider. If the provider is slow or down, the request uses the
+stored copy. Web code reaches the provider only through `apps/web/src/lib/auth/providers/`.
 
-Authorization itself lives in `packages/authz/src/policy.ts`: `hasRole` for the tier gate, and `canRemovePending` for the one per-resource rule, which lets a member withdraw their own pending suggestion or photo and lets a moderator remove any. The web calls these same functions to hide or show controls, but that is presentation only. The server check is the one that counts.
+## How access is enforced
+Every route sits under one of four prefixes, and the prefix carries the check (`apps/api/src/tiers`):
 
-Which tier a new route belongs to: reversible content work goes to `/staff`; structure, people and anything irreversible goes to `/admin`.
+| Prefix | Needs | Used for |
+|---|---|---|
+| `/public` | nothing | browsing; signed-in callers get extras such as saved state and members-only fields |
+| `/me` | signed in | own suggestions, photos, favorites, inbox, settings |
+| `/staff` | moderator or admin | review, edit, close, merge, history, CSV export |
+| `/admin` | admin | communities, categories, tags, roles, deletes, maintenance |
 
-## Why there is one global role
+No sign-in answers 401. A role that is too low answers 403. `tiers.test.ts` fails if a route is outside the four.
+Handlers never check roles. The web uses `hasRole` to hide buttons, but the API check is the real one.
 
-Decision 0008 replaced per-community roles. With those, every staff route had to prove that the id in the URL belonged to the community in the same URL, and one such check was missed. Moderators are now trusted in every community, which removes that whole class of mistake and the members-and-join-rules UI with it. Following a community is a plain `CommunityFollow` row and grants nothing.
+## Become admin
+Set `ADMIN_EMAILS` to your email and sign in with that address. The sign-in provider must report it as verified.
+The dev provider never does, so locally run `bun run db:grant-admin <name>`. Admins change roles in
+*Admin → Users*. The last admin cannot be demoted or deleted (409).
 
-If per-city moderators are ever needed, add an optional community list to the user and check it in the `/staff` tier only. Do not bring back a role per community.
+## Delete an account
+*Me → Settings → Delete account*, or an admin in *Users*. The row stays, scrubbed: name becomes "Former member",
+email and names are cleared, and favorites, follows, notifications and check-ins are removed. Pending suggestions are
+withdrawn. Approved content stays. The account is then deleted at the sign-in provider. If that call fails, the next
+request answers 401 `ACCOUNT_DELETED` and the app retries it, then signs the user out.
+
+## Change it
+- **New role or new wording:** edit `packages/shared/src/registries/roles.ts` and run `bun run docs:generate`. The
+  check functions are in `packages/authz/src/policy.ts`.
+- **New route:** put it under the right prefix in `apps/api/src/features/<feature>/<tier>.routes.ts`. Reversible
+  content work goes to `/staff`. Structure, people and anything irreversible goes to `/admin`.
+- **New sign-in provider:** a file in `packages/auth/src/providers/`, a `case` in the factory, and a bridge in
+  `apps/web/src/lib/auth/providers/`.

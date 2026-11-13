@@ -88,7 +88,7 @@ stored so a reviewer can see them. The questions live in `tools/triage/src/quest
    - the member's trust score is high enough (each approval adds one point);
    - the model is confident enough.
 
-So triage never publishes a new place by itself, never applies a rejection that came from the model, and never
+In short, triage never publishes a new place by itself, never applies a rejection that came from the model, and never
 touches a name, location, category, website or phone.
 
 ## Where you see the result
@@ -102,8 +102,7 @@ touches a name, location, category, website or phone.
 Triage talks to any server that speaks the "System One" protocol: `POST /v1/systemone` with a state and typed
 questions, answered with typed answers (never free text). Ollama, Laya and Jev all do. You pick one with
 `DECISIONS_BASE_URL`, and add `DECISIONS_API_KEY` if the server wants a key. The client is
-`packages/decisions/src/providers/system-one-http.ts`. A decision model that is not yet tuned for this job can be close
-to random, so the policy is strict on purpose. Keep the choice lists short and the summary small.
+`packages/decisions/src/providers/system-one-http.ts`. Keep the choice lists short and the summary small.
 
 Photos are not triaged. Decision models in Ollama can read images, so photo triage is possible. It would need new
 questions and a change to the provider to send the image. Moderators review photos by hand today

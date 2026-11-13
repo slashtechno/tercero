@@ -3,21 +3,25 @@
 How to run the app, change it, and check your work. Read [architecture](architecture.md) first if you want the map.
 
 ## Run it locally
-You need [Bun](https://bun.sh) and Docker.
+You need [Bun](https://bun.sh) and a Postgres database (the Docker and CI setup use version 17). Pick one:
+
+- **Postgres.app or any Postgres you already run.** Create a database (`createdb tercero`) and set `DATABASE_URL` in
+  `.env`, for example `postgresql://localhost:5432/tercero`.
+- **Docker.** `bun run infra:up` starts Postgres on port 5433, which matches the default `DATABASE_URL` in
+  `.env.example`.
 
 ```
 bun install
-bun run infra:up                 # Postgres in Docker on localhost:5433
-cp .env.example .env             # defaults: dev sign-in (any name, localhost only), photos on disk
+cp .env.example .env             # then set DATABASE_URL if you are not using the Docker database
 bun run db:migrate && bun run db:seed
-bun run dev                      # api on :8787, web on :5173
+bun run dev                      # web on http://localhost:5173, api on :8787
 ```
 
 Open http://localhost:5173 and sign in on the **Me** tab with any name. To try the review side, run
 `bun run db:grant-admin <name>` and reload. A **Staff** tab appears. Add a place from a community page, then approve it
 under Staff.
 
-Docker Postgres uses port **5433**, because 5432 is often taken. Dev sign-in starts only when every `API_CORS_ORIGINS`
+The Docker database uses port **5433**, so it does not clash with a Postgres already on 5432. Dev sign-in starts only when every `API_CORS_ORIGINS`
 entry is localhost or a private-network address, so you can test on a phone over the LAN. To try the `s3` photo
 provider locally, start the optional MinIO container (`--profile s3`).
 

@@ -2,9 +2,11 @@
  * Generates every doc fragment that has a source of truth in code, so it can never drift:
  *   .env.example + docs/configuration.md variables table   ← packages/config/src/spec.ts
  *   docs/roles-and-auth.md roles table                            ← packages/shared/src/registries/roles.ts (roleInfo)
+ * `docs:check` also fails when a doc names a repo file or folder that does not exist (stale path).
  * `bun run docs:generate` writes; `bun run docs:check` (inside `bun run check`) fails when stale.
  * Fragments live between `<!-- gen:<name> -->` … `<!-- /gen -->` markers.
  */
+import { existsSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { configSpec as raw, type VarSpec } from '@tercero/config';
 import { roleInfo, roles } from '@tercero/shared';
@@ -99,6 +101,29 @@ async function syncFragment(relPath: string, name: string, body: string) {
 await syncFile(resolve(root, '.env.example'), envExample(), '.env.example');
 await syncFragment('docs/configuration.md', 'config', configTable());
 await syncFragment('docs/roles-and-auth.md', 'roles', rolesTable());
+
+/** Every `backticked/repo/path` in the docs must exist. Placeholders (<x>, [x], *, …) and build output (`build*`) are skipped. */
+async function checkPaths() {
+	const roots = /^(apps|packages|tools|scripts|docs|mobile|\.github)\//;
+	const files = [
+		'README.md',
+		...readdirSync(resolve(root, 'docs'))
+			.filter((f) => f.endsWith('.md'))
+			.map((f) => `docs/${f}`),
+	];
+	for (const file of files) {
+		const text = await Bun.file(resolve(root, file)).text();
+		for (const m of text.matchAll(/`([^`\s]+)`/g)) {
+			const path = (m[1] ?? '').replace(/[:#(].*$/, '').replace(/\/$/, '');
+			if (!roots.test(path) || /[<>[\]*…{}]|\/build/.test(path)) continue;
+			if (!existsSync(resolve(root, path))) {
+				stale++;
+				console.error(`✖ ${file} mentions ${path}, which does not exist`);
+			}
+		}
+	}
+}
+if (check) await checkPaths();
 
 if (stale) {
 	console.error('\nRun: bun run docs:generate');

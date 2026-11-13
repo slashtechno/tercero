@@ -21,7 +21,7 @@
   `tools/triage/src/policy.ts`. Never restate these in docs or UI; derive or generate (`bun run docs:generate`).
 - **Docs answer questions.** Name a page after what a reader asks ("how does email work?"), not after a module. Extend the
   matching `docs/` page first; add a page only for a new question, and add it to the README table. No per-module READMEs,
-  no ADR files (use `docs/decisions.md`). Never restate a fact that code declares; link it.
+  no ADR files (use `docs/decisions.md`). Describe what the user sees, how the code works, and what else it affects. Do not justify choices (that is `docs/decisions.md`). Never restate a fact that code declares; name the constant or link the file. `docs:check` fails on a doc path that does not exist.
 - **Auth is structural.** Routes exist only under `/public`, `/me`, `/staff` (MODERATOR), `/admin` (ADMIN); gates
   live on the tier router (`tiers.test.ts` enforces). One global role, no per-community permissions
   (decisions 0008) — don't reintroduce them. Business rules go in `packages/core`, never in handlers.

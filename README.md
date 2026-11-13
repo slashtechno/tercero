@@ -7,12 +7,16 @@ access, parking, and bike space, if it is open now, and what the vibe is.
 Anyone can browse. Members suggest new places and corrections. Moderators review each suggestion before it goes
 live. The app serves many communities (cities or regions), and an admin adds a new one in the browser.
 
-Try it locally: you need [Bun](https://bun.sh) and Docker.
+Try it locally. You need [Bun](https://bun.sh) and a Postgres database (the Docker and CI setup use version 17). Pick one:
+
+- **Postgres.app or any Postgres you already run.** Create a database (`createdb tercero`) and set `DATABASE_URL` in
+  `.env`, for example `postgresql://localhost:5432/tercero`.
+- **Docker.** `bun run infra:up` starts Postgres on port 5433, which matches the default `DATABASE_URL` in
+  `.env.example`.
 
 ```
 bun install
-bun run infra:up                 # Postgres in Docker on localhost:5433
-cp .env.example .env
+cp .env.example .env             # then set DATABASE_URL if you are not using the Docker database
 bun run db:migrate && bun run db:seed
 bun run dev                      # web on http://localhost:5173, api on :8787
 ```
