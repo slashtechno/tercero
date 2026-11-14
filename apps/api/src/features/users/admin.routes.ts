@@ -1,4 +1,4 @@
-import { deleteAccount, setUserRole } from '@tercero/core';
+import { deleteAccount, setUserRole, userDetail } from '@tercero/core';
 import { idParam, paginationSchema, rolePatchSchema } from '@tercero/shared';
 import { Hono } from 'hono';
 import { z } from 'zod';
@@ -11,6 +11,9 @@ export const usersAdmin = new Hono<AuthedEnv>()
 		'/',
 		validate('query', paginationSchema.extend({ q: z.string().max(80).optional() })),
 		async (c) => c.json(await c.get('ctx').repos.users.list(c.req.valid('query'))),
+	)
+	.get('/:id', validate('param', idParam), async (c) =>
+		c.json(await userDetail(c.get('ctx'), c.req.valid('param').id)),
 	)
 	.patch('/:id/role', validate('param', idParam), validate('json', rolePatchSchema), async (c) =>
 		c.json(await setUserRole(c.get('ctx'), c.req.valid('param').id, c.req.valid('json').role)),

@@ -79,14 +79,24 @@ function withTimeout<T>(promise: Promise<T>): Promise<T> {
 	]);
 }
 
+/** What an admin sees about one account: the profile and a count of everything the account touched. */
+export async function userDetail(ctx: Ctx, userId: string) {
+	const user = await ctx.repos.users.findWithActivity(userId);
+	if (!user) throw new DomainError('NOT_FOUND', 'User not found');
+	return user;
+}
+
 /**
  * Deletes an account: scrubs it here (see `usersRepo.deleteAccount`), then removes it at the auth vendor.
  * Refuses the last admin. Safe to repeat: the vendor step is retried by `resolveCaller` if it fails here.
+ * Deleting a "Former member" again removes the row for good when no place, suggestion, photo or history entry
+ * refers to it. A first delete always keeps the row: it stops a token that still works from creating a fresh account.
  */
 export async function deleteAccount(ctx: Ctx, userId: string) {
 	const user = await ctx.repos.users.findById(userId);
 	if (!user) throw new DomainError('NOT_FOUND', 'User not found');
-	if (!user.deletedAt) {
+	const alreadyDeleted = Boolean(user.deletedAt);
+	if (!alreadyDeleted) {
 		if (user.role === 'ADMIN' && (await ctx.repos.users.countAdmins()) <= 1)
 			throw new DomainError(
 				'CONFLICT',
@@ -94,8 +104,16 @@ export async function deleteAccount(ctx: Ctx, userId: string) {
 			);
 		await ctx.repos.users.deleteAccount(userId);
 	}
+	let vendorGone = true;
 	if (user.authProvider === ctx.auth.name)
 		await ctx.auth.deleteUser(user.authSubject).catch((err) => {
+			vendorGone = false;
 			console.error('auth provider delete failed; it will be retried on the next request', err);
 		});
+	if (!alreadyDeleted || !vendorGone) return;
+	const detail = await ctx.repos.users.findWithActivity(userId);
+	if (!detail) return;
+	const { suggestions, reviewedSuggestions, images, createdPlaces, placeEvents } = detail._count;
+	if (suggestions + reviewedSuggestions + images + createdPlaces + placeEvents === 0)
+		await ctx.repos.users.purge(userId);
 }

@@ -138,6 +138,30 @@ export function usersRepo(db: Db) {
 				}),
 			]);
 		},
+		/** The row with a count of everything that points at it; the admin detail view and `purge` rules use it. */
+		findWithActivity(id: string) {
+			return db.user.findUnique({
+				where: { id },
+				include: {
+					_count: {
+						select: {
+							follows: true,
+							favorites: true,
+							checkIns: true,
+							suggestions: true,
+							reviewedSuggestions: true,
+							images: true,
+							createdPlaces: true,
+							placeEvents: true,
+						},
+					},
+				},
+			});
+		},
+		/** Removes the row itself. Only for an account nothing refers to any more (core checks that). */
+		purge(id: string) {
+			return db.user.delete({ where: { id } });
+		},
 		bumpTrust(id: string, delta: number) {
 			return db.user.update({ where: { id }, data: { trustScore: { increment: delta } } });
 		},

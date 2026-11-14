@@ -25,7 +25,7 @@ Every operation is a row here. Add the row when you add the endpoint.
 | Suggestion | member | own (without the triage verdict); staff queue | staff review (single or `review-batch`, ≤ 50; atomic: claim, then apply); member withdraw while pending | never (audit trail; cascades with place) |
 | Favorite | member | self | – | member |
 | Notification | core `notify()` only | self `GET /me/notifications` | self mark read | cascades with user |
-| User | on first authenticated request; vendor email/names refreshed at most daily | self; admin list | self profile + email opt-out; admin role | self `DELETE /me`; admin `DELETE /admin/users/:id` (409 for the last admin); scrubbed, not removed; `GET /admin/maintenance/accounts` lists accounts the sign-in provider no longer has |
+| User | on first authenticated request; vendor email/names refreshed at most daily | self; admin list | self profile + email opt-out; admin role | self `DELETE /me`; admin `GET /admin/users/:id` (activity counts), `DELETE /admin/users/:id` (409 for the last admin); scrubbed, not removed; deleting a scrubbed account again removes the row when nothing refers to it; `GET /admin/maintenance/accounts` lists accounts the sign-in provider no longer has |
 | TriageResult | `tools/triage` | in staff views | re-run overwrites | cascades |
 
 Also: `GET /staff/places/export.csv?communityId=` (catalog only, no user data; formula-safe cells).

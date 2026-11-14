@@ -126,6 +126,25 @@ describe.skipIf(!hasDb)('account lifecycle', () => {
 		expect((await db.user.findUniqueOrThrow({ where: { id: user.id } })).email).toBeNull();
 	});
 
+	it('removes the row when a former member is deleted again and nothing refers to it', async () => {
+		const empty = await signUp();
+		await deleteAccount(ctx, empty.id);
+		expect(await db.user.count({ where: { id: empty.id } })).toBe(1); // a first delete keeps the row
+		await deleteAccount(ctx, empty.id);
+		expect(await db.user.count({ where: { id: empty.id } })).toBe(0);
+
+		const community = await db.community.create({
+			data: { slug: `${prefix}-p${n}`, name: 'Purge', lat: 0, lng: 0 },
+		});
+		const author = await signUp();
+		await db.suggestion.create({
+			data: { communityId: community.id, type: 'NEW_PLACE', payload: {}, submittedById: author.id },
+		});
+		await deleteAccount(ctx, author.id);
+		await deleteAccount(ctx, author.id);
+		expect(await db.user.count({ where: { id: author.id } })).toBe(1); // a contribution keeps it
+	});
+
 	it('finishes deleting at the vendor on the next request when that call failed', async () => {
 		const user = await signUp();
 		vendor.state.failDelete = true;
