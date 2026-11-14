@@ -7,14 +7,14 @@ import {
 	placePatchSchema,
 } from '@tercero/shared';
 import { type Snippet, tick } from 'svelte';
-import type { z } from 'zod';
-import { ApiRequestError } from '$lib/api/client.ts';
 import type { Category, Tag } from '$lib/api/types.ts';
-import { errorsFromApi, type FieldErrors, validateForm } from '$lib/forms/validate.ts';
+import { createForm } from '$lib/forms/form.svelte.ts';
 import { Button, Chip, Field, Input, Section, Sections, Select, Textarea } from '$ui';
 import AmenityFields from './AmenityFields.svelte';
 import HoursFields from './HoursFields.svelte';
 import LocationPicker from './LocationPicker.svelte';
+
+type SectionKey = 'hours' | 'attributes' | 'tagSlugs';
 
 type Props = {
 	categories: Category[];
@@ -63,46 +63,13 @@ let location = $state(seed.location);
 let attributes = $state<Amenities>(seed.attributes ?? {});
 let hours = $state(seed.hours ?? null);
 let tagSlugs = $state<string[]>(seed.tagSlugs ?? []);
-let errors = $state<FieldErrors>({});
-let busy = $state(false);
-
-// Errors for keys without their own field (hours, amenities, tags, form-level) are listed above the button.
-const fieldKeys = [
-	'name',
-	'categorySlug',
-	'location.lat',
-	'location.lng',
-	'address',
-	'description',
-	'website',
-	'phone',
-];
-const sectionLabels: Record<string, string> = {
-	hours: 'Opening hours',
-	attributes: 'Amenities',
-	tagSlugs: 'Tags',
-};
-const otherErrors = $derived(
-	Object.entries(errors)
-		.filter(([k]) => !fieldKeys.includes(k))
-		.map(([k, msg]) => {
-			const label = sectionLabels[k.split('.')[0] ?? ''];
-			return label ? `${label}: ${msg}` : msg;
-		}),
-);
-
-async function showErrors(next: FieldErrors) {
-	errors = next;
-	await tick();
-	formEl?.querySelector('.text-danger')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-}
 
 const toggleTag = (slug: string) =>
 	(tagSlugs = tagSlugs.includes(slug) ? tagSlugs.filter((t) => t !== slug) : [...tagSlugs, slug]);
 
-async function submit(e: SubmitEvent) {
-	e.preventDefault();
-	const values = {
+const form = createForm<Partial<PlaceDetails>>({
+	schema: () => (partial ? placePatchSchema : placeDetailsSchema),
+	values: () => ({
 		name,
 		categorySlug,
 		description,
@@ -113,58 +80,72 @@ async function submit(e: SubmitEvent) {
 		attributes,
 		hours,
 		tagSlugs,
-	};
-	const schema: z.ZodType<Partial<PlaceDetails>> = partial ? placePatchSchema : placeDetailsSchema;
-	const result = validateForm(schema, values);
-	if (result.errors) return showErrors(result.errors);
-	errors = {};
-	// Partial mode (updates) sends only what changed, so reviewers see a focused diff.
-	const data = partial
-		? Object.fromEntries(
-				Object.entries(result.data).filter(
-					([k, v]) => JSON.stringify(v) !== JSON.stringify(seed[k as keyof typeof seed]),
-				),
+	}),
+	onerrors: async () => {
+		await tick();
+		formEl?.querySelector('.text-danger')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+	},
+	save: async (values): Promise<void> => {
+		// Partial mode (updates) sends only what changed, so reviewers see a focused diff.
+		const data = partial
+			? Object.fromEntries(
+					Object.entries(values).filter(
+						([k, v]) => JSON.stringify(v) !== JSON.stringify(seed[k as keyof typeof seed]),
+					),
+				)
+			: values;
+		if (partial && Object.keys(data).length === 0) {
+			await form.fail({ _: 'Nothing changed yet.' });
+			return;
+		}
+		const pinUntouched = location.lat === defaultCenter.lat && location.lng === defaultCenter.lng;
+		if (
+			!partial &&
+			pinUntouched &&
+			!confirm(
+				"The map pin hasn't moved, so the place will sit at the default spot. Submit anyway?",
 			)
-		: result.data;
-	if (partial && Object.keys(data).length === 0) return showErrors({ _: 'Nothing changed yet.' });
-	const pinUntouched = location.lat === defaultCenter.lat && location.lng === defaultCenter.lng;
-	if (
-		!partial &&
-		pinUntouched &&
-		!confirm("The map pin hasn't moved, so the place will sit at the default spot. Submit anyway?")
-	) {
-		locationEl?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-		return;
-	}
-	busy = true;
-	try {
+		) {
+			locationEl?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+			return;
+		}
 		await onsubmit(data);
-	} catch (err) {
-		// Server-side validation/conflicts become field errors; anything else goes to the global error toast.
-		if (!(err instanceof ApiRequestError)) throw err;
-		await showErrors({ _: err.message, ...errorsFromApi(err.details) });
-	} finally {
-		busy = false;
-	}
-}
+	},
+});
+const topKey = (path: string) => path.split('.')[0] ?? '';
+// Errors for keys without their own field (hours, amenities, tags, form-level) are listed above the button.
+// A Record, so a new section in the schema fails the type check until it has a label.
+const sectionLabels: Record<SectionKey, string> = {
+	hours: 'Opening hours',
+	attributes: 'Amenities',
+	tagSlugs: 'Tags',
+};
+const otherErrors = $derived(
+	Object.entries(form.errors)
+		.filter(([k]) => !(topKey(k) in placeDetailsSchema.shape) || topKey(k) in sectionLabels)
+		.map(([k, msg]) => {
+			const label = sectionLabels[topKey(k) as SectionKey];
+			return label ? `${label}: ${msg}` : msg;
+		}),
+);
 </script>
 
-<form bind:this={formEl} onsubmit={submit} class="space-y-5">
-	<Field label="Name" error={errors.name}><Input bind:value={name} required={!partial} /></Field>
-	<Field label="Category" error={errors.categorySlug}>
+<form bind:this={formEl} onsubmit={form.submit} class="space-y-5">
+	<Field label="Name" error={form.errors.name}><Input bind:value={name} required={!partial} /></Field>
+	<Field label="Category" error={form.errors.categorySlug}>
 		<Select bind:value={categorySlug} options={categories.map((c) => ({ value: c.slug, label: c.name }))} placeholder="Choose a category" />
 	</Field>
 	<div bind:this={locationEl} class={focus === 'location' ? 'rounded-xl ring-2 ring-brand ring-offset-4' : ''}>
-		<Field group label="Address and location" hint="Search or type the address, then drag the pin or tap the map" error={errors.address ?? errors['location.lat'] ?? errors['location.lng']}>
+		<Field group label="Address and location" hint="Search or type the address, then drag the pin or tap the map" error={form.errors.address ?? form.errors['location.lat'] ?? form.errors['location.lng']}>
 			<LocationPicker bind:value={location} bind:query={address} placeholder="Street, city" />
 		</Field>
 	</div>
-	<Field label="Description" error={errors.description}><Textarea bind:value={description} placeholder="What makes this a good place to spend time?" /></Field>
+	<Field label="Description" error={form.errors.description}><Textarea bind:value={description} placeholder="What makes this a good place to spend time?" /></Field>
 	<Sections>
-		<Section title="Contact" status={website || phone ? 'answered' : 'Optional'} open={!!(website || phone || errors.website || errors.phone)}>
+		<Section title="Contact" status={website || phone ? 'answered' : 'Optional'} open={!!(website || phone || form.errors.website || form.errors.phone)}>
 			<div class="grid gap-4 sm:grid-cols-2">
-				<Field label="Website" error={errors.website}><Input bind:value={website} type="url" placeholder="https://" /></Field>
-				<Field label="Phone" error={errors.phone}><Input bind:value={phone} type="tel" /></Field>
+				<Field label="Website" error={form.errors.website}><Input bind:value={website} type="url" placeholder="https://" /></Field>
+				<Field label="Phone" error={form.errors.phone}><Input bind:value={phone} type="tel" /></Field>
 			</div>
 		</Section>
 	</Sections>
@@ -182,5 +163,5 @@ async function submit(e: SubmitEvent) {
 	{#if otherErrors.length}
 		<ul class="space-y-1 text-sm text-danger" role="alert">{#each otherErrors as msg, i (i)}<li>{msg}</li>{/each}</ul>
 	{/if}
-	<Button type="submit" loading={busy} class="w-full">{submitLabel}</Button>
+	<Button type="submit" loading={form.busy} class="w-full">{submitLabel}</Button>
 </form>

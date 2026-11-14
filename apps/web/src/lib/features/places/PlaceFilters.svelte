@@ -2,7 +2,7 @@
 // Search, one row of categories, and a Filters sheet for everything else. The page keeps the state in the URL.
 import { amenities } from '@tercero/shared';
 import type { Category } from '$lib/api/types.ts';
-import { Button, Chip, Icon, Input } from '$ui';
+import { Button, Chip, Icon, Input, Segmented } from '$ui';
 
 let {
 	categories,
@@ -49,15 +49,8 @@ let sheet = $state<HTMLDialogElement>();
 	</button>
 </div>
 
-<div class="no-scrollbar -mx-4 mt-3 flex gap-1 overflow-x-auto px-4" role="group" aria-label="Category">
-	{#each [{ slug: '', name: 'All' }, ...categories] as c (c.slug)}
-		<button
-			type="button"
-			aria-pressed={category === c.slug}
-			onclick={() => (category = c.slug)}
-			class="min-h-11 shrink-0 border-b-2 px-3 text-sm {category === c.slug ? 'border-brand font-semibold text-ink' : 'border-transparent text-ink-muted'}"
-		>{c.name}</button>
-	{/each}
+<div class="mt-3">
+	<Segmented variant="underline" label="Category" value={category} onchange={(v) => (category = v)} options={[{ value: '', label: 'All' }, ...categories.map((c) => ({ value: c.slug, label: c.name }))]} />
 </div>
 
 <dialog

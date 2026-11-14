@@ -5,7 +5,7 @@ import SuggestionDiff from '$features/suggestions/SuggestionDiff.svelte';
 import type { Paged } from '$lib/api/paged.svelte.ts';
 import type { PlaceHistoryEvent } from '$lib/api/types.ts';
 import { timeAgo } from '$lib/format/time.ts';
-import { EmptyState, LoadMore, Spinner } from '$ui';
+import { Card, PagedList } from '$ui';
 
 let { history }: { history: Paged<PlaceHistoryEvent> } = $props();
 
@@ -34,27 +34,18 @@ function summary(e: PlaceHistoryEvent) {
 }
 </script>
 
-{#if history.error}
-	<EmptyState title="Couldn't load history" body={history.error.message} />
-{:else if history.loading && history.items.length === 0}
-	<Spinner />
-{:else if history.items.length === 0}
-	<EmptyState title="No history yet" />
-{:else}
-	<ol class="space-y-3">
-		{#each history.items as e (e.id)}
-			{@const d = e.detail as Detail}
-			<li class="rounded-card border border-line bg-surface p-3 text-sm">
-				<p class="font-medium">{summary(e)}</p>
-				<p class="text-xs text-ink-muted">
-					{timeAgo(e.createdAt)} · {e.actor ?? 'system'}
-					{#if e.suggestion} · via {suggestionTypeLabels[e.suggestion.type].toLowerCase()} by {e.suggestion.submittedBy ?? 'former member'}{/if}
-				</p>
-				{#if e.kind === 'UPDATED' && d.after}
-					<div class="mt-2"><SuggestionDiff payload={d.after} current={d.before ?? null} /></div>
-				{/if}
-			</li>
-		{/each}
-	</ol>
-	<LoadMore hasMore={history.hasMore} busy={history.busy} onclick={() => history.more()} />
-{/if}
+<PagedList list={history} class="space-y-3" empty={{ title: 'No history yet' }} errorTitle="Couldn't load history">
+	{#snippet row(e)}
+		{@const d = e.detail as Detail}
+		<Card padding="p-3" class="text-sm">
+			<p class="font-medium">{summary(e)}</p>
+			<p class="text-xs text-ink-muted">
+				{timeAgo(e.createdAt)} · {e.actor ?? 'system'}
+				{#if e.suggestion} · via {suggestionTypeLabels[e.suggestion.type].toLowerCase()} by {e.suggestion.submittedBy ?? 'former member'}{/if}
+			</p>
+			{#if e.kind === 'UPDATED' && d.after}
+				<div class="mt-2"><SuggestionDiff payload={d.after} current={d.before ?? null} /></div>
+			{/if}
+		</Card>
+	{/snippet}
+</PagedList>

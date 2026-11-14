@@ -5,6 +5,7 @@ import { page } from '$app/state';
 import { toDetails } from '$features/places/details.ts';
 import { staffApi } from '$features/staff/api.ts';
 import SuggestionDiff from '$features/suggestions/SuggestionDiff.svelte';
+import { errorMessage } from '$lib/api/client.ts';
 import type { StaffSuggestion } from '$lib/api/types.ts';
 import { distanceText } from '$lib/format/distance.ts';
 import { Badge, Button, EmptyState, Field, PageHeader, Spinner, Textarea, toasts } from '$ui';
@@ -27,7 +28,7 @@ $effect(() => {
 			if (data.placeId && data.type !== 'NEW_PLACE')
 				current = toDetails(await staffApi.place(data.placeId));
 		})
-		.catch((err) => (loadError = err instanceof Error ? err.message : 'Could not load'));
+		.catch((err) => (loadError = errorMessage(err, 'Could not load')));
 });
 
 async function decide(decision: 'APPROVED' | 'REJECTED') {

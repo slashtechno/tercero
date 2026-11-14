@@ -1,6 +1,5 @@
 <script lang="ts">
 import { brand } from '@tercero/shared';
-import { goto } from '$app/navigation';
 import { navigating, page } from '$app/state';
 import PlaceCard from '$features/places/PlaceCard.svelte';
 import PlaceFilters from '$features/places/PlaceFilters.svelte';
@@ -9,42 +8,30 @@ import { api, unwrap } from '$lib/api/client.ts';
 import { Paged } from '$lib/api/paged.svelte.ts';
 import type { PlaceSummary } from '$lib/api/types.ts';
 import { currentPosition } from '$lib/platform';
-import { Button, EmptyState, Icon, LoadMore, PageHeader, toasts } from '$ui';
+import { urlState } from '$lib/url/params.svelte.ts';
+import { Button, EmptyState, Icon, List, LoadMore, PageHeader, Segmented, toasts } from '$ui';
 
 const { data } = $props();
 
-// Filter state mirrors the URL: typing updates the URL (debounced), and outside URL changes (nav tab,
-// back/forward) re-seed the filters. The load function refetches on every URL change.
-const fromUrl = (s: URLSearchParams) => ({
-	q: s.get('q') ?? '',
-	category: s.get('category') ?? '',
-	amenity: s.getAll('amenity'),
-	openNow: s.get('openNow') === 'true',
-	near: s.get('near') ?? '',
-});
-let f = $state(fromUrl(page.url.searchParams));
-let synced = page.url.searchParams.toString();
-$effect(() => {
-	const current = page.url.searchParams.toString();
-	if (current === synced) return;
-	synced = current;
-	f = fromUrl(page.url.searchParams);
-});
-$effect(() => {
-	const params = new URLSearchParams();
-	if (f.q) params.set('q', f.q);
-	if (f.category) params.set('category', f.category);
-	for (const a of f.amenity) params.append('amenity', a);
-	if (f.openNow) params.set('openNow', 'true');
-	if (f.near) params.set('near', f.near);
-	const next = params.toString();
-	if (next === synced) return;
-	const timer = setTimeout(() => {
-		synced = next;
-		goto(`?${next}`, { keepFocus: true, noScroll: true, replaceState: true });
-	}, 250);
-	return () => clearTimeout(timer);
-});
+// Filter state mirrors the URL (see urlState). The load function refetches on every URL change.
+const f = urlState(
+	(s) => ({
+		q: s.get('q') ?? '',
+		category: s.get('category') ?? '',
+		amenity: s.getAll('amenity'),
+		openNow: s.get('openNow') === 'true',
+		near: s.get('near') ?? '',
+	}),
+	(f) => {
+		const params = new URLSearchParams();
+		if (f.q) params.set('q', f.q);
+		if (f.category) params.set('category', f.category);
+		for (const a of f.amenity) params.append('amenity', a);
+		if (f.openNow) params.set('openNow', 'true');
+		if (f.near) params.set('near', f.near);
+		return params;
+	},
+);
 const refreshing = $derived(navigating.to?.url.pathname === page.url.pathname);
 
 // The load function fetches the first page for the current URL; "Show more" appends with the same query.
@@ -108,16 +95,7 @@ const href = (p: { slug: string }) => `/c/${data.community.slug}/p/${p.slug}`;
 	<p class="text-sm text-ink-muted" aria-live="polite">
 		{list.items.length}{list.hasMore ? '+' : ''} {list.items.length === 1 ? 'place' : 'places'}
 	</p>
-	<div class="inline-flex rounded-lg border border-line bg-surface p-0.5" role="group" aria-label="View">
-		{#each [{ id: 'list', label: 'List', icon: 'list' }, { id: 'map', label: 'Map', icon: 'map' }] as v (v.id)}
-			<button
-				type="button"
-				aria-pressed={view === v.id}
-				onclick={() => (view = v.id as 'list' | 'map')}
-				class="inline-flex min-h-10 items-center gap-1.5 rounded-md px-3 text-sm {view === v.id ? 'bg-ink text-white' : 'text-ink-muted'}"
-			><Icon name={v.icon} class="size-4" />{v.label}</button>
-		{/each}
-	</div>
+	<Segmented variant="pill" label="View" value={view} onchange={(v) => (view = v as 'list' | 'map')} options={[{ value: 'list', label: 'List', icon: 'list' }, { value: 'map', label: 'Map', icon: 'map' }]} />
 </div>
 
 <div class="mt-3 transition-opacity {refreshing ? 'opacity-60' : ''}" aria-busy={refreshing}>
@@ -128,9 +106,7 @@ const href = (p: { slug: string }) => `/c/${data.community.slug}/p/${p.slug}`;
 	{:else if view === 'map'}
 		<PlaceMap places={list.items} center={{ lat: data.community.lat, lng: data.community.lng }} hrefFor={href} />
 	{:else}
-		<div class="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface">
-			{#each list.items as p (p.id)}<PlaceCard place={p} href={href(p)} />{/each}
-		</div>
+		<List>{#each list.items as p (p.id)}<li><PlaceCard place={p} href={href(p)} /></li>{/each}</List>
 	{/if}
 	<LoadMore hasMore={list.hasMore} busy={list.busy} onclick={() => list.more()} />
 </div>

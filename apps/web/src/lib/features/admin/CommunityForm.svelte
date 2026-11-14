@@ -9,7 +9,7 @@ import {
 	unitToKm,
 } from '@tercero/shared';
 import LocationPicker from '$features/places/LocationPicker.svelte';
-import { type FieldErrors, validateForm } from '$lib/forms/validate.ts';
+import { createForm } from '$lib/forms/form.svelte.ts';
 import { prefs } from '$lib/preferences.svelte.ts';
 import { Button, Field, Input, Select, Textarea } from '$ui';
 
@@ -39,45 +39,32 @@ const radiusKm = $derived(
 	radius === shownRadius ? (seed.radiusKm ?? 25) : unitToKm(Number(radius), prefs.units),
 );
 let timezone = $state(seed.timezone ?? localZone);
-let errors = $state<FieldErrors>({});
-let busy = $state(false);
-
-async function submit(e: SubmitEvent) {
-	e.preventDefault();
-	const r = validateForm(communityInputSchema, {
+const form = createForm({
+	schema: () => communityInputSchema,
+	values: () => ({
 		slug: seed.slug ?? slugify(name),
 		name,
 		description,
 		center,
 		radiusKm: Math.round(radiusKm * 10) / 10,
 		timezone,
-	});
-	if (r.errors) {
-		errors = r.errors;
-		return;
-	}
-	errors = {};
-	busy = true;
-	try {
-		await onsubmit(r.data);
-	} finally {
-		busy = false;
-	}
-}
+	}),
+	save: (input) => onsubmit(input),
+});
 </script>
 
-<form onsubmit={submit} class="space-y-3">
-	<Field label="Name" error={errors.name ?? errors.slug}><Input bind:value={name} required /></Field>
-	<Field label="Description" error={errors.description}><Textarea bind:value={description} /></Field>
-	<Field group label="Center" hint="Search, tap the map, or drag the pin" error={errors['center.lat'] ?? errors['center.lng']}>
+<form onsubmit={form.submit} class="space-y-3">
+	<Field label="Name" error={form.errors.name ?? form.errors.slug}><Input bind:value={name} required /></Field>
+	<Field label="Description" error={form.errors.description}><Textarea bind:value={description} /></Field>
+	<Field group label="Center" hint="Search, tap the map, or drag the pin" error={form.errors['center.lat'] ?? form.errors['center.lng']}>
 		<LocationPicker bind:value={center} radiusKm={radiusKm || undefined} />
 	</Field>
 	<div class="grid grid-cols-2 gap-3">
-		<Field label="Radius ({longUnitName(prefs.units)})" error={errors.radiusKm}><Input bind:value={radius} type="number" min="1" max={Math.floor(kmToUnit(500, prefs.units))} step="any" /></Field>
-		<Field label="Timezone" error={errors.timezone}><Select bind:value={timezone} options={zones} /></Field>
+		<Field label="Radius ({longUnitName(prefs.units)})" error={form.errors.radiusKm}><Input bind:value={radius} type="number" min="1" max={Math.floor(kmToUnit(500, prefs.units))} step="any" /></Field>
+		<Field label="Timezone" error={form.errors.timezone}><Select bind:value={timezone} options={zones} /></Field>
 	</div>
 	<div class="flex gap-2">
-		<Button type="submit" size="sm" loading={busy}>{submitLabel}</Button>
+		<Button type="submit" size="sm" loading={form.busy}>{submitLabel}</Button>
 		<Button type="button" size="sm" variant="ghost" onclick={oncancel}>Cancel</Button>
 	</div>
 </form>

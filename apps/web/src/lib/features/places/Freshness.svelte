@@ -1,7 +1,7 @@
 <script lang="ts">
 // "Last verified" + the one-tap check-in that refreshes it. Old data is called out, not hidden.
 import { page } from '$app/state';
-import { ApiRequestError, api, unwrap } from '$lib/api/client.ts';
+import { ApiRequestError, api, errorMessage, unwrap } from '$lib/api/client.ts';
 import { session, signInHref } from '$lib/auth';
 import { plural } from '$lib/format/text.ts';
 import { daysSince, timeAgo } from '$lib/format/time.ts';
@@ -29,7 +29,7 @@ async function confirm() {
 	} catch (err) {
 		const already = err instanceof ApiRequestError && err.status === 409;
 		if (already) fresh.done = true;
-		toasts.push(already ? 'info' : 'error', err instanceof Error ? err.message : 'Failed');
+		toasts.push(already ? 'info' : 'error', errorMessage(err, 'Failed'));
 	} finally {
 		busy = false;
 	}

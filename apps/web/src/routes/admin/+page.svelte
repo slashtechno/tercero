@@ -7,9 +7,9 @@ import TaxonomyAdmin from '$features/admin/TaxonomyAdmin.svelte';
 import UsersAdmin from '$features/admin/UsersAdmin.svelte';
 import { api, unwrap } from '$lib/api/client.ts';
 import type { Category, Community, Tag } from '$lib/api/types.ts';
-import { SignInPrompt, session } from '$lib/auth';
+import { RequireRole } from '$lib/auth';
 import { me } from '$lib/auth/me.svelte.ts';
-import { EmptyState, PageHeader, Spinner, Tabs } from '$ui';
+import { PageHeader, Tabs } from '$ui';
 
 let tab = $state('communities');
 let communities = $state<Community[]>([]);
@@ -30,14 +30,10 @@ $effect(() => {
 
 <PageHeader title="Admin" subtitle="Communities, categories, people and upkeep" back="/staff" />
 
-{#if session.status === 'loading' || me.loading}<Spinner />
-{:else if !session.signedIn}<SignInPrompt action="manage the app" />
-{:else if !hasRole(me.principal, 'ADMIN')}
-	<EmptyState title="Admins only" />
-{:else}
+<RequireRole role="ADMIN" action="manage the app" denied={{ title: 'Admins only' }}>
 	<Tabs tabs={[{ key: 'communities', label: 'Communities' }, { key: 'taxonomy', label: 'Taxonomy' }, { key: 'users', label: 'Users' }, { key: 'maintenance', label: 'Maintenance' }]} bind:active={tab} />
 	{#if tab === 'communities'}<CommunitiesAdmin {communities} onchanged={refresh} />
 	{:else if tab === 'taxonomy'}<TaxonomyAdmin {categories} {tags} onchanged={refresh} />
 	{:else if tab === 'maintenance'}<MaintenanceAdmin />
 	{:else}<UsersAdmin />{/if}
-{/if}
+</RequireRole>

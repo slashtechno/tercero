@@ -1,5 +1,6 @@
 <script lang="ts">
 import type { HTMLSelectAttributes } from 'svelte/elements';
+import { fieldClass } from './fieldClass.ts';
 
 type Option = { value: string; label: string };
 let {
@@ -17,7 +18,7 @@ let {
 
 <select
 	bind:value
-	class="min-h-11 w-full rounded-xl border border-line bg-surface px-3 py-2.5 text-base outline-none focus:border-brand focus:ring-2 focus:ring-brand-soft {cls}"
+	class="min-h-11 {fieldClass} {cls}"
 	{...rest}
 >
 	{#if placeholder}<option value="">{placeholder}</option>{/if}

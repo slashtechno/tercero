@@ -6,7 +6,7 @@ import {
 	upcomingExceptions,
 	type WeeklyHours,
 } from '@tercero/shared';
-import { Badge, Icon } from '$ui';
+import { Badge, Card, Icon } from '$ui';
 
 let {
 	hours,
@@ -19,7 +19,7 @@ const exceptions = $derived(
 );
 </script>
 
-<section class="rounded-card border border-line bg-surface p-3 text-sm">
+<Card padding="p-3" class="text-sm">
 	<div class="mb-2 flex items-center gap-2">
 		<Icon name="clock" />
 		<span class="font-medium">Hours</span>
@@ -48,4 +48,4 @@ const exceptions = $derived(
 			</div>
 		{/if}
 	{/if}
-</section>
+</Card>

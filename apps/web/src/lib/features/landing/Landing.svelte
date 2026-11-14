@@ -1,10 +1,10 @@
 <script lang="ts">
 import { brand } from '@tercero/shared';
+import CommunityRow from '$features/communities/CommunityRow.svelte';
 import PlaceCard from '$features/places/PlaceCard.svelte';
 import type { Community, PlaceSummary } from '$lib/api/types.ts';
 import { session } from '$lib/auth';
-import { plural } from '$lib/format/text.ts';
-import { Button, Icon } from '$ui';
+import { Button, Card, Icon } from '$ui';
 
 const {
 	communities,
@@ -99,11 +99,11 @@ const points = [
 		<h2 class="max-w-xl text-2xl font-semibold tracking-tight sm:text-3xl">Built to help you decide quickly</h2>
 		<ul class="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
 			{#each points as p (p.title)}
-				<li class="rounded-card border border-line bg-surface p-5">
+				<li class="contents"><Card padding="p-5">
 					<span class="flex size-10 items-center justify-center rounded-full bg-brand-soft text-brand"><Icon name={p.icon} class="size-5" /></span>
 					<h3 class="mt-4 font-semibold">{p.title}</h3>
 					<p class="mt-1 text-sm text-ink-muted">{p.body}</p>
-				</li>
+				</Card></li>
 			{/each}
 		</ul>
 	</section>
@@ -113,15 +113,7 @@ const points = [
 			<h2 class="text-2xl font-semibold tracking-tight">Where it is live</h2>
 			<ul class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
 				{#each communities as c (c.id)}
-					<li class="min-w-0">
-						<a href="/c/{c.slug}" class="flex items-center gap-3 rounded-card border border-line bg-surface p-4 hover:border-brand">
-							<span class="min-w-0 flex-1">
-								<span class="block truncate font-medium">{c.name}</span>
-								<span class="block truncate text-sm text-ink-muted">{plural(c._count.places, 'place')}{c.description ? ` · ${c.description}` : ''}</span>
-							</span>
-							<Icon name="chevron-right" class="size-5 shrink-0 text-ink-muted" />
-						</a>
-					</li>
+					<li class="min-w-0"><CommunityRow community={c} variant="card" /></li>
 				{/each}
 			</ul>
 		</section>

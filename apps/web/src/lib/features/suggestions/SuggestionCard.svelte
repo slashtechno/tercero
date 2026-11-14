@@ -2,6 +2,7 @@
 import { suggestionTypeLabels } from '@tercero/shared';
 import type { QueueItem, Suggestion } from '$lib/api/types.ts';
 import { Badge, Icon } from '$ui';
+import { suggestionTitle } from './title.ts';
 
 // Members see their own suggestions; staff queue rows also carry submitter and triage.
 let { suggestion, href }: { suggestion: Suggestion | QueueItem; href?: string } = $props();
@@ -14,9 +15,7 @@ const statusTone = {
 } as const;
 const typeIcon = { NEW_PLACE: 'plus', UPDATE_PLACE: 'wrench', REPORT_CLOSED: 'flag' } as const;
 const triageTone = { APPROVE: 'brand', REJECT: 'danger', REVIEW: 'neutral' } as const;
-const title = $derived(
-	suggestion.place?.name ?? (suggestion.payload as { name?: string }).name ?? 'Untitled',
-);
+const title = $derived(suggestionTitle(suggestion));
 </script>
 
 <svelte:element this={href ? 'a' : 'div'} {href} class="flex min-h-16 min-w-0 items-center gap-3 p-3 {href ? 'hover:bg-canvas' : ''}">

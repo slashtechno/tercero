@@ -2,6 +2,7 @@
 // Staff: merge this place (a duplicate) into another place in the same community.
 import { goto } from '$app/navigation';
 import { staffApi } from '$features/staff/api.ts';
+import { debounced } from '$lib/api/debounce.ts';
 import type { PlaceSummary } from '$lib/api/types.ts';
 import { Button, Input, toasts } from '$ui';
 
@@ -14,17 +15,18 @@ let busy = $state(false);
 
 // Debounced search; archived places are not valid targets and older responses are dropped.
 $effect(() => {
-	const query = q.trim();
-	if (query.length < 2) {
+	if (q.trim().length < 2) {
 		results = [];
 		return;
 	}
-	const t = setTimeout(async () => {
-		const p = await staffApi.places(communityId, query);
-		if (query === q.trim())
-			results = p.items.filter((r) => r.id !== placeId && r.status !== 'ARCHIVED');
-	}, 250);
-	return () => clearTimeout(t);
+	return debounced(
+		() => q.trim(),
+		async (query) => {
+			const p = await staffApi.places(communityId, query);
+			if (query === q.trim())
+				results = p.items.filter((r) => r.id !== placeId && r.status !== 'ARCHIVED');
+		},
+	);
 });
 
 async function merge(target: PlaceSummary) {

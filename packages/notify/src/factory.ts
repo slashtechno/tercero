@@ -11,8 +11,8 @@ export function createEmailProvider(env: NodeJS.ProcessEnv = process.env): Email
 			return logEmailProvider();
 		case 'resend':
 			return resendEmailProvider({
-				apiKey: requireVar('RESEND_API_KEY', 'EMAIL_PROVIDER=resend', env),
-				from: requireVar('EMAIL_FROM', undefined, env),
+				apiKey: requireVar('RESEND_API_KEY', env),
+				from: requireVar('EMAIL_FROM', env),
 			});
 		default:
 			throw new Error(`Unknown EMAIL_PROVIDER "${name}"`);

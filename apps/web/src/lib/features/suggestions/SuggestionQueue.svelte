@@ -3,16 +3,15 @@
 import { page } from '$app/state';
 import { staffApi } from '$features/staff/api.ts';
 import type { QueueItem } from '$lib/api/types.ts';
-import { Button, EmptyState, toasts } from '$ui';
+import { Button, EmptyState, List, toasts } from '$ui';
 import SuggestionCard from './SuggestionCard.svelte';
+import { suggestionTitle } from './title.ts';
 
 let { items, onchanged }: { items: QueueItem[]; onchanged: () => void } = $props();
 let selected = $state<string[]>([]);
 let busy = $state(false);
 // Only visible items count: a selection made under another community filter must not be acted on.
 const chosen = $derived(selected.filter((id) => items.some((s) => s.id === id)));
-const titleOf = (s: QueueItem) =>
-	s.place?.name ?? (s.payload as { name?: string }).name ?? 'suggestion';
 
 const toggle = (id: string) =>
 	(selected = selected.includes(id) ? selected.filter((s) => s !== id) : [...selected, id]);
@@ -50,14 +49,14 @@ async function bulk(decision: 'APPROVED' | 'REJECTED') {
 			</div>
 		</div>
 	{/if}
-	<ul class="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface">
+	<List>
 		{#each items as s (s.id)}
 			<li class="flex items-center">
 				<label class="flex size-11 shrink-0 items-center justify-center">
-					<input type="checkbox" class="size-5 accent-brand" aria-label="Select {titleOf(s)}" checked={selected.includes(s.id)} onchange={() => toggle(s.id)} />
+					<input type="checkbox" class="size-5 accent-brand" aria-label="Select {suggestionTitle(s)}" checked={selected.includes(s.id)} onchange={() => toggle(s.id)} />
 				</label>
 				<div class="min-w-0 flex-1"><SuggestionCard suggestion={s} href="/staff/suggestions/{s.id}{page.url.search}" /></div>
 			</li>
 		{/each}
-	</ul>
+	</List>
 {/if}

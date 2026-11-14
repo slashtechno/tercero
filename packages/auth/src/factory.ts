@@ -28,8 +28,8 @@ export function createAuthProvider(env: NodeJS.ProcessEnv = process.env): AuthPr
 	switch (name) {
 		case 'clerk':
 			return clerkAuthProvider({
-				secretKey: requireVar('CLERK_SECRET_KEY', 'AUTH_PROVIDER=clerk', env),
-				publishableKey: requireVar('CLERK_PUBLISHABLE_KEY', 'AUTH_PROVIDER=clerk', env),
+				secretKey: requireVar('CLERK_SECRET_KEY', env),
+				publishableKey: requireVar('CLERK_PUBLISHABLE_KEY', env),
 				// Session tokens are accepted only from our own web origin(s) and the native app.
 				authorizedParties: [...corsOrigins(env), ...capacitorOrigins],
 			});

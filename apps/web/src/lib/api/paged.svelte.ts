@@ -1,3 +1,6 @@
+import { untrack } from 'svelte';
+import { debounced } from './debounce.ts';
+
 // A cursor-paged list: first page via reload(), further pages appended by more().
 // Responses from a superseded reload/reset are dropped, so a slow old request never overwrites a newer one.
 export type Page<T> = { items: T[]; nextCursor: string | null };
@@ -72,4 +75,18 @@ export class Paged<T> {
 			if (run === this.#run) this.busy = false;
 		}
 	}
+}
+
+/**
+ * Search as you type: empties `list` at once, then reloads it 250 ms after `read()` last changed. `reset()` also drops
+ * any response still in flight for the old query. Use as the body of an `$effect`:
+ *   $effect(() => debouncedReload(users, () => q));
+ */
+export function debouncedReload<T>(list: Paged<T>, read: () => unknown) {
+	read();
+	untrack(() => {
+		list.reset();
+		list.loading = true;
+	});
+	return debounced(read, () => list.reload());
 }

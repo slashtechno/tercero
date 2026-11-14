@@ -36,6 +36,11 @@ export function isNetworkError(err: unknown): boolean {
 	return err instanceof TypeError && /fetch|network|load failed/i.test(err.message);
 }
 
+/** The message of a caught value when it has one, else `fallback`. */
+export function errorMessage(err: unknown, fallback: string): string {
+	return err instanceof Error && err.message ? err.message : fallback;
+}
+
 type SuccessStatus = 200 | 201 | 202 | 204 | 205 | 206;
 /** Success data type of an RPC endpoint function, e.g. `Data<Api['me']['$get']>`. */
 export type Data<F extends (...args: never[]) => Promise<unknown>> = SuccessOf<

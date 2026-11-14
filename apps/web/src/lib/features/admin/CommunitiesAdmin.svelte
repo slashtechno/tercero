@@ -2,7 +2,7 @@
 import type { CommunityInput } from '@tercero/shared';
 import { api, unwrap } from '$lib/api/client.ts';
 import type { Community } from '$lib/api/types.ts';
-import { Button, toasts } from '$ui';
+import { Button, Card, List, toasts } from '$ui';
 import CommunityForm from './CommunityForm.svelte';
 
 let { communities, onchanged }: { communities: Community[]; onchanged: () => void } = $props();
@@ -39,12 +39,12 @@ const toInput = (c: Community): CommunityInput => ({
 
 <div class="mb-4">
 	{#if creating}
-		<div class="rounded-card border border-line bg-surface p-4"><CommunityForm submitLabel="Create community" onsubmit={create} oncancel={() => (creating = false)} /></div>
+		<Card><CommunityForm submitLabel="Create community" onsubmit={create} oncancel={() => (creating = false)} /></Card>
 	{:else}
 		<Button size="sm" onclick={() => (creating = true)}>New community</Button>
 	{/if}
 </div>
-<ul class="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface">
+<List>
 	{#each communities as c (c.id)}
 		<li class="p-3 text-sm">
 			<div class="flex items-center justify-between gap-2">
@@ -59,4 +59,4 @@ const toInput = (c: Community): CommunityInput => ({
 			{/if}
 		</li>
 	{/each}
-</ul>
+</List>

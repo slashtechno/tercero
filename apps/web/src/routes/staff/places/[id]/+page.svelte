@@ -6,7 +6,7 @@ import MergePanel from '$features/places/MergePanel.svelte';
 import PlaceForm from '$features/places/PlaceForm.svelte';
 import PlaceHistory from '$features/places/PlaceHistory.svelte';
 import { staffApi } from '$features/staff/api.ts';
-import { api, unwrap } from '$lib/api/client.ts';
+import { api, errorMessage, unwrap } from '$lib/api/client.ts';
 import { Paged } from '$lib/api/paged.svelte.ts';
 import type { Category, PlaceHistoryEvent, StaffPlace, Tag } from '$lib/api/types.ts';
 import { Button, EmptyState, PageHeader, Spinner, Tabs, TextLink, toasts } from '$ui';
@@ -36,7 +36,7 @@ $effect(() => {
 		.then(([p, c, t]) => {
 			[place, categories, tags] = [p, c, t];
 		})
-		.catch((err) => (loadError = err instanceof Error ? err.message : 'Could not load'));
+		.catch((err) => (loadError = errorMessage(err, 'Could not load')));
 });
 $effect(() => {
 	if (tab === 'history') untrack(() => history.reload());
