@@ -23,3 +23,4 @@ export * from './text/csv.ts';
 export * from './text/public-name.ts';
 export * from './text/slug.ts';
 export * from './time/hours.ts';
+export * from './time/hours-rows.ts';

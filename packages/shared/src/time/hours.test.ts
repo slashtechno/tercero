@@ -120,3 +120,17 @@ describe('exception dates', () => {
 		expect(weeklyHoursSchema.safeParse(make('2028-02-29')).success).toBe(true);
 	});
 });
+
+describe('overlapping exceptions', () => {
+	it('lets the last one win, so a market day can sit inside a closure', () => {
+		const hours = weeklyHoursSchema.parse({
+			tue: [{ open: '09:00', close: '17:00' }],
+			exceptions: [
+				{ from: '2026-09-28', to: '2026-09-30', intervals: [], note: 'Closed' },
+				{ from: '2026-09-29', to: '2026-09-29', intervals: [{ open: '10:00', close: '14:00' }] },
+			],
+		});
+		// Tuesday 2026-09-29, 12:00 in New York.
+		expect(isOpenAt(hours, new Date('2026-09-29T16:00:00Z'), 'America/New_York')).toBe(true);
+	});
+});

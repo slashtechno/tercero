@@ -18,6 +18,14 @@ test('suggest → approve → published', async ({ page }) => {
 	await page.getByLabel('Category').selectOption({ label: 'Café' });
 	await page.getByText('Facilities').click();
 	await page.getByRole('radiogroup', { name: 'Wi-Fi' }).getByRole('radio', { name: 'Yes' }).click();
+	// Weekly hours are rows of days; a day in no row is closed.
+	await page.getByText('Opening hours').click();
+	await page.getByRole('radio', { name: 'Set hours' }).click();
+	await expect(page.getByText('Closed: Sat, Sun')).toBeVisible();
+	await page.getByRole('button', { name: 'Sat', exact: true }).click();
+	await expect(page.getByText('Closed: Sun')).toBeVisible();
+	await page.getByRole('button', { name: /Add another period/ }).click();
+	await expect(page.getByLabel(/opens/)).toHaveCount(2);
 	// The pin was left at the community centre, so the form asks to confirm it.
 	page.once('dialog', (d) => d.accept());
 	await page.getByRole('button', { name: 'Submit for review' }).click();

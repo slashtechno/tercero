@@ -31,7 +31,8 @@ place holds, what readers see, and what else changes when a place changes.
 - **Categories** are database rows, seeded from `registries/categories.ts`. Admins add more in *Admin → Taxonomy*.
 - **Hours** are weekly intervals read in the community's time zone, plus `exceptions` (date ranges that replace the
   weekly hours; empty means closed). `null` means unknown, which "open now" treats as not open. Logic:
-  `packages/shared/src/time/hours.ts`. Saving drops exceptions that already ended.
+  `packages/shared/src/time/hours.ts`. Saving drops exceptions that already ended. When exceptions overlap, the last one
+  in the list wins. The form edits the week as rows of days (`hours-rows.ts`); a day in no row is closed.
 - **Search and lists** (`packages/core/src/places/list.ts`): `q` uses a generated Postgres `tsvector` column with
   prefix matching and accent folding. Sort is name by default, relevance with `q`, distance with `near`. Pages use
   keyset cursors, so inserts between pages never skip or repeat a row.

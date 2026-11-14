@@ -99,9 +99,12 @@ export function previousDate(ymd: string): string {
 	return d.toISOString().slice(0, 10);
 }
 
-/** The opening intervals for one local date. An exception wins over the weekly hours. */
+/**
+ * The opening intervals for one local date. An exception wins over the weekly hours. When exceptions overlap,
+ * the last one in the list wins, so a later override (a market day inside a closure) takes effect.
+ */
 export function intervalsOn(hours: WeeklyHours, ymd: string, day: Weekday): HoursInterval[] {
-	const exception = hours.exceptions.find((e) => e.from <= ymd && ymd <= e.to);
+	const exception = hours.exceptions.findLast((e) => e.from <= ymd && ymd <= e.to);
 	return exception ? exception.intervals : hours[day];
 }
 
