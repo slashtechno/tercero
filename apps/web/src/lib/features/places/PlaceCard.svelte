@@ -3,7 +3,7 @@
 import { amenities, amenityValueLabel } from '@tercero/shared';
 import type { PlaceSummary } from '$lib/api/types.ts';
 import { distanceText } from '$lib/format/distance.ts';
-import { PlaceTile } from '$ui';
+import { Icon, PlaceTile } from '$ui';
 
 /** Lists that don't compute distance/open-now (favorites) pass places without them. */
 type Place = Omit<PlaceSummary, 'distanceKm' | 'openNow'> &
@@ -11,14 +11,14 @@ type Place = Omit<PlaceSummary, 'distanceKm' | 'openNow'> &
 let { place, href }: { place: Place; href: string } = $props();
 
 const priceDef = amenities.find((a) => a.key === 'price');
-/** At most three facts: the price, then the first "yes" fields marked `quick` in the registry. */
+/** At most three facts, with the same icons as the place page: the price, then the first "yes" fields marked `quick`. */
 const facts = $derived.by(() => {
-	const out: string[] = [];
+	const out: { label: string; icon: string }[] = [];
 	const price = priceDef && amenityValueLabel(priceDef, place.attributes.price);
-	if (price) out.push(price);
+	if (priceDef && price) out.push({ label: price, icon: priceDef.icon });
 	for (const a of amenities)
 		if (out.length < 3 && a.kind === 'bool' && a.quick && place.attributes[a.key] === true)
-			out.push(a.label);
+			out.push({ label: a.label, icon: a.icon });
 	return out;
 });
 const cover = $derived(place.images[0]);
@@ -46,7 +46,7 @@ const distance = $derived(place.distanceKm == null ? null : distanceText(place.d
 			{:else if place.openNow === false}
 				<span>Closed</span>
 			{/if}
-			{#each facts as fact (fact)}<span>{fact}</span>{/each}
+			{#each facts as fact (fact.label)}<span class="inline-flex items-center gap-1"><Icon name={fact.icon} class="size-3.5 shrink-0" />{fact.label}</span>{/each}
 		</span>
 		<span class="block truncate text-sm text-ink-muted">{place.category.name}</span>
 	</span>

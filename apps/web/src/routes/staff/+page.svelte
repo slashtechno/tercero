@@ -45,9 +45,14 @@ let moderating = $state<string | null>(null);
 
 const community = $derived(communities.find((c) => c.id === communityId));
 
-$effect(() => {
-	unwrap(api.public.communities.$get()).then((c) => (communities = c));
-});
+let communitiesFailed = $state(false);
+function loadCommunities() {
+	communitiesFailed = false;
+	unwrap(api.public.communities.$get())
+		.then((c) => (communities = c))
+		.catch(() => (communitiesFailed = true));
+}
+$effect(loadCommunities);
 const reload = () => {
 	suggestions.reload();
 	images.reload();
@@ -95,6 +100,11 @@ async function exportCsv() {
 </PageHeader>
 
 <RequireRole role="MODERATOR" action="moderate" denied={{ title: 'Moderators only', body: 'An admin can make you a moderator.' }}>
+	{#if communitiesFailed}
+		<EmptyState title="Couldn't load communities" body="The community picker needs them.">
+			<Button onclick={loadCommunities}>Retry</Button>
+		</EmptyState>
+	{/if}
 	<div class="mb-3">
 		<Select bind:value={() => communityId, (v) => setUrlParam('communityId', v)} options={communities.map((c) => ({ value: c.id, label: c.name }))} placeholder="All communities" aria-label="Community" />
 	</div>
@@ -109,6 +119,10 @@ async function exportCsv() {
 
 	{#if tab === 'suggestions'}
 		{#if suggestions.loading && suggestions.items.length === 0}<Spinner />
+		{:else if suggestions.error && suggestions.items.length === 0}
+			<EmptyState title="Couldn't load suggestions" body={suggestions.error.message}>
+				<Button onclick={() => suggestions.reload()}>Retry</Button>
+			</EmptyState>
 		{:else}
 			<SuggestionQueue items={suggestions.items} onchanged={reload} />
 			<LoadMore hasMore={suggestions.hasMore} busy={suggestions.busy} onclick={() => suggestions.more()} />
