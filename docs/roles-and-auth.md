@@ -79,7 +79,7 @@ In the Clerk dashboard (names may change; the reasons hold):
 | Bot protection | on | Free, and the API has no other sign-up defence |
 
 Nothing else is needed: the app uses no webhooks and reads the profile on first sign-in, then about once a day.
-Production needs `API_CORS_ORIGINS` to equal your site's origin, because Clerk tokens are accepted only from there. The API also accepts tokens from the origin of the request itself, so a domain added after a deploy still works on Vercel. A refused token is logged as `clerk: request refused (…)`.
+Production needs `API_CORS_ORIGINS` to equal your site's origin, because Clerk tokens are accepted only from there. On Vercel the value is filled in at build time, so redeploy after you add a domain. A refused token is logged as `clerk: request refused (…)`.
 
 ## Add or swap a provider
 Four edits, and the compiler lists what is missing:

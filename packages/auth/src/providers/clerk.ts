@@ -9,13 +9,6 @@ type Options = {
 	authorizedParties?: string[];
 };
 
-/** The origin the browser used to reach us, as seen behind a proxy such as Vercel's. */
-function requestOrigin(req: Request): string {
-	const host = req.headers.get('x-forwarded-host') ?? new URL(req.url).host;
-	const proto = req.headers.get('x-forwarded-proto') ?? new URL(req.url).protocol.replace(':', '');
-	return `${proto}://${host}`;
-}
-
 /** The most user ids Clerk's list endpoint accepts in one `userId` filter. */
 const USER_ID_FILTER_MAX = 100;
 
@@ -43,11 +36,11 @@ export function clerkAuthProvider(opts: Options): AuthProvider {
 		name: 'clerk',
 		async verifyRequest(req) {
 			// Accepts either the __session cookie (web SSR) or `Authorization: Bearer` (SPA / Capacitor).
-			// The site's own origin is always allowed. On Vercel the site and API share it, and the platform cannot
-			// always tell us which of the project's domains people use.
-			const parties = [...(opts.authorizedParties ?? []), requestOrigin(req)];
 			const state = await clerk
-				.authenticateRequest(req, { acceptsToken: 'session_token', authorizedParties: parties })
+				.authenticateRequest(req, {
+					acceptsToken: 'session_token',
+					authorizedParties: opts.authorizedParties,
+				})
 				.catch(() => null);
 			// Say why a token was refused, so a misconfigured deploy is not a silent 401.
 			if (state && !state.isAuthenticated && state.reason !== 'session-token-and-uat-missing')
