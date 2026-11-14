@@ -2,7 +2,7 @@
 // Place details from the registry: key facts first, the rest in groups that open on demand.
 import { type Amenities, amenities, amenityGroups, amenityValueLabel } from '@tercero/shared';
 import { plural } from '$lib/format/text.ts';
-import { Icon } from '$ui';
+import { Icon, Section } from '$ui';
 
 let { attributes }: { attributes: Amenities } = $props();
 const known = $derived(amenities.filter((a) => attributes[a.key] !== undefined));
@@ -32,18 +32,14 @@ const groups = $derived(
 	</section>
 	<div class="divide-y divide-line border-y border-line">
 		{#each groups as g (g.key)}
-			<details class="group">
-				<summary class="flex min-h-12 cursor-pointer list-none items-center justify-between font-semibold">
-					{g.label}
-					<span class="flex items-center gap-1 text-sm font-normal text-ink-muted">{plural(g.items.length, 'detail')}<Icon name="chevron-right" class="size-4 transition-transform group-open:rotate-90" /></span>
-				</summary>
-				<dl class="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1.5 pb-3 text-sm">
+			<Section title={g.label} status={plural(g.items.length, 'detail')}>
+				<dl class="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1.5 text-sm">
 					{#each g.items as a (a.key)}
 						<dt class="text-ink-muted">{a.label}</dt>
 						<dd class="text-right font-medium">{amenityValueLabel(a, attributes[a.key])}</dd>
 					{/each}
 				</dl>
-			</details>
+			</Section>
 		{/each}
 	</div>
 {/if}

@@ -9,7 +9,7 @@ import {
 	weekdayLabels,
 	weekdays,
 } from '@tercero/shared';
-import { Button, Input } from '$ui';
+import { Button, Input, Section } from '$ui';
 
 let { value = $bindable<WeeklyHours | null>(null) }: { value?: WeeklyHours | null } = $props();
 
@@ -60,8 +60,9 @@ const editExceptionTime = (i: number, key: 'open' | 'close', v: string) => {
 };
 </script>
 
-<fieldset class="space-y-2">
-	<legend class="mb-2 text-xs font-medium uppercase tracking-wide text-ink-muted">Opening hours</legend>
+<div class="border-y border-line">
+<Section title="Opening hours" status={value ? 'added' : 'Optional'} open={!!value}>
+<div class="space-y-2">
 	{#if !value}
 		<p class="text-sm text-ink-muted">Unknown.</p>
 		<Button type="button" size="sm" variant="secondary" onclick={() => (value = empty())}>Add hours</Button>
@@ -115,4 +116,6 @@ const editExceptionTime = (i: number, key: 'open' | 'close', v: string) => {
 			<Button type="button" size="sm" variant="secondary" onclick={addException}>Add special hours</Button>
 		</fieldset>
 	{/if}
-</fieldset>
+</div>
+</Section>
+</div>

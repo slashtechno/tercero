@@ -8,7 +8,7 @@ import {
 	parseAmenities,
 	amenities as registry,
 } from '@tercero/shared';
-import { Field, Input, Select, Toggle } from '$ui';
+import { Field, Input, Section, Segmented, Select } from '$ui';
 
 let { value = $bindable<Amenities>({}) }: { value?: Amenities } = $props();
 // Widened so every kind (including ones no entry currently uses, like `text`) keeps rendering.
@@ -17,6 +17,11 @@ const amenities: readonly AmenityDef[] = registry;
 const set = (key: string, v: string | boolean | undefined) => {
 	value = parseAmenities({ ...value, [key]: v === '' ? undefined : v });
 };
+const yesNo = [
+	{ value: 'yes', label: 'Yes' },
+	{ value: 'no', label: 'No' },
+];
+const toChoice = (v: unknown) => (v === true ? 'yes' : v === false ? 'no' : undefined);
 const visible = (a: AmenityDef) => !a.requires || isSet(value[a.requires]);
 </script>
 
@@ -25,18 +30,24 @@ const visible = (a: AmenityDef) => !a.requires || isSet(value[a.requires]);
 	{#each Object.entries(amenityGroups) as [gkey, glabel] (gkey)}
 		{@const fields = amenities.filter((a) => a.group === gkey)}
 		{@const answered = fields.filter((a) => value[a.key] !== undefined).length}
-		<details open={answered > 0}>
-			<summary class="flex min-h-12 cursor-pointer list-none items-center justify-between font-semibold">
-				{glabel}
-				<span class="text-sm font-normal text-ink-muted">{answered ? `${answered} answered` : 'Optional'}</span>
-			</summary>
-			<div class="grid gap-2 pb-3 sm:grid-cols-2">
+		<Section title={glabel} status={answered ? `${answered} answered` : 'Optional'} open={answered > 0}>
+			<div class="space-y-3">
 				{#each fields.filter(visible) as a (a.key)}
 					{#if a.kind === 'bool'}
-						<Toggle label={a.label} value={value[a.key] as boolean | undefined} onchange={(v) => set(a.key, v)} />
+						<div class="flex items-center justify-between gap-4">
+							<span class="text-sm">{a.label}</span>
+							<div class="w-36 shrink-0">
+								<Segmented label={a.label} options={yesNo} value={toChoice(value[a.key])} onchange={(v) => set(a.key, v === undefined ? undefined : v === 'yes')} />
+							</div>
+						</div>
+					{:else if a.kind === 'enum' && a.options.length <= 4}
+						<div class="space-y-1.5">
+							<span class="block text-sm">{a.label}</span>
+							<Segmented label={a.label} options={a.options} value={value[a.key] as string | undefined} onchange={(v) => set(a.key, v)} />
+						</div>
 					{:else if a.kind === 'enum'}
 						<Field label={a.label}>
-							<Select value={(value[a.key] as string | undefined) ?? ''} options={a.options} placeholder="Unknown" onchange={(e) => set(a.key, e.currentTarget.value)} />
+							<Select value={(value[a.key] as string | undefined) ?? ''} options={a.options} placeholder="Not sure" onchange={(e) => set(a.key, e.currentTarget.value)} />
 						</Field>
 					{:else}
 						<Field label={a.label}>
@@ -45,6 +56,6 @@ const visible = (a: AmenityDef) => !a.requires || isSet(value[a.requires]);
 					{/if}
 				{/each}
 			</div>
-		</details>
+		</Section>
 	{/each}
 </div>

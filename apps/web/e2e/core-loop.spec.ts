@@ -17,7 +17,7 @@ test('suggest → approve → published', async ({ page }) => {
 	await page.getByRole('textbox', { name: 'Name' }).fill(placeName);
 	await page.getByLabel('Category').selectOption({ label: 'Café' });
 	await page.getByText('Facilities').click();
-	await page.getByRole('button', { name: 'Wi-Fi Unknown' }).click();
+	await page.getByRole('radiogroup', { name: 'Wi-Fi' }).getByRole('radio', { name: 'Yes' }).click();
 	// The pin was left at the community centre, so the form asks to confirm it.
 	page.once('dialog', (d) => d.accept());
 	await page.getByRole('button', { name: 'Submit for review' }).click();

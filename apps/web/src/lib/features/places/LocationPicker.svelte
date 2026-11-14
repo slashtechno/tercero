@@ -9,12 +9,19 @@ import { Button, Icon, Input, toasts } from '$ui';
 
 let {
 	value = $bindable({ lat: 0, lng: 0 }),
+	query = $bindable(''),
+	placeholder = 'City, address, or coordinates',
 	radiusKm,
-}: { value: { lat: number; lng: number }; radiusKm?: number } = $props();
+}: {
+	value: { lat: number; lng: number };
+	/** The search box text. A parent can bind it, e.g. to keep the chosen result as a place's address. */
+	query?: string;
+	placeholder?: string;
+	radiusKm?: number;
+} = $props();
 let el: HTMLDivElement;
 let view = $state<MapView>();
 let locating = $state(false);
-let query = $state('');
 let searching = $state(false);
 let results = $state<GeocodeResult[]>([]);
 // A community is a whole area, so zoom out; a single place needs street level.
@@ -38,7 +45,8 @@ $effect(() => {
 	view?.setCircle(radiusKm ?? null);
 });
 
-function moveTo(at: { lat: number; lng: number }) {
+function moveTo(at: { lat: number; lng: number }, label?: string) {
+	if (label !== undefined) query = label;
 	value = { lat: at.lat, lng: at.lng };
 	view?.setPin(value);
 	view?.setCenter(value, focusZoom);
@@ -50,11 +58,11 @@ async function find() {
 	const text = query.trim();
 	if (!text) return;
 	const point = parseLatLng(text);
-	if (point) return moveTo(point);
+	if (point) return moveTo(point, '');
 	searching = true;
 	try {
 		results = await searchAddress(text);
-		if (results.length === 1 && results[0]) moveTo(results[0]);
+		if (results.length === 1 && results[0]) moveTo(results[0], results[0].label);
 		else if (results.length === 0)
 			toasts.push('info', 'Nothing found. Try a bigger area, or type coordinates.');
 	} catch (err) {
@@ -80,7 +88,7 @@ async function useMyLocation() {
 	<Input
 		bind:value={query}
 		type="search"
-		placeholder="City, address, or coordinates"
+		{placeholder}
 		aria-label="Search for a place, or type latitude and longitude"
 		onkeydown={(e: KeyboardEvent) => {
 			if (e.key === 'Enter') {
@@ -94,7 +102,7 @@ async function useMyLocation() {
 {#if results.length > 1}
 	<ul class="mt-2 divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface text-sm">
 		{#each results as r (`${r.lat},${r.lng}`)}
-			<li><button type="button" class="block min-h-11 w-full px-3 py-2 text-left hover:bg-canvas" onclick={() => moveTo(r)}>{r.label}</button></li>
+			<li><button type="button" class="block min-h-11 w-full px-3 py-2 text-left hover:bg-canvas" onclick={() => moveTo(r, r.label)}>{r.label}</button></li>
 		{/each}
 	</ul>
 {/if}

@@ -11,7 +11,7 @@ import type { z } from 'zod';
 import { ApiRequestError } from '$lib/api/client.ts';
 import type { Category, Tag } from '$lib/api/types.ts';
 import { errorsFromApi, type FieldErrors, validateForm } from '$lib/forms/validate.ts';
-import { Button, Chip, Field, Input, Select, Textarea } from '$ui';
+import { Button, Chip, Field, Input, Section, Select, Textarea } from '$ui';
 import AmenityFields from './AmenityFields.svelte';
 import HoursFields from './HoursFields.svelte';
 import LocationPicker from './LocationPicker.svelte';
@@ -152,21 +152,19 @@ async function submit(e: SubmitEvent) {
 		<Select bind:value={categorySlug} options={categories.map((c) => ({ value: c.slug, label: c.name }))} placeholder="Choose a category" />
 	</Field>
 	<div bind:this={locationEl} class={focus === 'location' ? 'rounded-xl ring-2 ring-brand ring-offset-4' : ''}>
-		<Field group label="Location" hint="Drag the pin or tap the map" error={errors['location.lat'] ?? errors['location.lng']}>
-			<LocationPicker bind:value={location} />
+		<Field group label="Address and location" hint="Search or type the address, then drag the pin or tap the map" error={errors.address ?? errors['location.lat'] ?? errors['location.lng']}>
+			<LocationPicker bind:value={location} bind:query={address} placeholder="Street, city" />
 		</Field>
 	</div>
-	<Field label="Address" error={errors.address}><Input bind:value={address} placeholder="Street, city" /></Field>
 	<Field label="Description" error={errors.description}><Textarea bind:value={description} placeholder="What makes this a good place to spend time?" /></Field>
-	<details open={!!(website || phone || errors.website || errors.phone)} class="border-y border-line">
-		<summary class="flex min-h-12 cursor-pointer list-none items-center justify-between font-semibold">
-			Contact<span class="text-sm font-normal text-ink-muted">{website || phone ? 'answered' : 'Optional'}</span>
-		</summary>
-		<div class="grid gap-4 pb-3 sm:grid-cols-2">
-			<Field label="Website" error={errors.website}><Input bind:value={website} type="url" placeholder="https://" /></Field>
-			<Field label="Phone" error={errors.phone}><Input bind:value={phone} type="tel" /></Field>
-		</div>
-	</details>
+	<div class="border-y border-line">
+		<Section title="Contact" status={website || phone ? 'answered' : 'Optional'} open={!!(website || phone || errors.website || errors.phone)}>
+			<div class="grid gap-4 sm:grid-cols-2">
+				<Field label="Website" error={errors.website}><Input bind:value={website} type="url" placeholder="https://" /></Field>
+				<Field label="Phone" error={errors.phone}><Input bind:value={phone} type="tel" /></Field>
+			</div>
+		</Section>
+	</div>
 	<AmenityFields bind:value={attributes} />
 	<HoursFields bind:value={hours} />
 	{#if tags.length}
