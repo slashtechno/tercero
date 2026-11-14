@@ -14,7 +14,8 @@ describe.skipIf(!hasDb)('members-only amenities', async () => {
 
 	beforeAll(async () => {
 		const db = getDb();
-		const category = await db.category.findFirstOrThrow();
+		// Its own category: CI migrates the database but does not seed it.
+		const category = await db.category.create({ data: { slug, name: 'Secret test' } });
 		const community = await db.community.create({
 			data: { slug, name: 'Secret test', lat: 0, lng: 0 },
 		});
@@ -34,6 +35,7 @@ describe.skipIf(!hasDb)('members-only amenities', async () => {
 		const db = getDb();
 		await db.place.deleteMany({ where: { community: { slug } } });
 		await db.community.deleteMany({ where: { slug } });
+		await db.category.deleteMany({ where: { slug } });
 		await db.user.deleteMany({ where: { authSubject: user } });
 	});
 
