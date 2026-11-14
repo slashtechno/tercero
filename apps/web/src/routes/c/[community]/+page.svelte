@@ -72,7 +72,7 @@ async function toggleNearest() {
 		const p = await currentPosition();
 		f.near = `${p.lat.toFixed(5)},${p.lng.toFixed(5)}`;
 	} catch (err) {
-		toasts.push('error', err instanceof Error ? err.message : 'Location unavailable');
+		toasts.fail(err, 'Location unavailable');
 	} finally {
 		locating = false;
 	}

@@ -41,10 +41,17 @@ describe('amenity dependencies and visibility', () => {
 	});
 	it('only points at parents that exist and come first', () => {
 		const keys = amenities.map((a) => a.key as string);
-		for (const a of amenities as readonly { key: string; requires?: string }[]) {
-			if (a.requires) expect(keys.indexOf(a.requires)).toBeGreaterThanOrEqual(0);
-			if (a.requires) expect(keys.indexOf(a.requires)).toBeLessThan(keys.indexOf(a.key));
-		}
+		const parentOf = (a: { requires?: string; hiddenWhen?: { key: string } }) =>
+			[a.requires, a.hiddenWhen?.key].filter((k): k is string => !!k);
+		for (const a of amenities as readonly {
+			key: string;
+			requires?: string;
+			hiddenWhen?: { key: string };
+		}[])
+			for (const parent of parentOf(a)) {
+				expect(keys.indexOf(parent)).toBeGreaterThanOrEqual(0);
+				expect(keys.indexOf(parent)).toBeLessThan(keys.indexOf(a.key));
+			}
 	});
 	it('hides members-only values from anonymous readers', () => {
 		const attrs = parseAmenities({ wifi: true, wifiPassword: 'secret' });

@@ -41,7 +41,10 @@ export function clerkAuthProvider(opts: Options): AuthProvider {
 					acceptsToken: 'session_token',
 					authorizedParties: opts.authorizedParties,
 				})
-				.catch(() => null);
+				.catch((err) => {
+					console.warn('clerk: could not check the token', err);
+					return null;
+				});
 			// Say why a token was refused, so a misconfigured deploy is not a silent 401.
 			if (state && !state.isAuthenticated && state.reason !== 'session-token-and-uat-missing')
 				console.warn(`clerk: request refused (${state.reason}). ${state.message}`);

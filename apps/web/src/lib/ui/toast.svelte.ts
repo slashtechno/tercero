@@ -9,6 +9,10 @@ class Toasts {
 		this.items.push({ id, kind, text });
 		if (kind !== 'error') setTimeout(() => this.dismiss(id), 4000);
 	}
+	/** An error toast from a caught value: its message when it has one, else `fallback`. */
+	fail(err: unknown, fallback: string) {
+		this.push('error', err instanceof Error ? err.message : fallback);
+	}
 	dismiss(id: number) {
 		this.items = this.items.filter((t) => t.id !== id);
 	}

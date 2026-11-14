@@ -8,14 +8,19 @@ import {
 	parseAmenities,
 	amenities as registry,
 } from '@tercero/shared';
-import { Field, Input, Section, Segmented, Select } from '$ui';
+import { Field, Input, Section, Sections, Segmented, Select } from '$ui';
 
 let { value = $bindable<Amenities>({}) }: { value?: Amenities } = $props();
 // Widened so every kind (including ones no entry currently uses, like `text`) keeps rendering.
 const amenities: readonly AmenityDef[] = registry;
-// parseAmenities also drops a child value when its parent is cleared.
+// parseAmenities also drops a child value when its parent is cleared or the field stops applying.
 const set = (key: string, v: string | boolean | undefined) => {
 	value = parseAmenities({ ...value, [key]: v === '' ? undefined : v });
+};
+// Free text is kept as typed (parsing would trim each keystroke, so a space could never be typed). The schema trims on submit.
+const setText = (key: string, v: string) => {
+	const { [key]: _, ...rest } = value;
+	value = v === '' ? rest : { ...rest, [key]: v };
 };
 // Every choice list starts with Unknown, which is also what an unanswered field shows.
 const unknown = { value: '', label: 'Unknown' };
@@ -26,7 +31,7 @@ const visible = (a: AmenityDef) => isApplicable(a, value);
 </script>
 
 <!-- Every group is closed at first, so the form stays short. A group with answers opens, and shows how many. -->
-<div class="divide-y divide-line border-y border-line">
+<Sections>
 	{#each Object.entries(amenityGroups) as [gkey, glabel] (gkey)}
 		{@const fields = amenities.filter((a) => a.group === gkey)}
 		{@const answered = fields.filter((a) => value[a.key] !== undefined).length}
@@ -51,11 +56,11 @@ const visible = (a: AmenityDef) => isApplicable(a, value);
 						</Field>
 					{:else}
 						<Field label={a.label}>
-							<Input value={(value[a.key] as string | undefined) ?? ''} placeholder={a.placeholder} oninput={(e) => set(a.key, e.currentTarget.value)} />
+							<Input value={(value[a.key] as string | undefined) ?? ''} placeholder={a.placeholder} oninput={(e) => setText(a.key, e.currentTarget.value)} />
 						</Field>
 					{/if}
 				{/each}
 			</div>
 		</Section>
 	{/each}
-</div>
+</Sections>

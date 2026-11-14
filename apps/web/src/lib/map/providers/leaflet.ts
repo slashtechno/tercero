@@ -1,15 +1,13 @@
 // Leaflet implementation of the map seam. Only this file may import `leaflet`.
 import type * as Leaflet from 'leaflet';
-import * as pub from '$env/static/public';
+import { optionalPublic } from '../env.ts';
 import type { LatLng, MapMarker, MapProvider } from '../types.ts';
 
-// The tile server is configuration. The variables are optional, so they are read through a namespace import:
-// a missing one is `undefined`, not a build error. The default server allows light use only.
-const env = pub as Record<string, string | undefined>;
+// The tile server is configuration. The default server allows light use only.
 const tiles = {
-	url: env.PUBLIC_MAP_TILE_URL || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+	url: optionalPublic('PUBLIC_MAP_TILE_URL') ?? 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
 	attribution:
-		env.PUBLIC_MAP_ATTRIBUTION ||
+		optionalPublic('PUBLIC_MAP_ATTRIBUTION') ??
 		'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
 };
 

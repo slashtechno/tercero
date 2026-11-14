@@ -1,11 +1,8 @@
 // Nominatim (OpenStreetMap) implementation of the address-search seam. Only this file knows its URL shape.
-import * as pub from '$env/static/public';
+import { optionalPublic } from '../env.ts';
 import type { Geocoder } from '../geocode.ts';
 
-// Optional variable, read through a namespace import so a missing one is `undefined`, not a build error.
-const base =
-	(pub as Record<string, string | undefined>).PUBLIC_GEOCODER_URL ||
-	'https://nominatim.openstreetmap.org';
+const base = optionalPublic('PUBLIC_GEOCODER_URL') ?? 'https://nominatim.openstreetmap.org';
 
 export const nominatim: Geocoder = async (query) => {
 	const url = `${base.replace(/\/$/, '')}/search?format=jsonv2&limit=5&q=${encodeURIComponent(query)}`;

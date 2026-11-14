@@ -69,7 +69,7 @@ async function nearMe() {
 		if (!best.inside) toasts.push('info', closestText(best.community.name, best.distanceKm));
 		goto(`/c/${best.community.slug}`);
 	} catch (err) {
-		toasts.push('error', err instanceof Error ? err.message : 'Location unavailable');
+		toasts.fail(err, 'Location unavailable');
 	} finally {
 		locating = false;
 	}

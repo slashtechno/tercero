@@ -11,7 +11,7 @@ import type { z } from 'zod';
 import { ApiRequestError } from '$lib/api/client.ts';
 import type { Category, Tag } from '$lib/api/types.ts';
 import { errorsFromApi, type FieldErrors, validateForm } from '$lib/forms/validate.ts';
-import { Button, Chip, Field, Input, Section, Select, Textarea } from '$ui';
+import { Button, Chip, Field, Input, Section, Sections, Select, Textarea } from '$ui';
 import AmenityFields from './AmenityFields.svelte';
 import HoursFields from './HoursFields.svelte';
 import LocationPicker from './LocationPicker.svelte';
@@ -157,14 +157,14 @@ async function submit(e: SubmitEvent) {
 		</Field>
 	</div>
 	<Field label="Description" error={errors.description}><Textarea bind:value={description} placeholder="What makes this a good place to spend time?" /></Field>
-	<div class="border-y border-line">
+	<Sections>
 		<Section title="Contact" status={website || phone ? 'answered' : 'Optional'} open={!!(website || phone || errors.website || errors.phone)}>
 			<div class="grid gap-4 sm:grid-cols-2">
 				<Field label="Website" error={errors.website}><Input bind:value={website} type="url" placeholder="https://" /></Field>
 				<Field label="Phone" error={errors.phone}><Input bind:value={phone} type="tel" /></Field>
 			</div>
 		</Section>
-	</div>
+	</Sections>
 	<AmenityFields bind:value={attributes} />
 	<HoursFields bind:value={hours} />
 	{#if tags.length}

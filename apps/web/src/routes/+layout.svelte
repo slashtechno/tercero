@@ -9,6 +9,7 @@ import { isNetworkError } from '$lib/api/client.ts';
 import { AuthProvider, session } from '$lib/auth';
 import { me } from '$lib/auth/me.svelte.ts';
 import { initNativeShell } from '$lib/platform';
+import '$lib/preferences.svelte.ts'; // applies the saved theme on every page
 import { Icon, OfflineBanner, Toaster, toasts } from '$ui';
 
 const { children } = $props();

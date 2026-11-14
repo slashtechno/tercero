@@ -10,7 +10,7 @@ import {
 	weekdays,
 } from '@tercero/shared';
 import { plural } from '$lib/format/text.ts';
-import { Button, Input, Section, Segmented } from '$ui';
+import { Button, Input, Section, Sections, Segmented } from '$ui';
 
 const hoursChoices = [
 	{ value: '', label: 'Unknown' },
@@ -18,6 +18,16 @@ const hoursChoices = [
 ];
 
 let { value = $bindable<WeeklyHours | null>(null) }: { value?: WeeklyHours | null } = $props();
+
+// Switching to Unknown keeps what was entered, so a mis-tap on the switch loses nothing.
+let stashed: WeeklyHours | null = null;
+function setKnown(choice: string) {
+	if (choice === 'set') value = stashed ?? value ?? empty();
+	else {
+		stashed = value;
+		value = null;
+	}
+}
 
 const empty = (): WeeklyHours => ({
 	...(Object.fromEntries(weekdays.map((d) => [d, [{ open: '09:00', close: '17:00' }]])) as Record<
@@ -66,10 +76,10 @@ const editExceptionTime = (i: number, key: 'open' | 'close', v: string) => {
 };
 </script>
 
-<div class="border-y border-line">
+<Sections>
 <Section title="Opening hours" status={value ? 'added' : 'Optional'} open={!!value}>
 <div class="space-y-3">
-	<Segmented label="Opening hours" options={hoursChoices} value={value ? 'set' : ''} onchange={(v) => (value = v === 'set' ? (value ?? empty()) : null)} />
+	<Segmented label="Opening hours" options={hoursChoices} value={value ? 'set' : ''} onchange={setKnown} />
 	{#if value}
 		{#each weekdays as d (d)}
 			<div class="flex flex-wrap items-center gap-2 text-sm">
@@ -122,4 +132,4 @@ const editExceptionTime = (i: number, key: 'open' | 'close', v: string) => {
 	{/if}
 </div>
 </Section>
-</div>
+</Sections>

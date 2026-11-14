@@ -13,6 +13,7 @@ export { default as OfflineBanner } from './OfflineBanner.svelte';
 export { default as PageHeader } from './PageHeader.svelte';
 export { default as PlaceTile } from './PlaceTile.svelte';
 export { default as Section } from './Section.svelte';
+export { default as Sections } from './Sections.svelte';
 export { default as Segmented } from './Segmented.svelte';
 export { default as Select } from './Select.svelte';
 export { default as Spinner } from './Spinner.svelte';

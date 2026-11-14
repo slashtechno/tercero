@@ -35,7 +35,6 @@ class Preferences {
 
 	constructor() {
 		Object.assign(this, load());
-		this.applyTheme();
 	}
 
 	set<K extends keyof Prefs>(key: K, value: Prefs[K]) {
@@ -46,12 +45,24 @@ class Preferences {
 		if (key === 'theme') this.applyTheme();
 	}
 
-	/** `data-theme` on <html> picks the colour set in app.css. "system" removes it so the OS setting decides. */
-	private applyTheme() {
+	/**
+	 * Sets `data-theme` on <html> to "light" or "dark" (the OS answer when the choice is "system") and matches the
+	 * browser's theme colour to the page. Runs again when the OS switches while "system" is chosen.
+	 */
+	applyTheme() {
 		if (!browser) return;
-		if (this.theme === 'system') document.documentElement.removeAttribute('data-theme');
-		else document.documentElement.dataset.theme = this.theme;
+		const dark = this.theme === 'dark' || (this.theme === 'system' && osDark.matches);
+		document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+		const colour = getComputedStyle(document.documentElement)
+			.getPropertyValue('--color-canvas')
+			.trim();
+		document.querySelector('meta[name="theme-color"]')?.setAttribute('content', colour);
 	}
 }
 
+const osDark = browser
+	? matchMedia('(prefers-color-scheme: dark)')
+	: ({ matches: false } as MediaQueryList);
 export const prefs = new Preferences();
+prefs.applyTheme();
+osDark.addEventListener?.('change', () => prefs.applyTheme());

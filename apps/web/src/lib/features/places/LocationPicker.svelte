@@ -45,8 +45,13 @@ $effect(() => {
 	view?.setCircle(radiusKm ?? null);
 });
 
+// The text to restore when coordinates are typed (they move the pin but are not an address).
+// svelte-ignore state_referenced_locally
+let committedLabel = query;
+let searchId = 0;
+
 function moveTo(at: { lat: number; lng: number }, label?: string) {
-	if (label !== undefined) query = label;
+	if (label !== undefined) query = committedLabel = label;
 	value = { lat: at.lat, lng: at.lng };
 	view?.setPin(value);
 	view?.setCenter(value, focusZoom);
@@ -58,17 +63,26 @@ async function find() {
 	const text = query.trim();
 	if (!text) return;
 	const point = parseLatLng(text);
-	if (point) return moveTo(point, '');
+	if (point) {
+		moveTo(point);
+		query = committedLabel;
+		return;
+	}
 	searching = true;
+	const mine = ++searchId;
 	try {
-		results = await searchAddress(text);
+		const found = await searchAddress(text);
+		if (mine !== searchId) return; // a newer search started; ignore this answer
+		results = found;
 		if (results.length === 1 && results[0]) moveTo(results[0], results[0].label);
 		else if (results.length === 0)
 			toasts.push('info', 'Nothing found. Try a bigger area, or type coordinates.');
 	} catch (err) {
-		toasts.push('error', err instanceof Error ? err.message : 'Search failed');
+		if (mine !== searchId) return;
+		results = [];
+		toasts.fail(err, 'Search failed');
 	} finally {
-		searching = false;
+		if (mine === searchId) searching = false;
 	}
 }
 
@@ -77,7 +91,7 @@ async function useMyLocation() {
 	try {
 		moveTo(await currentPosition());
 	} catch (err) {
-		toasts.push('error', err instanceof Error ? err.message : 'Location unavailable');
+		toasts.fail(err, 'Location unavailable');
 	} finally {
 		locating = false;
 	}
@@ -101,7 +115,7 @@ async function useMyLocation() {
 </div>
 {#if results.length > 1}
 	<ul class="mt-2 divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface text-sm">
-		{#each results as r (`${r.lat},${r.lng}`)}
+		{#each results as r, i (i)}
 			<li><button type="button" class="block min-h-11 w-full px-3 py-2 text-left hover:bg-canvas" onclick={() => moveTo(r, r.label)}>{r.label}</button></li>
 		{/each}
 	</ul>

@@ -23,15 +23,21 @@ let { initial = {}, submitLabel, onsubmit, oncancel }: Props = $props();
 
 // Browser's own zone is the likely default for a new community.
 const localZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-const zones = Intl.supportedValuesOf('timeZone').map((z) => ({ value: z, label: z }));
 // svelte-ignore state_referenced_locally
 const seed = initial;
+// The browser's list has no "UTC", which is the stored default, so the saved zone is always an option.
+const zoneNames = new Set([...Intl.supportedValuesOf('timeZone'), seed.timezone ?? localZone]);
+const zones = [...zoneNames].map((z) => ({ value: z, label: z }));
 let name = $state(seed.name ?? '');
 let description = $state(seed.description ?? '');
 let center = $state(seed.center ?? { lat: 40.7128, lng: -74.006 });
 // Typed in the person's units, stored in km.
-let radius = $state(String(Math.round(kmToUnit(seed.radiusKm ?? 25, prefs.units))));
-const radiusKm = $derived(unitToKm(Number(radius), prefs.units));
+const shownRadius = String(Math.round(kmToUnit(seed.radiusKm ?? 25, prefs.units)));
+let radius = $state(shownRadius);
+// Untouched, the stored km is kept exactly. Rounding to whole miles and back would change it.
+const radiusKm = $derived(
+	radius === shownRadius ? (seed.radiusKm ?? 25) : unitToKm(Number(radius), prefs.units),
+);
 let timezone = $state(seed.timezone ?? localZone);
 let errors = $state<FieldErrors>({});
 let busy = $state(false);
@@ -67,7 +73,7 @@ async function submit(e: SubmitEvent) {
 		<LocationPicker bind:value={center} radiusKm={radiusKm || undefined} />
 	</Field>
 	<div class="grid grid-cols-2 gap-3">
-		<Field label="Radius ({longUnitName(prefs.units)})" error={errors.radiusKm}><Input bind:value={radius} type="number" min="1" max="500" step="any" /></Field>
+		<Field label="Radius ({longUnitName(prefs.units)})" error={errors.radiusKm}><Input bind:value={radius} type="number" min="1" max={Math.floor(kmToUnit(500, prefs.units))} step="any" /></Field>
 		<Field label="Timezone" error={errors.timezone}><Select bind:value={timezone} options={zones} /></Field>
 	</div>
 	<div class="flex gap-2">
