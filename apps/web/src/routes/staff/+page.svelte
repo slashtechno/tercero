@@ -75,7 +75,8 @@ $effect(() => {
 });
 // Search as you type; Paged drops responses for an older query or community.
 $effect(() => {
-	if (tab === 'places' && communityId) return debouncedReload(places, () => placeQuery);
+	void communityId;
+	if (tab === 'places') return debouncedReload(places, () => placeQuery);
 });
 
 async function moderate(id: string, status: 'APPROVED' | 'REJECTED') {
@@ -142,16 +143,14 @@ async function exportCsv() {
 				</Card>
 			{/snippet}
 		</PagedList>
-	{:else if !communityId}
-		<EmptyState title="Pick a community" body="Places are listed per community." />
 	{:else}
 		<div class="space-y-3">
 			<div class="flex gap-2">
 				<Input type="search" placeholder="Find a place to edit" aria-label="Find a place" bind:value={placeQuery} />
-				<Button variant="secondary" onclick={exportCsv}><Icon name="download" />CSV</Button>
+				{#if community}<Button variant="secondary" onclick={exportCsv}><Icon name="download" />CSV</Button>{/if}
 			</div>
 			<PagedList list={places} empty={{ title: 'No matching places' }} errorTitle="Couldn't load places">
-				{#snippet row(p)}<PlaceCard place={p} href="/staff/places/{p.id}" />{/snippet}
+				{#snippet row(p)}<PlaceCard place={p} href="/staff/places/{p.id}" showCommunity={!communityId} />{/snippet}
 			</PagedList>
 		</div>
 	{/if}

@@ -20,13 +20,14 @@ export const staffApi = {
 		unwrap(s.images.pending.$get({ query: { communityId, cursor } })),
 	moderateImage: (id: string, status: Decision) =>
 		unwrap(s.images[':id'].status.$post({ param: { id }, json: { status } })),
-	places: (communityId: string, q: string, cursor?: string) =>
+	places: (communityId: string | undefined, q: string, cursor?: string) =>
 		unwrap(s.places.$get({ query: { communityId, q: q || undefined, cursor, limit: '50' } })),
 	place: (id: string) => unwrap(s.places[':id'].$get({ param: { id } })),
 	history: (id: string, cursor?: string) =>
 		unwrap(s.places[':id'].history.$get({ param: { id }, query: { cursor } })),
 	patchPlace: (id: string, json: PlacePatch) =>
 		unwrap(s.places[':id'].$patch({ param: { id }, json })),
+	deletePlace: (id: string) => unwrap(api.admin.places[':id'].$delete({ param: { id } })),
 	setStatus: (id: string, status: 'PUBLISHED' | 'ARCHIVED' | 'CLOSED') =>
 		unwrap(s.places[':id'].status.$post({ param: { id }, json: { status } })),
 	merge: (id: string, intoPlaceId: string) =>

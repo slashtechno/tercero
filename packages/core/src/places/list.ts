@@ -22,15 +22,16 @@ const MAX_NAME_SCANS = 10;
  * - `sort=relevance` (default with `q`) / `sort=distance` (needs `near`): the matching places are ranked in
  *   memory (id, position and hours only) and the cursor is (rank or distance, id). Cost grows with the number of
  *   places matching one request, which is fine for a community catalog; revisit at tens of thousands.
+ * - `community` null lists every community (staff only); `openNow` is then unknown.
  * - `openNow=true` keeps only places whose known hours say they are open (hours are JSON in the community timezone).
  */
 export async function listPlaces(
 	ctx: Ctx,
-	community: Community,
+	community: Community | null,
 	q: PlaceListQuery,
 	opts: { includeUnpublished?: boolean } = {},
 ) {
-	const matches = q.q ? await ctx.repos.places.search(community.id, q.q) : null;
+	const matches = q.q ? await ctx.repos.places.search(community?.id, q.q) : null;
 	const rankOf = new Map(matches?.map((m) => [m.id, m.rank]));
 	const ids = matches?.map((m) => m.id);
 	const near = q.near ? parseLatLng(q.near) : null;
@@ -40,18 +41,19 @@ export async function listPlaces(
 	const enrich = <T extends { lat: number; lng: number; hours: unknown }>(p: T) => ({
 		...p,
 		distanceKm: near ? distanceKm(near, p) : null,
-		openNow: isOpenAt(parseHours(p.hours), now, community.timezone),
+		// Hours are in each community's timezone, so a list across communities leaves open-now unknown.
+		openNow: community ? isOpenAt(parseHours(p.hours), now, community.timezone) : null,
 	});
 	const keep = (p: { openNow: boolean | null }) => q.openNow !== 'true' || p.openNow === true;
 
 	if (sort === 'name') {
 		const fetchPage = (cursor: string | undefined) =>
-			ctx.repos.places.list(community.id, { ...q, cursor }, { ...opts, ids });
+			ctx.repos.places.list(community?.id, { ...q, cursor }, { ...opts, ids });
 		return fillPage(q.limit, q.cursor, fetchPage, enrich, keep);
 	}
 
 	const byDistance = sort === 'distance' && near !== null;
-	const rows = (await ctx.repos.places.rankable(community.id, q, { ...opts, ids }))
+	const rows = (await ctx.repos.places.rankable(community?.id, q, { ...opts, ids }))
 		.map((p) => ({ ...p, ...enrich(p) }))
 		.filter(keep)
 		.map((p) => ({ id: p.id, key: byDistance ? (p.distanceKm ?? 0) : (rankOf.get(p.id) ?? 0) }));

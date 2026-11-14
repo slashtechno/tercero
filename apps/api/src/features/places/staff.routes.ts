@@ -27,14 +27,19 @@ const communityQuery = z.object({ communityId: idSchema });
 
 /** Mounted at /staff/places. Moderators edit directly; members go via suggestions. */
 export const placesStaff = new Hono<AuthedEnv>()
-	.get('/', validate('query', placeListQuerySchema.extend(communityQuery.shape)), async (c) => {
-		const ctx = c.get('ctx');
-		const community = await communityOr404(ctx, c.req.valid('query').communityId);
-		const page = await listPlaces(ctx, community, c.req.valid('query'), {
-			includeUnpublished: true,
-		});
-		return c.json(jsonPage(page, (p) => serializePlace(ctx, p, true)));
-	})
+	.get(
+		'/',
+		validate('query', placeListQuerySchema.extend(communityQuery.partial().shape)),
+		async (c) => {
+			const ctx = c.get('ctx');
+			const { communityId } = c.req.valid('query');
+			const community = communityId ? await communityOr404(ctx, communityId) : null;
+			const page = await listPlaces(ctx, community, c.req.valid('query'), {
+				includeUnpublished: true,
+			});
+			return c.json(jsonPage(page, (p) => serializePlace(ctx, p, true)));
+		},
+	)
 	// Declared before '/:id' so "export.csv" is not read as an id.
 	.get('/export.csv', validate('query', communityQuery), async (c) => {
 		const ctx = c.get('ctx');

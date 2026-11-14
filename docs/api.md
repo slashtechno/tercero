@@ -18,7 +18,7 @@ Every operation is a row here. Add the row when you add the endpoint.
 | Community | admin | public (with stats, `following`) | admin (PATCH is partial) | admin; 409 while it has places |
 | CommunityFollow | member `PUT /me/communities/:id/follow` | self (`GET /me`) | – | member `DELETE …/follow` |
 | Category / Tag | admin (upsert by slug; icon from the icon registry) | public | admin | admin; 409 while in use |
-| Place | only via approved NEW_PLACE suggestion | public (published); staff (all, `?communityId=`) | staff PATCH / status / merge | admin hard delete only (cascades; removes storage objects) |
+| Place | only via approved NEW_PLACE suggestion | public (published); staff (all; `?communityId=` is optional) | staff PATCH / status / merge | admin hard delete only (cascades; removes storage objects) |
 | PlaceEvent (history) | core place services only | staff `GET /staff/places/:id/history`; public feed `GET /public/communities/:slug/activity` | never | cascades with place |
 | CheckIn | member `POST /me/places/:id/check-ins` (once per ~day) | counts on the place | – | cascades |
 | PlaceImage | member → `PENDING` | public (approved) | staff approve/reject/reorder | uploader while pending; staff any; `GET /admin/maintenance/photos` lists records whose file is gone; `GET` / `DELETE /admin/maintenance/files` list and remove stored files no record points at |

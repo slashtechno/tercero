@@ -5,10 +5,16 @@ import type { PlaceSummary } from '$lib/api/types.ts';
 import { distanceText } from '$lib/format/distance.ts';
 import { Icon, PlaceTile } from '$ui';
 
-/** Lists that don't compute distance/open-now (favorites) pass places without them. */
-type Place = Omit<PlaceSummary, 'distanceKm' | 'openNow'> &
-	Partial<Pick<PlaceSummary, 'distanceKm' | 'openNow'>>;
-let { place, href }: { place: Place; href: string } = $props();
+/** Lists that don't compute distance/open-now (favorites) pass places without them. Only staff lists carry the community name. */
+type Place = Omit<PlaceSummary, 'distanceKm' | 'openNow' | 'community'> &
+	Partial<Pick<PlaceSummary, 'distanceKm' | 'openNow'>> & {
+		community?: { name?: string; slug?: string };
+	};
+let {
+	place,
+	href,
+	showCommunity = false,
+}: { place: Place; href: string; showCommunity?: boolean } = $props();
 
 const priceDef = amenities.find((a) => a.key === 'price');
 /** At most three facts, with the same icons as the place page: the price, then the first "yes" fields marked `quick`. */
@@ -48,6 +54,6 @@ const distance = $derived(place.distanceKm == null ? null : distanceText(place.d
 			{/if}
 			{#each facts as fact (fact.label)}<span class="inline-flex items-center gap-1"><Icon name={fact.icon} class="size-3.5 shrink-0" />{fact.label}</span>{/each}
 		</span>
-		<span class="block truncate text-sm text-ink-muted">{place.category.name}</span>
+		<span class="block truncate text-sm text-ink-muted">{place.category.name}{#if showCommunity && place.community?.name} · {place.community.name}{/if}</span>
 	</span>
 </a>

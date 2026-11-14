@@ -1,5 +1,7 @@
 <script lang="ts">
+import { hasRole } from '@tercero/authz';
 import { untrack } from 'svelte';
+import { goto } from '$app/navigation';
 import { page } from '$app/state';
 import { toDetails } from '$features/places/details.ts';
 import MergePanel from '$features/places/MergePanel.svelte';
@@ -9,6 +11,7 @@ import { staffApi } from '$features/staff/api.ts';
 import { api, errorMessage, unwrap } from '$lib/api/client.ts';
 import { Paged } from '$lib/api/paged.svelte.ts';
 import type { Category, PlaceHistoryEvent, StaffPlace, Tag } from '$lib/api/types.ts';
+import { me } from '$lib/auth/me.svelte.ts';
 import { Button, EmptyState, PageHeader, Spinner, Tabs, TextLink, toasts } from '$ui';
 
 const id = $derived(page.params.id ?? '');
@@ -57,16 +60,39 @@ async function setStatus(status: 'PUBLISHED' | 'ARCHIVED' | 'CLOSED') {
 		busy = false;
 	}
 }
+async function remove() {
+	if (
+		!place ||
+		!confirm(
+			`Delete “${place.name}” for good? Its photos, history and favorites go too. This cannot be undone.`,
+		)
+	)
+		return;
+	busy = true;
+	try {
+		await staffApi.deletePlace(id);
+		toasts.push('success', 'Deleted');
+		await goto(`/staff?tab=places&communityId=${place.communityId}`);
+	} finally {
+		busy = false;
+	}
+}
+const statusHelp = {
+	PUBLISHED: 'Visible to everyone.',
+	CLOSED: 'Still reachable, with a “Reported closed” badge. Left out of lists and search.',
+	ARCHIVED: 'Hidden from everyone but staff. Nothing is deleted. Publish brings it back.',
+};
 const canMerge = $derived(place && !place.mergedIntoId && place.status !== 'ARCHIVED');
 </script>
 
-<PageHeader title={place?.name ?? 'Edit place'} subtitle={place ? `Status: ${place.status.toLowerCase()}` : undefined} back="/staff?tab=places&communityId={place?.communityId ?? ''}">
+<PageHeader title={place?.name ?? 'Edit place'} subtitle={place ? `Status: ${place.status.toLowerCase()}. ${statusHelp[place.status]}` : undefined} back="/staff?tab=places&communityId={place?.communityId ?? ''}">
 	{#snippet actions()}
 		{#if place && !place.mergedIntoId}
 			{#if place.status !== 'PUBLISHED'}<Button size="sm" variant="secondary" disabled={busy} onclick={() => setStatus('PUBLISHED')}>Publish</Button>{/if}
 			{#if place.status === 'PUBLISHED'}<Button size="sm" variant="secondary" disabled={busy} onclick={() => setStatus('CLOSED')}>Mark closed</Button>{/if}
-			{#if place.status !== 'ARCHIVED'}<Button size="sm" variant="danger" disabled={busy} onclick={() => setStatus('ARCHIVED')}>Archive</Button>{/if}
+			{#if place.status !== 'ARCHIVED'}<Button size="sm" variant="secondary" disabled={busy} onclick={() => setStatus('ARCHIVED')}>Archive</Button>{/if}
 		{/if}
+		{#if place && hasRole(me.principal, 'ADMIN')}<Button size="sm" variant="danger" disabled={busy} onclick={remove}>Delete</Button>{/if}
 	{/snippet}
 </PageHeader>
 

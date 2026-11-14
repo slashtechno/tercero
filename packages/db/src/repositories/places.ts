@@ -23,6 +23,7 @@ export const placeSummarySelect = {
 	hours: true,
 	verifiedAt: true,
 	category: { select: { slug: true, name: true, icon: true } },
+	community: { select: { name: true } },
 	tags: { select: { tag: { select: { slug: true, name: true } } } },
 	images: {
 		where: { status: 'APPROVED' as const },
@@ -71,8 +72,9 @@ function amenityFilters(raw: PlaceListQuery['amenity']): Prisma.PlaceWhereInput[
 }
 
 /** Filters shared by every list mode. `ids` restricts to full-text matches when a search is active. */
+/** `communityId` undefined lists every community (staff only). */
 function listWhere(
-	communityId: string,
+	communityId: string | undefined,
 	q: PlaceListQuery,
 	opts: { includeUnpublished?: boolean; ids?: string[] },
 	extra: Prisma.PlaceWhereInput[] = [],
@@ -80,7 +82,7 @@ function listWhere(
 	const near = q.near ? parseLatLng(q.near) : null;
 	const box = near ? boundingBox(near, 50) : null;
 	return {
-		communityId,
+		...(communityId && { communityId }),
 		...(opts.includeUnpublished ? {} : { status: 'PUBLISHED' }),
 		...(opts.ids && { id: { in: opts.ids } }),
 		...(q.category && { category: { slug: q.category } }),
@@ -98,7 +100,7 @@ export type ListOptions = { includeUnpublished?: boolean; ids?: string[] };
 export function placesRepo(db: Db) {
 	return {
 		/** Name-ordered, cursor-paginated page. */
-		async list(communityId: string, q: PlaceListQuery, opts: ListOptions = {}) {
+		async list(communityId: string | undefined, q: PlaceListQuery, opts: ListOptions = {}) {
 			const after = keyset<Prisma.PlaceWhereInput>(q.cursor, { field: 'name', dir: 'asc' });
 			const rows = await db.place.findMany({
 				where: listWhere(communityId, q, opts, after),
@@ -109,7 +111,7 @@ export function placesRepo(db: Db) {
 			return toPage(rows, q.limit, (p) => p.name);
 		},
 		/** Every place matching the filters, reduced to what ranking needs; the caller sorts and pages. */
-		rankable(communityId: string, q: PlaceListQuery, opts: ListOptions = {}) {
+		rankable(communityId: string | undefined, q: PlaceListQuery, opts: ListOptions = {}) {
 			return db.place.findMany({
 				where: listWhere(communityId, q, opts),
 				select: { id: true, lat: true, lng: true, hours: true },
@@ -125,13 +127,16 @@ export function placesRepo(db: Db) {
 			return ids.flatMap((id) => byId.get(id) ?? []);
 		},
 		/** Every full-text match (generated `searchVector` column) with its rank. The only raw SQL in the app. */
-		async search(communityId: string, q: string): Promise<{ id: string; rank: number }[]> {
+		async search(
+			communityId: string | undefined,
+			q: string,
+		): Promise<{ id: string; rank: number }[]> {
 			const tsq = toPrefixTsQuery(q);
 			if (!tsq) return [];
 			return db.$queryRaw<{ id: string; rank: number }[]>`
 				SELECT id, ts_rank("searchVector", query) AS rank
 				FROM "Place", to_tsquery('simple', fold_accents(${tsq})) AS query
-				WHERE "communityId" = ${communityId} AND "searchVector" @@ query`;
+				WHERE (${communityId ?? null}::text IS NULL OR "communityId" = ${communityId ?? null}) AND "searchVector" @@ query`;
 		},
 		findBySlug(communityId: string, slug: string) {
 			return db.place.findUnique({

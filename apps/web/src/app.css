@@ -48,6 +48,11 @@
 	color-scheme: dark;
 }
 
+/* Leaflet stacks its panes at z-index 400+. Without this they paint over the fixed bottom bar. */
+.leaflet-container {
+	isolation: isolate;
+}
+
 @layer base {
 	html {
 		background: var(--color-canvas);

@@ -117,6 +117,9 @@ describe.skipIf(!hasDb)('place services', () => {
 		expect(found.items.map((p) => p.name)).toEqual(['Always Open Diner']);
 		const open = await listPlaces(f.ctx, f.community, q({ openNow: 'true' }));
 		expect(open.items.map((p) => p.name)).toEqual(['Always Open Diner']);
+		// Staff can list and search every community at once. Open-now is unknown there.
+		const all = await listPlaces(f.ctx, null, q({ q: 'alway din' }), { includeUnpublished: true });
+		expect(all.items.map((p) => [p.name, p.openNow])).toEqual([['Always Open Diner', null]]);
 	});
 
 	it('bulk review reports per-item results and notifies the submitter', async () => {
