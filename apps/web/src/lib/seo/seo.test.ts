@@ -27,6 +27,7 @@ describe('seo helpers', () => {
 
 	it('lists the private paths and the sitemap in robots.txt', () => {
 		const txt = robotsTxt('https://x.test/');
+		expect(txt).toContain('Disallow: /c/*/suggest');
 		expect(txt).toContain('Disallow: /staff');
 		expect(txt).toContain('Sitemap: https://x.test/sitemap.xml');
 	});

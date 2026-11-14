@@ -1,5 +1,14 @@
 /** Paths that crawlers must skip: private areas and pages that only make sense signed in. */
-export const privatePaths = ['/me', '/staff', '/admin', '/sign-in', '/sign-up'];
+/** Those pages render only in the browser, so a `noindex` tag cannot reach crawlers; robots.txt is what keeps them out. */
+export const privatePaths = [
+	'/me',
+	'/staff',
+	'/admin',
+	'/sign-in',
+	'/sign-up',
+	'/c/*/suggest',
+	'/c/*/p/*/suggest',
+];
 
 export function robotsTxt(origin: string): string {
 	return [

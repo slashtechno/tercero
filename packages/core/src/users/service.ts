@@ -104,12 +104,17 @@ export async function deleteAccount(ctx: Ctx, userId: string) {
 			);
 		await ctx.repos.users.deleteAccount(userId);
 	}
-	let vendorGone = true;
+	// Purge only after the vendor confirmed the deletion; a row from another provider is never purged.
+	let vendorGone = false;
 	if (user.authProvider === ctx.auth.name)
-		await ctx.auth.deleteUser(user.authSubject).catch((err) => {
-			vendorGone = false;
-			console.error('auth provider delete failed; it will be retried on the next request', err);
-		});
+		await ctx.auth.deleteUser(user.authSubject).then(
+			() => {
+				vendorGone = true;
+			},
+			(err) => {
+				console.error('auth provider delete failed; it will be retried on the next request', err);
+			},
+		);
 	if (!alreadyDeleted || !vendorGone) return;
 	const detail = await ctx.repos.users.findWithActivity(userId);
 	if (!detail) return;
