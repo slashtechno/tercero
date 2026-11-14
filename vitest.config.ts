@@ -9,6 +9,7 @@ export default defineConfig({
 		include: [
 			'packages/*/src/**/*.test.ts',
 			'apps/api/src/**/*.test.ts',
+			'apps/web/src/lib/**/*.test.ts',
 			'tools/*/src/**/*.test.ts',
 		],
 		environment: 'node',

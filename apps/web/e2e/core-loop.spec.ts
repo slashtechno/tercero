@@ -80,3 +80,29 @@ test('follow a community and confirm a place', async ({ page }) => {
 	await page.getByRole('button', { name: 'I was here, still accurate' }).click();
 	await expect(page.getByText(/confirmed by \d+ (person|people) recently/)).toBeVisible();
 });
+
+test('search engines get tags, structured data, robots and a sitemap', async ({
+	page,
+	request,
+}) => {
+	await page.goto('/c/demo/p/dolores-park');
+	await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+		'href',
+		/\/c\/demo\/p\/dolores-park$/,
+	);
+	await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', /Dolores/);
+	await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /^index/);
+	const ld = JSON.parse(
+		(await page.locator('script[type="application/ld+json"]').first().textContent()) ?? '{}',
+	);
+	expect(ld['@type']).toBe('LocalBusiness');
+
+	await page.goto('/sign-in');
+	await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
+
+	expect(await (await request.get('/robots.txt')).text()).toMatch(
+		/Disallow: \/staff[\s\S]*Sitemap: .*\/sitemap\.xml/,
+	);
+	const sitemap = await (await request.get('/sitemap.xml')).text();
+	expect(sitemap).toContain('/c/demo/p/dolores-park</loc>');
+});

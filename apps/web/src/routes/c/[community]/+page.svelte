@@ -1,5 +1,4 @@
 <script lang="ts">
-import { brand } from '@tercero/shared';
 import { navigating, page } from '$app/state';
 import PlaceCard from '$features/places/PlaceCard.svelte';
 import PlaceFilters from '$features/places/PlaceFilters.svelte';
@@ -8,6 +7,8 @@ import { api, unwrap } from '$lib/api/client.ts';
 import { Paged } from '$lib/api/paged.svelte.ts';
 import type { PlaceSummary } from '$lib/api/types.ts';
 import { currentPosition } from '$lib/platform';
+import Seo from '$lib/seo/Seo.svelte';
+import { pageTitle } from '$lib/seo/site.ts';
 import { urlState } from '$lib/url/params.svelte.ts';
 import { Button, EmptyState, Icon, List, LoadMore, PageHeader, Segmented, toasts } from '$ui';
 
@@ -69,10 +70,7 @@ let view = $state<'list' | 'map'>('list');
 const href = (p: { slug: string }) => `/c/${data.community.slug}/p/${p.slug}`;
 </script>
 
-<svelte:head>
-	<title>{data.community.name} · {brand.name}</title>
-	<meta name="description" content={data.community.description || `Third spaces in ${data.community.name}, curated by the community.`} />
-</svelte:head>
+<Seo title={pageTitle(data.community.name)} description={data.community.description || `Third spaces in ${data.community.name}, curated by the community.`} path="/c/{data.community.slug}" />
 
 <PageHeader title={data.community.name} subtitle={data.community.description} back="/explore">
 	{#snippet actions()}

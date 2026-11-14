@@ -1,13 +1,14 @@
 <script lang="ts">
 import { hasRole } from '@tercero/authz';
 import type { PlaceDetails } from '@tercero/shared';
-import { brand } from '@tercero/shared';
 import { goto } from '$app/navigation';
 import PlaceForm from '$features/places/PlaceForm.svelte';
 import { staffApi } from '$features/staff/api.ts';
 import { api, unwrap } from '$lib/api/client.ts';
 import { SignInPrompt, session } from '$lib/auth';
 import { me } from '$lib/auth/me.svelte.ts';
+import Seo from '$lib/seo/Seo.svelte';
+import { pageTitle } from '$lib/seo/site.ts';
 import { Field, PageHeader, Spinner, Textarea, toasts } from '$ui';
 
 const { data } = $props();
@@ -37,7 +38,7 @@ async function submit(details: Partial<PlaceDetails>) {
 }
 </script>
 
-<svelte:head><title>Suggest a place · {data.community.name} · {brand.name}</title></svelte:head>
+<Seo title={pageTitle('Suggest a place', data.community.name)} noindex />
 
 <PageHeader title={publishNow ? "Add a place" : "Suggest a place"} subtitle="in {data.community.name}" back="/c/{data.community.slug}" />
 

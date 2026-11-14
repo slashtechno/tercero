@@ -1,0 +1,17 @@
+# How do search engines and link previews work?
+
+## What people see
+- A search result or a shared link shows the page title, a short description, and for a place its first photo.
+- Place pages can show hours, address and phone in search results.
+- Private pages (`/me`, `/staff`, `/admin`, sign-in, sign-up, the suggest forms) and error pages stay out of search.
+
+## How it works
+- `apps/web/src/lib/seo/Seo.svelte` writes every tag through `svelte-meta-tags`: title, description, canonical URL, Open Graph, Twitter card and robots. Each public page renders it once and passes its own title, description, `path` and image.
+- `placeJsonLd` (`lib/seo/place-schema.ts`) builds the schema.org `LocalBusiness` data for a place page. It is typed by `schema-dts` and leaves out fields the place does not have.
+- `GET /robots.txt` and `GET /sitemap.xml` are routes in `apps/web/src/routes`, built by `lib/seo/crawl.ts`. The sitemap lists the home page, Explore, every community and every published place, read from the public API. It is cached for an hour and capped at 50,000 URLs.
+- Pages are server-rendered on the web builds, so crawlers get the tags without running JavaScript. The Capacitor build has no server, so it has no robots or sitemap route.
+- Every URL starts with `PUBLIC_WEB_ORIGIN`. If it is wrong, canonical links and the sitemap point at the wrong site.
+
+## Change it
+- A new public page: render `<Seo>` with a title from `pageTitle(...)` and a `path`.
+- A new private page: render `<Seo noindex>` and add its path to `privatePaths` in `lib/seo/crawl.ts`.

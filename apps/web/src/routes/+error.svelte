@@ -1,7 +1,8 @@
 <script lang="ts">
-import { brand } from '@tercero/shared';
 import { invalidateAll } from '$app/navigation';
 import { page } from '$app/state';
+import Seo from '$lib/seo/Seo.svelte';
+import { pageTitle } from '$lib/seo/site.ts';
 import { Button, EmptyState } from '$ui';
 
 const offline = typeof navigator !== 'undefined' && !navigator.onLine;
@@ -18,7 +19,7 @@ const body = $derived(
 );
 </script>
 
-<svelte:head><title>{title} · {brand.name}</title></svelte:head>
+<Seo title={pageTitle(title)} noindex />
 
 <EmptyState {title} {body}>
 	<div class="flex justify-center gap-2">

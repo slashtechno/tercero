@@ -8,6 +8,7 @@ import type { Community } from '$lib/api/types.ts';
 import { me } from '$lib/auth/me.svelte.ts';
 import { closestText } from '$lib/format/distance.ts';
 import { currentPosition } from '$lib/platform';
+import Seo from '$lib/seo/Seo.svelte';
 import { Button, EmptyState, Icon, List, Spinner, toasts } from '$ui';
 
 const { data } = $props();
@@ -75,10 +76,7 @@ async function nearMe() {
 }
 </script>
 
-<svelte:head>
-	<title>{brand.name} · {brand.tagline}</title>
-	<meta name="description" content={brand.description} />
-</svelte:head>
+<Seo path="/explore" />
 
 <header class="mb-6 rounded-card bg-forest p-5 text-white">
 	<h1 class="text-3xl font-semibold tracking-tight">Where to, today?</h1>

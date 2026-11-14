@@ -4,6 +4,7 @@ import CommunityRow from '$features/communities/CommunityRow.svelte';
 import PlaceCard from '$features/places/PlaceCard.svelte';
 import type { Community, PlaceSummary } from '$lib/api/types.ts';
 import { session } from '$lib/auth';
+import Seo from '$lib/seo/Seo.svelte';
 import { Button, Card, Icon } from '$ui';
 
 const {
@@ -33,12 +34,7 @@ const points = [
 ];
 </script>
 
-<svelte:head>
-	<title>{brand.name} · {brand.tagline}</title>
-	<meta name="description" content={brand.description} />
-	<meta property="og:title" content="{brand.name} · {brand.tagline}" />
-	<meta property="og:description" content={brand.description} />
-</svelte:head>
+<Seo path="/" />
 
 <div class="min-h-dvh bg-canvas">
 	<section class="bg-forest text-white">

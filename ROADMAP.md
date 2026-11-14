@@ -19,11 +19,6 @@ What to build next, and why people would use the app because of it. Not a change
 - **Why:** a new community starts empty, and an empty map gives nobody a reason to return.
 - **Touches:** `packages/core` (new import service), `/staff` route and `docs/api.md` row, a staff page.
 
-### Search-engine visibility
-- **What:** `sitemap.xml` and schema.org `LocalBusiness` data on place pages.
-- **Why:** people search "quiet café near me" before they open an app. Today the pages cannot be found that way.
-- **Touches:** web `+server.ts` route (skipped in the Capacitor build), place page head.
-
 ## Next
 ### Ask nearby members to confirm
 - **What:** when a member is at or near a place, ask whether the hours and amenities are still right. Today they must open the place and tap *Confirm*.

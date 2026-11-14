@@ -1,11 +1,12 @@
 <script lang="ts">
-import { brand } from '@tercero/shared';
 import { goto } from '$app/navigation';
 import { page } from '$app/state';
 import { toDetails } from '$features/places/details.ts';
 import PlaceForm from '$features/places/PlaceForm.svelte';
 import { api, unwrap } from '$lib/api/client.ts';
 import { SignInPrompt, session } from '$lib/auth';
+import Seo from '$lib/seo/Seo.svelte';
+import { pageTitle } from '$lib/seo/site.ts';
 import { Button, Field, PageHeader, Tabs, Textarea, toasts } from '$ui';
 
 const { data } = $props();
@@ -40,7 +41,7 @@ async function submitClosed(e: SubmitEvent) {
 }
 </script>
 
-<svelte:head><title>Suggest a change · {place.name} · {brand.name}</title></svelte:head>
+<Seo title={pageTitle('Suggest a change', place.name)} noindex />
 
 <PageHeader title="Suggest a change" subtitle={place.name} back={placeHref} />
 

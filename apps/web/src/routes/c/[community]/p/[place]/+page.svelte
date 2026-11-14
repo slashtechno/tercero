@@ -1,6 +1,7 @@
 <script lang="ts">
-import { brand, isWebUrl } from '@tercero/shared';
+import { isWebUrl } from '@tercero/shared';
 import { invalidate } from '$app/navigation';
+import { PUBLIC_WEB_ORIGIN } from '$env/static/public';
 import ImageGallery from '$features/images/ImageGallery.svelte';
 import ImageUploader from '$features/images/ImageUploader.svelte';
 import AmenityList from '$features/places/AmenityList.svelte';
@@ -9,6 +10,9 @@ import Freshness from '$features/places/Freshness.svelte';
 import HoursList from '$features/places/HoursList.svelte';
 import PlaceActions from '$features/places/PlaceActions.svelte';
 import { SignInPrompt, session } from '$lib/auth';
+import { placeJsonLd } from '$lib/seo/place-schema.ts';
+import Seo from '$lib/seo/Seo.svelte';
+import { absoluteUrl, pageTitle } from '$lib/seo/site.ts';
 import { Badge, Button, Icon, PageHeader, TextLink } from '$ui';
 
 const { data } = $props();
@@ -32,15 +36,7 @@ const summary = $derived(
 );
 </script>
 
-<svelte:head>
-	<title>{place.name} · {data.community.name} · {brand.name}</title>
-	<meta name="description" content={summary} />
-	<meta property="og:type" content="website" />
-	<meta property="og:title" content="{place.name} · {data.community.name}" />
-	<meta property="og:description" content={summary} />
-	{#if place.images[0]}<meta property="og:image" content={place.images[0].url} />{/if}
-	<meta name="twitter:card" content={place.images[0] ? 'summary_large_image' : 'summary'} />
-</svelte:head>
+<Seo title={pageTitle(place.name, data.community.name)} description={summary} {path} image={place.images[0]?.url} schema={placeJsonLd(place, absoluteUrl(PUBLIC_WEB_ORIGIN, path))} />
 
 <PageHeader title={place.name} subtitle="{place.category.name}{place.address ? ` · ${place.address}` : ''}" back={base}>
 	{#snippet actions()}<FavoriteButton placeId={place.id} favorited={place.favorited} />{/snippet}

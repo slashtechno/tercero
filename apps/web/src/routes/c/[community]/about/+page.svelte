@@ -1,18 +1,16 @@
 <script lang="ts">
-import { brand } from '@tercero/shared';
 import ActivityFeed from '$features/communities/ActivityFeed.svelte';
 import FollowButton from '$features/communities/FollowButton.svelte';
 import { plural } from '$lib/format/text.ts';
+import Seo from '$lib/seo/Seo.svelte';
+import { pageTitle } from '$lib/seo/site.ts';
 import { Card, Icon } from '$ui';
 
 const { data } = $props();
 const c = $derived(data.community);
 </script>
 
-<svelte:head>
-	<title>About {c.name} · {brand.name}</title>
-	<meta name="description" content={c.description || `Recent activity in ${c.name}.`} />
-</svelte:head>
+<Seo title={pageTitle(`About ${c.name}`)} description={c.description || `Recent activity in ${c.name}.`} path="/c/{c.slug}/about" />
 
 <a href="/c/{c.slug}" class="-ml-2 inline-flex min-h-11 items-center px-2 text-sm text-ink-muted">← {c.name}</a>
 <Card class="mb-6">

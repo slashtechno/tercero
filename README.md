@@ -28,6 +28,7 @@ Try it locally with [Bun](https://bun.sh) and Postgres: `bun install`, copy `.en
 | How a change gets into the catalogue; what moderators do | [suggestions-and-review](docs/suggestions-and-review.md) |
 | What the roles are, how sign-in works, how to become admin | [roles-and-auth](docs/roles-and-auth.md) |
 | How and when the app sends email | [email](docs/email.md) |
+| How search results and link previews get their text, and what the sitemap lists | [search-engines](docs/search-engines.md) |
 | How photos are uploaded, reviewed and stored | [photos](docs/photos.md) |
 | How the optional AI triage works | [ai-triage](docs/ai-triage.md) |
 | How to run, change and check the code | [development](docs/development.md) |
