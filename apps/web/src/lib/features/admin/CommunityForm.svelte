@@ -1,8 +1,16 @@
 <script lang="ts">
 // Create or edit a community: name, description, center (map click), radius, timezone.
-import { type CommunityInput, communityInputSchema, slugify } from '@tercero/shared';
+import {
+	type CommunityInput,
+	communityInputSchema,
+	kmToUnit,
+	longUnitName,
+	slugify,
+	unitToKm,
+} from '@tercero/shared';
 import LocationPicker from '$features/places/LocationPicker.svelte';
 import { type FieldErrors, validateForm } from '$lib/forms/validate.ts';
+import { prefs } from '$lib/preferences.svelte.ts';
 import { Button, Field, Input, Select, Textarea } from '$ui';
 
 type Props = {
@@ -21,7 +29,9 @@ const seed = initial;
 let name = $state(seed.name ?? '');
 let description = $state(seed.description ?? '');
 let center = $state(seed.center ?? { lat: 40.7128, lng: -74.006 });
-let radiusKm = $state(String(seed.radiusKm ?? 25));
+// Typed in the person's units, stored in km.
+let radius = $state(String(Math.round(kmToUnit(seed.radiusKm ?? 25, prefs.units))));
+const radiusKm = $derived(unitToKm(Number(radius), prefs.units));
 let timezone = $state(seed.timezone ?? localZone);
 let errors = $state<FieldErrors>({});
 let busy = $state(false);
@@ -33,7 +43,7 @@ async function submit(e: SubmitEvent) {
 		name,
 		description,
 		center,
-		radiusKm: Number(radiusKm),
+		radiusKm: Math.round(radiusKm * 10) / 10,
 		timezone,
 	});
 	if (r.errors) {
@@ -53,11 +63,11 @@ async function submit(e: SubmitEvent) {
 <form onsubmit={submit} class="space-y-3">
 	<Field label="Name" error={errors.name ?? errors.slug}><Input bind:value={name} required /></Field>
 	<Field label="Description" error={errors.description}><Textarea bind:value={description} /></Field>
-	<Field group label="Center" hint="Tap the map or drag the pin" error={errors['center.lat'] ?? errors['center.lng']}>
-		<LocationPicker bind:value={center} />
+	<Field group label="Center" hint="Search, tap the map, or drag the pin" error={errors['center.lat'] ?? errors['center.lng']}>
+		<LocationPicker bind:value={center} radiusKm={radiusKm || undefined} />
 	</Field>
 	<div class="grid grid-cols-2 gap-3">
-		<Field label="Radius (km)" error={errors.radiusKm}><Input bind:value={radiusKm} type="number" min="1" max="500" /></Field>
+		<Field label="Radius ({longUnitName(prefs.units)})" error={errors.radiusKm}><Input bind:value={radius} type="number" min="1" max="500" step="any" /></Field>
 		<Field label="Timezone" error={errors.timezone}><Select bind:value={timezone} options={zones} /></Field>
 	</div>
 	<div class="flex gap-2">

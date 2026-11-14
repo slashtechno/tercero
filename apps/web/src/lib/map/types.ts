@@ -21,6 +21,8 @@ export interface MapView {
 	/** Called when the person moves the pin, by drag or by a tap on the map. */
 	onPick(callback: (at: LatLng) => void): void;
 	setCenter(at: LatLng, zoom?: number): void;
+	/** Draw a circle of this radius (km) around the pin, or remove it with null. Shows what an area covers. */
+	setCircle(radiusKm: number | null): void;
 	destroy(): void;
 }
 

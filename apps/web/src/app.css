@@ -26,6 +26,44 @@
 	--font-sans: 'Atkinson Hyperlegible Next Variable', ui-sans-serif, system-ui, sans-serif;
 }
 
+/* Dark colours. `data-theme` is set from the Appearance setting; with neither, the OS setting decides. */
+:root[data-theme='dark'] {
+	--color-canvas: #0f1714;
+	--color-surface: #17211d;
+	--color-surface-muted: #202c27;
+	--color-ink: #e6eee9;
+	--color-ink-muted: #9db0a7;
+	--color-line: #2c3a34;
+	--color-brand: #3f73e6;
+	--color-brand-strong: #5a8af0;
+	--color-brand-soft: #1b2a4d;
+	--color-open: #4ade80;
+	--color-warn: #fbbf24;
+	--color-warn-soft: #3a2c0b;
+	--color-danger: #dc2626;
+	--color-danger-soft: #3d1717;
+	color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme]) {
+		--color-canvas: #0f1714;
+		--color-surface: #17211d;
+		--color-surface-muted: #202c27;
+		--color-ink: #e6eee9;
+		--color-ink-muted: #9db0a7;
+		--color-line: #2c3a34;
+		--color-brand: #3f73e6;
+		--color-brand-strong: #5a8af0;
+		--color-brand-soft: #1b2a4d;
+		--color-open: #4ade80;
+		--color-warn: #fbbf24;
+		--color-warn-soft: #3a2c0b;
+		--color-danger: #dc2626;
+		--color-danger-soft: #3d1717;
+		color-scheme: dark;
+	}
+}
+
 @layer base {
 	html {
 		background: var(--color-canvas);

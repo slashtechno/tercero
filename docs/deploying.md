@@ -47,7 +47,7 @@ In Vercel → Settings → Environment Variables, for **Production**. The servic
 | `ADMIN_EMAILS` | your email. That account becomes admin on first sign-in |
 | `STORAGE_PROVIDER` | `s3`, or leave unset to run without photos |
 | `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_REGION`, `S3_PUBLIC_BASE_URL` | from the bucket |
-| `PUBLIC_MAP_TILE_URL`, `PUBLIC_MAP_ATTRIBUTION` | a tile service, before real traffic (the default public OpenStreetMap server allows light use only) |
+| `PUBLIC_MAP_TILE_URL`, `PUBLIC_MAP_ATTRIBUTION`, `PUBLIC_GEOCODER_URL` | a tile service and an address-search server, before real traffic (the public OpenStreetMap servers allow light use only) |
 | `EMAIL_PROVIDER`, `RESEND_API_KEY`, `EMAIL_FROM` | only for email: `resend`, the key, and an address on your verified domain |
 
 If you set `PUBLIC_WEB_ORIGIN` or `API_CORS_ORIGINS` yourself, use the origin without a trailing slash. The production

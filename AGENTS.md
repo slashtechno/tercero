@@ -14,6 +14,7 @@
 - **Language:** write docs, UI text, and errors in plain English. Use short sentences, active voice, and one word for one meaning where that helps the reader. Do not force a sentence into fragments to follow a rule.
 
 ## Rules that are not obvious from the docs
+- **Stay DRY, also retroactively.** When code or markup repeats, extract a helper or `$ui`/feature component in the same change, and move the older copies onto it. Do not leave a second copy behind.
 - **Humans maintain this without AI.** Boring, explicit code over clever abstractions. If a change needs a
   paragraph to explain, restructure it or put the paragraph in the relevant `docs/` topic file.
 - **Sources of truth are code, not prose.** Schema → `schema.prisma`; lists → `packages/shared/src/registries`;

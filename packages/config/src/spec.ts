@@ -243,6 +243,14 @@ export const configSpec = [
 		usedBy: ['web', 'web-build'],
 	},
 	{
+		key: 'PUBLIC_GEOCODER_URL',
+		group: 'Web',
+		description:
+			'Address-search service (Nominatim API) behind the community and place location pickers. Unset uses the public OpenStreetMap server, which allows about one request per second. Set your own before real traffic.',
+		example: 'https://geocode.example.com',
+		usedBy: ['web', 'web-build'],
+	},
+	{
 		key: 'PUBLIC_BUILD_TARGET',
 		group: 'Web',
 		description: 'Runtime hint matching `BUILD_TARGET`; `capacitor` turns SSR off.',

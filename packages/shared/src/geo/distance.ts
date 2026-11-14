@@ -25,12 +25,6 @@ export function boundingBox(center: LatLng, radiusKm: number) {
 	};
 }
 
-export function parseLatLng(s: string): LatLng | null {
-	const [lat, lng] = s.split(',').map(Number);
-	if (lat === undefined || lng === undefined || Number.isNaN(lat) || Number.isNaN(lng)) return null;
-	return { lat, lng };
-}
-
 /**
  * The community whose circle contains `point`, closest center first; otherwise the closest one overall
  * (with `inside: false`). Null when there are no communities.

@@ -3,7 +3,7 @@ import Icon from './Icon.svelte';
 import { toasts } from './toast.svelte.ts';
 
 const tones = {
-	info: 'bg-ink text-white',
+	info: 'bg-ink text-canvas',
 	success: 'bg-brand text-white',
 	error: 'bg-danger text-white',
 };

@@ -29,6 +29,7 @@ export const leafletMap: MapProvider = async (el, options) => {
 	L.tileLayer(tiles.url, { attribution: tiles.attribution }).addTo(map);
 	const markers = L.layerGroup().addTo(map);
 	let pin: Leaflet.Marker | undefined;
+	let circle: Leaflet.Circle | undefined;
 	let picked: (at: LatLng) => void = () => {};
 	const at = (p: Leaflet.LatLng): LatLng => ({ lat: p.lat, lng: p.lng });
 
@@ -41,6 +42,7 @@ export const leafletMap: MapProvider = async (el, options) => {
 
 	map.on('click', (e) => {
 		pin?.setLatLng(e.latlng);
+		circle?.setLatLng(e.latlng);
 		if (pin) picked(at(e.latlng));
 	});
 
@@ -59,15 +61,36 @@ export const leafletMap: MapProvider = async (el, options) => {
 				});
 		},
 		setPin(p) {
-			if (pin) return void pin.setLatLng([p.lat, p.lng]);
+			if (pin) {
+				pin.setLatLng([p.lat, p.lng]);
+				circle?.setLatLng([p.lat, p.lng]);
+				return;
+			}
 			pin = L.marker([p.lat, p.lng], {
 				draggable: true,
-				icon: L.divIcon({ className: 'pin', html: '📍', iconSize: [24, 24] }),
+				// A ring with a dot: the middle of the ring is the exact point that will be saved.
+				icon: L.divIcon({
+					className: '',
+					html: '<span class="flex size-9 items-center justify-center rounded-full border-4 border-brand bg-white/70 shadow-lg"><span class="size-2 rounded-full bg-brand"></span></span>',
+					iconSize: [36, 36],
+					iconAnchor: [18, 18],
+				}),
 			}).addTo(map);
 			pin.on('dragend', () => pin && picked(at(pin.getLatLng())));
+			pin.on('drag', () => circle?.setLatLng(pin?.getLatLng() ?? p));
 		},
 		onPick(callback) {
 			picked = callback;
+		},
+		setCircle(radiusKm) {
+			circle?.remove();
+			circle = undefined;
+			if (radiusKm == null || !pin) return;
+			circle = L.circle(pin.getLatLng(), {
+				radius: radiusKm * 1000,
+				weight: 2,
+				fillOpacity: 0.08,
+			}).addTo(map);
 		},
 		setCenter(p, zoom) {
 			map.setView([p.lat, p.lng], zoom ?? map.getZoom());

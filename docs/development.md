@@ -38,6 +38,11 @@ provider locally, start the optional MinIO container (`--profile s3`).
 Every script is one line in the root `package.json`.
 
 ## Change something
+**Show a distance or a setting.** The API sends distances in km. Show them with `distanceText()` (`lib/format/distance.ts`), which
+uses the person's units. Display settings (units, theme) live in `lib/preferences.svelte.ts`, are saved per device,
+and have controls in `features/profile/Appearance.svelte`. To add one, add a field to the store and a control there.
+Dark colours are the `data-theme` blocks in `app.css`.
+
 Each recipe lists every file you touch. If a recipe needs more files than it lists, the seam is wrong; fix the seam.
 
 **Add or change a detail field (amenity).** Edit `packages/shared/src/registries/amenity-defs.ts`. Validation, forms,

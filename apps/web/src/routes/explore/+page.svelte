@@ -5,6 +5,7 @@ import { goto } from '$app/navigation';
 import { EXPLORE_START, lastCommunity } from '$features/communities/store.ts';
 import type { Community } from '$lib/api/types.ts';
 import { me } from '$lib/auth/me.svelte.ts';
+import { closestText } from '$lib/format/distance.ts';
 import { plural } from '$lib/format/text.ts';
 import { currentPosition } from '$lib/platform';
 import { categoryColor } from '$lib/ui/categoryColor.ts';
@@ -34,9 +35,7 @@ async function pickCommunity(): Promise<{ slug: string; note?: string } | null> 
 			if (best)
 				return {
 					slug: best.community.slug,
-					note: best.inside
-						? undefined
-						: `Closest is ${best.community.name}, ${Math.round(best.distanceKm)} km away`,
+					note: best.inside ? undefined : closestText(best.community.name, best.distanceKm),
 				};
 		} catch {
 			// Location denied, unavailable or slow: use the biggest community instead.
@@ -67,11 +66,7 @@ async function nearMe() {
 	try {
 		const best = nearestCommunity(data.communities, await currentPosition());
 		if (!best) return;
-		if (!best.inside)
-			toasts.push(
-				'info',
-				`Closest is ${best.community.name}, ${Math.round(best.distanceKm)} km away`,
-			);
+		if (!best.inside) toasts.push('info', closestText(best.community.name, best.distanceKm));
 		goto(`/c/${best.community.slug}`);
 	} catch (err) {
 		toasts.push('error', err instanceof Error ? err.message : 'Location unavailable');

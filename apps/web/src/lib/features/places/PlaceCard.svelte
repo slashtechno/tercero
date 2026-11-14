@@ -2,6 +2,7 @@
 // One row in a place list: sign tile (or photo), name, and one line of facts that help decide.
 import { amenities, amenityValueLabel } from '@tercero/shared';
 import type { PlaceSummary } from '$lib/api/types.ts';
+import { distanceText } from '$lib/format/distance.ts';
 import { PlaceTile } from '$ui';
 
 /** Lists that don't compute distance/open-now (favorites) pass places without them. */
@@ -23,13 +24,7 @@ const facts = $derived.by(() => {
 const cover = $derived(place.images[0]);
 // A photo that fails to load (storage down) falls back to the sign tile.
 let coverBroken = $state(false);
-const distance = $derived(
-	place.distanceKm == null
-		? null
-		: place.distanceKm < 1
-			? `${Math.round(place.distanceKm * 1000)} m`
-			: `${place.distanceKm.toFixed(1)} km`,
-);
+const distance = $derived(place.distanceKm == null ? null : distanceText(place.distanceKm));
 </script>
 
 <a {href} class="flex min-h-16 items-center gap-3 px-4 py-3 transition hover:bg-surface-muted">

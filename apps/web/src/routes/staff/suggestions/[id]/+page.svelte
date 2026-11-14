@@ -6,6 +6,7 @@ import { toDetails } from '$features/places/details.ts';
 import { staffApi } from '$features/staff/api.ts';
 import SuggestionDiff from '$features/suggestions/SuggestionDiff.svelte';
 import type { StaffSuggestion } from '$lib/api/types.ts';
+import { distanceText } from '$lib/format/distance.ts';
 import { Badge, Button, EmptyState, Field, PageHeader, Spinner, Textarea, toasts } from '$ui';
 
 const id = $derived(page.params.id ?? '');
@@ -63,7 +64,7 @@ async function decide(decision: 'APPROVED' | 'REJECTED') {
 			<div class="rounded-xl bg-warn-soft p-3 text-sm text-warn">
 				<p class="font-medium">Possible duplicates</p>
 				<ul class="mt-1 list-inside list-disc">
-					{#each s.duplicates as d (d.id)}<li><a class="underline" href="/staff/places/{d.id}">{d.name}</a> ({Math.round(d.distanceKm * 1000)} m)</li>{/each}
+					{#each s.duplicates as d (d.id)}<li><a class="underline" href="/staff/places/{d.id}">{d.name}</a> ({distanceText(d.distanceKm)})</li>{/each}
 				</ul>
 			</div>
 		{/if}

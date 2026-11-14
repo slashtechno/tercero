@@ -6,6 +6,7 @@ import { setFollowing } from '$features/communities/follow.ts';
 import { inbox } from '$features/notifications/inbox.svelte.ts';
 import NotificationList from '$features/notifications/NotificationList.svelte';
 import PlaceCard from '$features/places/PlaceCard.svelte';
+import Appearance from '$features/profile/Appearance.svelte';
 import DeleteAccount from '$features/profile/DeleteAccount.svelte';
 import ProfileSettings from '$features/profile/ProfileSettings.svelte';
 import SuggestionCard from '$features/suggestions/SuggestionCard.svelte';
@@ -112,6 +113,7 @@ async function withdraw(id: string) {
 	{:else}
 		<section class="space-y-8">
 			{#if me.user}<ProfileSettings />{:else}<Spinner />{/if}
+			<Appearance />
 			<div>
 				<h2 class="mb-2 font-medium">Communities you follow</h2>
 				{#if followed.length === 0}<p class="text-sm text-ink-muted">None yet. Tap Follow on a community page.</p>{/if}

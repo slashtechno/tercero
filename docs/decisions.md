@@ -125,7 +125,7 @@ Admin → Maintenance. A photo that fails to load shows the category tile. Failo
 it needs a record of which store holds which file. Add it when a real outage shows the need. The map tile server was
 hard-coded to the public OpenStreetMap server, which allows light use only. `PUBLIC_MAP_TILE_URL` and
 `PUBLIC_MAP_ATTRIBUTION` now set it, and `apps/web/src/lib/map/providers/leaflet.ts` is the only file that reads them. The map is a seam too: components use
-`MapView` (`lib/map/types.ts`). To use another library, add a provider file and change `createMap` in `lib/map/index.ts`.
+`MapView` (`lib/map/types.ts`). To use another library, add a provider file and change `createMap` in `lib/map/index.ts`. Address search is a seam in the same folder (`searchAddress`, default Nominatim; `PUBLIC_GEOCODER_URL` sets the server).
 
 ## 0021 — The leaderboard is removed <a id="0021"></a>
 A ranking of contributors adds a public score, a route, a query and an opt-out rule. A local-places catalogue does not
