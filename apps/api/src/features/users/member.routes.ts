@@ -18,5 +18,5 @@ export const usersMember = new Hono<AuthedEnv>()
 	)
 	.delete('/', async (c) => {
 		await deleteAccount(c.get('ctx'), c.get('principal').userId);
-		return c.json({ ok: true });
+		return c.body(null, 204);
 	});

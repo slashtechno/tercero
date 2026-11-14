@@ -39,6 +39,10 @@ const placeFields = {
 	tagSlugs: z.array(slugSchema).max(20),
 };
 
+/** The plain text columns: copied as they are between a form, a suggestion and the database. */
+export const placeTextFields = ['name', 'description', 'address', 'website', 'phone'] as const;
+export type PlaceTextField = (typeof placeTextFields)[number];
+
 /** Fields a human fills in. Used for NEW_PLACE suggestions; optional fields default to empty. */
 export const placeDetailsSchema = z.object({
 	...placeFields,
@@ -84,3 +88,5 @@ export const placeListQuerySchema = paginationSchema.extend({
 export type PlaceListQuery = z.infer<typeof placeListQuerySchema>;
 
 export const placeIdParam = z.object({ placeId: idSchema });
+export const placeStatusSchema = z.object({ status: z.enum(placeStatuses) });
+export const placeMergeSchema = z.object({ intoPlaceId: idSchema });

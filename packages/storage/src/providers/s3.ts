@@ -40,6 +40,7 @@ export function s3StorageProvider(opts: Options): StorageProvider {
 	const objectUrl = (key: string) => `${opts.endpoint.replace(/\/$/, '')}/${opts.bucket}/${key}`;
 	return {
 		name: 's3',
+		available: true,
 		async put(key, body, contentType) {
 			const res = await call(objectUrl(key), {
 				method: 'PUT',

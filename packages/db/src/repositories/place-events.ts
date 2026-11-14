@@ -1,6 +1,6 @@
 import type { Db } from '../client.ts';
 import type { PlaceEventKind, Prisma } from '../generated/client.ts';
-import { dateKey, keyset, toPage } from './pagination.ts';
+import { createdAtWindow, toDatePage } from './pagination.ts';
 
 /** Public name + the two reasons not to show it (account deleted, member opted out of public credit). */
 const credit = {
@@ -21,37 +21,23 @@ export function placeEventsRepo(db: Db) {
 		/** Staff history: newest first, with the suggestion (payload = the diff) when there is one. */
 		async listForPlace(placeId: string, q: { cursor?: string; limit: number }) {
 			const rows = await db.placeEvent.findMany({
-				where: {
-					placeId,
-					AND: keyset<Prisma.PlaceEventWhereInput>(q.cursor, {
-						field: 'createdAt',
-						dir: 'desc',
-						date: true,
-					}),
-				},
+				...createdAtWindow<Prisma.PlaceEventWhereInput>(q, 'desc', { placeId }),
 				include: {
 					actor: credit,
 					suggestion: {
 						select: { id: true, type: true, payload: true, note: true, submittedBy: credit },
 					},
 				},
-				orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-				take: q.limit + 1,
 			});
-			return toPage(rows, q.limit, (e) => dateKey(e.createdAt));
+			return toDatePage(rows, q.limit);
 		},
 		/** Public activity feed: additions and updates to published places, newest first. */
 		async listForCommunity(communityId: string, q: { cursor?: string; limit: number }) {
 			const rows = await db.placeEvent.findMany({
-				where: {
+				...createdAtWindow<Prisma.PlaceEventWhereInput>(q, 'desc', {
 					kind: { in: ['CREATED', 'UPDATED'] },
 					place: { communityId, status: 'PUBLISHED' },
-					AND: keyset<Prisma.PlaceEventWhereInput>(q.cursor, {
-						field: 'createdAt',
-						dir: 'desc',
-						date: true,
-					}),
-				},
+				}),
 				select: {
 					id: true,
 					kind: true,
@@ -59,10 +45,8 @@ export function placeEventsRepo(db: Db) {
 					place: { select: { name: true, slug: true, category: { select: { icon: true } } } },
 					suggestion: { select: { submittedBy: credit } },
 				},
-				orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-				take: q.limit + 1,
 			});
-			return toPage(rows, q.limit, (e) => dateKey(e.createdAt));
+			return toDatePage(rows, q.limit);
 		},
 	};
 }

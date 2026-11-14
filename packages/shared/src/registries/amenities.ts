@@ -94,15 +94,21 @@ export function hideMemberOnly(attrs: Amenities): Amenities {
  * members-only fields cannot: a filter on a hidden value would reveal it to anyone who guesses.
  */
 export function isFilterableAmenity(entry: string): boolean {
+	return parseAmenityFilter(entry) !== null;
+}
+
+/** `key=value` as the stored value to match (a boolean for yes/no fields), or null when the filter is not allowed. */
+export function parseAmenityFilter(entry: string): { key: string; value: boolean | string } | null {
 	const eq = entry.indexOf('=');
-	if (eq < 1) return false;
+	if (eq < 1) return null;
 	const key = entry.slice(0, eq);
 	const value = entry.slice(eq + 1);
 	const def = amenities.find((a) => a.key === key);
-	if (!def || def.visibility === 'members') return false;
-	if (def.kind === 'bool') return value === 'true' || value === 'false';
-	if (def.kind === 'enum') return def.options.some((o) => o.value === value);
-	return false;
+	if (!def || def.visibility === 'members') return null;
+	if (def.kind === 'bool' && (value === 'true' || value === 'false'))
+		return { key, value: value === 'true' };
+	if (def.kind === 'enum' && def.options.some((o) => o.value === value)) return { key, value };
+	return null;
 }
 
 export function amenityValueLabel(def: AmenityDef, value: unknown): string | undefined {

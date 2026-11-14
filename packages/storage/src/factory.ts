@@ -15,18 +15,17 @@ export function createStorageProvider(env: NodeJS.ProcessEnv = process.env): Sto
 			return noStorageProvider();
 		case 'local':
 			return localStorageProvider({
-				dir: requireVar('STORAGE_LOCAL_DIR', undefined, env),
-				publicBaseUrl: `${requireVar('API_PUBLIC_URL', undefined, env)}/public/files`,
+				dir: requireVar('STORAGE_LOCAL_DIR', env),
+				publicBaseUrl: `${requireVar('API_PUBLIC_URL', env)}/public/files`,
 			});
 		case 's3': {
-			const because = 'STORAGE_PROVIDER=s3';
 			return s3StorageProvider({
-				endpoint: requireVar('S3_ENDPOINT', because, env),
-				region: requireVar('S3_REGION', because, env),
-				bucket: requireVar('S3_BUCKET', because, env),
-				accessKeyId: requireVar('S3_ACCESS_KEY_ID', because, env),
-				secretAccessKey: requireVar('S3_SECRET_ACCESS_KEY', because, env),
-				publicBaseUrl: requireVar('S3_PUBLIC_BASE_URL', because, env),
+				endpoint: requireVar('S3_ENDPOINT', env),
+				region: requireVar('S3_REGION', env),
+				bucket: requireVar('S3_BUCKET', env),
+				accessKeyId: requireVar('S3_ACCESS_KEY_ID', env),
+				secretAccessKey: requireVar('S3_SECRET_ACCESS_KEY', env),
+				publicBaseUrl: requireVar('S3_PUBLIC_BASE_URL', env),
 			});
 		}
 		default:

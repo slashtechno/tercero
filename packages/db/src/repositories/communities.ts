@@ -1,16 +1,9 @@
 import type { CommunityInput, CommunityPatch } from '@tercero/shared';
 import type { Db } from '../client.ts';
 
-function toRow(input: CommunityInput) {
-	return {
-		slug: input.slug,
-		name: input.name,
-		description: input.description,
-		lat: input.center.lat,
-		lng: input.center.lng,
-		radiusKm: input.radiusKm,
-		timezone: input.timezone,
-	};
+/** Maps the API shape to columns. Only the keys present are returned, so one function serves create and update. */
+function toRow<T extends CommunityPatch>({ center, ...rest }: T) {
+	return { ...rest, ...(center && { lat: center.lat, lng: center.lng }) };
 }
 
 export function communitiesRepo(db: Db) {
@@ -52,18 +45,12 @@ export function communitiesRepo(db: Db) {
 			return db.community.findUnique({ where: { id } });
 		},
 		create(input: CommunityInput) {
-			return db.community.create({ data: toRow(input) });
+			return db.community.create({
+				data: { ...toRow(input), lat: input.center.lat, lng: input.center.lng },
+			});
 		},
 		update(id: string, input: CommunityPatch) {
-			const data = {
-				...(input.slug !== undefined && { slug: input.slug }),
-				...(input.name !== undefined && { name: input.name }),
-				...(input.description !== undefined && { description: input.description }),
-				...(input.center && { lat: input.center.lat, lng: input.center.lng }),
-				...(input.radiusKm !== undefined && { radiusKm: input.radiusKm }),
-				...(input.timezone !== undefined && { timezone: input.timezone }),
-			};
-			return db.community.update({ where: { id }, data });
+			return db.community.update({ where: { id }, data: toRow(input) });
 		},
 		countPlaces(id: string) {
 			return db.place.count({ where: { communityId: id } });

@@ -5,7 +5,12 @@ import {
 	reviewSuggestion,
 	reviewSuggestions,
 } from '@tercero/core';
-import { idSchema, suggestionQueueQuerySchema, suggestionReviewSchema } from '@tercero/shared';
+import {
+	idParam,
+	idSchema,
+	suggestionQueueQuerySchema,
+	suggestionReviewSchema,
+} from '@tercero/shared';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import type { AuthedEnv } from '../../http/context.ts';
@@ -30,9 +35,9 @@ export const suggestionsStaff = new Hono<AuthedEnv>()
 			return c.json({ results });
 		},
 	)
-	.get('/:id', async (c) => {
+	.get('/:id', validate('param', idParam), async (c) => {
 		const ctx = c.get('ctx');
-		const s = await ctx.repos.suggestions.findById(c.req.param('id'));
+		const s = await ctx.repos.suggestions.findById(c.req.valid('param').id);
 		if (!s) throw new DomainError('NOT_FOUND', 'Suggestion not found');
 		const payload = s.payload as { name?: string; location?: { lat: number; lng: number } };
 		const duplicates =
@@ -44,13 +49,18 @@ export const suggestionsStaff = new Hono<AuthedEnv>()
 				: [];
 		return c.json({ ...s, duplicates });
 	})
-	.post('/:id/review', validate('json', suggestionReviewSchema), async (c) => {
-		const { decision, note } = c.req.valid('json');
-		return c.json(
-			await reviewSuggestion(c.get('ctx'), c.req.param('id'), {
-				decision,
-				note,
-				reviewedById: c.get('principal').userId,
-			}),
-		);
-	});
+	.post(
+		'/:id/review',
+		validate('param', idParam),
+		validate('json', suggestionReviewSchema),
+		async (c) => {
+			const { decision, note } = c.req.valid('json');
+			return c.json(
+				await reviewSuggestion(c.get('ctx'), c.req.valid('param').id, {
+					decision,
+					note,
+					reviewedById: c.get('principal').userId,
+				}),
+			);
+		},
+	);

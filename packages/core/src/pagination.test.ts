@@ -3,7 +3,7 @@ import { encodeCursor, placeListQuerySchema } from '@tercero/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { listPlaces } from './places/list.ts';
 import { createPlace } from './places/service.ts';
-import { fixture, hasDb } from './test-db.ts';
+import { fixture, hasDb, placeInput } from './test-db.ts';
 
 type Page = { items: { id: string }[]; nextCursor: string | null };
 
@@ -22,16 +22,7 @@ async function walk(fetchPage: (cursor: string | undefined) => Promise<Page>, st
 }
 
 const details = (name: string, category: string, extra: object = {}) => ({
-	name,
-	categorySlug: category,
-	location: { lat: 10, lng: 10 },
-	description: '',
-	address: '',
-	website: '',
-	phone: '',
-	attributes: {},
-	hours: null,
-	tagSlugs: [],
+	...placeInput(name, category, { location: { lat: 10, lng: 10 } }),
 	...extra,
 });
 

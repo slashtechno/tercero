@@ -1,5 +1,6 @@
 import type { Ctx } from '../context.ts';
 import { DomainError } from '../errors.ts';
+import { assertStorageOn } from '../guards.ts';
 
 /**
  * Maintenance checks for drift the app cannot prevent: things changed in someone else's dashboard (the sign-in
@@ -17,17 +18,9 @@ export async function findOrphanedAccounts(ctx: Ctx, q: { cursor?: string; limit
 	return { items: orphans, nextCursor: page.nextCursor, checked: page.items.length };
 }
 
-function assertStorageOn(ctx: Ctx) {
-	if (ctx.storage.name === 'none')
-		throw new DomainError(
-			'UNAVAILABLE',
-			'Photo storage is turned off, so there is nothing to check.',
-		);
-}
-
 /** Photo records whose file is gone from storage (deleted in the bucket console or off the disk): broken images. */
 export async function findPhotosMissingFiles(ctx: Ctx, q: { cursor?: string; limit: number }) {
-	assertStorageOn(ctx);
+	assertStorageOn(ctx, 'Photo storage is turned off, so there is nothing to check.');
 	const page = await ctx.repos.images.listForFileCheck(q);
 	const present = await Promise.all(page.items.map((i) => ctx.storage.exists(i.storageKey)));
 	const missing = page.items.filter((_, i) => !present[i]).map(({ storageKey: _key, ...i }) => i);
@@ -42,7 +35,7 @@ const STORAGE_PREFIX = 'places/';
  * so a file the app is still writing always has one and is never listed here. `cursor` belongs to the storage provider.
  */
 export async function findOrphanedFiles(ctx: Ctx, q: { cursor?: string; limit: number }) {
-	assertStorageOn(ctx);
+	assertStorageOn(ctx, 'Photo storage is turned off, so there is nothing to check.');
 	const page = await ctx.storage.list({ prefix: STORAGE_PREFIX, cursor: q.cursor, limit: q.limit });
 	const inUse = await ctx.repos.images.keysInUse(page.items.map((f) => f.key));
 	const orphans = page.items

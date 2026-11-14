@@ -1,7 +1,6 @@
-import { deleteImage, uploadPlaceImage } from '@tercero/core';
-import { placeIdParam } from '@tercero/shared';
+import { DomainError, deleteImage, uploadPlaceImage } from '@tercero/core';
+import { idParam, placeIdParam } from '@tercero/shared';
 import { Hono } from 'hono';
-import { HTTPException } from 'hono/http-exception';
 import type { AuthedEnv } from '../../http/context.ts';
 import { validate } from '../../http/validate.ts';
 import { assertCanRemovePending } from '../../middleware/authz.ts';
@@ -14,7 +13,7 @@ export const imagesMember = new Hono<AuthedEnv>()
 		const principal = c.get('principal');
 		const form = await c.req.parseBody();
 		const file = form.file;
-		if (!(file instanceof File)) throw new HTTPException(400, { message: 'file is required' });
+		if (!(file instanceof File)) throw new DomainError('INVALID', 'file is required');
 		const image = await uploadPlaceImage(ctx, {
 			placeId: c.req.valid('param').placeId,
 			body: new Uint8Array(await file.arrayBuffer()),
@@ -27,10 +26,10 @@ export const imagesMember = new Hono<AuthedEnv>()
 		});
 		return c.json({ ...serializeImage(ctx, image), status: image.status }, 201);
 	})
-	.delete('/:id', async (c) => {
+	.delete('/:id', validate('param', idParam), async (c) => {
 		const ctx = c.get('ctx');
-		const img = await ctx.repos.images.findById(c.req.param('id'));
-		if (!img) throw new HTTPException(404, { message: 'Image not found' });
+		const img = await ctx.repos.images.findById(c.req.valid('param').id);
+		if (!img) throw new DomainError('NOT_FOUND', 'Image not found');
 		assertCanRemovePending(c.get('principal'), {
 			ownerId: img.uploadedById,
 			isPending: img.status === 'PENDING',

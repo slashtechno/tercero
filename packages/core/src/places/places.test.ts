@@ -1,22 +1,13 @@
 import { placeListQuerySchema, placePatchSchema } from '@tercero/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { reviewSuggestion, reviewSuggestions, submitSuggestion } from '../suggestions/service.ts';
-import { fixture, hasDb } from '../test-db.ts';
+import { fixture, hasDb, placeInput } from '../test-db.ts';
 import { checkIn } from './check-in.ts';
 import { listPlaces } from './list.ts';
 import { createPlace, mergePlaces, patchPlace } from './service.ts';
 
 const details = (name: string, category: string, extra: object = {}) => ({
-	name,
-	categorySlug: category,
-	location: { lat: 10, lng: 10 },
-	description: '',
-	address: '',
-	website: '',
-	phone: '',
-	attributes: {},
-	hours: null,
-	tagSlugs: [],
+	...placeInput(name, category, { location: { lat: 10, lng: 10 } }),
 	...extra,
 });
 

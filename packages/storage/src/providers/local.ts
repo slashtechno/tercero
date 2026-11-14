@@ -22,6 +22,7 @@ export function localStorageProvider(opts: {
 	};
 	return {
 		name: 'local',
+		available: true,
 		async put(key, body) {
 			const path = safePath(key);
 			await mkdir(dirname(path), { recursive: true });

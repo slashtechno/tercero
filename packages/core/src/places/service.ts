@@ -4,6 +4,7 @@ import {
 	type PlaceDetails,
 	type PlacePatch,
 	type PlaceStatus,
+	placeTextFields,
 	pruneExceptions,
 	uniqueSlug,
 	weeklyHoursSchema,
@@ -18,8 +19,7 @@ import { type Actor, recordEvent } from './events.ts';
 /** Plain columns that need no lookup. */
 function scalarColumns(input: PlacePatch): Partial<PlaceRow> {
 	const row: Partial<PlaceRow> = {};
-	for (const key of ['name', 'description', 'address', 'website', 'phone'] as const)
-		if (input[key] !== undefined) row[key] = input[key];
+	for (const key of placeTextFields) if (input[key] !== undefined) row[key] = input[key];
 	if (input.location) {
 		row.lat = input.location.lat;
 		row.lng = input.location.lng;
@@ -61,6 +61,14 @@ export function assertNotMerged(place: { mergedIntoId: string | null }) {
 export async function placeOr404(ctx: Ctx, placeId: string) {
 	const place = await ctx.repos.places.findById(placeId);
 	if (!place) throw new DomainError('NOT_FOUND', 'Place not found');
+	return place;
+}
+
+/** A place that can receive new content (a suggestion or a photo): it exists, is not merged, and is not archived. */
+export async function placeForContent(ctx: Ctx, placeId: string) {
+	const place = await placeOr404(ctx, placeId);
+	assertNotMerged(place);
+	if (place.status === 'ARCHIVED') throw new DomainError('CONFLICT', 'This place is archived');
 	return place;
 }
 

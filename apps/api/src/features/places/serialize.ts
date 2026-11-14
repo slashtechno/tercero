@@ -33,7 +33,7 @@ export function serializePlace<
 		attributes: signedIn ? parseAmenities(attributes) : hideMemberOnly(parseAmenities(attributes)),
 		hours: parseHours(hours) as WeeklyHours | null,
 		// With storage off there are no image URLs to give out.
-		images: ctx.storage.name === 'none' ? [] : images.map((i) => serializeImage(ctx, i)),
+		images: !ctx.storage.available ? [] : images.map((i) => serializeImage(ctx, i)),
 		tags: tags.map((t) => t.tag),
 	};
 }

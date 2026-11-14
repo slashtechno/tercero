@@ -17,3 +17,14 @@ export async function followCommunity(ctx: Ctx, communityId: string, userId: str
 	await communityOr404(ctx, communityId);
 	return ctx.repos.communities.follow(communityId, userId);
 }
+
+/** Refuses while the community still has places (409). Nothing cascades. */
+export async function deleteCommunity(ctx: Ctx, id: string) {
+	const count = await ctx.repos.communities.countPlaces(id);
+	if (count > 0)
+		throw new DomainError(
+			'CONFLICT',
+			`Community still has ${count} places; archive or move them first`,
+		);
+	await ctx.repos.communities.delete(id);
+}

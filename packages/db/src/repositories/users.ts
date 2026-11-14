@@ -1,7 +1,7 @@
 import { defaultPublicName, type Role } from '@tercero/shared';
 import type { Db } from '../client.ts';
 import { Prisma } from '../generated/client.ts';
-import { dateKey, keyset, toPage } from './pagination.ts';
+import { createdAtWindow, toDatePage } from './pagination.ts';
 
 /** Profile details from the auth provider (structurally @tercero/auth's ExternalIdentity). */
 type Identity = {
@@ -79,15 +79,10 @@ export function usersRepo(db: Db) {
 		/** One page of live accounts of one auth provider, newest first, for checking them against the vendor. */
 		async listLive(provider: string, q: { cursor?: string; limit: number }) {
 			const rows = await db.user.findMany({
-				where: {
+				...createdAtWindow<Prisma.UserWhereInput>(q, 'desc', {
 					authProvider: provider,
 					deletedAt: null,
-					AND: keyset<Prisma.UserWhereInput>(q.cursor, {
-						field: 'createdAt',
-						dir: 'desc',
-						date: true,
-					}),
-				},
+				}),
 				select: {
 					id: true,
 					authSubject: true,
@@ -98,10 +93,8 @@ export function usersRepo(db: Db) {
 					role: true,
 					createdAt: true,
 				},
-				orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-				take: q.limit + 1,
 			});
-			return toPage(rows, q.limit, (u) => dateKey(u.createdAt));
+			return toDatePage(rows, q.limit);
 		},
 		/**
 		 * Copies the vendor's email and names onto a live account and stamps the sync time (also with no data, to
@@ -150,24 +143,17 @@ export function usersRepo(db: Db) {
 		},
 		async list(args: { q?: string; cursor?: string; limit: number }) {
 			const rows = await db.user.findMany({
-				where: {
+				...createdAtWindow<Prisma.UserWhereInput>(args, 'desc', {
 					...(args.q && {
 						OR: [
 							{ displayName: { contains: args.q, mode: 'insensitive' } },
 							{ email: { contains: args.q, mode: 'insensitive' } },
 						],
 					}),
-					AND: keyset<Prisma.UserWhereInput>(args.cursor, {
-						field: 'createdAt',
-						dir: 'desc',
-						date: true,
-					}),
-				},
-				orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+				}),
 				include: { _count: { select: { follows: true } } },
-				take: args.limit + 1,
 			});
-			return toPage(rows, args.limit, (u) => dateKey(u.createdAt));
+			return toDatePage(rows, args.limit);
 		},
 	};
 }

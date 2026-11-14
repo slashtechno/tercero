@@ -11,6 +11,7 @@ export function noStorageProvider(): StorageProvider {
 	};
 	return {
 		name: 'none',
+		available: false,
 		put: async () => off(),
 		delete: async () => {},
 		list: async () => off(),

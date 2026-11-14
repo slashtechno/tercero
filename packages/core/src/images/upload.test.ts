@@ -1,7 +1,7 @@
 import type { StorageProvider } from '@tercero/storage';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createPlace } from '../places/service.ts';
-import { fixture, hasDb } from '../test-db.ts';
+import { fixture, hasDb, placeInput } from '../test-db.ts';
 import { uploadPlaceImage } from './service.ts';
 
 // A tiny valid-looking JPEG header: the upload only sniffs the first bytes.
@@ -15,18 +15,7 @@ describe.skipIf(!hasDb)('uploading a photo', () => {
 		const place = await createPlace(
 			f.ctx,
 			f.community.id,
-			{
-				name: 'Upload place',
-				categorySlug: f.category.slug,
-				location: { lat: 1, lng: 1 },
-				description: '',
-				address: '',
-				website: '',
-				phone: '',
-				attributes: {},
-				hours: null,
-				tagSlugs: [],
-			},
+			placeInput('Upload place', f.category.slug),
 			null,
 			{ userId: f.staff.id },
 		);
@@ -48,6 +37,7 @@ describe.skipIf(!hasDb)('uploading a photo', () => {
 		const seen: boolean[] = [];
 		const storage = {
 			name: 'fake',
+			available: true,
 			put: async (key: string) => {
 				seen.push((await f.db.placeImage.count({ where: { storageKey: key } })) === 1);
 			},
@@ -60,6 +50,7 @@ describe.skipIf(!hasDb)('uploading a photo', () => {
 		const before = await f.db.placeImage.count({ where: { placeId } });
 		const storage = {
 			name: 'fake',
+			available: true,
 			put: async () => {
 				throw new Error('bucket down');
 			},

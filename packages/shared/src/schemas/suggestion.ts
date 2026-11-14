@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { idSchema } from './common.ts';
+import { idSchema, paginationSchema } from './common.ts';
 import { placeDetailsSchema, placePatchSchema } from './place.ts';
 
 /** Discriminated union: payload shape is fixed by `type`. Add a variant per suggestion type. */
@@ -30,9 +30,7 @@ export const suggestionReviewSchema = z.object({
 	note: z.string().trim().max(500).default(''),
 });
 
-export const suggestionQueueQuerySchema = z.object({
+export const suggestionQueueQuerySchema = paginationSchema.extend({
 	communityId: idSchema.optional(),
 	status: z.enum(['PENDING', 'APPROVED', 'REJECTED', 'WITHDRAWN']).default('PENDING'),
-	cursor: z.string().optional(),
-	limit: z.coerce.number().int().min(1).max(100).default(30),
 });

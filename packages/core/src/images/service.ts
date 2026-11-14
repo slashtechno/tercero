@@ -1,8 +1,9 @@
 import { imageLimits } from '@tercero/shared';
 import type { Ctx } from '../context.ts';
 import { DomainError } from '../errors.ts';
+import { assertStorageOn, assertUnderQuota } from '../guards.ts';
 import { notify } from '../notifications/service.ts';
-import { assertNotMerged } from '../places/service.ts';
+import { placeForContent } from '../places/service.ts';
 import { assertMove } from '../transitions.ts';
 
 /** Most photos a member may have waiting for review at once (cheap abuse limit; no in-memory rate limiter). */
@@ -38,12 +39,8 @@ export async function uploadPlaceImage(
 		autoApprove: boolean;
 	},
 ) {
-	if (ctx.storage.name === 'none')
-		throw new DomainError('UNAVAILABLE', 'Photo uploads are turned off right now.');
-	const place = await ctx.repos.places.findById(args.placeId);
-	if (!place) throw new DomainError('NOT_FOUND', 'Place not found');
-	assertNotMerged(place);
-	if (place.status === 'ARCHIVED') throw new DomainError('CONFLICT', 'This place is archived');
+	assertStorageOn(ctx, 'Photo uploads are turned off right now.');
+	await placeForContent(ctx, args.placeId);
 	if (args.body.byteLength > imageLimits.maxBytes)
 		throw new DomainError('INVALID', 'Image too large');
 	const contentType = sniffImageType(args.body);
@@ -55,13 +52,11 @@ export async function uploadPlaceImage(
 		);
 	if ((await ctx.repos.images.countForPlace(args.placeId)) >= imageLimits.maxPerPlace)
 		throw new DomainError('CONFLICT', 'This place has the maximum number of images');
-	if (
-		!args.autoApprove &&
-		(await ctx.repos.images.countPendingByUploader(args.uploadedById)) >= MAX_PENDING_IMAGES
-	)
-		throw new DomainError(
-			'RATE_LIMITED',
-			`You have ${MAX_PENDING_IMAGES} photos waiting for review. Please try again once some are reviewed.`,
+	if (!args.autoApprove)
+		assertUnderQuota(
+			await ctx.repos.images.countPendingByUploader(args.uploadedById),
+			MAX_PENDING_IMAGES,
+			'photos',
 		);
 
 	const ext = contentType.split('/')[1];

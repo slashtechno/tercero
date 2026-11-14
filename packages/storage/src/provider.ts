@@ -4,6 +4,8 @@
  */
 export interface StorageProvider {
 	readonly name: string;
+	/** False only when photo storage is turned off. Callers check this, never the provider name. */
+	readonly available: boolean;
 	put(key: string, body: Uint8Array, contentType: string): Promise<void>;
 	delete(key: string): Promise<void>;
 	/** One page of the objects under `prefix`, in key order. `cursor` is whatever the previous page returned. */

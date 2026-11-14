@@ -1,6 +1,10 @@
-import { idSchema, paginationSchema, parseNotification, renderNotification } from '@tercero/shared';
+import {
+	notificationReadSchema,
+	paginationSchema,
+	parseNotification,
+	renderNotification,
+} from '@tercero/shared';
 import { Hono } from 'hono';
-import { z } from 'zod';
 import type { AuthedEnv } from '../../http/context.ts';
 import { validate } from '../../http/validate.ts';
 
@@ -27,13 +31,9 @@ export const notificationsMember = new Hono<AuthedEnv>()
 		}),
 	)
 	/** Omit `ids` to mark everything read. */
-	.post(
-		'/read',
-		validate('json', z.object({ ids: z.array(idSchema).max(100).optional() })),
-		async (c) => {
-			await c
-				.get('ctx')
-				.repos.notifications.markRead(c.get('principal').userId, c.req.valid('json').ids);
-			return c.json({ ok: true });
-		},
-	);
+	.post('/read', validate('json', notificationReadSchema), async (c) => {
+		await c
+			.get('ctx')
+			.repos.notifications.markRead(c.get('principal').userId, c.req.valid('json').ids);
+		return c.json({ ok: true });
+	});

@@ -8,6 +8,9 @@ export const slugSchema = z
 	.max(64)
 	.regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'lowercase letters, numbers and dashes');
 
+/** `:id` in a path. Validating it keeps a bad id a 400 instead of a database error. */
+export const idParam = z.object({ id: idSchema });
+
 export const paginationSchema = z.object({
 	cursor: z
 		.string()

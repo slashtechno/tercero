@@ -32,5 +32,5 @@ export const maintenanceAdmin = new Hono<AuthedEnv>()
 	)
 	.delete('/files', validate('json', z.object({ key: z.string().min(1).max(500) })), async (c) => {
 		await deleteOrphanedFile(c.get('ctx'), c.req.valid('json').key);
-		return c.json({ ok: true });
+		return c.body(null, 204);
 	});

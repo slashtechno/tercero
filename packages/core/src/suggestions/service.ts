@@ -2,15 +2,10 @@ import { distanceKm, type SuggestionInput, suggestionInputSchema } from '@tercer
 import { communityOr404 } from '../communities/service.ts';
 import type { Ctx } from '../context.ts';
 import { DomainError } from '../errors.ts';
+import { assertUnderQuota } from '../guards.ts';
 import { notify } from '../notifications/service.ts';
 import type { Actor } from '../places/events.ts';
-import {
-	assertNotMerged,
-	createPlace,
-	patchPlace,
-	placeOr404,
-	setPlaceStatus,
-} from '../places/service.ts';
+import { createPlace, patchPlace, placeForContent, setPlaceStatus } from '../places/service.ts';
 import { assertMove } from '../transitions.ts';
 
 const TRUST_PER_APPROVAL = 1;
@@ -18,19 +13,17 @@ const TRUST_PER_APPROVAL = 1;
 export const MAX_PENDING_SUGGESTIONS = 20;
 
 export async function submitSuggestion(ctx: Ctx, input: SuggestionInput, submittedById: string) {
-	if ((await ctx.repos.suggestions.countPending(submittedById)) >= MAX_PENDING_SUGGESTIONS)
-		throw new DomainError(
-			'RATE_LIMITED',
-			`You have ${MAX_PENDING_SUGGESTIONS} suggestions waiting for review. Please try again once some are reviewed.`,
-		);
+	assertUnderQuota(
+		await ctx.repos.suggestions.countPending(submittedById),
+		MAX_PENDING_SUGGESTIONS,
+		'suggestions',
+	);
 	let communityId: string;
 	let placeId: string | null = null;
 	if (input.type === 'NEW_PLACE') {
 		communityId = (await communityOr404(ctx, input.communityId)).id;
 	} else {
-		const place = await placeOr404(ctx, input.placeId);
-		assertNotMerged(place);
-		if (place.status === 'ARCHIVED') throw new DomainError('CONFLICT', 'This place is archived');
+		const place = await placeForContent(ctx, input.placeId);
 		communityId = place.communityId;
 		placeId = place.id;
 	}

@@ -1,7 +1,7 @@
 import type { ImageStatus } from '@tercero/shared';
 import type { Db } from '../client.ts';
 import type { Prisma } from '../generated/client.ts';
-import { dateKey, keyset, toPage } from './pagination.ts';
+import { createdAtWindow, toDatePage } from './pagination.ts';
 
 export function imagesRepo(db: Db) {
 	return {
@@ -27,13 +27,7 @@ export function imagesRepo(db: Db) {
 		/** One page of every photo record, newest first, for checking that its file still exists in storage. */
 		async listForFileCheck(q: { cursor?: string; limit: number }) {
 			const rows = await db.placeImage.findMany({
-				where: {
-					AND: keyset<Prisma.PlaceImageWhereInput>(q.cursor, {
-						field: 'createdAt',
-						dir: 'desc',
-						date: true,
-					}),
-				},
+				...createdAtWindow<Prisma.PlaceImageWhereInput>(q, 'desc', {}),
 				select: {
 					id: true,
 					status: true,
@@ -41,10 +35,8 @@ export function imagesRepo(db: Db) {
 					createdAt: true,
 					place: { select: { name: true, slug: true, community: { select: { slug: true } } } },
 				},
-				orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-				take: q.limit + 1,
 			});
-			return toPage(rows, q.limit, (i) => dateKey(i.createdAt));
+			return toDatePage(rows, q.limit);
 		},
 		/** The subset of `keys` that some photo record points at. */
 		async keysInUse(keys: string[]) {
@@ -63,15 +55,10 @@ export function imagesRepo(db: Db) {
 		/** Oldest first; `communityId` narrows it (a filter, not a permission). */
 		async listPending(q: { communityId?: string; cursor?: string; limit: number }) {
 			const rows = await db.placeImage.findMany({
-				where: {
+				...createdAtWindow<Prisma.PlaceImageWhereInput>(q, 'asc', {
 					status: 'PENDING',
 					...(q.communityId && { place: { communityId: q.communityId } }),
-					AND: keyset<Prisma.PlaceImageWhereInput>(q.cursor, {
-						field: 'createdAt',
-						dir: 'asc',
-						date: true,
-					}),
-				},
+				}),
 				include: {
 					place: {
 						select: {
@@ -82,10 +69,8 @@ export function imagesRepo(db: Db) {
 						},
 					},
 				},
-				orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-				take: q.limit + 1,
 			});
-			return toPage(rows, q.limit, (i) => dateKey(i.createdAt));
+			return toDatePage(rows, q.limit);
 		},
 		setStatus(id: string, status: ImageStatus) {
 			return db.placeImage.update({ where: { id }, data: { status } });

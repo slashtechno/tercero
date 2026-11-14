@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { fixture, hasDb } from '../test-db.ts';
+import { fixture, hasDb, placeInput } from '../test-db.ts';
 import {
 	MAX_PENDING_SUGGESTIONS,
 	reviewSuggestion,
@@ -22,18 +22,10 @@ describe.skipIf(!hasDb)('suggestions service', () => {
 				type: 'NEW_PLACE',
 				communityId: f.community.id,
 				note: '',
-				payload: {
-					name: 'Corner Café',
-					categorySlug: f.category.slug,
+				payload: placeInput('Corner Café', f.category.slug, {
 					location: { lat: 1, lng: 2 },
-					description: '',
-					address: '',
-					website: '',
-					phone: '',
 					attributes: { wifi: true },
-					hours: null,
-					tagSlugs: [],
-				},
+				}),
 			},
 			f.user.id,
 		);
@@ -78,18 +70,7 @@ describe.skipIf(!hasDb)('suggestions service', () => {
 				type: 'NEW_PLACE',
 				communityId: f.community.id,
 				note: '',
-				payload: {
-					name: 'Race Track Diner',
-					categorySlug: f.category.slug,
-					location: { lat: 3, lng: 4 },
-					description: '',
-					address: '',
-					website: '',
-					phone: '',
-					attributes: {},
-					hours: null,
-					tagSlugs: [],
-				},
+				payload: placeInput('Race Track Diner', f.category.slug, { location: { lat: 3, lng: 4 } }),
 			},
 			f.user.id,
 		);

@@ -1,4 +1,12 @@
-import { boundingBox, type PlaceListQuery, type PlaceStatus, parseLatLng } from '@tercero/shared';
+import {
+	boundingBox,
+	type PlaceDetails,
+	type PlaceListQuery,
+	type PlaceStatus,
+	type PlaceTextField,
+	parseAmenityFilter,
+	parseLatLng,
+} from '@tercero/shared';
 import type { Db } from '../client.ts';
 import type { Prisma } from '../generated/client.ts';
 import { keyset, toPage } from './pagination.ts';
@@ -33,16 +41,11 @@ export const placeDetailInclude = {
 } satisfies Prisma.PlaceInclude;
 
 /** Column values for create/update; tags handled separately. */
-export type PlaceRow = {
-	name: string;
+export type PlaceRow = Pick<PlaceDetails, PlaceTextField> & {
 	slug: string;
 	categoryId: string;
-	description: string;
-	address: string;
 	lat: number;
 	lng: number;
-	website: string;
-	phone: string;
 	attributes: Prisma.InputJsonValue;
 	/** Prisma.DbNull clears the hours (unknown). */
 	hours: Prisma.InputJsonValue | typeof Prisma.DbNull;
@@ -62,10 +65,8 @@ export function toPrefixTsQuery(q: string): string | null {
 function amenityFilters(raw: PlaceListQuery['amenity']): Prisma.PlaceWhereInput[] {
 	const list = raw === undefined ? [] : Array.isArray(raw) ? raw : [raw];
 	return list.flatMap((entry) => {
-		const [key, value] = entry.split('=');
-		if (!key) return [];
-		const parsed = value === 'true' ? true : value === 'false' ? false : (value ?? true);
-		return [{ attributes: { path: [key], equals: parsed } }];
+		const filter = parseAmenityFilter(entry);
+		return filter ? [{ attributes: { path: [filter.key], equals: filter.value } }] : [];
 	});
 }
 

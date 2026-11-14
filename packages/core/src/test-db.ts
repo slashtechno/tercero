@@ -1,5 +1,6 @@
 import { getDb } from '@tercero/db';
 import type { EmailMessage } from '@tercero/notify';
+import type { PlaceDetails } from '@tercero/shared';
 import { type Ctx, createCtx } from './context.ts';
 
 /**
@@ -8,6 +9,25 @@ import { type Ctx, createCtx } from './context.ts';
  * Tests are skipped when DATABASE_URL is not set (see `describe.skipIf`).
  */
 export const hasDb = Boolean(process.env.DATABASE_URL);
+
+/** A complete place payload with empty optional fields. `extra` overrides any of them. */
+export const placeInput = (
+	name: string,
+	categorySlug: string,
+	extra: Partial<PlaceDetails> = {},
+): PlaceDetails => ({
+	name,
+	categorySlug,
+	location: { lat: 1, lng: 1 },
+	description: '',
+	address: '',
+	website: '',
+	phone: '',
+	attributes: {},
+	hours: null,
+	tagSlugs: [],
+	...extra,
+});
 
 export async function fixture(prefix: string) {
 	/** Emails "sent" during the test, instead of printing them. */

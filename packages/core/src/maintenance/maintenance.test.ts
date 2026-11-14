@@ -7,7 +7,7 @@ import { createStorageProvider, type StorageProvider } from '@tercero/storage';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createCtx } from '../context.ts';
 import { createPlace } from '../places/service.ts';
-import { fixture, hasDb } from '../test-db.ts';
+import { fixture, hasDb, placeInput } from '../test-db.ts';
 import {
 	deleteOrphanedFile,
 	findOrphanedAccounts,
@@ -95,6 +95,7 @@ describe.skipIf(!hasDb)('maintenance: photos whose file is missing', () => {
 	const stored = new Set<string>();
 	const storage = {
 		name: 'fake',
+		available: true,
 		exists: async (key: string) => stored.has(key),
 	} as unknown as StorageProvider;
 
@@ -103,18 +104,7 @@ describe.skipIf(!hasDb)('maintenance: photos whose file is missing', () => {
 		const place = await createPlace(
 			f.ctx,
 			f.community.id,
-			{
-				name: 'Photo place',
-				categorySlug: f.category.slug,
-				location: { lat: 1, lng: 1 },
-				description: '',
-				address: '',
-				website: '',
-				phone: '',
-				attributes: {},
-				hours: null,
-				tagSlugs: [],
-			},
+			placeInput('Photo place', f.category.slug),
 			null,
 			{ userId: f.staff.id },
 		);
@@ -180,18 +170,7 @@ describe.skipIf(!hasDb)('maintenance: stored files with no photo record', () => 
 		const place = await createPlace(
 			f.ctx,
 			f.community.id,
-			{
-				name: 'File place',
-				categorySlug: f.category.slug,
-				location: { lat: 1, lng: 1 },
-				description: '',
-				address: '',
-				website: '',
-				phone: '',
-				attributes: {},
-				hours: null,
-				tagSlugs: [],
-			},
+			placeInput('File place', f.category.slug),
 			null,
 			{ userId: f.staff.id },
 		);

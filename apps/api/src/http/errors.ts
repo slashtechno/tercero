@@ -43,6 +43,8 @@ export function onError(err: Error, c: Context) {
 	if (err instanceof Prisma.PrismaClientKnownRequestError) {
 		if (err.code === 'P2003')
 			return fail(c, 409, 'IN_USE', 'Record is referenced by other data and cannot be deleted');
+		// P2023: a malformed value (for example an id that is not a UUID). A safety net: routes validate ids first.
+		if (err.code === 'P2023') return fail(c, 400, 'VALIDATION', 'Invalid request');
 		if (err.code === 'P2025') return fail(c, 404, 'NOT_FOUND', 'Record not found');
 		if (err.code === 'P2002')
 			return fail(c, 409, 'CONFLICT', 'A record with the same unique value already exists');

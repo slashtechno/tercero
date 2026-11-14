@@ -20,6 +20,28 @@ export function toPage<T extends { id: string }>(
 export const dateKey = (d: Date) => d.toISOString();
 const asDate = (key: CursorKey) => new Date(String(key));
 
+/** One page of rows newest-first or oldest-first by `createdAt`: the cursor-aware `where`, `orderBy` and `take` for `findMany`. */
+export function createdAtWindow<Where>(
+	q: { cursor?: string; limit: number },
+	dir: 'asc' | 'desc',
+	where: Where,
+	/** The tie-breaker column. Only a table without its own `id` (favorites) sets it. */
+	idField = 'id',
+) {
+	return {
+		where: {
+			...where,
+			AND: keyset<Where>(q.cursor, { field: 'createdAt', dir, date: true, idField }),
+		},
+		orderBy: [{ createdAt: dir }, { [idField]: dir }] as [{ createdAt: typeof dir }, never],
+		take: q.limit + 1,
+	};
+}
+
+/** `toPage` for rows that `createdAtWindow` fetched. */
+export const toDatePage = <T extends { id: string; createdAt: Date }>(rows: T[], limit: number) =>
+	toPage(rows, limit, (r) => dateKey(r.createdAt));
+
 /**
  * Rows strictly after `cursor` in an order of (`field`, `idField`) in direction `dir`, as a list to spread
  * into `AND`. No cursor → no condition. The cursor row itself need not exist any more.

@@ -1,14 +1,14 @@
-import type { PlaceDetails } from '@tercero/shared';
-import { parseAmenities, parseHours } from '@tercero/shared';
+import {
+	type PlaceDetails,
+	type PlaceTextField,
+	parseAmenities,
+	parseHours,
+	placeTextFields,
+} from '@tercero/shared';
 
-type PlaceWithRelations = {
-	name: string;
-	description: string;
-	address: string;
+type PlaceWithRelations = Pick<PlaceDetails, PlaceTextField> & {
 	lat: number;
 	lng: number;
-	website: string;
-	phone: string;
 	attributes: unknown;
 	hours: unknown;
 	category: { slug: string };
@@ -18,13 +18,12 @@ type PlaceWithRelations = {
 /** A stored place in the same shape members submit (placeDetailsSchema). Used for diffs and history. */
 export function toDetails(p: PlaceWithRelations): PlaceDetails {
 	return {
-		name: p.name,
+		...(Object.fromEntries(placeTextFields.map((k) => [k, p[k]])) as Pick<
+			PlaceDetails,
+			PlaceTextField
+		>),
 		categorySlug: p.category.slug,
-		description: p.description,
-		address: p.address,
 		location: { lat: p.lat, lng: p.lng },
-		website: p.website,
-		phone: p.phone,
 		attributes: parseAmenities(p.attributes),
 		hours: parseHours(p.hours),
 		tagSlugs: p.tags.map((t) => t.tag.slug),

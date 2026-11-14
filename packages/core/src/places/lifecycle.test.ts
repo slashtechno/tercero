@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { submitSuggestion } from '../suggestions/service.ts';
-import { fixture, hasDb } from '../test-db.ts';
+import { fixture, hasDb, placeInput } from '../test-db.ts';
 import { setUserRole } from '../users/service.ts';
 import { createPlace, mergePlaces, patchPlace, setPlaceStatus } from './service.ts';
 
@@ -9,24 +9,7 @@ describe.skipIf(!hasDb)('place lifecycle', () => {
 	let f: Awaited<ReturnType<typeof fixture>>;
 	const actor = () => ({ userId: f.staff.id });
 	const make = (name: string) =>
-		createPlace(
-			f.ctx,
-			f.community.id,
-			{
-				name,
-				categorySlug: f.category.slug,
-				location: { lat: 1, lng: 1 },
-				description: '',
-				address: '',
-				website: '',
-				phone: '',
-				attributes: {},
-				hours: null,
-				tagSlugs: [],
-			},
-			null,
-			actor(),
-		);
+		createPlace(f.ctx, f.community.id, placeInput(name, f.category.slug), null, actor());
 	beforeAll(async () => {
 		f = await fixture(`life${Date.now()}`);
 	});
