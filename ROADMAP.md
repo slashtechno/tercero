@@ -25,15 +25,10 @@ What to build next, and why people would use the app because of it. Not a change
 - **Touches:** web `+server.ts` route (skipped in the Capacitor build), place page head.
 
 ## Next
-### Still accurate?
-- **What:** ask a member who is at or near a place whether hours and amenities are still right. One tap to confirm.
-- **Why:** stale data is why people stop trusting a directory.
-- **Touches:** check-ins in `packages/core`, place page.
-
-### Share cards
-- **What:** a link to a place shows its name, photo and open state in chat apps.
-- **Why:** sharing is how a local app grows.
-- **Touches:** web head tags; optionally `@vercel/og`.
+### Ask nearby members to confirm
+- **What:** when a member is at or near a place, ask whether the hours and amenities are still right. Today they must open the place and tap *Confirm*.
+- **Why:** stale data is why people stop trusting a directory. A prompt gets far more confirmations than a button nobody notices.
+- **Touches:** place page, `lib/platform` location, `packages/core` check-ins.
 
 ### Staff publish in one step
 - **What:** a *Publish now* option on the suggest form for moderators and admins. It runs the same approval code.
