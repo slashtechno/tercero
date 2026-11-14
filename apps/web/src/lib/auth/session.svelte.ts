@@ -11,6 +11,8 @@ class Session {
 	displayName = $state<string | null>(null);
 	getToken: () => Promise<string | null> = async () => null;
 	signOut: () => Promise<void> = async () => {};
+	/** Opens the provider's own account screen (email, password, devices). Null when the provider has none. */
+	manageAccount: (() => void) | null = $state(null);
 	/** Extra headers the provider needs (dev provider uses x-dev-user). */
 	extraHeaders: () => Record<string, string> = () => ({});
 

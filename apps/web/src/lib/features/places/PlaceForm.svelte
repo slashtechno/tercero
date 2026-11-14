@@ -21,6 +21,8 @@ type Props = {
 	tags: Tag[];
 	initial?: Partial<PlaceDetails>;
 	defaultCenter: { lat: number; lng: number };
+	/** The community's timezone: opening hours and special dates are in it. */
+	timezone: string;
 	submitLabel: string;
 	partial?: boolean;
 	/** Scrolls to and highlights a section on open, e.g. "Wrong location?" links. */
@@ -34,6 +36,7 @@ let {
 	tags,
 	initial = {},
 	defaultCenter,
+	timezone,
 	submitLabel,
 	partial = false,
 	focus,
@@ -166,7 +169,7 @@ async function submit(e: SubmitEvent) {
 		</Section>
 	</Sections>
 	<AmenityFields bind:value={attributes} />
-	<HoursFields bind:value={hours} />
+	<HoursFields bind:value={hours} {timezone} />
 	{#if tags.length}
 		<div>
 			<p class="mb-2 text-sm font-medium">Tags</p>

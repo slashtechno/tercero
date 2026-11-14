@@ -9,6 +9,7 @@ import PlaceCard from '$features/places/PlaceCard.svelte';
 import Appearance from '$features/profile/Appearance.svelte';
 import DeleteAccount from '$features/profile/DeleteAccount.svelte';
 import ProfileSettings from '$features/profile/ProfileSettings.svelte';
+import SignInAccount from '$features/profile/SignInAccount.svelte';
 import SuggestionCard from '$features/suggestions/SuggestionCard.svelte';
 import { api, unwrap } from '$lib/api/client.ts';
 import { Paged } from '$lib/api/paged.svelte.ts';
@@ -113,6 +114,7 @@ async function withdraw(id: string) {
 	{:else}
 		<section class="space-y-8">
 			{#if me.user}<ProfileSettings />{:else}<Spinner />{/if}
+			<SignInAccount />
 			<Appearance />
 			<div>
 				<h2 class="mb-2 font-medium">Communities you follow</h2>

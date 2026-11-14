@@ -20,6 +20,7 @@ $effect(() => {
 	session.signOut = async () => {
 		await ctx.clerk?.signOut();
 	};
+	session.manageAccount = () => ctx.clerk?.openUserProfile();
 	session.extraHeaders = () => ({});
 });
 </script>

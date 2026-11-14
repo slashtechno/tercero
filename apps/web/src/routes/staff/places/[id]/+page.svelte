@@ -78,7 +78,7 @@ const canMerge = $derived(place && !place.mergedIntoId && place.status !== 'ARCH
 	<!-- Hidden rather than unmounted, so peeking at History keeps unsaved edits. -->
 	<div class:hidden={tab !== 'edit'}>
 		{#key saves}
-			<PlaceForm {categories} {tags} partial initial={toDetails(place)} defaultCenter={{ lat: place.lat, lng: place.lng }} submitLabel="Save changes" onsubmit={save} />
+			<PlaceForm {categories} {tags} partial initial={toDetails(place)} defaultCenter={{ lat: place.lat, lng: place.lng }} timezone={place.community.timezone} submitLabel="Save changes" onsubmit={save} />
 		{/key}
 	</div>
 	{#if tab === 'history'}

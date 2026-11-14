@@ -11,13 +11,18 @@ import {
 } from '@tercero/shared';
 import { plural } from '$lib/format/text.ts';
 import { Button, Input, Section, Sections, Segmented } from '$ui';
+import IntervalsEditor from './IntervalsEditor.svelte';
 
 const hoursChoices = [
 	{ value: '', label: 'Unknown' },
 	{ value: 'set', label: 'Set hours' },
 ];
 
-let { value = $bindable<WeeklyHours | null>(null) }: { value?: WeeklyHours | null } = $props();
+// Dates are the community's, so "today" is too (an editor in another zone would otherwise be a day off).
+let {
+	value = $bindable<WeeklyHours | null>(null),
+	timezone,
+}: { value?: WeeklyHours | null; timezone: string } = $props();
 
 // Switching to Unknown keeps what was entered, so a mis-tap on the switch loses nothing.
 let stashed: WeeklyHours | null = null;
@@ -39,18 +44,13 @@ const empty = (): WeeklyHours => ({
 const setDay = (d: Weekday, intervals: HoursInterval[]) => {
 	if (value) value = { ...value, [d]: intervals };
 };
-const edit = (d: Weekday, i: number, key: 'open' | 'close', v: string) =>
-	setDay(
-		d,
-		(value?.[d] ?? []).map((it, j) => (j === i ? { ...it, [key]: v } : it)),
-	);
 const copyMondayToWeekdays = () => {
 	if (!value) return;
 	const mon = value.mon;
 	value = { ...value, tue: mon, wed: mon, thu: mon, fri: mon };
 };
 
-const todayYmd = () => localTime(new Date(), Intl.DateTimeFormat().resolvedOptions().timeZone).date;
+const todayYmd = () => localTime(new Date(), timezone).date;
 const editException = (i: number, patch: Partial<HoursException>) => {
 	if (!value) return;
 	value = {
@@ -70,10 +70,6 @@ const addException = () => {
 		exceptions: [...value.exceptions, { from: today, to: today, intervals: [], note: '' }],
 	};
 };
-const editExceptionTime = (i: number, key: 'open' | 'close', v: string) => {
-	const first = value?.exceptions[i]?.intervals[0] ?? { open: '09:00', close: '17:00' };
-	editException(i, { intervals: [{ ...first, [key]: v }] });
-};
 </script>
 
 <Sections>
@@ -84,17 +80,7 @@ const editExceptionTime = (i: number, key: 'open' | 'close', v: string) => {
 		{#each weekdays as d (d)}
 			<div class="flex flex-wrap items-center gap-2 text-sm">
 				<span class="w-10 font-medium">{weekdayLabels[d]}</span>
-				{#if value[d].length === 0}
-					<span class="text-ink-muted">Closed</span>
-					<Button type="button" size="sm" variant="ghost" aria-label="Set {weekdayLabels[d]} hours" onclick={() => setDay(d, [{ open: '09:00', close: '17:00' }])}>Set hours</Button>
-				{:else}
-					{#each value[d] as it, i (i)}
-						<Input type="time" value={it.open} class="w-28 py-1.5" aria-label="{weekdayLabels[d]} opens" oninput={(e) => edit(d, i, 'open', e.currentTarget.value)} />
-						<span>–</span>
-						<Input type="time" value={it.close} class="w-28 py-1.5" aria-label="{weekdayLabels[d]} closes" oninput={(e) => edit(d, i, 'close', e.currentTarget.value)} />
-					{/each}
-					<Button type="button" size="sm" variant="ghost" aria-label="Mark {weekdayLabels[d]} closed" onclick={() => setDay(d, [])}>Mark closed</Button>
-				{/if}
+				<IntervalsEditor intervals={value[d]} label={weekdayLabels[d]} onchange={(v) => setDay(d, v)} />
 			</div>
 		{/each}
 		<p class="text-xs text-ink-muted">A closing time before the opening time runs past midnight; 00:00–00:00 is 24 hours.</p>
@@ -112,15 +98,7 @@ const editExceptionTime = (i: number, key: 'open' | 'close', v: string) => {
 						<Button type="button" size="sm" variant="ghost" aria-label="Remove special hours" onclick={() => removeException(i)}>Remove</Button>
 					</div>
 					<div class="flex flex-wrap items-center gap-2">
-						{#if ex.intervals.length === 0}
-							<span class="text-ink-muted">Closed</span>
-							<Button type="button" size="sm" variant="ghost" aria-label="Set special hours" onclick={() => editException(i, { intervals: [{ open: '09:00', close: '17:00' }] })}>Set hours</Button>
-						{:else}
-							<Input type="time" value={ex.intervals[0]?.open ?? '09:00'} class="w-28 py-1.5" aria-label="Special hours open" oninput={(e) => editExceptionTime(i, 'open', e.currentTarget.value)} />
-							<span>–</span>
-							<Input type="time" value={ex.intervals[0]?.close ?? '17:00'} class="w-28 py-1.5" aria-label="Special hours close" oninput={(e) => editExceptionTime(i, 'close', e.currentTarget.value)} />
-							<Button type="button" size="sm" variant="ghost" aria-label="Mark special hours closed" onclick={() => editException(i, { intervals: [] })}>Mark closed</Button>
-						{/if}
+						<IntervalsEditor intervals={ex.intervals} label="special hours" onchange={(v) => editException(i, { intervals: v })} />
 					</div>
 					<Input value={ex.note} placeholder="Note (for example, public holiday)" class="py-1.5" aria-label="Special hours note" oninput={(e) => editException(i, { note: e.currentTarget.value })} />
 				</div>

@@ -119,7 +119,17 @@ await syncFragment('docs/configuration.md', 'config', configTable());
 await syncFragment('docs/roles-and-auth.md', 'roles', rolesTable());
 await syncFragment('docs/architecture.md', 'modules', modulesTable());
 
-/** Every `backticked/repo/path` in the docs must exist. Placeholders (<x>, [x], *, …) and build output (`build*`) are skipped. */
+/** True for a path `.gitignore` covers (for example `mobile/ios`): generated on a developer machine, so absent in CI. */
+const isGitIgnored = (path: string) =>
+	// The slash form matches `.gitignore` entries that end in `/`, which git only applies to directories it can see.
+	[path, `${path}/`].some(
+		(p) => Bun.spawnSync(['git', 'check-ignore', '-q', p], { cwd: root }).exitCode === 0,
+	);
+
+/**
+ * Every `backticked/repo/path` in the docs must exist. Placeholders (<x>, [x], *, …), build output (`build*`) and
+ * git-ignored paths are skipped.
+ */
 async function checkPaths() {
 	const roots = /^(apps|packages|tools|scripts|docs|mobile|\.github)\//;
 	const files = [
@@ -133,7 +143,7 @@ async function checkPaths() {
 		for (const m of text.matchAll(/`([^`\s]+)`/g)) {
 			const path = (m[1] ?? '').replace(/[:#(].*$/, '').replace(/\/$/, '');
 			if (!roots.test(path) || /[<>[\]*…{}]|\/build/.test(path)) continue;
-			if (!existsSync(resolve(root, path))) {
+			if (!existsSync(resolve(root, path)) && !isGitIgnored(path)) {
 				stale++;
 				console.error(`✖ ${file} mentions ${path}, which does not exist`);
 			}

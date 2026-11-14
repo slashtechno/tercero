@@ -33,7 +33,7 @@ async function submit(details: Partial<PlaceDetails>) {
 {#if !session.signedIn}
 	<SignInPrompt action="suggest a place" />
 {:else}
-	<PlaceForm categories={data.categories} tags={data.tags} defaultCenter={{ lat: data.community.lat, lng: data.community.lng }} submitLabel="Submit for review" onsubmit={submit}>
+	<PlaceForm categories={data.categories} tags={data.tags} defaultCenter={{ lat: data.community.lat, lng: data.community.lng }} timezone={data.community.timezone} submitLabel="Submit for review" onsubmit={submit}>
 		<Field label="Note for moderators (optional)"><Textarea bind:value={note} maxlength={500} placeholder="How do you know this place?" /></Field>
 	</PlaceForm>
 {/if}

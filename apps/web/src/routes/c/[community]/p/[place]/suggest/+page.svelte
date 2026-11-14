@@ -57,6 +57,7 @@ async function submitClosed(e: SubmitEvent) {
 			initial={toDetails(place)}
 			focus={page.url.searchParams.get('focus') === 'location' ? 'location' : undefined}
 			defaultCenter={{ lat: place.lat, lng: place.lng }}
+			timezone={place.community.timezone}
 			submitLabel="Submit update"
 			onsubmit={submitUpdate}
 		>

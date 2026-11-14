@@ -88,7 +88,7 @@ Four edits, and the compiler lists what is missing:
 2. **API:** one `case` in `packages/auth/src/factory.ts`, plus its variables in `packages/config/src/spec.ts`
    (then `bun run docs:generate`).
 3. **Web:** a `Root` and a `Form` component in `apps/web/src/lib/auth/providers/`, one branch in that folder's
-   `index.ts`, and the name in `WebAuthProvider` (`apps/web/src/lib/auth/config.ts`). `Root` pushes state into `session`.
+   `index.ts`, and the name in `WebAuthProvider` (`apps/web/src/lib/auth/config.ts`). `Root` pushes state into `session`. If the vendor has an account screen, also set `session.manageAccount`; Me → Settings then shows a *Manage* button for it.
 4. **Existing users:** accounts are keyed by `(User.authProvider, User.authSubject)`. A new vendor issues new
    subjects, so match old rows by email and update both columns before you switch, or everyone becomes a new member.
    Admins keep access if the same address is in `ADMIN_EMAILS`.
