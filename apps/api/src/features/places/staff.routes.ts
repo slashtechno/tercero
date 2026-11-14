@@ -1,5 +1,7 @@
 import {
 	communityOr404,
+	createPlace,
+	DomainError,
 	listPlaces,
 	mergePlaces,
 	patchPlace,
@@ -10,6 +12,7 @@ import {
 	idParam,
 	idSchema,
 	paginationSchema,
+	placeCreateSchema,
 	placeListQuerySchema,
 	placeMergeSchema,
 	placePatchSchema,
@@ -25,7 +28,7 @@ import { serializePlace } from './serialize.ts';
 
 const communityQuery = z.object({ communityId: idSchema });
 
-/** Mounted at /staff/places. Moderators edit directly; members go via suggestions. */
+/** Mounted at /staff/places. Moderators create and edit directly; members go via suggestions. */
 export const placesStaff = new Hono<AuthedEnv>()
 	.get(
 		'/',
@@ -33,6 +36,9 @@ export const placesStaff = new Hono<AuthedEnv>()
 		async (c) => {
 			const ctx = c.get('ctx');
 			const { communityId } = c.req.valid('query');
+			// Opening hours are in each community's timezone, so "open now" needs one community.
+			if (!communityId && c.req.valid('query').openNow === 'true')
+				throw new DomainError('INVALID', 'Pick a community to filter by open now');
 			const community = communityId ? await communityOr404(ctx, communityId) : null;
 			const page = await listPlaces(ctx, community, c.req.valid('query'), {
 				includeUnpublished: true,
@@ -49,6 +55,13 @@ export const placesStaff = new Hono<AuthedEnv>()
 			'Content-Type': 'text/csv; charset=utf-8',
 			'Content-Disposition': `attachment; filename="${community.slug}-places.csv"`,
 		});
+	})
+	.post('/', validate('json', placeCreateSchema), async (c) => {
+		const ctx = c.get('ctx');
+		const { userId } = c.get('principal');
+		const { communityId, place } = c.req.valid('json');
+		const created = await createPlace(ctx, communityId, place, userId, { userId });
+		return c.json(serializePlace(ctx, created, true), 201);
 	})
 	.get('/:id', validate('param', idParam), async (c) =>
 		c.json(

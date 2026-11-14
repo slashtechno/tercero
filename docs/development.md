@@ -18,8 +18,8 @@ bun run dev                      # web on http://localhost:5173, api on :8787
 ```
 
 Open http://localhost:5173 and sign in on the **Me** tab with any name. To try the review side, run
-`bun run db:grant-admin <name>` and reload. A **Staff** tab appears. Add a place from a community page, then approve it
-under Staff.
+`bun run db:grant-admin <name>` and reload. A **Staff** tab appears. Add a place from a community page. As staff it
+publishes at once; a member's suggestion waits under Staff.
 
 The Docker database uses port **5433**, so it does not clash with a Postgres already on 5432. Dev sign-in starts only when every `API_CORS_ORIGINS`
 entry is localhost or a private-network address, so you can test on a phone over the LAN. Photos are off until `STORAGE_PROVIDER=local` is set in `.env` (the sample `.env.example` leaves it commented out). To try the `s3` photo

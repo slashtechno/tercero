@@ -25,6 +25,7 @@ export type Ctx = {
 	repos: ReturnType<typeof buildRepos>;
 };
 
+/** The repositories for one database handle: the shared client, or one open transaction. */
 function buildRepos(db: Db) {
 	return {
 		users: usersRepo(db),
@@ -38,6 +39,12 @@ function buildRepos(db: Db) {
 		suggestions: suggestionsRepo(db),
 		notifications: notificationsRepo(db),
 	};
+}
+
+/** The same context with every repository running inside `tx`. */
+export function scopedCtx(ctx: Ctx, tx: Parameters<Parameters<Db['$transaction']>[0]>[0]): Ctx {
+	const db = tx as Db;
+	return { ...ctx, db, repos: buildRepos(db) };
 }
 
 export function createCtx(

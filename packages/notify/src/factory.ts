@@ -8,7 +8,7 @@ export function createEmailProvider(env: NodeJS.ProcessEnv = process.env): Email
 	const name = readVar('EMAIL_PROVIDER', env);
 	switch (name) {
 		case 'log':
-			return logEmailProvider();
+			return logEmailProvider(readVar('NODE_ENV', env) !== 'production');
 		case 'resend':
 			return resendEmailProvider({
 				apiKey: requireVar('RESEND_API_KEY', env),

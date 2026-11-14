@@ -48,6 +48,7 @@ model User {
   /// Incremented on approved suggestions; drives auto-approve thresholds in triage policy.
   trustScore         Int       @default(0)
   createdAt          DateTime  @default(now())
+  /// Also touched by core `withUserLock`, so it is not "last profile change".
   updatedAt          DateTime  @updatedAt
   deletedAt          DateTime?
   /// Last time (or attempt) to copy email and names from the auth vendor; refreshed lazily, see core resolveCaller.

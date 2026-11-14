@@ -96,4 +96,19 @@ describe.skipIf(!hasDb)('suggestions service', () => {
 		for (let i = 0; i < MAX_PENDING_SUGGESTIONS; i++) await report();
 		await expect(report()).rejects.toMatchObject({ code: 'RATE_LIMITED' });
 	});
+
+	it('holds the cap when requests arrive at the same time', async () => {
+		const place = await f.ctx.repos.places.findBySlug(f.community.id, 'corner-cafe');
+		if (!place) throw new Error('place from first test missing');
+		const report = () =>
+			submitSuggestion(
+				f.ctx,
+				{ type: 'REPORT_CLOSED', placeId: place.id, payload: { reason: 'closed now' }, note: '' },
+				f.user.id,
+			);
+		const results = await Promise.allSettled(
+			Array.from({ length: MAX_PENDING_SUGGESTIONS + 10 }, report),
+		);
+		expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(MAX_PENDING_SUGGESTIONS);
+	});
 });

@@ -2,7 +2,7 @@ import { distanceKm, type SuggestionInput, suggestionInputSchema } from '@tercer
 import { communityOr404 } from '../communities/service.ts';
 import type { Ctx } from '../context.ts';
 import { DomainError } from '../errors.ts';
-import { assertUnderQuota } from '../guards.ts';
+import { assertUnderQuota, withUserLock } from '../guards.ts';
 import { notify } from '../notifications/service.ts';
 import type { Actor } from '../places/events.ts';
 import { createPlace, patchPlace, placeForContent, setPlaceStatus } from '../places/service.ts';
@@ -13,11 +13,6 @@ const TRUST_PER_APPROVAL = 1;
 export const MAX_PENDING_SUGGESTIONS = 20;
 
 export async function submitSuggestion(ctx: Ctx, input: SuggestionInput, submittedById: string) {
-	assertUnderQuota(
-		await ctx.repos.suggestions.countPending(submittedById),
-		MAX_PENDING_SUGGESTIONS,
-		'suggestions',
-	);
 	let communityId: string;
 	let placeId: string | null = null;
 	if (input.type === 'NEW_PLACE') {
@@ -27,13 +22,20 @@ export async function submitSuggestion(ctx: Ctx, input: SuggestionInput, submitt
 		communityId = place.communityId;
 		placeId = place.id;
 	}
-	return ctx.repos.suggestions.create({
-		communityId,
-		placeId,
-		type: input.type,
-		payload: input.payload,
-		note: input.note,
-		submittedById,
+	return withUserLock(ctx, submittedById, async (locked) => {
+		assertUnderQuota(
+			await locked.repos.suggestions.countPending(submittedById),
+			MAX_PENDING_SUGGESTIONS,
+			'suggestions',
+		);
+		return locked.repos.suggestions.create({
+			communityId,
+			placeId,
+			type: input.type,
+			payload: input.payload,
+			note: input.note,
+			submittedById,
+		});
 	});
 }
 

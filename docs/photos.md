@@ -7,7 +7,7 @@ A member uploads a photo. A moderator approves it. It then shows on the place pa
   also the share preview image. With no photo, or a photo that fails to load, the page shows the category tile.
 - **Upload:** *Add a photo* on a place page. The browser shrinks the image first. The photo stays hidden until review,
   and the uploader gets an inbox notice with the result.
-- **Moderator:** *Staff → Photos* shows the queue with *Approve* and *Reject*. A place's gallery order can be changed.
+- **Moderator:** *Staff → Photos* shows the queue with *Approve* and *Reject*. Reject deletes the file and the record, so nothing keeps serving it. A place's gallery order can be changed.
 - **Errors:** too many pending photos, a full gallery, a wrong file type, or "Photo storage is not available. Try again
   later."
 

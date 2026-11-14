@@ -60,7 +60,7 @@ applies migrations and upserts the categories. Preview deploys skip that step. R
 ## 6. First run
 1. Open the site, then sign up and sign in with the address in `ADMIN_EMAILS`. The **Staff** and **Admin** tabs appear.
 2. *Admin → Communities*: create your first community (name, map centre, radius, time zone).
-3. Suggest a place, then approve it under *Staff*. It appears on the map.
+3. Add a place from the community page. As admin it publishes at once and appears on the map.
 4. With a bucket: upload a photo, then approve it. The image loads from the bucket.
 
 ## 7. Check it works

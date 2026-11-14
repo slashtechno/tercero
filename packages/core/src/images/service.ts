@@ -1,7 +1,7 @@
 import { imageLimits } from '@tercero/shared';
 import type { Ctx } from '../context.ts';
 import { DomainError } from '../errors.ts';
-import { assertStorageOn, assertUnderQuota } from '../guards.ts';
+import { assertStorageOn, assertUnderQuota, withUserLock } from '../guards.ts';
 import { notify } from '../notifications/service.ts';
 import { placeForContent } from '../places/service.ts';
 import { assertMove } from '../transitions.ts';
@@ -36,7 +36,6 @@ export async function uploadPlaceImage(
 		height: number;
 		alt: string;
 		uploadedById: string;
-		autoApprove: boolean;
 	},
 ) {
 	assertStorageOn(ctx, 'Photo uploads are turned off right now.');
@@ -50,29 +49,31 @@ export async function uploadPlaceImage(
 			'INVALID',
 			`Width and height must be whole pixels up to ${imageLimits.maxEdgePx}`,
 		);
-	if ((await ctx.repos.images.countForPlace(args.placeId)) >= imageLimits.maxPerPlace)
-		throw new DomainError('CONFLICT', 'This place has the maximum number of images');
-	if (!args.autoApprove)
-		assertUnderQuota(
-			await ctx.repos.images.countPendingByUploader(args.uploadedById),
-			MAX_PENDING_IMAGES,
-			'photos',
-		);
 
 	const ext = contentType.split('/')[1];
 	const key = `places/${args.placeId}/${crypto.randomUUID()}.${ext}`;
 	// Record first, file second: a stored file always has a record, so an upload can never leave an orphan file.
 	// A crash in between leaves a record without a file, which Admin → Maintenance lists.
-	const image = await ctx.repos.images.create({
-		placeId: args.placeId,
-		storageKey: key,
-		contentType,
-		width: args.width,
-		height: args.height,
-		bytes: args.body.byteLength,
-		alt: args.alt,
-		uploadedById: args.uploadedById,
-		status: args.autoApprove ? 'APPROVED' : 'PENDING',
+	// The caps are read and the record written under one lock, so a member cannot beat them with parallel uploads.
+	const image = await withUserLock(ctx, args.uploadedById, async (locked) => {
+		if ((await locked.repos.images.countForPlace(args.placeId)) >= imageLimits.maxPerPlace)
+			throw new DomainError('CONFLICT', 'This place has the maximum number of images');
+		assertUnderQuota(
+			await locked.repos.images.countPendingByUploader(args.uploadedById),
+			MAX_PENDING_IMAGES,
+			'photos',
+		);
+		return locked.repos.images.create({
+			placeId: args.placeId,
+			storageKey: key,
+			contentType,
+			width: args.width,
+			height: args.height,
+			bytes: args.body.byteLength,
+			alt: args.alt,
+			uploadedById: args.uploadedById,
+			status: 'PENDING',
+		});
 	});
 	try {
 		await ctx.storage.put(key, args.body, contentType);
@@ -105,7 +106,9 @@ export async function moderateImage(
 	const img = await ctx.repos.images.findById(imageId);
 	if (!img) throw new DomainError('NOT_FOUND', 'Image not found');
 	assertMove('image', img.status, status, 'photo');
-	const updated = await ctx.repos.images.setStatus(imageId, status);
+	// A rejected photo is deleted, file and record, so nothing keeps serving it. Only approved ones stay.
+	if (status === 'REJECTED') await deleteImage(ctx, imageId);
+	else await ctx.repos.images.setStatus(imageId, status);
 	if (img.uploadedById && img.uploadedById !== moderatorId) {
 		const place = await ctx.repos.places.findById(img.placeId);
 		if (place)
@@ -120,5 +123,5 @@ export async function moderateImage(
 				},
 			});
 	}
-	return updated;
+	return { id: imageId, status };
 }

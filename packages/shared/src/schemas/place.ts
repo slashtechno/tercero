@@ -89,4 +89,6 @@ export type PlaceListQuery = z.infer<typeof placeListQuerySchema>;
 
 export const placeIdParam = z.object({ placeId: idSchema });
 export const placeStatusSchema = z.object({ status: z.enum(placeStatuses) });
+/** Staff create: a place published at once, without a suggestion. */
+export const placeCreateSchema = z.object({ communityId: idSchema, place: placeDetailsSchema });
 export const placeMergeSchema = z.object({ intoPlaceId: idSchema });

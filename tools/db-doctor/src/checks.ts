@@ -32,10 +32,12 @@ export const checks: Check[] = [
 			db.placeImage.count({ where: { status: 'PENDING', createdAt: olderThan30Days() } }),
 	},
 	{
-		// Rejected images are deleted through core.deleteImage so the storage object goes too;
-		// db-doctor only reports them because it has no storage credentials by default.
-		name: 'rejected images still stored (should be purged)',
+		// Rejecting a photo now deletes it. These are from before that. Their files then show up in Admin → Maintenance.
+		name: 'rejected images (rejecting now deletes them)',
 		count: (db) => db.placeImage.count({ where: { status: 'REJECTED' } }),
+		fix: async (db) => {
+			await db.placeImage.deleteMany({ where: { status: 'REJECTED' } });
+		},
 	},
 	{
 		name: 'favorites of soft-deleted users',

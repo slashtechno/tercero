@@ -86,6 +86,7 @@ export const configSpec = [
 		group: 'Auth',
 		description:
 			'Comma-separated emails. A signed-in user with one of these emails, verified by the sign-in provider, becomes ADMIN. Never works with the `dev` provider.',
+		required: 'NODE_ENV=production',
 		example: 'you@example.com',
 		usedBy: ['api'],
 	},

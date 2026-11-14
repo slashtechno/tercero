@@ -47,7 +47,7 @@ export function imagesRepo(db: Db) {
 			return new Set(rows.map((r) => r.storageKey));
 		},
 		countForPlace(placeId: string) {
-			return db.placeImage.count({ where: { placeId, status: { not: 'REJECTED' } } });
+			return db.placeImage.count({ where: { placeId } });
 		},
 		countPendingByUploader(userId: string) {
 			return db.placeImage.count({ where: { uploadedById: userId, status: 'PENDING' } });

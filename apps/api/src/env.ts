@@ -22,8 +22,10 @@ if (env.NODE_ENV === 'production') {
 		throw new Error(
 			'STORAGE_PROVIDER=local cannot keep files on Vercel; use s3, or unset it to turn photos off (docs/photos.md)',
 		);
+	// In production `ADMIN_EMAILS` is the only way to get a first admin (docs/decisions.md).
+	if (!readVar('ADMIN_EMAILS')) stale.push('ADMIN_EMAILS');
 	if (stale.length)
 		throw new Error(
-			`${stale.join(', ')} still point at localhost; set the production values (docs/configuration.md)`,
+			`Production settings are missing or still on localhost: ${stale.join(', ')} (docs/configuration.md)`,
 		);
 }

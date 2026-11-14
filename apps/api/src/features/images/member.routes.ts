@@ -22,7 +22,6 @@ export const imagesMember = new Hono<AuthedEnv>()
 			height: Number(form.height),
 			alt: typeof form.alt === 'string' ? form.alt.slice(0, 200) : '',
 			uploadedById: principal.userId,
-			autoApprove: false,
 		});
 		return c.json({ ...serializeImage(ctx, image), status: image.status }, 201);
 	})

@@ -1,5 +1,6 @@
 import type { Ctx } from '../context.ts';
 import { DomainError } from '../errors.ts';
+import { withUserLock } from '../guards.ts';
 
 /** One confirmation per user per place per window; keeps "verified" meaningful and the table small. */
 export const CHECK_IN_WINDOW_HOURS = 20;
@@ -12,10 +13,12 @@ const hoursAgo = (h: number) => new Date(Date.now() - h * 3600_000);
 export async function checkIn(ctx: Ctx, userId: string, placeId: string) {
 	const place = await ctx.repos.places.findById(placeId);
 	if (place?.status !== 'PUBLISHED') throw new DomainError('NOT_FOUND', 'Place not found');
-	const last = await ctx.repos.checkIns.latestFor(userId, placeId);
-	if (last && last.createdAt > hoursAgo(CHECK_IN_WINDOW_HOURS))
-		throw new DomainError('CONFLICT', 'You already confirmed this place today');
-	await ctx.repos.checkIns.create(userId, placeId);
+	await withUserLock(ctx, userId, async (locked) => {
+		const last = await locked.repos.checkIns.latestFor(userId, placeId);
+		if (last && last.createdAt > hoursAgo(CHECK_IN_WINDOW_HOURS))
+			throw new DomainError('CONFLICT', 'You already confirmed this place today');
+		await locked.repos.checkIns.create(userId, placeId);
+	});
 	const { verifiedAt } = await ctx.repos.places.markVerified(placeId);
 	return { verifiedAt, recentCheckIns: await recentCheckIns(ctx, placeId) };
 }

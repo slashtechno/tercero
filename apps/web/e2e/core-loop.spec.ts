@@ -1,44 +1,64 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 
 /**
- * The one flow that must never break: member suggests a place → staff approves → it is public.
+ * The flows that must never break: member suggests a place → staff approves → it is public, and staff publish in one step.
  * Uses the dev auth provider. The root `e2e` script first runs `db:grant-admin e2e-admin --create-dev`.
  */
 const stamp = Date.now();
 const placeName = `E2E Café ${stamp}`;
 
-test('suggest → approve → published', async ({ page }) => {
+const signIn = async (page: Page, name: string) => {
 	await page.goto('/sign-in');
-	await page.getByRole('textbox', { name: 'Name' }).fill('e2e-admin');
+	await page.getByRole('textbox', { name: 'Name' }).fill(name);
 	await page.getByRole('button', { name: 'Continue' }).click();
 	await expect(page).toHaveURL(/\/(explore|c\/[^/]+)$/);
+};
 
-	await page.goto('/c/demo/suggest');
-	await page.getByRole('textbox', { name: 'Name' }).fill(placeName);
-	await page.getByLabel('Category').selectOption({ label: 'Café' });
-	await page.getByText('Facilities').click();
-	await page.getByRole('radiogroup', { name: 'Wi-Fi' }).getByRole('radio', { name: 'Yes' }).click();
+test('suggest → approve → published', async ({ browser }) => {
+	const member = await (await browser.newContext()).newPage();
+	await signIn(member, `e2e-member-${stamp}-a`);
+	await member.goto('/c/demo/suggest');
+	await member.getByRole('textbox', { name: 'Name' }).fill(placeName);
+	await member.getByLabel('Category').selectOption({ label: 'Café' });
+	await member.getByText('Facilities').click();
+	await member
+		.getByRole('radiogroup', { name: 'Wi-Fi' })
+		.getByRole('radio', { name: 'Yes' })
+		.click();
 	// Weekly hours are rows of days; a day in no row is closed.
-	await page.getByText('Opening hours').click();
-	await page.getByRole('radio', { name: 'Set hours' }).click();
-	await expect(page.getByText('Closed: Sat, Sun')).toBeVisible();
-	await page.getByRole('button', { name: 'Sat', exact: true }).click();
-	await expect(page.getByText('Closed: Sun')).toBeVisible();
-	await page.getByRole('button', { name: /Add another period/ }).click();
-	await expect(page.getByLabel(/opens/)).toHaveCount(2);
+	await member.getByText('Opening hours').click();
+	await member.getByRole('radio', { name: 'Set hours' }).click();
+	await expect(member.getByText('Closed: Sat, Sun')).toBeVisible();
+	await member.getByRole('button', { name: 'Sat', exact: true }).click();
+	await expect(member.getByText('Closed: Sun')).toBeVisible();
+	await member.getByRole('button', { name: /Add another period/ }).click();
+	await expect(member.getByLabel(/opens/)).toHaveCount(2);
 	// The pin was left at the community centre, so the form asks to confirm it.
+	member.once('dialog', (d) => d.accept());
+	await member.getByRole('button', { name: 'Submit for review' }).click();
+	await expect(member).toHaveURL('/c/demo');
+
+	const admin = await (await browser.newContext()).newPage();
+	await signIn(admin, 'e2e-admin');
+	await admin.goto('/staff');
+	await admin.getByRole('link', { name: new RegExp(placeName) }).click();
+	await admin.getByRole('button', { name: 'Approve & apply' }).click();
+	await expect(admin).toHaveURL('/staff');
+
+	await admin.goto('/c/demo');
+	await admin.getByRole('searchbox').fill(String(stamp));
+	await expect(admin.getByRole('link', { name: new RegExp(placeName) })).toBeVisible();
+});
+
+test('staff add a place without review', async ({ page }) => {
+	await signIn(page, 'e2e-admin');
+	await page.goto('/c/demo/suggest');
+	await page.getByRole('textbox', { name: 'Name' }).fill(`E2E Direct ${stamp}`);
+	await page.getByLabel('Category').selectOption({ label: 'Café' });
 	page.once('dialog', (d) => d.accept());
-	await page.getByRole('button', { name: 'Submit for review' }).click();
-	await expect(page).toHaveURL('/c/demo');
-
-	await page.goto('/staff');
-	await page.getByRole('link', { name: new RegExp(placeName) }).click();
-	await page.getByRole('button', { name: 'Approve & apply' }).click();
-	await expect(page).toHaveURL('/staff');
-
-	await page.goto('/c/demo');
-	await page.getByRole('searchbox').fill(String(stamp));
-	await expect(page.getByRole('link', { name: new RegExp(placeName) })).toBeVisible();
+	await page.getByRole('button', { name: 'Publish place' }).click();
+	await expect(page).toHaveURL(/\/c\/demo\/p\//);
+	await expect(page.getByRole('heading', { name: `E2E Direct ${stamp}` })).toBeVisible();
 });
 
 test('follow a community and confirm a place', async ({ page }) => {

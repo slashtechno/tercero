@@ -1,16 +1,27 @@
 <script lang="ts">
+import { hasRole } from '@tercero/authz';
 import type { PlaceDetails } from '@tercero/shared';
 import { brand } from '@tercero/shared';
 import { goto } from '$app/navigation';
 import PlaceForm from '$features/places/PlaceForm.svelte';
+import { staffApi } from '$features/staff/api.ts';
 import { api, unwrap } from '$lib/api/client.ts';
 import { SignInPrompt, session } from '$lib/auth';
-import { Field, PageHeader, Textarea, toasts } from '$ui';
+import { me } from '$lib/auth/me.svelte.ts';
+import { Field, PageHeader, Spinner, Textarea, toasts } from '$ui';
 
 const { data } = $props();
 let note = $state('');
+// Moderators and admins publish at once. Everyone else sends a suggestion.
+const publishNow = $derived(hasRole(me.principal, 'MODERATOR'));
 
 async function submit(details: Partial<PlaceDetails>) {
+	if (publishNow) {
+		const place = await staffApi.createPlace(data.community.id, details as PlaceDetails);
+		toasts.push('success', 'Published');
+		await goto(`/c/${data.community.slug}/p/${place.slug}`);
+		return;
+	}
 	await unwrap(
 		api.me.suggestions.$post({
 			json: {
@@ -28,12 +39,14 @@ async function submit(details: Partial<PlaceDetails>) {
 
 <svelte:head><title>Suggest a place · {data.community.name} · {brand.name}</title></svelte:head>
 
-<PageHeader title="Suggest a place" subtitle="in {data.community.name}" back="/c/{data.community.slug}" />
+<PageHeader title={publishNow ? "Add a place" : "Suggest a place"} subtitle="in {data.community.name}" back="/c/{data.community.slug}" />
 
-{#if !session.signedIn}
+{#if session.status === 'loading' || me.loading}
+	<Spinner />
+{:else if !session.signedIn}
 	<SignInPrompt action="suggest a place" />
 {:else}
-	<PlaceForm categories={data.categories} tags={data.tags} defaultCenter={{ lat: data.community.lat, lng: data.community.lng }} timezone={data.community.timezone} submitLabel="Submit for review" onsubmit={submit}>
-		<Field label="Note for moderators (optional)"><Textarea bind:value={note} maxlength={500} placeholder="How do you know this place?" /></Field>
+	<PlaceForm categories={data.categories} tags={data.tags} defaultCenter={{ lat: data.community.lat, lng: data.community.lng }} timezone={data.community.timezone} submitLabel={publishNow ? "Publish place" : "Submit for review"} onsubmit={submit}>
+		{#if !publishNow}<Field label="Note for moderators (optional)"><Textarea bind:value={note} maxlength={500} placeholder="How do you know this place?" /></Field>{/if}
 	</PlaceForm>
 {/if}

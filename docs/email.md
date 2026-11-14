@@ -30,7 +30,7 @@ Nobody is notified of their own review, of a withdrawal, or when a photo already
 
 | Value | Does |
 |---|---|
-| `log` (default) | prints each email to the API console; sends nothing |
+| `log` (default) | prints each email to the API console (without the address in production); sends nothing |
 | `resend` | sends through Resend. Needs `RESEND_API_KEY` and `EMAIL_FROM` on a domain verified in Resend |
 
 Set `PUBLIC_WEB_ORIGIN` on the API as well as the web app, or email links point to the wrong site. The variables are

@@ -30,7 +30,6 @@ describe.skipIf(!hasDb)('uploading a photo', () => {
 		height: 10,
 		alt: 'a',
 		uploadedById: f.user.id,
-		autoApprove: false,
 	});
 
 	it('writes the record before the file, so a stored file always has a record', async () => {

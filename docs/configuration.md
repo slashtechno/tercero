@@ -31,7 +31,7 @@ Docker, set the same names in the platform.
 
 | Variable | Required | Default | Used by | Description |
 |---|---|---|---|---|
-| `ADMIN_EMAILS` | no | — | api | Comma-separated emails. A signed-in user with one of these emails, verified by the sign-in provider, becomes ADMIN. Never works with the `dev` provider. |
+| `ADMIN_EMAILS` | when NODE_ENV=production | — | api | Comma-separated emails. A signed-in user with one of these emails, verified by the sign-in provider, becomes ADMIN. Never works with the `dev` provider. |
 | `AUTH_PROVIDER` | no | `dev` | api, web-build | `dev` (header `x-dev-user`; refused unless every `API_CORS_ORIGINS` entry is localhost or a private-network address) or `clerk`. The web build reads this too (as `PUBLIC_AUTH_PROVIDER`) and refuses a different value. |
 | `CLERK_SECRET_KEY` | when AUTH_PROVIDER=clerk | — (secret) | api | Clerk backend key. |
 | `CLERK_PUBLISHABLE_KEY` | when AUTH_PROVIDER=clerk | — | api | Clerk publishable key (server side; the web uses the PUBLIC_ copy). |
@@ -97,6 +97,7 @@ Docker, set the same names in the platform.
 These stop a bad start or build (the `dev` origin rule applies outside production too). Each error names the variable. The code is `apps/api/src/env.ts`,
 `packages/auth/src/factory.ts` and `applyWebBuildEnv` in `packages/config/src/index.ts`.
 
+- `ADMIN_EMAILS` must be set. It is the only way to get a first admin.
 - `AUTH_PROVIDER=dev` is refused. Dev sign-in also needs every `API_CORS_ORIGINS` entry to be localhost or a private address.
 - `PUBLIC_WEB_ORIGIN` and `API_CORS_ORIGINS` must not point at localhost. `API_PUBLIC_URL` must not either when storage is `local`.
 - `EMAIL_FROM` must not be the localhost default when `EMAIL_PROVIDER` is not `log`.
