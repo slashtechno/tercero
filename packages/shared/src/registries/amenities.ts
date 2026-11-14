@@ -48,12 +48,18 @@ function fieldSchema(def: AmenityDef) {
 	}
 }
 
-/** Every amenity is optional: "unknown" is a valid, honest state for community data. */
-export const amenitiesSchema = z
+const amenitiesShape = z
 	.object(Object.fromEntries(amenities.map((a) => [a.key, fieldSchema(a).optional()])))
 	.strip();
+export type Amenities = z.infer<typeof amenitiesShape>;
 
-export type Amenities = z.infer<typeof amenitiesSchema>;
+/**
+ * Every amenity is optional: "unknown" is a valid, honest state for community data. Answers that do not apply
+ * (see `isApplicable`) are dropped, so they are never stored. A form hides such a field but may still hold its value.
+ */
+export const amenitiesSchema = amenitiesShape.transform(
+	(attrs): Amenities => parseAmenities(attrs),
+);
 
 /** A value counts as "set" when it is true, a non-empty text, or an enum value other than 'none'. */
 export function isSet(value: unknown): boolean {

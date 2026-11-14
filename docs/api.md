@@ -51,7 +51,11 @@ payload after submission. To change a payload, reject the suggestion and submit 
 - Place lists use name order by default. `sort=relevance` is the default when `q` is set. It uses Postgres full-text search. `sort=distance` needs `near`. Both rank every matching place in memory. The cursor holds the rank or distance and the id.
   `openNow=true` filters on the structured hours and scans until the page is full (`packages/core/src/places/list.ts`).
 - A merged place answers 404 with `details.movedTo` set to the surviving slug. The web redirects.
-- Abuse limits: core counts rows in the DB (`MAX_PENDING_SUGGESTIONS`, `MAX_PENDING_IMAGES` per member) and answers 429
-  `RATE_LIMITED`. The API has no in-memory rate limiter, because it is serverless; the platform must handle request floods.
+- Abuse limits: core counts rows in the DB and answers 429 `RATE_LIMITED`. The limits are `MAX_PENDING_SUGGESTIONS`
+  (`suggestions/service.ts`), `MAX_PENDING_IMAGES` and `imageLimits` (`images/service.ts`, `shared/schemas/image.ts`) and
+  `CHECK_IN_WINDOW_HOURS` (`places/check-in.ts`). A rule that counts first and then writes must run inside
+  `withUserLock` (`packages/core/src/guards.ts`). It holds one member's other requests back until the transaction ends.
+  Without it, parallel requests all pass the count. Use the context the callback receives, not the outer one.
+  The API has no in-memory rate limiter, because it is serverless; the platform must handle request floods.
 
 Sign-in and roles: see [roles-and-auth](roles-and-auth.md).

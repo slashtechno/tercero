@@ -47,6 +47,7 @@ place holds, what readers see, and what else changes when a place changes.
 - **Favorites and follows** are plain rows (`PUT`/`DELETE`), listed under *Me → Saved* and ordering the home page.
 
 ## What it touches
+- An answer that does not apply (`requires`, `hiddenWhen`) is dropped on write and on read, so it is never stored or shown.
 - A change to `amenity-defs.ts` changes every screen above and the CSV. Removing an entry hides old stored values;
   nothing is deleted.
 - Deleting a community is refused while it has places. Deleting a place (admin only) removes its photos, history,

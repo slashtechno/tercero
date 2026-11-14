@@ -7,6 +7,13 @@ import {
 	parseAmenities,
 } from './amenities.ts';
 
+describe('amenitiesSchema', () => {
+	it('drops answers that do not apply instead of storing them', () => {
+		const out = amenitiesSchema.parse({ price: 'free', purchaseRequired: true, wifi: true });
+		expect(out).toEqual({ price: 'free', wifi: true });
+	});
+});
+
 describe('amenity registry', () => {
 	it('has unique keys', () => {
 		const keys = amenities.map((a) => a.key);
