@@ -11,14 +11,12 @@ const db = getDb();
 let problems = 0;
 
 for (const check of checks) {
-	const result = await check.run(db);
-	const status = result.count === 0 ? '✔' : fix && check.fix ? '🔧' : '✖';
-	console.log(
-		`${status} ${check.name}: ${result.count}${result.detail ? ` — ${result.detail}` : ''}`,
-	);
-	if (result.count > 0) {
+	const count = await check.count(db);
+	const status = count === 0 ? '✔' : fix && check.fix ? '🔧' : '✖';
+	console.log(`${status} ${check.name}: ${count}`);
+	if (count > 0) {
 		if (fix && check.fix) await check.fix(db);
-		else problems += result.count;
+		else problems += count;
 	}
 }
 

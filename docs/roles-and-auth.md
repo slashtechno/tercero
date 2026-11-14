@@ -31,10 +31,10 @@ permissions.
 | `dev` | local only | header `x-dev-user: <name>`; the sign-in page asks for any name |
 | `clerk` | production | Clerk session cookie or `Authorization: Bearer` |
 
-The API refuses `dev` in production, and whenever `API_CORS_ORIGINS` includes a public address.
+The API refuses `dev` in production, and anywhere `API_CORS_ORIGINS` has a public address ([checks](configuration.md#production-checks)).
 
 Only `clerk` and `dev` exist. `AUTH_PROVIDER` (API, read at start) and `PUBLIC_AUTH_PROVIDER` (web, fixed at build)
-only choose between providers that are already written, and must match. An unknown value stops the API at start and
+only choose between providers that are already written, and must match (the build fails when they differ). An unknown value stops the API at start and
 the web build. Another provider is code, not a setting: see *Add or swap a provider* below.
 
 On the first request from a new person the API creates a `User` row, keyed by `(authProvider, authSubject)`. About
@@ -51,7 +51,7 @@ Every route sits under one of four prefixes, and the prefix carries the check (`
 | `/staff` | moderator or admin | review, edit, close, merge, history, CSV export |
 | `/admin` | admin | communities, categories, tags, roles, deletes, maintenance |
 
-No sign-in answers 401. A role that is too low answers 403. `tiers.test.ts` fails if a route is outside the four.
+Each tier router applies its own gate in `apps/api/src/tiers`: `requireAuth`, plus `requireRole('MODERATOR')` or `requireRole('ADMIN')`. Inside `/me`, handlers check ownership (`assertCanRemovePending`; a withdraw must come from the submitter). No sign-in answers 401. A role that is too low answers 403. `tiers.test.ts` fails if a route is outside the four.
 Handlers never check roles. The web uses `hasRole` to hide buttons, but the API check is the real one.
 
 ## Become admin

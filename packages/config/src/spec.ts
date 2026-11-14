@@ -3,6 +3,8 @@
  * from it (`bun run docs:generate`); `bun run check` fails if they drift. Code reads values through
  * `config` / `requireVar` in index.ts, never `process.env` directly.
  */
+import { backupSpec } from './spec-backups.ts';
+
 export type VarSpec = {
 	key: string;
 	group: Group;
@@ -14,10 +16,18 @@ export type VarSpec = {
 	/** Example value for .env.example when there is no default. */
 	example?: string;
 	secret?: boolean;
-	usedBy: ('api' | 'web' | 'db' | 'tools' | 'web-build')[];
+	usedBy: ('api' | 'web' | 'db' | 'tools' | 'web-build' | 'backup')[];
 };
 
-export type Group = 'Database' | 'API' | 'Auth' | 'Storage' | 'Email' | 'Web' | 'AI triage';
+export type Group =
+	| 'Database'
+	| 'API'
+	| 'Auth'
+	| 'Storage'
+	| 'Email'
+	| 'Web'
+	| 'AI triage'
+	| 'Backups';
 
 export const configSpec = [
 	// ── Database
@@ -27,7 +37,7 @@ export const configSpec = [
 		description: 'Postgres connection string.',
 		required: true,
 		example: 'postgresql://tercero:tercero@localhost:5433/tercero',
-		usedBy: ['db', 'api', 'tools'],
+		usedBy: ['db', 'api', 'tools', 'backup'],
 	},
 
 	{
@@ -83,9 +93,9 @@ export const configSpec = [
 		key: 'AUTH_PROVIDER',
 		group: 'Auth',
 		description:
-			'`dev` (header `x-dev-user`; refused unless every `API_CORS_ORIGINS` entry is localhost or a private-network address) or `clerk`. Must match `PUBLIC_AUTH_PROVIDER`.',
+			'`dev` (header `x-dev-user`; refused unless every `API_CORS_ORIGINS` entry is localhost or a private-network address) or `clerk`. The web build reads this too (as `PUBLIC_AUTH_PROVIDER`) and refuses a different value.',
 		default: 'dev',
-		usedBy: ['api'],
+		usedBy: ['api', 'web-build'],
 	},
 	{
 		key: 'CLERK_SECRET_KEY',
@@ -215,7 +225,8 @@ export const configSpec = [
 	{
 		key: 'PUBLIC_AUTH_PROVIDER',
 		group: 'Web',
-		description: '`dev` or `clerk`; must match the API.',
+		description:
+			'`dev` or `clerk`. Defaults to `AUTH_PROVIDER`. A build where the two differ fails.',
 		default: 'dev',
 		usedBy: ['web'],
 	},
@@ -224,7 +235,7 @@ export const configSpec = [
 		group: 'Web',
 		description: 'Clerk publishable key for the browser SDK.',
 		required: 'PUBLIC_AUTH_PROVIDER=clerk',
-		usedBy: ['web'],
+		usedBy: ['web', 'web-build'],
 	},
 	{
 		key: 'PUBLIC_MAP_TILE_URL',
@@ -253,7 +264,8 @@ export const configSpec = [
 	{
 		key: 'PUBLIC_BUILD_TARGET',
 		group: 'Web',
-		description: 'Runtime hint matching `BUILD_TARGET`; `capacitor` turns SSR off.',
+		description:
+			'Runtime hint; `capacitor` turns SSR off. Defaults to `BUILD_TARGET`, so set only that.',
 		default: 'vercel',
 		usedBy: ['web', 'web-build'],
 	},
@@ -290,6 +302,7 @@ export const configSpec = [
 			'Model name sent with each request (for Ollama, a decision model such as `d3`). Empty = the server default.',
 		usedBy: ['tools'],
 	},
+	...backupSpec,
 ] as const satisfies readonly VarSpec[];
 
 export type ConfigKey = (typeof configSpec)[number]['key'];

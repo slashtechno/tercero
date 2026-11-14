@@ -8,11 +8,11 @@ Backups are optional but worth the ten minutes. Neon keeps only a short restore 
 `pg_dump`, then an upload to an S3 bucket. Nothing runs on your own machines.
 
 1. Create a **private** bucket for backups. A dump holds emails, so never use the public photo bucket.
-2. In the repository, open *Settings → Secrets and variables → Actions*. Add these secrets: `DATABASE_URL`,
-   `BACKUP_S3_BUCKET`, `BACKUP_S3_ENDPOINT`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_DEFAULT_REGION`.
+2. In the repository, open *Settings → Secrets and variables → Actions*. Add `DATABASE_URL` and the *Backups* rows
+   of [configuration](configuration.md#backups) as secrets.
 3. Open *Actions → backup → Run workflow* once. Check that a file appears in the bucket.
 
-The job deletes dumps older than 30 days (`KEEP_DAYS`). Any S3 service works (Garage, R2, Backblaze B2, AWS).
+The job deletes dumps older than `KEEP_DAYS` days. Any S3 service works (Garage, R2, Backblaze B2, AWS).
 
 Know the limits. The job stores your production `DATABASE_URL` as a GitHub secret. GitHub switches off scheduled
 workflows on a public repo after 60 days without activity, so check *Actions* now and then (the weekly routine below).

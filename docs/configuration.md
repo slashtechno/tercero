@@ -15,7 +15,7 @@ Docker, set the same names in the platform.
 
 | Variable | Required | Default | Used by | Description |
 |---|---|---|---|---|
-| `DATABASE_URL` | yes | — | db, api, tools | Postgres connection string. |
+| `DATABASE_URL` | yes | — | db, api, tools, backup | Postgres connection string. |
 | `DATABASE_URL_UNPOOLED` | no | — | db | Direct (not pooled) connection string. Migrations use it when set. Neon's Vercel integration sets it. Without it, migrations use `DATABASE_URL`, which must then not be a pooled connection. |
 
 ### API
@@ -32,7 +32,7 @@ Docker, set the same names in the platform.
 | Variable | Required | Default | Used by | Description |
 |---|---|---|---|---|
 | `ADMIN_EMAILS` | no | — | api | Comma-separated emails. A signed-in user with one of these emails, verified by the sign-in provider, becomes ADMIN. Never works with the `dev` provider. |
-| `AUTH_PROVIDER` | no | `dev` | api | `dev` (header `x-dev-user`; refused unless every `API_CORS_ORIGINS` entry is localhost or a private-network address) or `clerk`. Must match `PUBLIC_AUTH_PROVIDER`. |
+| `AUTH_PROVIDER` | no | `dev` | api, web-build | `dev` (header `x-dev-user`; refused unless every `API_CORS_ORIGINS` entry is localhost or a private-network address) or `clerk`. The web build reads this too (as `PUBLIC_AUTH_PROVIDER`) and refuses a different value. |
 | `CLERK_SECRET_KEY` | when AUTH_PROVIDER=clerk | — (secret) | api | Clerk backend key. |
 | `CLERK_PUBLISHABLE_KEY` | when AUTH_PROVIDER=clerk | — | api | Clerk publishable key (server side; the web uses the PUBLIC_ copy). |
 
@@ -63,12 +63,12 @@ Docker, set the same names in the platform.
 |---|---|---|---|---|
 | `PUBLIC_API_BASE_URL` | no | `http://localhost:8787` | web | API base URL the browser and the Capacitor app call. Set automatically on Vercel (`/api`, same origin). For Docker or the mobile build: the full URL, e.g. `https://example.com/api` or `https://api.example.com`. |
 | `PUBLIC_WEB_ORIGIN` | no | `http://localhost:5173` | web, api | Public origin of the website. Set automatically on Vercel (the production domain, or the deployment URL on previews). Used for share links (the native app has no web origin of its own) and by the API for links in emails, so set it on both. |
-| `PUBLIC_AUTH_PROVIDER` | no | `dev` | web | `dev` or `clerk`; must match the API. |
-| `PUBLIC_CLERK_PUBLISHABLE_KEY` | when PUBLIC_AUTH_PROVIDER=clerk | — | web | Clerk publishable key for the browser SDK. |
+| `PUBLIC_AUTH_PROVIDER` | no | `dev` | web | `dev` or `clerk`. Defaults to `AUTH_PROVIDER`. A build where the two differ fails. |
+| `PUBLIC_CLERK_PUBLISHABLE_KEY` | when PUBLIC_AUTH_PROVIDER=clerk | — | web, web-build | Clerk publishable key for the browser SDK. |
 | `PUBLIC_MAP_TILE_URL` | no | — | web, web-build | Map tile URL template, for example `https://tiles.example.com/{z}/{x}/{y}.png`. Unset uses the public OpenStreetMap server, which is for light use only. Set a tile service before real traffic. |
 | `PUBLIC_MAP_ATTRIBUTION` | no | — | web, web-build | HTML credit line for the tile service. Required by most services. Pair it with `PUBLIC_MAP_TILE_URL`. |
 | `PUBLIC_GEOCODER_URL` | no | — | web, web-build | Address-search service (Nominatim API) behind the community and place location pickers. Unset uses the public OpenStreetMap server, which allows about one request per second. Set your own before real traffic. |
-| `PUBLIC_BUILD_TARGET` | no | `vercel` | web, web-build | Runtime hint matching `BUILD_TARGET`; `capacitor` turns SSR off. |
+| `PUBLIC_BUILD_TARGET` | no | `vercel` | web, web-build | Runtime hint; `capacitor` turns SSR off. Defaults to `BUILD_TARGET`, so set only that. |
 | `BUILD_TARGET` | no | `vercel` | web-build | Adapter: `vercel`, `node` (Docker) or `capacitor` (static SPA for the native app). |
 
 ### AI triage
@@ -78,9 +78,27 @@ Docker, set the same names in the platform.
 | `DECISIONS_BASE_URL` | no | — | tools | Base URL of a System One decision server. Ollama 0.40.9+ works (`http://localhost:11434` after `ollama pull d3`); so do Laya and Jev (`https://api.typesafe.ai`). Unset = triage uses its rules only. |
 | `DECISIONS_API_KEY` | no | — (secret) | tools | Bearer token, if the decision server wants one (Jev does). Empty for a local Ollama. |
 | `DECISIONS_MODEL` | no | — | tools | Model name sent with each request (for Ollama, a decision model such as `d3`). Empty = the server default. |
+
+### Backups
+
+| Variable | Required | Default | Used by | Description |
+|---|---|---|---|---|
+| `BACKUP_S3_BUCKET` | no | — | backup | Private bucket for database dumps (a dump holds emails, so never the public photo bucket). Unset keeps the dump in `BACKUP_DIR`. |
+| `BACKUP_S3_ENDPOINT` | no | — | backup | S3 endpoint of Garage, R2, B2 and so on. Unset uses AWS. |
+| `AWS_ACCESS_KEY_ID` | when BACKUP_S3_BUCKET is set | — | backup | Access key for the backup bucket. |
+| `AWS_SECRET_ACCESS_KEY` | when BACKUP_S3_BUCKET is set | — (secret) | backup | Secret key for the backup bucket. |
+| `AWS_DEFAULT_REGION` | when BACKUP_S3_BUCKET is set | — | backup | Region of the backup bucket: `garage` for Garage, `auto` for Cloudflare R2. |
+| `BACKUP_DIR` | no | `./backups` | backup | Where the dump is written. |
+| `KEEP_DAYS` | no | `30` | backup | Uploaded dumps older than this many days are deleted. |
 <!-- /gen -->
 
 
 ## Production checks
-In production the API refuses to start with `AUTH_PROVIDER=dev`, or with the localhost defaults of `PUBLIC_WEB_ORIGIN`,
-`API_CORS_ORIGINS`, `API_PUBLIC_URL` (local storage) and `EMAIL_FROM` (Resend). The error names the variables.
+These stop a bad start or build (the `dev` origin rule applies outside production too). Each error names the variable. The code is `apps/api/src/env.ts`,
+`packages/auth/src/factory.ts` and `applyWebBuildEnv` in `packages/config/src/index.ts`.
+
+- `AUTH_PROVIDER=dev` is refused. Dev sign-in also needs every `API_CORS_ORIGINS` entry to be localhost or a private address.
+- `PUBLIC_WEB_ORIGIN` and `API_CORS_ORIGINS` must not point at localhost. `API_PUBLIC_URL` must not either when storage is `local`.
+- `EMAIL_FROM` must not be the localhost default when `EMAIL_PROVIDER` is not `log`.
+- `STORAGE_PROVIDER=local` is refused on Vercel (its disk is temporary).
+- A Vercel production web build needs `PUBLIC_AUTH_PROVIDER` (or `AUTH_PROVIDER`), and `PUBLIC_CLERK_PUBLISHABLE_KEY` when it is `clerk`. `AUTH_PROVIDER` and `PUBLIC_AUTH_PROVIDER` must match when both are set.

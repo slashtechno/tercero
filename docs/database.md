@@ -20,12 +20,7 @@ migration takes, so migrations need the direct string. `DATABASE_URL_UNPOOLED` i
 both. Each process keeps one client with at most 5 connections.
 
 ## Set up locally
-```
-createdb tercero                       # Postgres.app: no role or password to set up
-bun run db:migrate && bun run db:seed  # create the tables, then add a demo community with sample places
-```
-Set `DATABASE_URL` in `.env` (the default in `.env.example` points at the Docker database on port 5433). To start over,
-stop the API, then `dropdb tercero && createdb tercero` and run the second command again.
+See [development](development.md#run-it-locally). To start over, stop the API, then `dropdb tercero && createdb tercero` and run `bun run db:migrate && bun run db:seed` again.
 
 ## Change the schema
 1. Edit `packages/db/prisma/schema.prisma`.
@@ -41,16 +36,7 @@ The API build runs `scripts/migrate-on-deploy.sh`, which runs `bun run db:bootst
 upsert reference data (categories). Preview builds skip it. A production build with no `DATABASE_URL` fails. CI runs
 `bun run db:deploy` against a service container. A migration that already ran is not undone by a rollback: write a new one.
 
-## Commands
-| Command | Does |
-|---|---|
-| `bun run db:migrate --name <x>` | create and apply a migration (development) |
-| `bun run db:deploy` | apply pending migrations only (CI, production) |
-| `bun run db:seed` | demo community and sample places (development) |
-| `bun run db:bootstrap` | migrations plus reference data (production) |
-| `bun run db:grant-admin <name>` | make a user an admin by name (development) |
-| `bun run db:studio` | browse the data in a web UI |
-| `bun run db:doctor` | report data problems; `--fix` applies the safe repairs |
+The commands are in the table in [development](development.md#commands).
 
 ## Neon defaults
 The default `neondb` database and `neondb_owner` role are fine. The app and the migrations both use the owner role, and

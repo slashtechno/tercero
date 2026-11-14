@@ -39,20 +39,18 @@ something on the first try. If Services fails, [decision 0024](decisions.md#0024
 ## 4. Set environment variables
 In Vercel → Settings → Environment Variables, for **Production**. The services share them.
 
-| Variable | Value |
-|---|---|
-| `DATABASE_URL`, `DATABASE_URL_UNPOOLED` | the two Neon strings |
-| `AUTH_PROVIDER`, `PUBLIC_AUTH_PROVIDER` | `clerk` |
-| `CLERK_SECRET_KEY`, `CLERK_PUBLISHABLE_KEY`, `PUBLIC_CLERK_PUBLISHABLE_KEY` | from Clerk (the two publishable keys are the same value) |
-| `ADMIN_EMAILS` | your email. That account becomes admin on first sign-in |
-| `STORAGE_PROVIDER` | `s3`, or leave unset to run without photos |
-| `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_REGION`, `S3_PUBLIC_BASE_URL` | from the bucket |
-| `PUBLIC_MAP_TILE_URL`, `PUBLIC_MAP_ATTRIBUTION`, `PUBLIC_GEOCODER_URL` | a tile service and an address-search server, before real traffic (the public OpenStreetMap servers allow light use only) |
-| `EMAIL_PROVIDER`, `RESEND_API_KEY`, `EMAIL_FROM` | only for email: `resend`, the key, and an address on your verified domain |
+Set every row marked **yes**, and every row marked *when* whose condition you meet, in the table in
+[configuration](configuration.md#variables). For a first deploy that means:
 
-If you set `PUBLIC_WEB_ORIGIN` or `API_CORS_ORIGINS` yourself, use the origin without a trailing slash. The production
-API refuses to start while either holds a localhost value, and the error names the variable. A production build
-without `PUBLIC_AUTH_PROVIDER` (or without the Clerk key when it is `clerk`) fails with a message that says so.
+- the two Neon strings (`DATABASE_URL`, `DATABASE_URL_UNPOOLED`);
+- `AUTH_PROVIDER=clerk` and the three Clerk keys (the two publishable keys hold the same value; `PUBLIC_AUTH_PROVIDER` follows `AUTH_PROVIDER`);
+- `ADMIN_EMAILS`: your email. That account becomes admin on first sign-in;
+- `STORAGE_PROVIDER=s3` and the six `S3_*` values, or leave storage unset to run without photos;
+- `PUBLIC_MAP_TILE_URL`, `PUBLIC_MAP_ATTRIBUTION` and `PUBLIC_GEOCODER_URL`, before real traffic (the public OpenStreetMap servers allow light use only);
+- for email only: `EMAIL_PROVIDER=resend`, `RESEND_API_KEY` and `EMAIL_FROM` on your verified domain.
+
+If you set `PUBLIC_WEB_ORIGIN` or `API_CORS_ORIGINS` yourself, use the origin without a trailing slash. The checks that
+stop a bad production start or build are listed in [configuration](configuration.md#production-checks).
 
 ## 5. Deploy
 Trigger a production deploy (push to `main`, or *Redeploy*). The API build runs `scripts/migrate-on-deploy.sh`: it

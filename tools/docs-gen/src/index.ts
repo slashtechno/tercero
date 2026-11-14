@@ -16,6 +16,7 @@ const root = resolve(import.meta.dirname, '../../..');
 const check = process.argv.includes('--check');
 const spec: readonly VarSpec[] = raw;
 const groups = [...new Set(spec.map((v) => v.group))];
+const byGroup = (g: string) => spec.filter((v) => v.group === g);
 let stale = 0;
 
 function envExample() {
@@ -25,13 +26,8 @@ function envExample() {
 	];
 	for (const g of groups) {
 		lines.push(`# ── ${g} ${'─'.repeat(Math.max(0, 60 - g.length))}`);
-		for (const v of spec.filter((v) => v.group === g)) {
-			const req =
-				v.required === true
-					? ' (required)'
-					: typeof v.required === 'string'
-						? ` (required when ${v.required})`
-						: '';
+		for (const v of byGroup(g)) {
+			const req = v.required === undefined ? '' : ` (${requiredText(v, 'required')})`;
 			// Optional variables without a default stay commented out: unset is their meaningful state.
 			const off = v.default === undefined && v.required === undefined ? '# ' : '';
 			lines.push(
@@ -44,9 +40,12 @@ function envExample() {
 	return `${lines.join('\n').trimEnd()}\n`;
 }
 
-function requiredText(v: VarSpec) {
-	if (v.required === true) return 'yes';
-	return typeof v.required === 'string' ? `when ${v.required}` : 'no';
+/** "yes" / "when X" / "no" for the table; `yes` is spelled "required" in .env.example comments. */
+function requiredText(v: VarSpec, yes = 'yes') {
+	if (v.required === true) return yes;
+	return typeof v.required === 'string'
+		? `${yes === 'yes' ? '' : 'required '}when ${v.required}`
+		: 'no';
 }
 
 function defaultText(v: VarSpec) {
@@ -64,11 +63,7 @@ function configTable() {
 		'|---|---|---|---|---|',
 	];
 	return groups
-		.map((g) =>
-			['', `### ${g}`, '', ...header, ...spec.filter((v) => v.group === g).map(configRow)].join(
-				'\n',
-			),
-		)
+		.map((g) => ['', `### ${g}`, '', ...header, ...byGroup(g).map(configRow)].join('\n'))
 		.join('\n');
 }
 
@@ -139,7 +134,11 @@ const isGitIgnored = (path: string) => {
  * git-ignored paths are skipped.
  */
 async function checkPaths() {
-	const roots = /^(apps|packages|tools|scripts|docs|mobile|\.github)\//;
+	// Every top-level folder, so a new one is checked without editing this list.
+	const folders = readdirSync(root, { withFileTypes: true })
+		.filter((e) => e.isDirectory() && e.name !== 'node_modules')
+		.map((e) => e.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+	const roots = new RegExp(`^(${folders.join('|')})/`);
 	const files = [
 		'README.md',
 		...readdirSync(resolve(root, 'docs'))

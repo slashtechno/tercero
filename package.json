@@ -28,7 +28,7 @@
 		"db:doctor": "bun run --cwd tools/db-doctor start",
 		"triage": "bun run --cwd tools/triage start",
 		"api:routes": "bun run --cwd apps/api routes",
-		"mobile:build": "BUILD_TARGET=capacitor PUBLIC_BUILD_TARGET=capacitor bun run --cwd apps/web build",
+		"mobile:build": "BUILD_TARGET=capacitor bun run --cwd apps/web build",
 		"mobile:sync": "bun run mobile:build && bun run --cwd mobile sync",
 		"infra:up": "docker compose -f docker-compose.dev.yml up -d",
 		"infra:down": "docker compose -f docker-compose.dev.yml down",

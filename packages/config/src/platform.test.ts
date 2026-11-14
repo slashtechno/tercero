@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { applyWebBuildEnv, platformDefaults, readVar } from './index.ts';
+import { applyWebBuildEnv, platformDefaults, readVar, requireVar } from './index.ts';
 
 const vercel = {
 	VERCEL: '1',
@@ -47,4 +47,17 @@ it('fills the web build variables and names a missing sign-in provider', () => {
 	expect(() =>
 		applyWebBuildEnv({ ...vercel, VERCEL_ENV: 'production', PUBLIC_AUTH_PROVIDER: 'clerk' }),
 	).toThrow('PUBLIC_CLERK_PUBLISHABLE_KEY');
+});
+
+it('takes the web build target and sign-in provider from their API names, and refuses a mismatch', () => {
+	const env: NodeJS.ProcessEnv = { BUILD_TARGET: 'capacitor', AUTH_PROVIDER: 'clerk' };
+	applyWebBuildEnv(env);
+	expect(env).toMatchObject({ PUBLIC_BUILD_TARGET: 'capacitor', PUBLIC_AUTH_PROVIDER: 'clerk' });
+	expect(() => applyWebBuildEnv({ AUTH_PROVIDER: 'clerk', PUBLIC_AUTH_PROVIDER: 'dev' })).toThrow(
+		'must match',
+	);
+});
+
+it('names the condition from the spec when a required variable is missing', () => {
+	expect(() => requireVar('S3_BUCKET', {})).toThrow('when STORAGE_PROVIDER=s3');
 });

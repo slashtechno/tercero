@@ -25,12 +25,17 @@ The Docker database uses port **5433**, so it does not clash with a Postgres alr
 entry is localhost or a private-network address, so you can test on a phone over the LAN. Photos are off until `STORAGE_PROVIDER=local` is set in `.env` (the sample `.env.example` leaves it commented out). To try the `s3` photo
 provider locally, start the optional MinIO container (`--profile s3`).
 
-## Commands you will use
+## Commands
 | Command | Use it to |
 |---|---|
 | `bun run check` | run every check CI runs: generated docs, types (including the web app), lint, tests |
 | `bun run e2e` | run the browser test of the suggest → approve loop (first time: `bunx playwright install chromium` in `apps/web`) |
-| `bun run db:migrate --name <x>` | create a migration after you change `schema.prisma` |
+| `bun run db:migrate --name <x>` | create and apply a migration after you change `schema.prisma` |
+| `bun run db:deploy` | apply pending migrations only (CI, production) |
+| `bun run db:seed` | add a demo community and sample places |
+| `bun run db:bootstrap` | apply migrations, then upsert reference data (what production runs) |
+| `bun run db:grant-admin <name>` | make a user an admin by name |
+| `bun run db:studio` | browse the data in a web UI |
 | `bun run db:doctor` | report data problems; `--fix` applies the safe repairs |
 | `bun run docs:generate` | rewrite the parts of the docs that code declares (env vars, roles) |
 | `bun run api:routes` | list every API route |
@@ -57,8 +62,14 @@ A new icon goes in `packages/shared/src/registries/icons.ts`. A new category goe
 **Add an endpoint.** Pick the tier (`/public`, `/me`, `/staff`, `/admin`) and add the route to
 `apps/api/src/features/<feature>/<tier>.routes.ts`. The tier applies auth where it is mounted, so a handler never
 checks the role. Put the business rule in `packages/core`, and call it from the handler. Use `validate(...)` for
-inputs. Add the row to the CRUD matrix in [api](api.md). For a long list, wrap the fetch in `Paged` (`apps/web/src/lib/api/paged.svelte.ts`); it drops stale responses and pairs with the `LoadMore` button. On web, add a `Data<Api[...]>` type to
+inputs. Add the row to the CRUD matrix in [api](api.md). On web, add a `Data<Api[...]>` type to
 `apps/web/src/lib/api/types.ts` and call the endpoint with `unwrap()`.
+
+**Add a web list, form or filter.** Pick the helper that already exists:
+- A long list: `Paged` (`lib/api/paged.svelte.ts`) holds the pages and drops stale responses. `PagedList` (`$ui`) shows it with a spinner, an error with Retry, an empty state and `LoadMore`. For a search box, call `debouncedReload`.
+- A form: `createForm` (`lib/forms/form.svelte.ts`) validates with the shared zod schema and shows server errors next to the fields.
+- Filters that belong in the address bar: `urlState` (`lib/url/params.svelte.ts`). `setUrlParam` sets one value.
+- A page for one role: wrap it in `RequireRole` (`lib/auth`).
 
 **Add a suggestion type.** Edit `registries/suggestion-types.ts` and add the variant to `schemas/suggestion.ts`. Add
 the `case` to `applyPayload` in `packages/core/src/suggestions/service.ts`. Copy

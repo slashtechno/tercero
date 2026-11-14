@@ -67,7 +67,7 @@ What to build next, and why people would use the app because of it. Not a change
 - A monthly restore test of the newest backup into a scratch Neon branch.
 - A short privacy page (strictly necessary cookies only, no analytics).
 - Rate limiting with the one free Vercel WAF rule.
-- Show errors, not empty lists, when a load fails on Staff, Admin, Me → Settings and the map (they read as "nothing here").
+- Show errors, not empty lists, when a load fails on Me → Settings and the map (they read as "nothing here"). Lists built on `PagedList` already do.
 - Screen-reader labels: photo descriptions in the gallery and viewer, tab panels linked to their tabs, and a name and announced results for the location map.
 - A Follow button on the community map page (today it is only on the About page, and signed-out visitors see none).
 - Apply the chosen theme before first paint (a small inline script in `app.html`), so dark-mode users see no flash.

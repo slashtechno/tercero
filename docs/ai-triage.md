@@ -47,49 +47,19 @@ approve anything.
 If the model server is down or answers badly, triage records the error as a note and falls back to "review". That
 suggestion then counts as triaged and goes to a human.
 
-## The rules
+## The rules, the questions and the decision
 
-| Rule | Effect |
-|---|---|
-| The text contains `viagra`, `casino` or `crypto giveaway` | Reject, applied automatically |
-| A new place sits within 20 m of an existing place in the same community | Note "near-exact duplicate"; blocks auto-apply |
-| A new place has the same name as a place within 0.5 km, or sits within 50 m of any place | Lists the likely duplicates; blocks auto-apply |
-| The description contains a link (`http://` or `https://`) | Recorded, shown to the reviewer |
-| A new place name is shorter than 3 characters | Recorded, shown to the reviewer |
-| An update touches `name`, `location`, `categorySlug`, `website` or `phone` | Note "high-risk fields"; blocks auto-apply |
+- **Rules** are plain code in `tools/triage/src/rules.ts`: spam words, near-duplicate places, links in the description,
+  very short names, and edits to high-risk fields. A rule can reject at once, or block auto-apply.
+- **Questions** for the model are in `tools/triage/src/questions.ts`. The policy reads `spam`, `good_faith` and `quality`.
+  It stores the model's other answers so a reviewer can see them.
+- **The decision** is `decide()` in `tools/triage/src/policy.ts`. The first match wins, in this order: a rule rejects;
+  the model gave no answers (review); the model is sure it is spam (reject, not applied); the scores are too low
+  (review); otherwise approve. Every threshold is in the `thresholds` object at the top of that file.
 
-The rules live in `tools/triage/src/rules.ts`.
-
-## The questions
-
-The model answers these for every suggestion:
-
-| Question | Kind | Meaning |
-|---|---|---|
-| `spam` | yes/no | Is it spam, advertising, or not a real place? |
-| `good_faith` | yes/no | Does it look like a real attempt to describe a public place? |
-| `quality` | score 0–3 | How complete and useful is it? |
-
-It also answers `category` (new places) and `credible` (closed reports). The policy does not read those two. They are
-stored so a reviewer can see them. The questions live in `tools/triage/src/questions.ts`.
-
-## How it decides
-
-`decide()` in `tools/triage/src/policy.ts` checks these in order, and the first match wins. Every number is in the
-`thresholds` object at the top of that file.
-
-1. A rule said reject → **reject, applied automatically**.
-2. The model gave no answers → **review**.
-3. The model is very sure it is spam → **reject, not applied.** A human confirms every rejection of a real person.
-4. Good faith, quality and low spam are not all good enough → **review**.
-5. Otherwise → **approve.** It is applied automatically only when all of these hold:
-   - the suggestion is an update to an existing place, not a new place;
-   - it touches none of the high-risk fields and has no duplicate flags;
-   - the member's trust score is high enough (each approval adds one point);
-   - the model is confident enough.
-
-In short, triage never publishes a new place by itself, never applies a rejection that came from the model, and never
-touches a name, location, category, website or phone.
+Triage never publishes a new place by itself, never applies a rejection that came from the model, and never applies an
+edit to a name, location, category, website or phone. Auto-apply needs an update to an existing place, no duplicate
+flags, a trusted member and a confident model.
 
 ## Where you see the result
 

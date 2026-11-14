@@ -7,7 +7,7 @@ ARG PUBLIC_AUTH_PROVIDER=clerk
 ARG PUBLIC_CLERK_PUBLISHABLE_KEY=""
 ENV PUBLIC_API_BASE_URL=$PUBLIC_API_BASE_URL PUBLIC_WEB_ORIGIN=$PUBLIC_WEB_ORIGIN \
 	PUBLIC_AUTH_PROVIDER=$PUBLIC_AUTH_PROVIDER PUBLIC_CLERK_PUBLISHABLE_KEY=$PUBLIC_CLERK_PUBLISHABLE_KEY \
-	PUBLIC_BUILD_TARGET=node BUILD_TARGET=node
+	BUILD_TARGET=node
 # Every workspace's package.json must be present for a frozen install of the shared lockfile.
 COPY package.json bun.lock ./
 COPY apps/api/package.json apps/api/

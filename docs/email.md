@@ -34,7 +34,7 @@ Nobody is notified of their own review, of a withdrawal, or when a photo already
 | `resend` | sends through Resend. Needs `RESEND_API_KEY` and `EMAIL_FROM` on a domain verified in Resend |
 
 Set `PUBLIC_WEB_ORIGIN` on the API as well as the web app, or email links point to the wrong site. The variables are
-listed in [configuration](configuration.md). Production refuses to start with the localhost sender.
+listed in [configuration](configuration.md). A production start with the localhost sender fails ([production checks](configuration.md#production-checks)).
 
 ## What it touches
 - Reviews never wait on email, and a Resend outage cannot block moderation.

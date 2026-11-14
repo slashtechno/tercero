@@ -15,17 +15,15 @@ export function readVar(key: ConfigKey, env: NodeJS.ProcessEnv = process.env): s
 	return platformDefaults(env)[key] ?? specByKey.get(key)?.default;
 }
 
-/** Like readVar but throws a message that names the condition, e.g. requireVar('S3_BUCKET', 'STORAGE_PROVIDER=s3'). */
-export function requireVar(
-	key: ConfigKey,
-	because?: string,
-	env: NodeJS.ProcessEnv = process.env,
-): string {
+/** Like readVar but throws. The message names the condition from the spec's `required`, e.g. "when STORAGE_PROVIDER=s3". */
+export function requireVar(key: ConfigKey, env: NodeJS.ProcessEnv = process.env): string {
 	const v = readVar(key, env);
-	if (v === undefined)
+	if (v === undefined) {
+		const condition = specByKey.get(key)?.required;
 		throw new Error(
-			`${key} is required${because ? ` when ${because}` : ''} — see docs/configuration.md`,
+			`${key} is required${typeof condition === 'string' ? ` when ${condition}` : ''} — see docs/configuration.md`,
 		);
+	}
 	return v;
 }
 
@@ -64,6 +62,17 @@ export function applyWebBuildEnv(env: NodeJS.ProcessEnv = process.env): void {
 	const set = (key: ConfigKey, value: string | undefined) => {
 		if (value !== undefined && (env[key] === undefined || env[key] === '')) env[key] = value;
 	};
+	// The web build names its target and sign-in provider with PUBLIC_ copies of the API's variables.
+	set('PUBLIC_BUILD_TARGET', env.BUILD_TARGET);
+	set('PUBLIC_AUTH_PROVIDER', env.AUTH_PROVIDER);
+	if (
+		env.AUTH_PROVIDER &&
+		env.PUBLIC_AUTH_PROVIDER &&
+		env.AUTH_PROVIDER !== env.PUBLIC_AUTH_PROVIDER
+	)
+		throw new Error(
+			`AUTH_PROVIDER (${env.AUTH_PROVIDER}) and PUBLIC_AUTH_PROVIDER (${env.PUBLIC_AUTH_PROVIDER}) must match`,
+		);
 	const production = Boolean(env.VERCEL) && env.VERCEL_ENV === 'production';
 	if (production && !env.PUBLIC_AUTH_PROVIDER)
 		throw new Error('Set PUBLIC_AUTH_PROVIDER=clerk in Vercel (docs/deploying.md, step 4)');

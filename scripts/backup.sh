@@ -1,13 +1,7 @@
 #!/bin/sh
 # Dump the database and, if a backup bucket is set, upload the dump to it. GitHub Actions runs this every day
 # (.github/workflows/backup.yml). You can also run it by hand. It needs `pg_dump`; the upload needs the `aws` CLI.
-#   DATABASE_URL        required
-#   BACKUP_DIR          where the dump is written (default ./backups)
-#   BACKUP_S3_BUCKET    optional. Without it the dump stays in BACKUP_DIR. Use a PRIVATE bucket: dumps hold emails.
-#   BACKUP_S3_ENDPOINT  optional. The S3 endpoint of Garage, R2, B2, and so on. Unset uses AWS.
-#   AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_DEFAULT_REGION   credentials for that bucket.
-#                       The region is `garage` for Garage and `auto` for Cloudflare R2.
-#   KEEP_DAYS           delete uploaded dumps older than this (default 30)
+# Settings: the Backups rows in docs/configuration.md (plus DATABASE_URL).
 # Restore: gunzip -c tercero-<date>.sql.gz | psql "$DATABASE_URL"
 set -eu
 : "${DATABASE_URL:?DATABASE_URL is required}"

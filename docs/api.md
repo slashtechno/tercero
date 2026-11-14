@@ -5,12 +5,7 @@ The shape of the HTTP API: the four tiers, which operations exist, and the rules
 
 ## Tiers: the only four prefixes
 
-| Prefix | Gate (on the tier router, `apps/api/src/tiers`) | Who |
-|---|---|---|
-| `/public` | none; `principal` may be present for personalization | anyone |
-| `/me` | `requireAuth` | signed in; ownership checked inline (`assertCanRemovePending`, withdraw = submitter) |
-| `/staff` | `requireAuth` + `requireRole('MODERATOR')` | moderators and admins, **every community** |
-| `/admin` | `requireAuth` + `requireRole('ADMIN')` | admins |
+`/public`, `/me`, `/staff` and `/admin`. The gate and the caller for each are in [roles-and-auth](roles-and-auth.md#how-access-is-enforced).
 
 `apps/api/src/tiers.test.ts` fails when a route is outside a tier. Communities have no permissions; a staff list takes
 `?communityId=` only as a filter. Reversible content work goes to `/staff`. Structure, people and anything irreversible go to `/admin`.
@@ -41,10 +36,14 @@ payload after submission. To change a payload, reject the suggestion and submit 
 ## Conventions
 - Inputs: call `validate(target, schema)` with schemas from `@tercero/shared`. Do not call `zValidator` directly; the
   400 literal it returns lets the web client separate the error type from the success type.
-- Parent params: `param(c, 'communitySlug')`. Errors: throw `DomainError` (core) or `HTTPException`. The one mapper in
-  `http/errors.ts` produces `{ error: { code, message, details? } }`.
+- Path ids: `validate('param', idParam)` and read `c.req.valid('param').id`. A bad id is then a 400, not a database
+  error. Parent params: `param(c, 'communitySlug')`.
+- Errors: route files throw `DomainError` (core), never `HTTPException` (`features.test.ts` enforces both rules). The one
+  mapper in `http/errors.ts` produces `{ error: { code, message, details? } }`. Rules that refuse a delete live in core
+  (`deleteCommunity`, `deleteCategory`, `deleteTag`), not in the handler.
+- Deleting a record answers 204 with no body. The two toggles answer the new state instead: `DELETE /me/favorites/:placeId` (`{ favorited }`) and `DELETE /me/communities/:id/follow` (`{ following }`).
 - Responses pass through `serializePlace` / `serializeImage`, which turn storage keys into URLs.
-- Every list is cursor-paginated: `{ items, nextCursor }` (plus extras like `unread`); the next page comes from
+- Every list is cursor-paginated: `{ items, nextCursor }` (build it with `jsonPage` in `http/page.ts`, plus extras like `unread`); the next page comes from
   `?cursor=<nextCursor>&limit=` (1-100, default 30). Cursors are keyset cursors. A cursor holds the sort value of the last item and its id (`shared/cursor.ts`, `repositories/pagination.ts`). Rows that change between pages never skip or repeat results. This is also true when the cursor row is gone. Clients treat cursors as opaque; a malformed cursor is a 400. Bounded, not
   paged: taxonomy (`/public/categories`, `/public/tags`), `/public/communities` and the CSV export.
 - Error codes come from `http/errors.ts`: a `ZodError` from a service gives 400 `VALIDATION`; the global `bodyLimit`
