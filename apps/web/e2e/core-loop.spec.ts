@@ -59,6 +59,11 @@ test('staff add a place without review', async ({ page }) => {
 	await page.getByRole('button', { name: 'Publish place' }).click();
 	await expect(page).toHaveURL(/\/c\/demo\/p\//);
 	await expect(page.getByRole('heading', { name: `E2E Direct ${stamp}` })).toBeVisible();
+
+	// Staff places across all communities (no community picked) must load.
+	await page.goto('/staff?tab=places');
+	await page.getByRole('searchbox', { name: 'Find a place' }).fill(String(stamp));
+	await expect(page.getByRole('link', { name: new RegExp(`E2E Direct ${stamp}`) })).toBeVisible();
 });
 
 test('follow a community and confirm a place', async ({ page }) => {

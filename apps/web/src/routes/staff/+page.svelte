@@ -28,18 +28,14 @@ import {
 
 // Filter and tab live in the URL so returning from a review keeps them (`/staff?communityId=…&tab=…`).
 const communityId = $derived(page.url.searchParams.get('communityId') ?? '');
+// What the API gets: no community means all of them. An empty string would be an invalid id.
+const scope = $derived(communityId || undefined);
 const tab = $derived(page.url.searchParams.get('tab') ?? 'suggestions');
 
 let communities = $state<Community[]>([]);
-const suggestions = new Paged<QueueItem>((cursor) =>
-	staffApi.queue('PENDING', communityId || undefined, cursor),
-);
-const images = new Paged<PendingImage>((cursor) =>
-	staffApi.pendingImages(communityId || undefined, cursor),
-);
-const places = new Paged<PlaceSummary>((cursor) =>
-	staffApi.places(communityId, placeQuery, cursor),
-);
+const suggestions = new Paged<QueueItem>((cursor) => staffApi.queue('PENDING', scope, cursor));
+const images = new Paged<PendingImage>((cursor) => staffApi.pendingImages(scope, cursor));
+const places = new Paged<PlaceSummary>((cursor) => staffApi.places(scope, placeQuery, cursor));
 let placeQuery = $state('');
 let moderating = $state<string | null>(null);
 
