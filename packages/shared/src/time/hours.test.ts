@@ -109,3 +109,14 @@ describe('groupHours', () => {
 		expect(groupHours(h).map((r) => r.label)).toEqual(['Mon–Wed', 'Thu–Fri', 'Sat', 'Sun']);
 	});
 });
+
+describe('exception dates', () => {
+	const make = (from: string, to = from) => ({ exceptions: [{ from, to, intervals: [] }] });
+	it('rejects dates that are not on the calendar', () => {
+		expect(weeklyHoursSchema.safeParse(make('2026-02-31')).success).toBe(false);
+		expect(weeklyHoursSchema.safeParse(make('2026-13-01')).success).toBe(false);
+	});
+	it('accepts real dates, including 29 February in a leap year', () => {
+		expect(weeklyHoursSchema.safeParse(make('2028-02-29')).success).toBe(true);
+	});
+});

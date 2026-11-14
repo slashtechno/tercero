@@ -26,7 +26,16 @@ export type HoursInterval = z.infer<typeof hoursIntervalSchema>;
  * A date range (local dates, both ends included) that replaces the weekly hours.
  * Use it for holidays, special events, and seasonal closures. `intervals: []` means closed.
  */
-const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'YYYY-MM-DD');
+const dateSchema = z
+	.string()
+	.regex(/^\d{4}-\d{2}-\d{2}$/, 'YYYY-MM-DD')
+	.refine((s) => {
+		const d = new Date(`${s}T00:00:00Z`);
+		return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(s);
+	}, 'Not a real date');
+
+/** What "Set hours" starts a closed day (or a new schedule) with. */
+export const defaultInterval = { open: '09:00', close: '17:00' } as const;
 export const hoursExceptionSchema = z
 	.object({
 		from: dateSchema,

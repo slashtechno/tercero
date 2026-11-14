@@ -16,6 +16,16 @@ class Session {
 	/** Extra headers the provider needs (dev provider uses x-dev-user). */
 	extraHeaders: () => Record<string, string> = () => ({});
 
+	/** Back to signed out, with nothing left from the previous provider session. Providers call this on sign-out. */
+	reset() {
+		this.status = 'signed-out';
+		this.subject = null;
+		this.displayName = null;
+		this.getToken = async () => null;
+		this.manageAccount = null;
+		this.extraHeaders = () => ({});
+	}
+
 	get signedIn() {
 		return this.status === 'signed-in';
 	}

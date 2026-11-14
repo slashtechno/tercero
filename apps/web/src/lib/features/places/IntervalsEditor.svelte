@@ -1,7 +1,7 @@
 <script lang="ts">
 // The opening periods of one weekday or one special date: closed, or one or more "open – close" pairs.
 // Every period is editable, so changing one time never drops another.
-import type { HoursInterval } from '@tercero/shared';
+import { defaultInterval, type HoursInterval } from '@tercero/shared';
 import { Button, Input } from '$ui';
 
 let {
@@ -21,7 +21,7 @@ const edit = (i: number, key: 'open' | 'close', v: string) =>
 
 {#if intervals.length === 0}
 	<span class="text-ink-muted">Closed</span>
-	<Button type="button" size="sm" variant="ghost" aria-label="Set {label} hours" onclick={() => onchange([{ open: '09:00', close: '17:00' }])}>Set hours</Button>
+	<Button type="button" size="sm" variant="ghost" aria-label="Set {label} hours" onclick={() => onchange([{ ...defaultInterval }])}>Set hours</Button>
 {:else}
 	{#each intervals as it, i (i)}
 		<Input type="time" value={it.open} class="w-28 py-1.5" aria-label="{label} opens" oninput={(e) => edit(i, 'open', e.currentTarget.value)} />

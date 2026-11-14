@@ -14,9 +14,6 @@ export function devSignIn(name: string) {
 	session.signOut = async () => {
 		localStorage.removeItem(KEY);
 		clearOfflineCache();
-		session.status = 'signed-out';
-		session.subject = null;
-		session.displayName = null;
-		session.extraHeaders = () => ({});
+		session.reset();
 	};
 }

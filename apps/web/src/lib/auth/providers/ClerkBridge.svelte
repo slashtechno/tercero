@@ -13,6 +13,10 @@ $effect(() => {
 	}
 	const status = ctx.auth.userId ? 'signed-in' : 'signed-out';
 	if (session.status === 'signed-in' && status === 'signed-out') clearOfflineCache();
+	if (status === 'signed-out') {
+		session.reset();
+		return;
+	}
 	session.status = status;
 	session.subject = ctx.auth.userId ?? null;
 	session.displayName = ctx.user?.fullName ?? ctx.user?.username ?? null;

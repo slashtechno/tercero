@@ -120,11 +120,19 @@ await syncFragment('docs/roles-and-auth.md', 'roles', rolesTable());
 await syncFragment('docs/architecture.md', 'modules', modulesTable());
 
 /** True for a path `.gitignore` covers (for example `mobile/ios`): generated on a developer machine, so absent in CI. */
-const isGitIgnored = (path: string) =>
-	// The slash form matches `.gitignore` entries that end in `/`, which git only applies to directories it can see.
-	[path, `${path}/`].some(
-		(p) => Bun.spawnSync(['git', 'check-ignore', '-q', p], { cwd: root }).exitCode === 0,
-	);
+const isGitIgnored = (path: string) => {
+	// Without git (a source tarball) nothing counts as ignored, and the path error names the missing file.
+	try {
+		// The slash form matches `.gitignore` entries that end in `/`, which git only applies to directories it can see.
+		return [path, `${path}/`].some(
+			(p) =>
+				Bun.spawnSync(['git', 'check-ignore', '-q', p], { cwd: root, stderr: 'ignore' })
+					.exitCode === 0,
+		);
+	} catch {
+		return false;
+	}
+};
 
 /**
  * Every `backticked/repo/path` in the docs must exist. Placeholders (<x>, [x], *, …), build output (`build*`) and

@@ -1,6 +1,7 @@
 <script lang="ts">
 // Weekly hours editor. `null` = unknown (different from "closed every day").
 import {
+	defaultInterval,
 	type HoursException,
 	type HoursInterval,
 	localTime,
@@ -28,14 +29,14 @@ let {
 let stashed: WeeklyHours | null = null;
 function setKnown(choice: string) {
 	if (choice === 'set') value = stashed ?? value ?? empty();
-	else {
+	else if (value) {
 		stashed = value;
 		value = null;
 	}
 }
 
 const empty = (): WeeklyHours => ({
-	...(Object.fromEntries(weekdays.map((d) => [d, [{ open: '09:00', close: '17:00' }]])) as Record<
+	...(Object.fromEntries(weekdays.map((d) => [d, [{ ...defaultInterval }]])) as Record<
 		Weekday,
 		HoursInterval[]
 	>),
@@ -92,15 +93,15 @@ const addException = () => {
 			{#each value.exceptions as ex, i (i)}
 				<div class="space-y-2 rounded-xl border border-line p-2 text-sm">
 					<div class="flex flex-wrap items-center gap-2">
-						<Input type="date" value={ex.from} class="w-40 py-1.5" aria-label="First date of special hours" oninput={(e) => editException(i, { from: e.currentTarget.value })} />
+						<Input type="date" value={ex.from} min={todayYmd()} class="w-40 py-1.5" aria-label="First date of special hours" oninput={(e) => editException(i, { from: e.currentTarget.value })} />
 						<span>–</span>
-						<Input type="date" value={ex.to} class="w-40 py-1.5" aria-label="Last date of special hours" oninput={(e) => editException(i, { to: e.currentTarget.value })} />
-						<Button type="button" size="sm" variant="ghost" aria-label="Remove special hours" onclick={() => removeException(i)}>Remove</Button>
+						<Input type="date" value={ex.to} min={todayYmd()} class="w-40 py-1.5" aria-label="Last date of special hours" oninput={(e) => editException(i, { to: e.currentTarget.value })} />
+						<Button type="button" size="sm" variant="ghost" aria-label="Remove special hours {ex.from}" onclick={() => removeException(i)}>Remove</Button>
 					</div>
 					<div class="flex flex-wrap items-center gap-2">
-						<IntervalsEditor intervals={ex.intervals} label="special hours" onchange={(v) => editException(i, { intervals: v })} />
+						<IntervalsEditor intervals={ex.intervals} label="special hours {ex.from}" onchange={(v) => editException(i, { intervals: v })} />
 					</div>
-					<Input value={ex.note} placeholder="Note (for example, public holiday)" class="py-1.5" aria-label="Special hours note" oninput={(e) => editException(i, { note: e.currentTarget.value })} />
+					<Input value={ex.note} placeholder="Note (for example, public holiday)" class="py-1.5" aria-label="Special hours note {ex.from}" maxlength={100} oninput={(e) => editException(i, { note: e.currentTarget.value })} />
 				</div>
 			{/each}
 			<p class="text-xs text-ink-muted">Special hours replace the weekly hours on these dates. Set them to closed for a holiday.</p>
