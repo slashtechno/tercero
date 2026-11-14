@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { amenities, amenitiesSchema, hideMemberOnly, parseAmenities } from './amenities.ts';
+import {
+	amenities,
+	amenitiesSchema,
+	hideMemberOnly,
+	isApplicable,
+	parseAmenities,
+} from './amenities.ts';
 
 describe('amenity registry', () => {
 	it('has unique keys', () => {
@@ -43,5 +49,14 @@ describe('amenity dependencies and visibility', () => {
 	it('hides members-only values from anonymous readers', () => {
 		const attrs = parseAmenities({ wifi: true, wifiPassword: 'secret' });
 		expect(hideMemberOnly(attrs)).toEqual({ wifi: true });
+	});
+});
+
+describe('isApplicable', () => {
+	it('hides "purchase required" for a free place and drops its value', () => {
+		const def = amenities.find((a) => a.key === 'purchaseRequired');
+		expect(def && isApplicable(def, { price: 'free' })).toBe(false);
+		expect(def && isApplicable(def, { price: 'low' })).toBe(true);
+		expect(parseAmenities({ price: 'free', purchaseRequired: true })).toEqual({ price: 'free' });
 	});
 });

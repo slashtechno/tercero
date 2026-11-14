@@ -1,6 +1,6 @@
 <script lang="ts">
-// A few choices side by side. Nothing is selected until the person picks one; tapping the chosen one again clears it.
-// Used for "unknown unless answered" fields such as amenities.
+// A few choices side by side; exactly one is selected. An option with value '' is the "Unknown" choice and looks neutral.
+// Used for amenity fields, where Unknown is the honest default.
 type Option = { value: string; label: string };
 let {
 	value,
@@ -8,10 +8,10 @@ let {
 	label,
 	onchange,
 }: {
-	value: string | undefined;
+	value: string;
 	options: readonly Option[];
 	label: string;
-	onchange: (v: string | undefined) => void;
+	onchange: (v: string) => void;
 } = $props();
 </script>
 
@@ -21,8 +21,8 @@ let {
 			type="button"
 			role="radio"
 			aria-checked={value === o.value}
-			onclick={() => onchange(value === o.value ? undefined : o.value)}
-			class="min-h-9 flex-1 rounded-lg px-3 py-1 text-sm transition {value === o.value ? 'bg-brand font-medium text-white' : 'text-ink hover:bg-surface'}"
+			onclick={() => onchange(o.value)}
+			class="min-h-9 flex-1 rounded-lg px-2 py-1 text-xs transition sm:text-sm {value !== o.value ? 'text-ink hover:bg-surface' : o.value === '' ? 'bg-surface font-medium text-ink-muted shadow-sm' : 'bg-brand font-medium text-white'}"
 		>{o.label}</button>
 	{/each}
 </div>

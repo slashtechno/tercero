@@ -22,6 +22,8 @@ type Base = {
 	group: AmenityGroup;
 	/** Show and keep this field only while the parent field has a value. */
 	requires?: string;
+	/** Hide and drop this field while the parent field has exactly this value (e.g. "purchase required" when free). */
+	hiddenWhen?: { key: string; value: string | boolean };
 	/** `members`: the API sends this value only to signed-in users. */
 	visibility?: 'members';
 	/** Show a one-tap filter chip for this yes/no field in the place list. */
@@ -60,16 +62,22 @@ export function isSet(value: unknown): boolean {
 	);
 }
 
+/** Whether a field applies, given the other answers. Forms hide a field that does not, and parsing drops it. */
+export function isApplicable(def: AmenityDef, attrs: Record<string, unknown>): boolean {
+	if (def.requires && !isSet(attrs[def.requires])) return false;
+	return !def.hiddenWhen || attrs[def.hiddenWhen.key] !== def.hiddenWhen.value;
+}
+
 /**
  * Reads stored attributes JSON. Keeps only registry keys with valid values, in registry order.
- * Unknown keys, invalid values, and children whose parent is not set are dropped.
+ * Unknown keys, invalid values, and fields that do not apply (see `isApplicable`) are dropped.
  */
 export function parseAmenities(raw: unknown): Amenities {
 	const input = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
 	const out: Record<string, unknown> = {};
 	for (const a of amenities) {
 		const r = fieldSchema(a).safeParse(input[a.key]);
-		if (r.success && (!a.requires || isSet(out[a.requires]))) out[a.key] = r.data;
+		if (r.success && isApplicable(a, out)) out[a.key] = r.data;
 	}
 	return out as Amenities;
 }

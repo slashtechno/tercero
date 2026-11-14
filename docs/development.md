@@ -48,6 +48,7 @@ Each recipe lists every file you touch. If a recipe needs more files than it lis
 **Add or change a detail field (amenity).** Edit `packages/shared/src/registries/amenity-defs.ts`. Validation, forms,
 the place page, filters, and the suggestion diff all derive from it. Options on an entry:
 - `requires`: a parent field. The field shows only while the parent has a value.
+- `hiddenWhen`: hides the field while another field has one exact value ("purchase required" is hidden for a free place).
 - `visibility: 'members'`: the API sends it only to signed-in members.
 - `quick`: a one-tap filter chip for a yes/no field.
 

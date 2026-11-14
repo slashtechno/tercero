@@ -3,6 +3,7 @@ import type { AmenityDef } from './amenities.ts';
 /**
  * The amenity list. Edit this file to add, remove, or change a field. Nothing else needs a change.
  * `requires`: show the field only when the named parent field is set (true, or any enum value except 'none').
+ * `hiddenWhen`: hide the field (and drop its value) while the named field has this exact value.
  * `members`: send the value only to signed-in members.
  * `quick`: show a one-tap filter chip for this yes/no field.
  * Order here is the order on the screen.
@@ -31,6 +32,7 @@ export const amenityDefs = [
 		key: 'purchaseRequired',
 		label: 'Purchase required',
 		kind: 'bool',
+		hiddenWhen: { key: 'price', value: 'free' },
 		icon: 'coins',
 		group: 'cost',
 	},

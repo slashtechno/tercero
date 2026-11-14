@@ -9,7 +9,13 @@ import {
 	weekdayLabels,
 	weekdays,
 } from '@tercero/shared';
-import { Button, Input, Section } from '$ui';
+import { plural } from '$lib/format/text.ts';
+import { Button, Input, Section, Segmented } from '$ui';
+
+const hoursChoices = [
+	{ value: '', label: 'Unknown' },
+	{ value: 'set', label: 'Set hours' },
+];
 
 let { value = $bindable<WeeklyHours | null>(null) }: { value?: WeeklyHours | null } = $props();
 
@@ -62,11 +68,9 @@ const editExceptionTime = (i: number, key: 'open' | 'close', v: string) => {
 
 <div class="border-y border-line">
 <Section title="Opening hours" status={value ? 'added' : 'Optional'} open={!!value}>
-<div class="space-y-2">
-	{#if !value}
-		<p class="text-sm text-ink-muted">Unknown.</p>
-		<Button type="button" size="sm" variant="secondary" onclick={() => (value = empty())}>Add hours</Button>
-	{:else}
+<div class="space-y-3">
+	<Segmented label="Opening hours" options={hoursChoices} value={value ? 'set' : ''} onchange={(v) => (value = v === 'set' ? (value ?? empty()) : null)} />
+	{#if value}
 		{#each weekdays as d (d)}
 			<div class="flex flex-wrap items-center gap-2 text-sm">
 				<span class="w-10 font-medium">{weekdayLabels[d]}</span>
@@ -86,10 +90,9 @@ const editExceptionTime = (i: number, key: 'open' | 'close', v: string) => {
 		<p class="text-xs text-ink-muted">A closing time before the opening time runs past midnight; 00:00–00:00 is 24 hours.</p>
 		<div class="flex gap-2">
 			<Button type="button" size="sm" variant="ghost" onclick={copyMondayToWeekdays}>Copy Mon to Tue–Fri</Button>
-			<Button type="button" size="sm" variant="ghost" onclick={() => (value = null)}>Mark unknown</Button>
 		</div>
-		<fieldset class="mt-4 space-y-2 border-t border-line pt-3">
-			<legend class="mb-2 text-xs font-medium uppercase tracking-wide text-ink-muted">Special hours and holidays</legend>
+		<Section title="Special hours and holidays" status={value.exceptions.length ? plural(value.exceptions.length, 'date') : 'Optional'} open={value.exceptions.length > 0}>
+		<div class="space-y-2">
 			{#each value.exceptions as ex, i (i)}
 				<div class="space-y-2 rounded-xl border border-line p-2 text-sm">
 					<div class="flex flex-wrap items-center gap-2">
@@ -114,7 +117,8 @@ const editExceptionTime = (i: number, key: 'open' | 'close', v: string) => {
 			{/each}
 			<p class="text-xs text-ink-muted">Special hours replace the weekly hours on these dates. Set them to closed for a holiday.</p>
 			<Button type="button" size="sm" variant="secondary" onclick={addException}>Add special hours</Button>
-		</fieldset>
+		</div>
+		</Section>
 	{/if}
 </div>
 </Section>

@@ -6,8 +6,12 @@ import { Icon, Section } from '$ui';
 
 let { attributes }: { attributes: Amenities } = $props();
 const known = $derived(amenities.filter((a) => attributes[a.key] !== undefined));
-/** Key facts: everything in the Cost group, plus the fields marked `quick` in the registry. */
-const glance = $derived(known.filter((a) => a.group === 'cost' || a.quick));
+/** Key facts: the Cost group plus the fields marked `quick`. Only what is true or chosen; a "No" stays in its group. */
+const glance = $derived(
+	known.filter(
+		(a) => (a.group === 'cost' || a.quick) && (a.kind !== 'bool' || attributes[a.key] === true),
+	),
+);
 /** The groups hold what the glance row does not already show. */
 const rest = $derived(known.filter((a) => !glance.includes(a)));
 const groups = $derived(
@@ -23,7 +27,7 @@ const groups = $derived(
 	<section aria-label="At a glance">
 		<ul class="flex flex-wrap gap-x-5 gap-y-2">
 			{#each glance as a (a.key)}
-				<li class="flex items-center gap-1.5 text-sm {attributes[a.key] === false ? 'text-ink-muted line-through' : 'font-medium'}">
+				<li class="flex items-center gap-1.5 text-sm font-medium">
 					<Icon name={a.icon} class="size-4 shrink-0" />
 					{a.kind === 'bool' ? a.label : amenityValueLabel(a, attributes[a.key])}
 				</li>

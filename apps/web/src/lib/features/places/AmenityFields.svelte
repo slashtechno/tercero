@@ -4,7 +4,7 @@ import {
 	type Amenities,
 	type AmenityDef,
 	amenityGroups,
-	isSet,
+	isApplicable,
 	parseAmenities,
 	amenities as registry,
 } from '@tercero/shared';
@@ -17,12 +17,12 @@ const amenities: readonly AmenityDef[] = registry;
 const set = (key: string, v: string | boolean | undefined) => {
 	value = parseAmenities({ ...value, [key]: v === '' ? undefined : v });
 };
-const yesNo = [
-	{ value: 'yes', label: 'Yes' },
-	{ value: 'no', label: 'No' },
-];
-const toChoice = (v: unknown) => (v === true ? 'yes' : v === false ? 'no' : undefined);
-const visible = (a: AmenityDef) => !a.requires || isSet(value[a.requires]);
+// Every choice list starts with Unknown, which is also what an unanswered field shows.
+const unknown = { value: '', label: 'Unknown' };
+const yesNo = [unknown, { value: 'yes', label: 'Yes' }, { value: 'no', label: 'No' }];
+const toChoice = (v: unknown) => (v === true ? 'yes' : v === false ? 'no' : '');
+const fromChoice = (v: string) => (v === '' ? undefined : v === 'yes');
+const visible = (a: AmenityDef) => isApplicable(a, value);
 </script>
 
 <!-- Every group is closed at first, so the form stays short. A group with answers opens, and shows how many. -->
@@ -36,18 +36,18 @@ const visible = (a: AmenityDef) => !a.requires || isSet(value[a.requires]);
 					{#if a.kind === 'bool'}
 						<div class="flex items-center justify-between gap-4">
 							<span class="text-sm">{a.label}</span>
-							<div class="w-36 shrink-0">
-								<Segmented label={a.label} options={yesNo} value={toChoice(value[a.key])} onchange={(v) => set(a.key, v === undefined ? undefined : v === 'yes')} />
+							<div class="w-44 shrink-0">
+								<Segmented label={a.label} options={yesNo} value={toChoice(value[a.key])} onchange={(v) => set(a.key, fromChoice(v))} />
 							</div>
 						</div>
 					{:else if a.kind === 'enum' && a.options.length <= 4}
 						<div class="space-y-1.5">
 							<span class="block text-sm">{a.label}</span>
-							<Segmented label={a.label} options={a.options} value={value[a.key] as string | undefined} onchange={(v) => set(a.key, v)} />
+							<Segmented label={a.label} options={[unknown, ...a.options]} value={(value[a.key] as string | undefined) ?? ''} onchange={(v) => set(a.key, v)} />
 						</div>
 					{:else if a.kind === 'enum'}
 						<Field label={a.label}>
-							<Select value={(value[a.key] as string | undefined) ?? ''} options={a.options} placeholder="Not sure" onchange={(e) => set(a.key, e.currentTarget.value)} />
+							<Select value={(value[a.key] as string | undefined) ?? ''} options={a.options} placeholder="Unknown" onchange={(e) => set(a.key, e.currentTarget.value)} />
 						</Field>
 					{:else}
 						<Field label={a.label}>
