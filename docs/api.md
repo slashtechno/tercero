@@ -56,6 +56,15 @@ payload after submission. To change a payload, reject the suggestion and submit 
   `CHECK_IN_WINDOW_HOURS` (`places/check-in.ts`). A rule that counts first and then writes must run inside
   `withUserLock` (`packages/core/src/guards.ts`). It holds one member's other requests back until the transaction ends.
   Without it, parallel requests all pass the count. Use the context the callback receives, not the outer one.
-  The API has no in-memory rate limiter, because it is serverless; the platform must handle request floods.
+- Request limits answer 429 `RATE_LIMITED` with `Retry-After`. The list is `packages/shared/src/registries/rate-limits.ts`; the table is generated from it.
+  The code explains who is counted and why.
+
+<!-- gen:limits -->
+| Requests counted | Counted per | Limit |
+|---|---|---|
+| Every request with no sign-in | Client IP address | 600 per 60 s |
+| Every request from a signed-in account | Account | 600 per 60 s |
+| Signed-in requests that change data (POST, PUT, PATCH, DELETE) | Account | 40 per 60 s |
+<!-- /gen -->
 
 Sign-in and roles: see [roles-and-auth](roles-and-auth.md).

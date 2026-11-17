@@ -1,5 +1,6 @@
 <script lang="ts">
 import type { HTMLInputAttributes } from 'svelte/elements';
+import { cn } from './cn.ts';
 import { fieldClass } from './fieldClass.ts';
 
 let {
@@ -11,6 +12,6 @@ let {
 
 <input
 	bind:value
-	class="min-h-11 {fieldClass} {cls}"
+	class={cn('min-h-11', fieldClass, cls)}
 	{...rest}
 />

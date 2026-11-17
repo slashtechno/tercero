@@ -87,7 +87,7 @@ async function withdraw(id: string) {
 			{ key: 'settings', label: 'Settings' },
 		]}
 		bind:active={tab}
-	/>
+	>
 	{#if tab === 'favorites'}
 		<PagedList list={favorites} key={(f) => f.place.id} empty={{ title: 'Nothing saved yet', body: 'Tap Save on a place to keep it here.' }}>
 			{#snippet row(f)}<PlaceCard place={f.place} href="/c/{f.place.community.slug}/p/{f.place.slug}" />{/snippet}
@@ -122,6 +122,7 @@ async function withdraw(id: string) {
 			{#if me.user}<DeleteAccount />{/if}
 		</section>
 	{/if}
+	</Tabs>
 {/if}
 
 <p class="mt-8 text-center text-sm"><a href="/welcome" class="text-ink-muted hover:text-ink hover:underline">About {brand.name}</a></p>

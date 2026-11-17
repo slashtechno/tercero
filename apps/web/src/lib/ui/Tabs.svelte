@@ -1,41 +1,27 @@
 <script lang="ts">
+// A tab bar with its panel. The panel is the children: it is linked to the active tab for screen readers, and the
+// library handles arrow keys, Home and End. Put the content of the active tab inside, so each tab has one panel.
+import { Tabs } from 'bits-ui';
+import type { Snippet } from 'svelte';
+
 type Tab = { key: string; label: string; count?: number };
-let { tabs, active = $bindable() }: { tabs: Tab[]; active: string } = $props();
-
-let list: HTMLDivElement | undefined;
-
-// Arrow keys, Home and End move between tabs, as screen-reader and keyboard users expect of a tablist.
-function onkeydown(e: KeyboardEvent) {
-	const i = tabs.findIndex((t) => t.key === active);
-	const next =
-		e.key === 'ArrowRight'
-			? (i + 1) % tabs.length
-			: e.key === 'ArrowLeft'
-				? (i - 1 + tabs.length) % tabs.length
-				: e.key === 'Home'
-					? 0
-					: e.key === 'End'
-						? tabs.length - 1
-						: -1;
-	const tab = tabs[next];
-	if (!tab) return;
-	e.preventDefault();
-	active = tab.key;
-	list?.querySelectorAll<HTMLElement>('[role=tab]')[next]?.focus();
-}
+let {
+	tabs,
+	active = $bindable(),
+	children,
+}: { tabs: Tab[]; active: string; children?: Snippet } = $props();
 </script>
 
-<div bind:this={list} class="mb-4 flex gap-1 overflow-x-auto rounded-full bg-surface-muted p-1" role="tablist" tabindex="-1" {onkeydown}>
-	{#each tabs as t (t.key)}
-		<button
-			type="button"
-			role="tab"
-			aria-selected={active === t.key}
-			tabindex={active === t.key ? 0 : -1}
-			onclick={() => (active = t.key)}
-			class="min-h-11 flex-1 shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-sm transition {active === t.key ? 'bg-surface font-medium shadow-sm' : 'text-ink-muted'}"
-		>
-			{t.label}{#if t.count !== undefined}<span class="ml-1 text-xs text-ink-muted">{t.count}</span>{/if}
-		</button>
-	{/each}
-</div>
+<Tabs.Root bind:value={active}>
+	<Tabs.List class="mb-4 flex gap-1 overflow-x-auto rounded-full bg-surface-muted p-1">
+		{#each tabs as t (t.key)}
+			<Tabs.Trigger
+				value={t.key}
+				class="min-h-11 flex-1 shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-sm text-ink-muted transition data-[state=active]:bg-surface data-[state=active]:font-medium data-[state=active]:text-ink data-[state=active]:shadow-sm"
+			>
+				{t.label}{#if t.count !== undefined}<span class="ml-1 text-xs text-ink-muted">{t.count}</span>{/if}
+			</Tabs.Trigger>
+		{/each}
+	</Tabs.List>
+	{#if children}<Tabs.Content value={active}>{@render children()}</Tabs.Content>{/if}
+</Tabs.Root>

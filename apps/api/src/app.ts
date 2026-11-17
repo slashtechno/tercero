@@ -6,8 +6,9 @@ import { secureHeaders } from 'hono/secure-headers';
 import { env } from './env.ts';
 import type { AppEnv } from './http/context.ts';
 import { fail, onError } from './http/errors.ts';
-import { attachContext } from './middleware/context.ts';
+import { attachContext, verifyToken } from './middleware/context.ts';
 import { corsMiddleware } from './middleware/cors.ts';
+import { limits } from './middleware/limits.ts';
 import { adminTier } from './tiers/admin.ts';
 import { memberTier } from './tiers/member.ts';
 import { publicTier } from './tiers/public.ts';
@@ -32,6 +33,9 @@ export const app = new Hono<AppEnv>()
 			onError: (c) => fail(c, 413, 'TOO_LARGE', 'Request is too large'),
 		}),
 	)
+	// Limits sit between the token check and the database read: a flood is turned away before it costs a query.
+	.use(verifyToken)
+	.use(...limits)
 	.use(attachContext)
 	.route('/public', publicTier)
 	.route('/me', memberTier)

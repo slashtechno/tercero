@@ -1,6 +1,8 @@
 <script lang="ts">
 import type { Snippet } from 'svelte';
 import type { HTMLAnchorAttributes, HTMLButtonAttributes } from 'svelte/elements';
+import { cn, tv } from './cn.ts';
+import Icon from './Icon.svelte';
 
 type Props = HTMLButtonAttributes & {
 	variant?: 'primary' | 'secondary' | 'ghost' | 'danger';
@@ -20,26 +22,29 @@ let {
 	...rest
 }: Props = $props();
 
-const variants = {
-	primary: 'bg-brand text-white hover:bg-brand-strong',
-	secondary: 'bg-surface text-ink border border-line hover:bg-surface-muted',
-	ghost: 'text-ink hover:bg-surface-muted',
-	danger: 'bg-danger-soft text-danger hover:bg-danger hover:text-white',
-};
-const sizes = {
-	sm: 'min-h-11 px-3 py-1.5 text-sm',
-	md: 'min-h-11 px-4 py-2.5 text-sm font-medium',
-};
-const base =
-	'inline-flex items-center justify-center gap-2 rounded-full transition disabled:opacity-50 disabled:pointer-events-none';
-const className = $derived(`${base} ${variants[variant]} ${sizes[size]} ${cls}`);
+const button = tv({
+	base: 'inline-flex items-center justify-center gap-2 rounded-full transition disabled:opacity-50 disabled:pointer-events-none',
+	variants: {
+		variant: {
+			primary: 'bg-brand text-white hover:bg-brand-strong',
+			secondary: 'bg-surface text-ink border border-line hover:bg-surface-muted',
+			ghost: 'text-ink hover:bg-surface-muted',
+			danger: 'bg-danger-soft text-danger hover:bg-danger hover:text-white',
+		},
+		size: {
+			sm: 'min-h-11 px-3 py-1.5 text-sm',
+			md: 'min-h-11 px-4 py-2.5 text-sm font-medium',
+		},
+	},
+});
+const className = $derived(cn(button({ variant, size }), cls));
 </script>
 
 {#if href}
 	<a {href} class={className} {...rest as HTMLAnchorAttributes}>{@render children()}</a>
 {:else}
 	<button {...rest} class={className} disabled={loading || disabled} aria-busy={loading || undefined}>
-		{#if loading}<span class="size-4 animate-spin rounded-full border-2 border-current border-t-transparent"></span>{/if}
+		{#if loading}<Icon name="spinner" class="size-4 animate-spin" />{/if}
 		{@render children()}
 	</button>
 {/if}

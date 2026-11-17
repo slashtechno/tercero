@@ -162,3 +162,9 @@ emails work?" or "what are the roles?" had to know which module held the answer.
 title (email, roles-and-auth, photos, places, suggestions-and-review). Reference pages (configuration, api, data-model)
 stay separate, and code-declared facts are generated. The README holds one table that maps questions to pages. The
 deploy, running and mobile guides are split so each opens for one task. Diataxis and Google's documentation guide agree.
+
+## 0026 — Request limits count in Postgres, behind a store seam <a id="0026"></a>
+A serverless instance forgets its counts, so an in-memory limiter only limits one instance. Almost every request
+already reads Postgres, so the counts go there too: no extra service, no extra variables, the same on every host. The
+cost is one write per request, and the limiter cannot shield Postgres itself (the Vercel Firewall does that). The store
+sits behind `apps/api/src/rate-limit/store.ts`, so a Redis or Valkey provider replaces it without touching a caller.

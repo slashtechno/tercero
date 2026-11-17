@@ -52,6 +52,19 @@ describe('s3 list', () => {
 		expect(page.nextCursor).toBe('tok&1');
 	});
 
+	it('reads a single object, a numeric-looking key and numeric entities', async () => {
+		xml(`<ListBucketResult><IsTruncated>false</IsTruncated>
+			<Contents><Key>2026</Key><Size>5</Size></Contents></ListBucketResult>`);
+		expect(await provider.list({ prefix: '', limit: 1 })).toEqual({
+			items: [{ key: '2026', bytes: 5 }],
+			nextCursor: null,
+		});
+		xml(
+			'<ListBucketResult><Contents><Key>it&#39;s.webp</Key><Size>1</Size></Contents></ListBucketResult>',
+		);
+		expect((await provider.list({ prefix: '', limit: 1 })).items[0]?.key).toBe("it's.webp");
+	});
+
 	it('ends when the listing is not truncated, and sends the prefix, limit and token', async () => {
 		xml('<ListBucketResult><IsTruncated>false</IsTruncated></ListBucketResult>');
 		const page = await provider.list({ prefix: 'places/', limit: 5, cursor: 'abc' });

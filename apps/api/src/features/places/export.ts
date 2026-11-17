@@ -1,11 +1,5 @@
-import {
-	amenities,
-	formatIntervals,
-	parseHours,
-	toCsv,
-	weekdayLabels,
-	weekdays,
-} from '@tercero/shared';
+import { amenities, formatIntervals, parseHours, weekdayLabels, weekdays } from '@tercero/shared';
+import Papa from 'papaparse';
 
 type Row = {
 	id: string;
@@ -31,10 +25,13 @@ function hoursText(raw: unknown) {
 	return h ? weekdays.map((d) => `${weekdayLabels[d]} ${formatIntervals(h[d])}`).join('; ') : '';
 }
 
-/** Staff CSV export: catalog data only (no user data), one column per amenity from the registry. */
+/**
+ * Staff CSV export: catalog data only (no user data), one column per amenity from the registry. `escapeFormulae`
+ * prefixes a quote to text a spreadsheet would run as a formula (= + - @), so exported community text cannot execute.
+ */
 export function placesCsv(rows: Row[]) {
 	const attr = (r: Row, key: string) => (r.attributes as Record<string, unknown> | null)?.[key];
-	return toCsv(rows, [
+	const columns: { header: string; value: (r: Row) => unknown }[] = [
 		{ header: 'id', value: (r) => r.id },
 		{ header: 'slug', value: (r) => r.slug },
 		{ header: 'name', value: (r) => r.name },
@@ -51,5 +48,9 @@ export function placesCsv(rows: Row[]) {
 		{ header: 'verified_at', value: (r) => r.verifiedAt?.toISOString() ?? '' },
 		{ header: 'created_at', value: (r) => r.createdAt.toISOString() },
 		{ header: 'description', value: (r) => r.description },
-	]);
+	];
+	return Papa.unparse(
+		{ fields: columns.map((c) => c.header), data: rows.map((r) => columns.map((c) => c.value(r))) },
+		{ newline: '\r\n', escapeFormulae: true },
+	);
 }

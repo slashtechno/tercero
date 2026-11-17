@@ -100,7 +100,7 @@ const canMerge = $derived(place && !place.mergedIntoId && place.status !== 'ARCH
 {:else if !place}<Spinner />
 {:else}
 	{#if place.mergedInto}<p class="mb-3 text-sm text-ink-muted">Merged into <TextLink href="/c/{place.community.slug}/p/{place.mergedInto.slug}">{place.mergedInto.slug}</TextLink>.</p>{/if}
-	<Tabs tabs={[{ key: 'edit', label: 'Edit' }, { key: 'history', label: 'History' }, ...(canMerge ? [{ key: 'merge', label: 'Merge' }] : [])]} bind:active={tab} />
+	<Tabs tabs={[{ key: 'edit', label: 'Edit' }, { key: 'history', label: 'History' }, ...(canMerge ? [{ key: 'merge', label: 'Merge' }] : [])]} bind:active={tab}>
 	<!-- Hidden rather than unmounted, so peeking at History keeps unsaved edits. -->
 	<div class:hidden={tab !== 'edit'}>
 		{#key saves}
@@ -112,4 +112,5 @@ const canMerge = $derived(place && !place.mergedIntoId && place.status !== 'ARCH
 	{:else if tab === 'merge'}
 		<MergePanel placeId={place.id} communityId={place.communityId} name={place.name} />
 	{/if}
+	</Tabs>
 {/if}

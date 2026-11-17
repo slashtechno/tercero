@@ -31,7 +31,7 @@ export async function GET({ fetch }) {
 	} catch (err) {
 		console.error('sitemap: the API failed; serving a partial list', err);
 	}
-	return new Response(sitemapXml(urls), {
+	return new Response(await sitemapXml(urls), {
 		headers: {
 			'content-type': 'application/xml; charset=utf-8',
 			'cache-control': 'public, s-maxage=3600, stale-while-revalidate=86400',

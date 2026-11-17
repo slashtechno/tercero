@@ -112,7 +112,7 @@ async function exportCsv() {
 			{ key: 'places', label: 'Places' },
 		]}
 		bind:active={() => tab, (t) => setUrlParam('tab', t === 'suggestions' ? '' : t)}
-	/>
+	>
 
 	{#if tab === 'suggestions'}
 		{#if suggestions.loading && suggestions.items.length === 0}<Spinner />
@@ -150,4 +150,5 @@ async function exportCsv() {
 			</PagedList>
 		</div>
 	{/if}
+	</Tabs>
 </RequireRole>

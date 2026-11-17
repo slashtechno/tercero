@@ -1,7 +1,7 @@
 <script lang="ts" generics="T extends { id: string }">
 // One maintenance check: the admin runs it, it walks the pages (one outside request each), lists what it found,
 // and every record is deleted one at a time. "Delete all" is just that, in a loop, after one confirmation.
-import { Button, Card, Spinner, toasts } from '$ui';
+import { Button, Card, toasts } from '$ui';
 
 type Page = { items: T[]; nextCursor: string | null; checked: number };
 let {
@@ -74,7 +74,7 @@ async function removeAll() {
 		{phase === 'done' ? 'Check again' : 'Check now'}
 	</Button>
 	{#if phase === 'scanning'}
-		<p class="flex items-center gap-2 text-sm text-ink-muted"><Spinner /> Checked {checked} so far…</p>
+		<p class="text-sm text-ink-muted">Checked {checked} so far…</p>
 	{:else if phase === 'done'}
 		{#if found.length === 0}
 			<p class="text-sm text-ink-muted">Nothing to clean up. Checked {checked}.</p>

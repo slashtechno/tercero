@@ -7,6 +7,7 @@ import {
 	formatHours,
 	parseHours,
 } from '@tercero/shared';
+import { Icon } from '$ui';
 
 let {
 	payload,
@@ -49,7 +50,7 @@ const currentAttrs = $derived((current?.attributes as Amenities | undefined) ?? 
 		<div class="grid grid-cols-3 gap-2 px-3 py-2">
 			<dt class="text-ink-muted">{labels[k] ?? k}</dt>
 			<dd class="col-span-2">
-				{#if current && k in current}<span class="text-ink-muted line-through">{fmt(k, current[k])}</span> → {/if}
+				{#if current && k in current}<span class="text-ink-muted line-through">{fmt(k, current[k])}</span> <Icon name="arrow-right" class="inline size-3.5 text-ink-muted" /> {/if}
 				<span class="font-medium">{fmt(k, payload[k])}</span>
 			</dd>
 		</div>
@@ -58,7 +59,7 @@ const currentAttrs = $derived((current?.attributes as Amenities | undefined) ?? 
 		<div class="grid grid-cols-3 gap-2 px-3 py-2">
 			<dt class="text-ink-muted">{a.label}</dt>
 			<dd class="col-span-2">
-				{#if current}<span class="text-ink-muted line-through">{amenityValueLabel(a, currentAttrs[a.key]) ?? '—'}</span> → {/if}
+				{#if current}<span class="text-ink-muted line-through">{amenityValueLabel(a, currentAttrs[a.key]) ?? '—'}</span> <Icon name="arrow-right" class="inline size-3.5 text-ink-muted" /> {/if}
 				<span class="font-medium">{amenityValueLabel(a, proposedAttrs[a.key]) ?? '—'}</span>
 			</dd>
 		</div>

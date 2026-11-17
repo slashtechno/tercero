@@ -1,4 +1,5 @@
 import { AwsClient } from 'aws4fetch';
+import { XMLParser } from 'fast-xml-parser';
 import type { StorageProvider } from '../provider.ts';
 
 type Options = {
@@ -10,15 +11,20 @@ type Options = {
 	publicBaseUrl: string;
 };
 
-const tagText = (xml: string, tag: string) =>
-	xml.match(new RegExp(`<${tag}>([\\s\\S]*?)</${tag}>`))?.[1] ?? '';
-const unescapeXml = (s: string) =>
-	s
-		.replace(/&lt;/g, '<')
-		.replace(/&gt;/g, '>')
-		.replace(/&quot;/g, '"')
-		.replace(/&apos;/g, "'")
-		.replace(/&amp;/g, '&');
+// Keep every value a string (an object key like "2026" must not become a number). Entities such as &amp; are decoded.
+const xml = new XMLParser({
+	parseTagValue: false,
+	htmlEntities: true,
+	isArray: (name) => name === 'Contents',
+});
+
+type ListResult = {
+	ListBucketResult?: {
+		IsTruncated?: string;
+		NextContinuationToken?: string;
+		Contents?: { Key?: string; Size?: string }[];
+	};
+};
 
 /** Longest wait for one request to the store, in milliseconds. */
 const REQUEST_TIMEOUT_MS = 8000;
@@ -61,15 +67,13 @@ export function s3StorageProvider(opts: Options): StorageProvider {
 			if (cursor) url.searchParams.set('continuation-token', cursor);
 			const res = await call(url.toString());
 			if (!res.ok) throw new Error(`S3 list failed: ${res.status}`);
-			const xml = await res.text();
-			const items = [...xml.matchAll(/<Contents>([\s\S]*?)<\/Contents>/g)].map((m) => ({
-				key: unescapeXml(tagText(m[1] ?? '', 'Key')),
-				bytes: Number(tagText(m[1] ?? '', 'Size')) || 0,
-			}));
-			const truncated = tagText(xml, 'IsTruncated') === 'true';
+			const list = (xml.parse(await res.text()) as ListResult).ListBucketResult;
 			return {
-				items,
-				nextCursor: truncated ? unescapeXml(tagText(xml, 'NextContinuationToken')) : null,
+				items: (list?.Contents ?? []).map((c) => ({
+					key: c.Key ?? '',
+					bytes: Number(c.Size) || 0,
+				})),
+				nextCursor: list?.IsTruncated === 'true' ? (list.NextContinuationToken ?? null) : null,
 			};
 		},
 		async exists(key) {

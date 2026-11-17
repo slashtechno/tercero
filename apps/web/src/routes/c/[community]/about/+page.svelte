@@ -12,7 +12,7 @@ const c = $derived(data.community);
 
 <Seo title={pageTitle(`About ${c.name}`)} description={c.description || `Recent activity in ${c.name}.`} path="/c/{c.slug}/about" />
 
-<a href="/c/{c.slug}" class="-ml-2 inline-flex min-h-11 items-center px-2 text-sm text-ink-muted">← {c.name}</a>
+<a href="/c/{c.slug}" class="-ml-2 inline-flex min-h-11 items-center gap-1 px-2 text-sm text-ink-muted"><Icon name="arrow-left" />{c.name}</a>
 <Card class="mb-6">
 	<h1 class="text-2xl font-semibold tracking-tight">{c.name}</h1>
 	<p class="mt-1 text-sm text-ink-muted">{plural(c.stats.places, 'place')} · {plural(c.stats.followers, 'follower')}</p>

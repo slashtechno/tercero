@@ -1,5 +1,6 @@
 <script lang="ts">
 import type { HTMLTextareaAttributes } from 'svelte/elements';
+import { cn } from './cn.ts';
 import { fieldClass } from './fieldClass.ts';
 
 let {
@@ -11,6 +12,6 @@ let {
 
 <textarea
 	bind:value
-	class="min-h-24 {fieldClass} {cls}"
+	class={cn('min-h-24', fieldClass, cls)}
 	{...rest}
 ></textarea>

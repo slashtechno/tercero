@@ -1,7 +1,9 @@
 <script lang="ts">
-// A few choices side by side; exactly one is selected. An option with value '' is the "Unknown" choice and looks neutral.
+// A few choices side by side; exactly one is selected (a radio group: the library handles arrow keys and focus).
+// An option with value '' is the "Unknown" choice and looks neutral.
 // `fill` (default) is a full-width bar, as in amenity fields where Unknown is the honest default. `pill` is a compact
 // toggle (list/map). `underline` is a scrolling row of tabs (categories).
+import { RadioGroup } from 'bits-ui';
 import Icon from './Icon.svelte';
 
 type Option = { value: string; label: string; icon?: string };
@@ -47,36 +49,18 @@ const shapes: Record<
 	},
 };
 const shape = $derived(shapes[variant]);
-// The selected option is the tab stop. When the value matches no option, the first one is, so the group stays reachable.
-const tabStop = $derived(options.some((o) => o.value === value) ? value : options[0]?.value);
 
-// Arrow keys move the choice, and only the selected button is a tab stop (the radio-group pattern).
-function onkeydown(e: KeyboardEvent) {
-	const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
-	if (!step) return;
-	e.preventDefault();
-	const i = options.findIndex((o) => o.value === value);
-	const next = options[(i + step + options.length) % options.length];
-	if (!next) return;
-	onchange(next.value);
-	// The other options are siblings of the pressed button, so search from the group.
-	(e.currentTarget as HTMLElement).parentElement
-		?.querySelector<HTMLElement>(`[data-value="${next.value}"]`)
-		?.focus();
-}
+// The library does not take an empty string as an item value, so '' travels as a placeholder.
+const NONE = '__none__';
+const toItem = (v: string) => (v === '' ? NONE : v);
+const fromItem = (v: string) => (v === NONE ? '' : v);
 </script>
 
-<div role="radiogroup" aria-label={label} class={shape.box}>
+<RadioGroup.Root value={toItem(value)} onValueChange={(v) => onchange(fromItem(v))} aria-label={label} orientation="horizontal" class={shape.box}>
 	{#each options as o (o.value)}
-		<button
-			type="button"
-			role="radio"
-			aria-checked={value === o.value}
-			tabindex={o.value === tabStop ? 0 : -1}
-			data-value={o.value}
-			{onkeydown}
-			onclick={() => onchange(o.value)}
+		<RadioGroup.Item
+			value={toItem(o.value)}
 			class="{shape.button} {value === o.value ? (o.value === '' ? shape.unknown : shape.on) : shape.off}"
-		>{#if o.icon}<Icon name={o.icon} class="size-4" />{/if}{o.label}</button>
+		>{#if o.icon}<Icon name={o.icon} class="size-4" />{/if}{o.label}</RadioGroup.Item>
 	{/each}
-</div>
+</RadioGroup.Root>

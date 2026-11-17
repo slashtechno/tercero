@@ -51,6 +51,8 @@ erDiagram
   hand-edited. Do not change it without reading the migration.
 - **`verifiedAt`** is set by approved changes, staff edits and check-ins. **`trustScore`** counts approved suggestions
   and gates triage auto-apply. Members never see it.
+- **`RateLimitHit`** has no relations. It holds request counters and is written only by `rateLimitsRepo`. Rows are
+  safe to delete.
 
 ## Migrations
 See [database](database.md#change-the-schema).

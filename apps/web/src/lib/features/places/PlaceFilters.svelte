@@ -1,6 +1,7 @@
 <script lang="ts">
 // Search, one row of categories, and a Filters sheet for everything else. The page keeps the state in the URL.
 import { amenities } from '@tercero/shared';
+import { Dialog } from 'bits-ui';
 import type { Category } from '$lib/api/types.ts';
 import { Button, Chip, Icon, Input, Segmented } from '$ui';
 
@@ -35,14 +36,14 @@ const clear = () => {
 	openNow = false;
 	if (nearest) onnearest();
 };
-let sheet = $state<HTMLDialogElement>();
+let sheetOpen = $state(false);
 </script>
 
 <div class="flex gap-2">
 	<Input type="search" placeholder="Search places" aria-label="Search places" bind:value={q} class="flex-1" />
 	<button
 		type="button"
-		onclick={() => sheet?.showModal()}
+		onclick={() => (sheetOpen = true)}
 		class="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg border border-line bg-surface px-3 text-sm font-medium"
 	>
 		<Icon name="filter" class="size-4" />Filters{#if count}<span class="rounded-full bg-brand px-1.5 text-xs text-white">{count}</span>{/if}
@@ -53,12 +54,11 @@ let sheet = $state<HTMLDialogElement>();
 	<Segmented variant="underline" label="Category" value={category} onchange={(v) => (category = v)} options={[{ value: '', label: 'All' }, ...categories.map((c) => ({ value: c.slug, label: c.name }))]} />
 </div>
 
-<dialog
-	bind:this={sheet}
-	aria-label="Filters"
-	onclick={(e) => e.target === sheet && sheet?.close()}
-	class="m-0 mt-auto w-full max-w-2xl rounded-t-2xl bg-surface p-0 backdrop:bg-ink/40 md:mx-auto md:mb-auto md:rounded-2xl"
->
+<Dialog.Root bind:open={sheetOpen}>
+	<Dialog.Portal>
+		<Dialog.Overlay class="fixed inset-0 z-50 bg-ink/40" />
+		<Dialog.Content class="fixed inset-x-0 bottom-0 z-50 mx-auto w-full max-w-2xl rounded-t-2xl bg-surface outline-none md:bottom-auto md:top-1/2 md:-translate-y-1/2 md:rounded-2xl">
+			<Dialog.Title class="sr-only">Filters</Dialog.Title>
 	<div class="space-y-4 p-4 safe-bottom">
 		<div class="flex flex-wrap gap-2">
 			<Chip active={openNow} onclick={() => (openNow = !openNow)}>Open now</Chip>
@@ -70,7 +70,9 @@ let sheet = $state<HTMLDialogElement>();
 		</div>
 		<div class="flex gap-2">
 			<Button variant="secondary" onclick={clear} disabled={count === 0}>Clear all</Button>
-			<Button onclick={() => sheet?.close()}>Show places</Button>
+			<Button onclick={() => (sheetOpen = false)}>Show places</Button>
 		</div>
 	</div>
-</dialog>
+		</Dialog.Content>
+	</Dialog.Portal>
+</Dialog.Root>

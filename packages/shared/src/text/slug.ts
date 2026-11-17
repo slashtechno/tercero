@@ -1,11 +1,8 @@
+import slug from '@sindresorhus/slugify';
+
+/** "Café Müller" → "cafe-mueller". Transliterates Cyrillic, Greek and similar; scripts it cannot (CJK) give "". Max 64 characters. */
 export function slugify(input: string): string {
-	return input
-		.normalize('NFKD')
-		.replace(/[̀-ͯ]/g, '')
-		.toLowerCase()
-		.replace(/[^a-z0-9]+/g, '-')
-		.replace(/^-+|-+$/g, '')
-		.slice(0, 64);
+	return slug(input, { decamelize: false }).slice(0, 64).replace(/-+$/, '');
 }
 
 /** Appends -2, -3, … until `exists` returns false. */

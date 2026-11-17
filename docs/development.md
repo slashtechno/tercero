@@ -57,7 +57,7 @@ the place page, filters, and the suggestion diff all derive from it. Options on 
 - `visibility: 'members'`: the API sends it only to signed-in members.
 - `quick`: a one-tap filter chip for a yes/no field.
 
-A new icon goes in `packages/shared/src/registries/icons.ts`. A new category goes there too, in `registries/categories.ts`.
+A new icon needs its name in `packages/shared/src/registries/icons.ts` and a [Lucide](https://lucide.dev/icons) component in `apps/web/src/lib/ui/icons.ts` (the compiler fails until both exist). A new category goes in `registries/categories.ts`.
 
 **Add an endpoint.** Pick the tier (`/public`, `/me`, `/staff`, `/admin`) and add the route to
 `apps/api/src/features/<feature>/<tier>.routes.ts`. The tier applies auth where it is mounted, so a handler never

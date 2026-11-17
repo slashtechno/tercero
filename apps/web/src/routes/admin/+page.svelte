@@ -31,9 +31,10 @@ $effect(() => {
 <PageHeader title="Admin" subtitle="Communities, categories, people and upkeep" back="/staff" />
 
 <RequireRole role="ADMIN" action="manage the app" denied={{ title: 'Admins only' }}>
-	<Tabs tabs={[{ key: 'communities', label: 'Communities' }, { key: 'taxonomy', label: 'Taxonomy' }, { key: 'users', label: 'Users' }, { key: 'maintenance', label: 'Maintenance' }]} bind:active={tab} />
+	<Tabs tabs={[{ key: 'communities', label: 'Communities' }, { key: 'taxonomy', label: 'Taxonomy' }, { key: 'users', label: 'Users' }, { key: 'maintenance', label: 'Maintenance' }]} bind:active={tab}>
 	{#if tab === 'communities'}<CommunitiesAdmin {communities} onchanged={refresh} />
 	{:else if tab === 'taxonomy'}<TaxonomyAdmin {categories} {tags} onchanged={refresh} />
 	{:else if tab === 'maintenance'}<MaintenanceAdmin />
 	{:else}<UsersAdmin />{/if}
+	</Tabs>
 </RequireRole>

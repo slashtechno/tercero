@@ -3,8 +3,10 @@ import {
 	formatHours,
 	groupHours,
 	isOpenAt,
+	isValidTimeZone,
 	localTime,
 	parseHours,
+	previousDate,
 	pruneExceptions,
 	upcomingExceptions,
 	weeklyHoursSchema,
@@ -27,6 +29,18 @@ describe('opening hours', () => {
 			day: 'tue',
 			minutes: 720,
 		});
+	});
+	it('reads local time across a daylight-saving change', () => {
+		// US clocks jump from 02:00 to 03:00 on 2026-03-08, so 07:00 UTC is 03:00 EDT.
+		expect(localTime(at('2026-03-08T07:00:00Z'), tz)).toMatchObject({ day: 'sun', minutes: 180 });
+		// And fall back on 2026-11-01: 05:30 UTC is 01:30 EDT, 06:30 UTC is 01:30 EST.
+		expect(localTime(at('2026-11-01T06:30:00Z'), tz).minutes).toBe(90);
+	});
+	it('finds the previous day and checks zone names', () => {
+		expect(previousDate('2026-03-01')).toBe('2026-02-28');
+		expect(previousDate('2026-01-01')).toBe('2025-12-31');
+		expect(isValidTimeZone(tz)).toBe(true);
+		expect(isValidTimeZone('Nope/Zone')).toBe(false);
 	});
 	it('is open inside an interval and closed outside', () => {
 		expect(isOpenAt(hours, at('2026-09-29T16:00:00Z'), tz)).toBe(true);

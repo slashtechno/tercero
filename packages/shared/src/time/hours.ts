@@ -1,3 +1,5 @@
+import { TZDate } from '@date-fns/tz';
+import { format, getDay, getHours, getMinutes, parseISO, subDays } from 'date-fns';
 import { z } from 'zod';
 
 /**
@@ -55,12 +57,7 @@ export const weeklyHoursSchema = z.object({
 export type WeeklyHours = z.infer<typeof weeklyHoursSchema>;
 
 export function isValidTimeZone(tz: string): boolean {
-	try {
-		new Intl.DateTimeFormat('en-US', { timeZone: tz });
-		return true;
-	} catch {
-		return false;
-	}
+	return !Number.isNaN(new TZDate(0, tz).getTime());
 }
 
 const toMinutes = (hhmm: string) => {
@@ -73,30 +70,17 @@ export function localTime(
 	date: Date,
 	timeZone: string,
 ): { date: string; day: Weekday; minutes: number } {
-	const parts = new Intl.DateTimeFormat('en-US', {
-		timeZone,
-		year: 'numeric',
-		month: '2-digit',
-		day: '2-digit',
-		weekday: 'short',
-		hour: '2-digit',
-		minute: '2-digit',
-		hourCycle: 'h23',
-	}).formatToParts(date);
-	const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '';
-	const day = get('weekday').toLowerCase().slice(0, 3) as Weekday;
+	const local = new TZDate(date, timeZone);
 	return {
-		date: `${get('year')}-${get('month')}-${get('day')}`,
-		day,
-		minutes: Number(get('hour')) * 60 + Number(get('minute')),
+		date: format(local, 'yyyy-MM-dd'),
+		day: weekdays[(getDay(local) + 6) % 7] as Weekday, // getDay: 0 = Sunday
+		minutes: getHours(local) * 60 + getMinutes(local),
 	};
 }
 
 /** The calendar day before a YYYY-MM-DD date. */
 export function previousDate(ymd: string): string {
-	const d = new Date(`${ymd}T00:00:00Z`);
-	d.setUTCDate(d.getUTCDate() - 1);
-	return d.toISOString().slice(0, 10);
+	return format(subDays(parseISO(ymd), 1), 'yyyy-MM-dd');
 }
 
 /**

@@ -32,10 +32,10 @@ describe('seo helpers', () => {
 		expect(txt).toContain('Sitemap: https://x.test/sitemap.xml');
 	});
 
-	it('escapes sitemap urls and caps the count', () => {
-		expect(sitemapXml(['https://x.test/?a=1&b=2'])).toContain('a=1&amp;b=2');
+	it('escapes sitemap urls and caps the count', async () => {
+		expect(await sitemapXml(['https://x.test/?a=1&b=2'])).toContain('a=1&amp;b=2');
 		const many = Array.from({ length: sitemapLimit + 5 }, (_, i) => `https://x.test/${i}`);
-		expect(sitemapXml(many).match(/<url>/g)).toHaveLength(sitemapLimit);
+		expect((await sitemapXml(many)).match(/<url>/g)).toHaveLength(sitemapLimit);
 	});
 
 	it('leaves unknown place fields out and turns weekly hours into opening specs', () => {

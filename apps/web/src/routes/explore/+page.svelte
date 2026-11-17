@@ -82,7 +82,7 @@ async function nearMe() {
 	<h1 class="text-3xl font-semibold tracking-tight">Where to, today?</h1>
 	<p class="mt-1 text-white/80">Cafés, libraries, parks and trails that people near you keep up to date.</p>
 	{#if data.communities.length}
-		<Button class="mt-4 !bg-glow !text-forest hover:brightness-95" loading={locating} onclick={nearMe}><Icon name="locate" />Find places near me</Button>
+		<Button class="mt-4 bg-glow text-forest hover:bg-glow hover:brightness-95" loading={locating} onclick={nearMe}><Icon name="locate" />Find places near me</Button>
 	{/if}
 </header>
 

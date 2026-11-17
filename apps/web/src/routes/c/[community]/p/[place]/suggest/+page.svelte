@@ -48,7 +48,7 @@ async function submitClosed(e: SubmitEvent) {
 {#if !session.signedIn}
 	<SignInPrompt action="suggest changes" />
 {:else}
-	<Tabs tabs={[{ key: 'update', label: 'Update details' }, { key: 'closed', label: 'Report closed' }]} bind:active={tab} />
+	<Tabs tabs={[{ key: 'update', label: 'Update details' }, { key: 'closed', label: 'Report closed' }]} bind:active={tab}>
 	<!-- Both forms stay mounted so switching tabs keeps what was typed. -->
 	<div class:hidden={tab !== 'update'}>
 		<PlaceForm
@@ -69,4 +69,5 @@ async function submitClosed(e: SubmitEvent) {
 		<Field label="What happened?"><Textarea bind:value={reason} required minlength={3} maxlength={500} placeholder="Permanently closed, moved, became a private space…" /></Field>
 		<Button type="submit" variant="danger" loading={busy} class="w-full">Report closed</Button>
 	</form>
+	</Tabs>
 {/if}

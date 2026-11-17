@@ -1,6 +1,7 @@
 /**
  * Generates every doc fragment that has a source of truth in code, so it can never drift:
  *   .env.example + docs/configuration.md variables table   ← packages/config/src/spec.ts
+ *   docs/api.md request-limits table                             ← packages/shared/src/registries/rate-limits.ts
  *   docs/architecture.md module table                   ← the `description` in each package.json
  *   docs/roles-and-auth.md roles table                            ← packages/shared/src/registries/roles.ts (roleInfo)
  * `docs:check` also fails when a doc names a repo file or folder that does not exist (stale path).
@@ -10,7 +11,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { configSpec as raw, type VarSpec } from '@tercero/config';
-import { roleInfo, roles } from '@tercero/shared';
+import { rateLimitBasis, rateLimitScopes, rateLimits, roleInfo, roles } from '@tercero/shared';
 
 const root = resolve(import.meta.dirname, '../../..');
 const check = process.argv.includes('--check');
@@ -72,6 +73,14 @@ function rolesTable() {
 	return ['', '| Role | Can |', '|---|---|', ...rows].join('\n');
 }
 
+function rateLimitsTable() {
+	const rows = rateLimits.map((r) => {
+		const scope = rateLimitScopes[r.scope];
+		return `| ${scope.applies} | ${rateLimitBasis[scope.by]} | ${r.limit} per ${r.windowSeconds} s |`;
+	});
+	return ['', '| Requests counted | Counted per | Limit |', '|---|---|---|', ...rows].join('\n');
+}
+
 /** One row per app, package and tool, from the `description` in its package.json. */
 function modulesTable() {
 	const rows: string[] = [];
@@ -112,6 +121,7 @@ async function syncFragment(relPath: string, name: string, body: string) {
 await syncFile(resolve(root, '.env.example'), envExample(), '.env.example');
 await syncFragment('docs/configuration.md', 'config', configTable());
 await syncFragment('docs/roles-and-auth.md', 'roles', rolesTable());
+await syncFragment('docs/api.md', 'limits', rateLimitsTable());
 await syncFragment('docs/architecture.md', 'modules', modulesTable());
 
 /** True for a path `.gitignore` covers (for example `mobile/ios`): generated on a developer machine, so absent in CI. */

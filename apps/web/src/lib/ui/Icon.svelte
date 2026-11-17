@@ -1,11 +1,9 @@
 <script lang="ts">
-// Renders an icon from the shared registry (packages/shared/src/registries/icons.ts). Unknown names show a pin.
-import { iconPaths } from '@tercero/shared';
+// Renders a Lucide icon by registry name (see icons.ts). Lucide marks it aria-hidden. Unknown names show a pin.
+import { icons } from './icons.ts';
 
 let { name, class: cls = 'size-4' }: { name: string; class?: string } = $props();
-const d = $derived((iconPaths as Record<string, string>)[name] ?? iconPaths.pin);
+const Glyph = $derived((icons as Record<string, (typeof icons)['pin']>)[name] ?? icons.pin);
 </script>
 
-<svg class={cls} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-	<path {d} />
-</svg>
+<Glyph class={cls} />

@@ -1,23 +1,22 @@
+import { toast } from 'svelte-sonner';
 import { errorMessage } from '$lib/api/client.ts';
 
-type Toast = { id: number; kind: 'info' | 'success' | 'error'; text: string };
+type Kind = 'info' | 'success' | 'error';
 
-/** Info/success toasts fade after 4s; errors stay until tapped. Identical visible messages are not repeated. */
-class Toasts {
-	items = $state<Toast[]>([]);
-	push(kind: Toast['kind'], text: string) {
-		if (this.items.some((t) => t.text === text)) return;
-		const id = Date.now() + Math.random();
-		this.items.push({ id, kind, text });
-		if (kind !== 'error') setTimeout(() => this.dismiss(id), 4000);
-	}
+/**
+ * Info and success toasts fade after 4 s; errors stay until tapped. The text is the id, so the same visible message is
+ * never shown twice. The toasts are drawn by `<Toaster />`.
+ */
+export const toasts = {
+	push(kind: Kind, text: string) {
+		toast[kind](text, {
+			id: text,
+			duration: kind === 'error' ? Number.POSITIVE_INFINITY : 4000,
+			dismissable: true,
+		});
+	},
 	/** An error toast from a caught value: its message when it has one, else `fallback`. */
 	fail(err: unknown, fallback: string) {
 		this.push('error', errorMessage(err, fallback));
-	}
-	dismiss(id: number) {
-		this.items = this.items.filter((t) => t.id !== id);
-	}
-}
-
-export const toasts = new Toasts();
+	},
+};

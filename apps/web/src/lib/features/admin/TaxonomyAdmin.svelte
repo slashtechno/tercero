@@ -1,5 +1,5 @@
 <script lang="ts">
-import { slugify } from '@tercero/shared';
+import { type IconName, slugify } from '@tercero/shared';
 import { api, unwrap } from '$lib/api/client.ts';
 import type { Category, Tag } from '$lib/api/types.ts';
 import { Badge, Button, Icon, IconPicker, Input, toasts } from '$ui';
@@ -10,11 +10,11 @@ let {
 	onchanged,
 }: { categories: Category[]; tags: Tag[]; onchanged: () => void } = $props();
 let newCategory = $state('');
-let newIcon = $state('pin');
+let newIcon = $state<IconName>('pin');
 let newTag = $state('');
 let iconFor = $state<string | null>(null);
 
-async function saveCategory(c: { slug: string; name: string; icon: string; sortOrder: number }) {
+async function saveCategory(c: { slug: string; name: string; icon: IconName; sortOrder: number }) {
 	await unwrap(api.admin.taxonomy.categories.$put({ json: c }));
 	onchanged();
 }
@@ -69,7 +69,7 @@ async function remove(kind: 'categories' | 'tags', id: string, name: string) {
 					<Button size="sm" variant="ghost" onclick={() => remove('categories', c.id, c.name)}>Remove</Button>
 				</div>
 				{#if iconFor === c.id}
-					<div class="mt-2"><IconPicker bind:value={() => c.icon, (icon) => saveCategory({ slug: c.slug, name: c.name, icon, sortOrder: c.sortOrder })} /></div>
+					<div class="mt-2"><IconPicker bind:value={() => c.icon as IconName, (icon) => saveCategory({ slug: c.slug, name: c.name, icon, sortOrder: c.sortOrder })} /></div>
 				{/if}
 			</div>
 		{/each}

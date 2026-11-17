@@ -5,7 +5,7 @@ import { slugSchema } from './common.ts';
 export const categoryInputSchema = z.object({
 	slug: slugSchema,
 	name: z.string().trim().min(1).max(60),
-	icon: z.enum(iconNames as [string, ...string[]]).default('pin'),
+	icon: z.enum(iconNames).default('pin'),
 	sortOrder: z.number().int().default(0),
 });
 

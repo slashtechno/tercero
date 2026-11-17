@@ -56,7 +56,7 @@ place holds, what readers see, and what else changes when a place changes.
 - `verifiedAt` changes on approved edits, staff edits and check-ins, and drives the freshness label.
 
 ## Change it
-- **Add or change an amenity:** edit `amenity-defs.ts`. Add an icon in `registries/icons.ts` if needed. No migration.
+- **Add or change an amenity:** edit `amenity-defs.ts`. Add an icon name in `registries/icons.ts` and its Lucide component in `apps/web/src/lib/ui/icons.ts` if needed. No migration.
 - **Add a real column:** `schema.prisma` + migration, then `placeDetailsSchema`, `toDetails` in
   `packages/core/src/places/details.ts` (so history sees it), `serializePlace`, and the CSV in
   `apps/api/src/features/places/export.ts`.

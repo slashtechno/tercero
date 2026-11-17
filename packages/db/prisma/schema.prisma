@@ -348,3 +348,13 @@ model Notification {
 
   @@index([userId, readAt, createdAt])
 }
+
+/// One row per rate-limit counter (a limit name plus who is counted). A fixed window: `hits` counts requests until
+/// `resetAt`, then the next request starts a new window. Written only by `rateLimitsRepo`, which also removes old rows.
+model RateLimitHit {
+  key     String   @id
+  hits    Int
+  resetAt DateTime
+
+  @@index([resetAt])
+}
