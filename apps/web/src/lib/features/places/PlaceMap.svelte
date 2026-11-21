@@ -158,7 +158,8 @@ $effect(() => {
 	onkeydown={(e) => e.key === 'Escape' && (selectedId = null)}
 	class="relative h-full min-h-72 overflow-hidden bg-surface-muted lg:rounded-card lg:border lg:border-line {view || failed ? '' : 'animate-pulse'}"
 >
-	<div bind:this={el} class="absolute inset-0"></div>
+	<!-- Below `lg` the map is full screen and the search controls float over the zoom buttons, so they hide. -->
+	<div bind:this={el} class="absolute inset-0 max-lg:[&_.leaflet-control-zoom]:hidden"></div>
 	{#if view}
 		<div class="absolute right-3 z-[500] flex flex-col gap-3 transition-[bottom] {selectedPin ? 'bottom-32' : 'bottom-6'}">
 			<IconButton class="lg:hidden" icon="plus" label="Add a place" href={addHref} />

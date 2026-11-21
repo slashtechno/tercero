@@ -4,6 +4,7 @@ import CommunityRow from '$features/communities/CommunityRow.svelte';
 import PlaceCard from '$features/places/PlaceCard.svelte';
 import type { Community, PlaceSummary } from '$lib/api/types.ts';
 import { session } from '$lib/auth';
+import { timeAgo } from '$lib/format/time.ts';
 import Seo from '$lib/seo/Seo.svelte';
 import { Button, Icon } from '$ui';
 
@@ -17,13 +18,21 @@ const {
 
 /** False while the sign-in provider is still loading. */
 const ready = $derived(session.status !== 'loading');
+/** The newest confirmation among the featured places, shown under the card as proof that people keep them current. */
+const lastConfirmed = $derived(
+	featured?.places
+		.map((p) => p.verifiedAt)
+		.filter((v): v is string => !!v)
+		.sort()
+		.at(-1),
+);
 </script>
 
 <Seo path="/" />
 
 <div class="min-h-dvh bg-canvas">
 	<section class="bg-forest text-white">
-		<div class="mx-auto max-w-5xl px-5 pb-16 pt-5 sm:pb-24">
+		<div class="mx-auto max-w-5xl px-5 pb-12 pt-5 sm:pb-24">
 			<header class="flex items-center justify-between">
 				<a href="/welcome" class="flex items-center gap-2 text-lg font-semibold">
 					<img src="/favicon.svg" alt="" class="size-8" />{brand.name}
@@ -38,22 +47,17 @@ const ready = $derived(session.status !== 'loading');
 				</div>
 			</header>
 
-			<div class="mt-14 grid items-center gap-10 sm:mt-20 sm:grid-cols-[1.2fr_1fr]">
+			<div class="mt-8 grid items-center gap-6 sm:mt-20 sm:gap-10 sm:grid-cols-[1.2fr_1fr]">
 				<div>
-					<h1 class="text-4xl font-semibold leading-[1.05] tracking-tight sm:text-6xl">
+					<h1 class="text-3xl font-semibold leading-[1.1] tracking-tight sm:text-6xl sm:leading-[1.05]">
 						Places to spend time, kept up by your neighbours.
 					</h1>
-					<p class="mt-5 max-w-prose text-lg text-white/80">
+					<p class="mt-4 max-w-prose text-base text-white/80 sm:mt-5 sm:text-lg">
 						Cafés, libraries and parks where you can stay a while. Neighbours add the places and confirm the hours, <span class="whitespace-nowrap">Wi-Fi</span> and outlets.
 					</p>
-					<div class="mt-8 flex flex-wrap gap-3">
-						<a href="/explore" class="inline-flex min-h-12 items-center gap-2 rounded-full bg-glow px-6 py-3 font-semibold text-forest hover:brightness-95">
-							<Icon name="map" class="size-5" />Find a place
-						</a>
-						{#if !session.signedIn}
-							<a href="/sign-up" class="inline-flex min-h-12 items-center rounded-full border border-white/40 px-6 py-3 font-medium hover:bg-white/10 {ready ? '' : 'invisible'}">Create an account</a>
-						{/if}
-					</div>
+					<a href="/explore" class="mt-6 inline-flex min-h-12 items-center gap-2 rounded-full bg-glow px-6 py-3 font-semibold text-forest hover:brightness-95 sm:mt-8">
+						<Icon name="map" class="size-5" />Find a place
+					</a>
 				</div>
 				{#if featured}
 					<div class="rounded-card bg-surface p-3 text-ink shadow-2xl shadow-black/30">
@@ -63,6 +67,7 @@ const ready = $derived(session.status !== 'loading');
 								<li><PlaceCard place={p} href="/c/{featured.community.slug}/p/{p.slug}" /></li>
 							{/each}
 						</ul>
+						{#if lastConfirmed}<p class="px-2 pb-1 pt-2 text-sm text-ink-muted">Last confirmed {timeAgo(lastConfirmed)}.</p>{/if}
 					</div>
 				{:else}
 					<svg viewBox="0 0 320 320" class="mx-auto w-48 sm:w-full" aria-hidden="true">

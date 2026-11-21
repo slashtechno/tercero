@@ -144,7 +144,7 @@ const href = (p: { slug: string }) => `/c/${data.community.slug}/p/${p.slug}`;
 		</div>
 	</section>
 
-	<div class="{mapView ? 'fixed inset-x-0 top-(--banner-h) bottom-nav z-0' : 'hidden'} lg:static lg:block lg:h-auto">
+	<div class="{mapView ? 'fixed inset-x-0 top-bars bottom-nav z-0' : 'hidden'} lg:static lg:block lg:h-auto">
 		<PlaceMap pins={data.pins} truncated={data.pinsTruncated} communitySlug={data.community.slug} center={{ lat: data.community.lat, lng: data.community.lng }} hrefFor={href} addHref="/c/{data.community.slug}/suggest" overlay={controls} bind:viewport bind:selectedId />
 	</div>
 </div>

@@ -10,8 +10,8 @@ type Tab = { href: string; label: string; icon: string; badge?: number };
 let { tabs, isActive }: { tabs: Tab[]; isActive: (href: string) => boolean } = $props();
 </script>
 
-<nav aria-label="Main" class="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 backdrop-blur safe-bottom md:sticky md:inset-x-auto md:top-0 md:bottom-auto md:border-b md:border-t-0 md:pb-0">
-	<div class="mx-auto flex max-w-6xl items-center md:gap-2 md:px-4 md:py-2">
+<nav aria-label="Main" class="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 backdrop-blur safe-bottom md:sticky md:inset-x-auto md:top-0 md:h-(--topbar-h) md:bottom-auto md:border-b md:border-t-0 md:pb-0">
+	<div class="mx-auto flex max-w-6xl items-center md:h-full md:gap-2 md:px-4">
 		<a href="/welcome" class="mr-auto hidden items-center gap-2 font-semibold md:flex"><img src="/favicon.svg" alt="" class="size-7" />{brand.name}</a>
 		{#each tabs as t (t.href)}
 			{@const active = isActive(t.href)}

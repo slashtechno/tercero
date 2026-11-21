@@ -28,7 +28,7 @@ place holds, what readers see, and what else changes when a place changes.
   exactly one community, `/explore` redirects to it from its `load`; with several it lists them, followed ones first,
   and the community page shows *All communities*. The mobile app has no landing page and opens `/explore`.
 - **Landing page** (`/` and `/welcome`): the "Places in …" card shows the first four places of the community with the most
-  published places (`loadLanding`). It is not a setting, so the city can change as data grows. Communities with no places
+  published places (`loadLanding`), with the newest `verifiedAt` among them as "Last confirmed". It is not a setting, so the city can change as data grows. Communities with no places
   are still listed, as "No places yet", and their page invites the first suggestion: members fill communities, not staff. If the
   API is down the page still renders, without the card.
 - **List row:** a coloured category tile, the name, open or closed now, up to three facts, and the distance.

@@ -21,6 +21,8 @@
 	--nav-h: 3.75rem;
 	/* Height of the offline banner while it shows (OfflineBanner), else 0. */
 	--banner-h: 0rem;
+	/* Height of the top bar that replaces the tab bar from `md` up (AppNav takes this height); 0 on phones. */
+	--topbar-h: 0rem;
 	--color-open: #15803d;
 	--color-warn: #b45309;
 	--color-warn-soft: #fef3c7;
@@ -38,6 +40,11 @@
 }
 :root[data-offline] {
 	--banner-h: 2.25rem;
+}
+:root {
+	@variant md {
+		--topbar-h: 3.3125rem;
+	}
 }
 :root[data-theme='dark'] {
 	--color-canvas: #0f1714;
@@ -162,12 +169,20 @@
 	padding-bottom: calc(env(safe-area-inset-bottom) + 0.5rem);
 }
 
-/* Sits just above the phone tab bar (see AppNav). */
+/* Sits just above the phone tab bar (see AppNav). From `md` the tab bar is at the top, so nothing is below. */
 @utility bottom-nav {
 	bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 0.5rem);
+	@variant md {
+		bottom: 0;
+	}
 }
 
-/* Floats below the status bar or notch. */
+/* Starts below the offline banner and the top bar. */
+@utility top-bars {
+	top: calc(var(--banner-h) + var(--topbar-h));
+}
+
+/* Floats below the status bar or notch, and below the bars above. */
 @utility top-safe {
-	top: calc(max(env(safe-area-inset-top), 0.75rem) + var(--banner-h));
+	top: calc(max(env(safe-area-inset-top), 0.75rem) + var(--banner-h) + var(--topbar-h));
 }

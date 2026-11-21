@@ -37,16 +37,20 @@ class Me {
 			const data = await unwrap(api.me.$get());
 			if (run === this.latest) this.set(data);
 		} catch (err) {
-			if (err instanceof ApiRequestError && err.code === 'ACCOUNT_DELETED') {
-				if (run === this.latest) this.set(null);
-				await session.signOut();
-				toasts.push('info', 'This account was deleted.');
-				return;
-			}
-			// Any other failure (offline, a 500) keeps what we knew: it must not turn a moderator into a member.
-			if (run === this.latest) this.status = this.user ? 'ready' : 'failed';
-			if (!isNetworkError(err)) throw err;
+			await this.failed(err, run);
 		}
+	}
+
+	private async failed(err: unknown, run: number) {
+		if (err instanceof ApiRequestError && err.code === 'ACCOUNT_DELETED') {
+			if (run === this.latest) this.set(null);
+			await session.signOut();
+			toasts.push('info', 'This account was deleted.');
+			return;
+		}
+		// Any other failure (offline, a 500) keeps what we knew: it must not turn a moderator into a member.
+		if (run === this.latest) this.status = this.user ? 'ready' : 'failed';
+		if (!isNetworkError(err)) throw err;
 	}
 
 	private set(data: MeData | null) {
