@@ -10,8 +10,15 @@ type MeData = Data<Api['me']['$get']>;
 class Me {
 	principal = $state<Principal | null>(null);
 	user = $state<MeData | null>(null);
-	/** True until the first refresh settles, so pages don't flash "not allowed" while loading. */
-	loading = $state(true);
+	/**
+	 * `loading` until the first load settles, so pages don't flash "not allowed". `failed` means the first load failed
+	 * and nothing is known, so a gate must offer a retry instead of treating the person as a member. A refresh that
+	 * fails after a good load stays `ready` with the old data.
+	 */
+	status = $state<'loading' | 'ready' | 'failed'>('loading');
+	get loading() {
+		return this.status === 'loading';
+	}
 	/** Only the latest refresh may write, so a slow response can't outlive a sign-out. */
 	private latest = 0;
 
@@ -24,7 +31,8 @@ class Me {
 			this.set(null);
 			return;
 		}
-		this.loading = true;
+		// Later refreshes (after a follow, a settings save) run quietly: gated screens keep their content.
+		if (!this.user) this.status = 'loading';
 		try {
 			const data = await unwrap(api.me.$get());
 			if (run === this.latest) this.set(data);
@@ -36,7 +44,7 @@ class Me {
 				return;
 			}
 			// Any other failure (offline, a 500) keeps what we knew: it must not turn a moderator into a member.
-			if (run === this.latest) this.loading = false;
+			if (run === this.latest) this.status = this.user ? 'ready' : 'failed';
 			if (!isNetworkError(err)) throw err;
 		}
 	}
@@ -44,7 +52,7 @@ class Me {
 	private set(data: MeData | null) {
 		this.user = data;
 		this.principal = data?.principal ?? null;
-		this.loading = false;
+		this.status = 'ready';
 	}
 }
 

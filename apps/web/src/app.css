@@ -12,9 +12,15 @@
 	--color-ink: #12261f;
 	--color-ink-muted: #55655e;
 	--color-line: #d5dcd6;
-	--color-brand: #1d4ed8;
-	--color-brand-strong: #1e3fa8;
-	--color-brand-soft: #dce6fb;
+	--color-brand: #2f6f5e;
+	--color-brand-strong: #1f4d40;
+	--color-brand-soft: #dcebe5;
+	/* Brand colour for text and icons. It differs from `brand` in dark mode, where the fill colour is too dark to read as text. */
+	--color-brand-ink: #2f6f5e;
+	/* Height of the phone tab bar. The bar and the full-screen map both read it. */
+	--nav-h: 3.75rem;
+	/* Height of the offline banner while it shows (OfflineBanner), else 0. */
+	--banner-h: 0rem;
 	--color-open: #15803d;
 	--color-warn: #b45309;
 	--color-warn-soft: #fef3c7;
@@ -30,6 +36,9 @@
 :root {
 	color-scheme: light;
 }
+:root[data-offline] {
+	--banner-h: 2.25rem;
+}
 :root[data-theme='dark'] {
 	--color-canvas: #0f1714;
 	--color-surface: #17211d;
@@ -37,15 +46,61 @@
 	--color-ink: #e6eee9;
 	--color-ink-muted: #9db0a7;
 	--color-line: #2c3a34;
-	--color-brand: #3a6cdc;
-	--color-brand-strong: #2f5fd0;
-	--color-brand-soft: #1b2a4d;
+	--color-brand: #2a7a66;
+	--color-brand-strong: #236857;
+	--color-brand-soft: #173329;
+	--color-brand-ink: #6cc3a9;
 	--color-open: #4ade80;
 	--color-warn: #fbbf24;
 	--color-warn-soft: #3a2c0b;
 	--color-danger: #dc2626;
 	--color-danger-soft: #3d1717;
 	color-scheme: dark;
+}
+
+/* The loading bar at the top while a page loads (nprogress). */
+#nprogress .bar {
+	background: var(--color-brand);
+	height: 3px;
+	z-index: 60;
+}
+#nprogress .peg {
+	box-shadow: 0 0 10px var(--color-brand), 0 0 5px var(--color-brand);
+}
+
+/* A short crossfade between pages (see onNavigate in routes/+layout.svelte). */
+::view-transition-old(root),
+::view-transition-new(root) {
+	animation-duration: 160ms;
+}
+
+/* Quieter base map, so the pins carry the colour. Works with any tile server. Dark mode inverts the tiles. */
+.leaflet-tile-pane {
+	filter: saturate(0.5) contrast(0.92) brightness(1.04);
+}
+:root[data-theme='dark'] .leaflet-tile-pane {
+	filter: invert(1) hue-rotate(180deg) saturate(0.45) brightness(0.8) contrast(0.9);
+}
+
+/* Leaflet's own controls follow the theme. */
+.leaflet-control-attribution {
+	background: color-mix(in srgb, var(--color-surface) 80%, transparent) !important;
+	color: var(--color-ink-muted) !important;
+}
+.leaflet-control-attribution a {
+	color: var(--color-brand-ink) !important;
+}
+.leaflet-bar a {
+	background: var(--color-surface) !important;
+	color: var(--color-ink) !important;
+	border-color: var(--color-line) !important;
+}
+
+/* Touch screens pinch to zoom, so the +/- buttons only cover the map. */
+@media (pointer: coarse) {
+	.leaflet-control-zoom {
+		display: none;
+	}
 }
 
 /* Leaflet stacks its panes at z-index 400+. Without this they paint over the fixed bottom bar. */
@@ -61,12 +116,38 @@
 		-webkit-tap-highlight-color: transparent;
 	}
 	body {
+		/* App feel on a phone: no pull-to-refresh or rubber-banding of the whole page (not on `html`, which breaks swipe-back),
+		   and no pinch or double-tap zoom of the page. The map keeps its own pinch (Leaflet), and system-wide zoom
+		   (iOS Zoom, Android magnification) still works. The viewport tag and a `gesturestart` script in app.html finish the job. */
+		overscroll-behavior-y: none;
+		touch-action: pan-x pan-y;
 		min-height: 100dvh;
 		/* Safe areas for notched phones (Capacitor). */
 		padding-top: env(safe-area-inset-top);
 	}
 	a {
 		@apply underline-offset-2;
+	}
+	/* Buttons give under the finger: a small press-down, so a tap always shows it was received. */
+	button {
+		transition: transform 90ms ease-out;
+	}
+	button:not(:disabled):active {
+		transform: scale(0.96);
+	}
+	@media (prefers-reduced-motion: reduce) {
+		button:not(:disabled):active {
+			transform: none;
+		}
+	}
+	/* Controls are not text: no selection handles or long-press callout on them. Content stays selectable. */
+	button,
+	nav,
+	[role='tab'],
+	[role='radio'] {
+		-webkit-user-select: none;
+		user-select: none;
+		-webkit-touch-callout: none;
 	}
 }
 
@@ -79,4 +160,14 @@
 
 @utility safe-bottom {
 	padding-bottom: calc(env(safe-area-inset-bottom) + 0.5rem);
+}
+
+/* Sits just above the phone tab bar (see AppNav). */
+@utility bottom-nav {
+	bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 0.5rem);
+}
+
+/* Floats below the status bar or notch. */
+@utility top-safe {
+	top: calc(max(env(safe-area-inset-top), 0.75rem) + var(--banner-h));
 }

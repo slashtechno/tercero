@@ -7,4 +7,4 @@ import { cn } from './cn.ts';
 let { children, class: cls = '', ...rest }: HTMLAnchorAttributes & { children: Snippet } = $props();
 </script>
 
-<a class={cn('text-brand underline', cls)} {...rest}>{@render children()}</a>
+<a class={cn('text-brand-ink underline', cls)} {...rest}>{@render children()}</a>

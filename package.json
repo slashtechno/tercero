@@ -34,11 +34,12 @@
 		"infra:down": "docker compose -f docker-compose.dev.yml down",
 		"db:grant-admin": "bun run --cwd packages/db grant-admin",
 		"db:export-labels": "bun run --cwd tools/triage export-labels",
-		"e2e": "bun run db:grant-admin e2e-admin --create-dev && bun run --cwd apps/web e2e",
+		"db:clean-e2e": "bun run --cwd packages/db clean-e2e",
+		"e2e": "bun run db:grant-admin e2e-admin --create-dev && { bun run --cwd apps/web e2e; status=$?; bun run db:clean-e2e; exit $status; }",
 		"docs:generate": "bun run --cwd tools/docs-gen generate",
 		"docs:check": "bun run --cwd tools/docs-gen check",
 		"mobile:prepare": "bun run mobile:build && bun run --cwd mobile prepare-native",
-		"mobile:web-icons": "bash mobile/scripts/web-icons.sh",
+		"pwa:icons": "bun run --cwd apps/web pwa:icons",
 		"db:bootstrap": "bun run --cwd packages/db bootstrap"
 	},
 	"devDependencies": {

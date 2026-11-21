@@ -39,7 +39,7 @@ async function confirm() {
 <section class="flex flex-wrap items-center justify-between gap-2 rounded-card p-3 text-sm {stale ? 'bg-warn-soft text-warn' : 'bg-surface-muted'}">
 	<p>
 		<Icon name="check-circle" class="inline size-4" />
-		{#if fresh.verifiedAt}Verified {timeAgo(fresh.verifiedAt)}{:else}Not verified yet{/if}{#if stale} — details may be out of date{/if}
+		{#if fresh.verifiedAt}Verified {timeAgo(fresh.verifiedAt)}{:else}Not verified yet{/if}{#if stale}. Details may be out of date.{/if}
 		{#if fresh.recentCheckIns}<span class="text-ink-muted"> · confirmed by {plural(fresh.recentCheckIns, 'person', 'people')} recently</span>{/if}
 	</p>
 	{#if !fresh.done}

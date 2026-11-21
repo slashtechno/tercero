@@ -42,7 +42,7 @@ export function renderNotification(n: NotificationInput): RenderedNotification {
 		case 'suggestion_reviewed':
 			return {
 				title: `Your suggestion was ${verdict}`,
-				body: `${suggestionTypeLabels[n.payload.type]}: ${p.placeName}${n.payload.reviewNote ? ` — “${n.payload.reviewNote}”` : ''}`,
+				body: `${suggestionTypeLabels[n.payload.type]}: ${p.placeName}${n.payload.reviewNote ? `. Note: ${n.payload.reviewNote}` : ''}`,
 				path,
 			};
 		case 'image_reviewed':

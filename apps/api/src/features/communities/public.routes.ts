@@ -17,6 +17,11 @@ export const communitiesPublic = new Hono<AppEnv>()
 		]);
 		return c.json({ ...community, stats, following });
 	})
+	.get('/:slug/categories', async (c) => {
+		const ctx = c.get('ctx');
+		const community = await communityBySlugOr404(ctx, c.req.param('slug'));
+		return c.json(await ctx.repos.taxonomy.listCategoriesInCommunity(community.id));
+	})
 	.get('/:slug/activity', validate('query', paginationSchema), async (c) => {
 		const ctx = c.get('ctx');
 		const community = await communityBySlugOr404(ctx, c.req.param('slug'));

@@ -22,12 +22,15 @@ export function urlState<T extends object>(
 	write: (state: T) => URLSearchParams,
 ): T {
 	const state = $state(read(page.url.searchParams));
-	let synced = page.url.searchParams.toString();
+	// Both sides are compared in canonical form (what `write` makes of the state). A link with extra or reordered
+	// parameters then counts as in sync and is left alone until the person changes a filter.
+	let synced = write(state).toString();
 	$effect(() => {
-		const current = page.url.searchParams.toString();
+		const incoming = read(page.url.searchParams);
+		const current = write(incoming).toString();
 		if (current === synced) return;
 		synced = current;
-		Object.assign(state, read(page.url.searchParams));
+		Object.assign(state, incoming);
 	});
 	$effect(() =>
 		debounced(

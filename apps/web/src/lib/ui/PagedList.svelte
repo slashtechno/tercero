@@ -4,8 +4,8 @@ import type { Paged } from '$lib/api/paged.svelte.ts';
 import Button from './Button.svelte';
 import { listClass } from './classes.ts';
 import EmptyState from './EmptyState.svelte';
+import Loading from './Loading.svelte';
 import LoadMore from './LoadMore.svelte';
-import Spinner from './Spinner.svelte';
 
 // A paged list on screen: spinner, then the error or the empty message, then the rows and "Show more".
 // One <li> per item; `row` draws what goes inside it. Every paged screen uses this, so they all behave alike.
@@ -34,7 +34,7 @@ let {
 </script>
 
 {#if list.loading && list.items.length === 0}
-	<Spinner />
+	<Loading />
 {:else if list.error && list.items.length === 0}
 	<EmptyState title={errorTitle} body={list.error.message}>
 		<Button onclick={() => list.reload()}>Retry</Button>

@@ -1,6 +1,7 @@
 <script lang="ts">
 import { hasRole } from '@tercero/authz';
 import { untrack } from 'svelte';
+import { SvelteSet } from 'svelte/reactivity';
 import { page } from '$app/state';
 import PlaceCard from '$features/places/PlaceCard.svelte';
 import { staffApi } from '$features/staff/api.ts';
@@ -17,11 +18,11 @@ import {
 	EmptyState,
 	Icon,
 	Input,
+	Loading,
 	LoadMore,
 	PagedList,
 	PageHeader,
 	Select,
-	Spinner,
 	Tabs,
 	toasts,
 } from '$ui';
@@ -37,7 +38,8 @@ const suggestions = new Paged<QueueItem>((cursor) => staffApi.queue('PENDING', s
 const images = new Paged<PendingImage>((cursor) => staffApi.pendingImages(scope, cursor));
 const places = new Paged<PlaceSummary>((cursor) => staffApi.places(scope, placeQuery, cursor));
 let placeQuery = $state('');
-let moderating = $state<string | null>(null);
+// Photos being decided right now. Several can be in flight at once.
+const moderating = new SvelteSet<string>();
 
 const community = $derived(communities.find((c) => c.id === communityId));
 
@@ -76,21 +78,28 @@ $effect(() => {
 });
 
 async function moderate(id: string, status: 'APPROVED' | 'REJECTED') {
-	moderating = id;
+	moderating.add(id);
 	try {
 		await staffApi.moderateImage(id, status);
 		toasts.push('success', status === 'APPROVED' ? 'Photo approved' : 'Photo rejected');
 		images.items = images.items.filter((i) => i.id !== id);
 	} finally {
-		moderating = null;
+		moderating.delete(id);
 	}
 }
+// No count until both lists have loaded: "Nothing is waiting" before that would be a guess.
+const queueLine = $derived.by(() => {
+	if (suggestions.loading || images.loading) return undefined;
+	if (!suggestions.items.length && !images.items.length) return 'Nothing is waiting';
+	const more = (list: { hasMore: boolean }) => (list.hasMore ? '+' : '');
+	return `${suggestions.items.length}${more(suggestions)} suggestions · ${images.items.length}${more(images)} photos waiting`;
+});
 async function exportCsv() {
 	if (community) await staffApi.exportCsv(community.id, `${community.slug}-places.csv`);
 }
 </script>
 
-<PageHeader title="Review queue" subtitle={suggestions.items.length || images.items.length ? `${suggestions.items.length}${suggestions.hasMore ? "+" : ""} suggestions · ${images.items.length}${images.hasMore ? "+" : ""} photos waiting` : "Nothing is waiting"}>
+<PageHeader title="Review queue" subtitle={queueLine}>
 	{#snippet actions()}
 		{#if hasRole(me.principal, 'ADMIN')}<Button size="sm" variant="secondary" href="/admin">Admin</Button>{/if}
 	{/snippet}
@@ -115,7 +124,7 @@ async function exportCsv() {
 	>
 
 	{#if tab === 'suggestions'}
-		{#if suggestions.loading && suggestions.items.length === 0}<Spinner />
+		{#if suggestions.loading && suggestions.items.length === 0}<Loading />
 		{:else if suggestions.error && suggestions.items.length === 0}
 			<EmptyState title="Couldn't load suggestions" body={suggestions.error.message}>
 				<Button onclick={() => suggestions.reload()}>Retry</Button>
@@ -132,8 +141,8 @@ async function exportCsv() {
 					<div class="flex items-center justify-between gap-2 p-3">
 						<p class="truncate text-sm">{img.place.name} <span class="text-ink-muted">· {img.place.community.name}</span></p>
 						<div class="flex gap-2">
-							<Button size="sm" variant="danger" disabled={moderating === img.id} onclick={() => moderate(img.id, 'REJECTED')}>Reject</Button>
-							<Button size="sm" loading={moderating === img.id} onclick={() => moderate(img.id, 'APPROVED')}>Approve</Button>
+							<Button size="sm" variant="danger" disabled={moderating.has(img.id)} onclick={() => moderate(img.id, 'REJECTED')}>Reject</Button>
+							<Button size="sm" loading={moderating.has(img.id)} onclick={() => moderate(img.id, 'APPROVED')}>Approve</Button>
 						</div>
 					</div>
 				</Card>

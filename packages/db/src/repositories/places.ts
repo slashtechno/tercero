@@ -71,11 +71,14 @@ function amenityFilters(raw: PlaceListQuery['amenity']): Prisma.PlaceWhereInput[
 	});
 }
 
+/** The filters the database applies. `q` and `openNow` are applied by the caller (full-text ids, hours in memory). */
+type PlaceFilters = Pick<PlaceListQuery, 'category' | 'tag' | 'amenity' | 'near'>;
+
 /** Filters shared by every list mode. `ids` restricts to full-text matches when a search is active. */
 /** `communityId` undefined lists every community (staff only). */
 function listWhere(
 	communityId: string | undefined,
-	q: PlaceListQuery,
+	q: PlaceFilters,
 	opts: { includeUnpublished?: boolean; ids?: string[] },
 	extra: Prisma.PlaceWhereInput[] = [],
 ): Prisma.PlaceWhereInput {
@@ -115,6 +118,23 @@ export function placesRepo(db: Db) {
 			return db.place.findMany({
 				where: listWhere(communityId, q, opts),
 				select: { id: true, lat: true, lng: true, hours: true },
+			});
+		},
+		/** Every place matching the filters as a map pin: just enough to draw and name it. The caller filters by hours and caps the count. */
+		pins(communityId: string, q: PlaceFilters, opts: ListOptions = {}, take?: number) {
+			return db.place.findMany({
+				where: listWhere(communityId, q, opts),
+				select: {
+					id: true,
+					slug: true,
+					name: true,
+					lat: true,
+					lng: true,
+					hours: true,
+					category: { select: { slug: true, icon: true } },
+				},
+				orderBy: [{ name: 'asc' }, { id: 'asc' }],
+				take,
 			});
 		},
 		/** Full summaries for one page of ids, in the order given. */

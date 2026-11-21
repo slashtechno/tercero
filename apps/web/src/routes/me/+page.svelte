@@ -8,6 +8,7 @@ import NotificationList from '$features/notifications/NotificationList.svelte';
 import PlaceCard from '$features/places/PlaceCard.svelte';
 import Appearance from '$features/profile/Appearance.svelte';
 import DeleteAccount from '$features/profile/DeleteAccount.svelte';
+import InstallApp from '$features/profile/InstallApp.svelte';
 import ProfileSettings from '$features/profile/ProfileSettings.svelte';
 import SignInAccount from '$features/profile/SignInAccount.svelte';
 import SuggestionCard from '$features/suggestions/SuggestionCard.svelte';
@@ -16,7 +17,7 @@ import { Paged } from '$lib/api/paged.svelte.ts';
 import type { Community, Favorite, Suggestion } from '$lib/api/types.ts';
 import { session, signInHref } from '$lib/auth';
 import { me } from '$lib/auth/me.svelte.ts';
-import { Avatar, Button, EmptyState, List, PagedList, Spinner, Tabs } from '$ui';
+import { Avatar, Button, EmptyState, List, Loading, PagedList, Tabs } from '$ui';
 
 let tab = $state('favorites');
 const favorites = new Paged<Favorite>((cursor) =>
@@ -71,7 +72,7 @@ async function withdraw(id: string) {
 </header>
 
 {#if session.status === 'loading'}
-	<Spinner />
+	<Loading />
 {:else if !session.signedIn}
 	<EmptyState title="You're not signed in" body="Sign in to save places and suggest updates.">
 		<Button href={signInHref(page.url)}>Sign in</Button>
@@ -104,8 +105,9 @@ async function withdraw(id: string) {
 		<NotificationList />
 	{:else}
 		<section class="space-y-8">
-			{#if me.user}<ProfileSettings />{:else}<Spinner />{/if}
+			{#if me.user}<ProfileSettings />{:else}<Loading shape="form" rows={3} />{/if}
 			<SignInAccount />
+			<InstallApp />
 			<Appearance />
 			<div>
 				<h2 class="mb-2 font-medium">Communities you follow</h2>

@@ -33,6 +33,7 @@ export const iconNames = [
 	'share',
 	'directions',
 	'locate',
+	'smartphone',
 	'bell',
 	'flag',
 	'check-circle',

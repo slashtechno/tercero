@@ -8,5 +8,5 @@ export const brand = {
 	slug: 'tercero',
 	tagline: 'Find your third space',
 	description:
-		'Community-curated third spaces: cafés, libraries, parks, and everywhere in between.',
+		'Cafés, libraries and parks near you, with their hours, Wi-Fi and outlets, kept up to date by the people who go there.',
 } as const;

@@ -9,7 +9,7 @@ import { SignInPrompt, session } from '$lib/auth';
 import { me } from '$lib/auth/me.svelte.ts';
 import Seo from '$lib/seo/Seo.svelte';
 import { pageTitle } from '$lib/seo/site.ts';
-import { Field, PageHeader, Spinner, Textarea, toasts } from '$ui';
+import { Field, Loading, PageHeader, Textarea, toasts } from '$ui';
 
 const { data } = $props();
 let note = $state('');
@@ -43,7 +43,7 @@ async function submit(details: Partial<PlaceDetails>) {
 <PageHeader title={publishNow ? "Add a place" : "Suggest a place"} subtitle="in {data.community.name}" back="/c/{data.community.slug}" />
 
 {#if session.status === 'loading' || me.loading}
-	<Spinner />
+	<Loading shape="form" />
 {:else if !session.signedIn}
 	<SignInPrompt action="suggest a place" />
 {:else}

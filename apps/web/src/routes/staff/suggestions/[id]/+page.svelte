@@ -8,7 +8,7 @@ import SuggestionDiff from '$features/suggestions/SuggestionDiff.svelte';
 import { errorMessage } from '$lib/api/client.ts';
 import type { StaffSuggestion } from '$lib/api/types.ts';
 import { distanceText } from '$lib/format/distance.ts';
-import { Badge, Button, EmptyState, Field, PageHeader, Spinner, Textarea, toasts } from '$ui';
+import { Badge, Button, EmptyState, Field, Loading, PageHeader, Textarea, toasts } from '$ui';
 
 const id = $derived(page.params.id ?? '');
 // Back to the queue with the same filter and tab it was opened from.
@@ -46,7 +46,7 @@ async function decide(decision: 'APPROVED' | 'REJECTED') {
 <PageHeader title={s ? suggestionTypeLabels[s.type] : 'Suggestion'} subtitle={s ? `${s.place?.name ?? ''} · ${s.community.name}` : undefined} {back} />
 
 {#if loadError}<EmptyState title="Couldn't open this suggestion" body={loadError}><Button href={back}>Back to the queue</Button></EmptyState>
-{:else if !s}<Spinner />
+{:else if !s}<Loading shape="detail" />
 {:else}
 	<div class="space-y-4">
 		<p class="text-sm text-ink-muted">

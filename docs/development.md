@@ -29,7 +29,7 @@ provider locally, start the optional MinIO container (`--profile s3`).
 | Command | Use it to |
 |---|---|
 | `bun run check` | run every check CI runs: generated docs, types (including the web app), lint, tests |
-| `bun run e2e` | run the browser test of the suggest → approve loop (first time: `bunx playwright install chromium` in `apps/web`) |
+| `bun run e2e` | run the browser test of the suggest → approve loop, then delete the test data it made (first time: `bunx playwright install chromium` in `apps/web`) |
 | `bun run db:migrate --name <x>` | create and apply a migration after you change `schema.prisma` |
 | `bun run db:deploy` | apply pending migrations only (CI, production) |
 | `bun run db:seed` | add a demo community and sample places |
@@ -98,7 +98,6 @@ review flow, or the web shell, also run `bun run e2e`. CI runs `check` and the n
   `description`). A test fails if `apps/web/src` hard-codes the old name. `slug` is also the `tercero://` link scheme and
   the prefix of saved browser state, so changing it signs users out of saved filters. Files that cannot import
   `brand` need a manual edit:
-  - `apps/web/static/manifest.webmanifest` (`name`, `short_name`)
   - `mobile/capacitor.config.ts` (`appId`, `appName`) and `mobile/native.yaml` (permission text, `CFBundleURLName`, URL
     scheme in iOS and Android blocks; the scheme must equal `brand.slug`)
   - `packages/config/src/spec.ts` (`EMAIL_FROM` default and the examples), then `bun run docs:generate`

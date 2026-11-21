@@ -47,6 +47,12 @@ test('suggest → approve → published', async ({ browser }) => {
 
 	await admin.goto('/c/demo');
 	await admin.getByRole('searchbox').fill(String(stamp));
+	// The map is the default view on a phone, so open the list to read the result. One pin means the page is interactive and the search applied.
+	await expect(admin.locator('.leaflet-marker-icon')).toHaveCount(1);
+	// Tapping the pin opens a preview card with a link to the place.
+	await admin.locator('.leaflet-marker-icon').click();
+	await expect(admin.getByRole('link', { name: new RegExp(placeName) })).toBeVisible();
+	await admin.getByRole('button', { name: 'Show list' }).click();
 	await expect(admin.getByRole('link', { name: new RegExp(placeName) })).toBeVisible();
 });
 

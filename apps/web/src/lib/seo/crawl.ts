@@ -3,6 +3,7 @@ import { SitemapStream, streamToPromise } from 'sitemap';
 /** Paths that crawlers must skip: private areas and pages that only make sense signed in. */
 /** Those pages render only in the browser, so a `noindex` tag cannot reach crawlers; robots.txt is what keeps them out. */
 export const privatePaths = [
+	'/app',
 	'/me',
 	'/staff',
 	'/admin',

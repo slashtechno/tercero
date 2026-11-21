@@ -7,20 +7,36 @@ export type LatLng = { lat: number; lng: number };
 export type MapMarker = {
 	at: LatLng;
 	title: string;
-	/** Shown when the marker is tapped. A DOM node built with `textContent`, because titles are user-submitted. */
-	popup?: HTMLElement;
+	/** What the marker looks like: a DOM node the caller builds (the map library only places it). */
+	element: HTMLElement;
+	/** Size of `element` in pixels. Its centre sits on the point. */
+	size: number;
+	onSelect: () => void;
 };
+
+/** Where the map is looking: the centre point and the zoom level. */
+export type Viewport = LatLng & { zoom: number };
 
 export type MapOptions = { center: LatLng; zoom: number; zoomControl?: boolean };
 
 export interface MapView {
-	/** Replace all markers, then zoom to show them. */
-	setMarkers(markers: MapMarker[]): void;
+	/**
+	 * Replace all markers. Close ones merge into a numbered cluster. With `fit`, then zoom to show them all, keeping
+	 * them clear of the `top()` pixels that controls floating over the map cover. `top` is read when the fit runs,
+	 * which waits while the map has no size (a hidden tab).
+	 */
+	setMarkers(markers: MapMarker[], fit: false | { top: () => number }): void;
+	/** Called after every pan or zoom, once it settles. */
+	onMove(callback: (view: Viewport) => void): void;
 	/** Show one draggable pin. A tap on the map moves it too. */
 	setPin(at: LatLng): void;
 	/** Called when the person moves the pin, by drag or by a tap on the map. */
 	onPick(callback: (at: LatLng) => void): void;
-	setCenter(at: LatLng, zoom?: number): void;
+	/** Called when the person taps empty map (not a marker). */
+	onTap(callback: () => void): void;
+	setCenter(at: LatLng, zoom?: number, animate?: boolean): void;
+	/** Show the person's own position ("you are here"), or remove it with null. Looks different from a place marker. */
+	setYou(at: LatLng | null): void;
 	/** Draw a circle of this radius (km) around the pin, or remove it with null. Shows what an area covers. */
 	setCircle(radiusKm: number | null): void;
 	destroy(): void;

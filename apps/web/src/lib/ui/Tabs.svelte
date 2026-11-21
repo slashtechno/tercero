@@ -3,6 +3,7 @@
 // library handles arrow keys, Home and End. Put the content of the active tab inside, so each tab has one panel.
 import { Tabs } from 'bits-ui';
 import type { Snippet } from 'svelte';
+import ScrollRow from './ScrollRow.svelte';
 
 type Tab = { key: string; label: string; count?: number };
 let {
@@ -13,7 +14,8 @@ let {
 </script>
 
 <Tabs.Root bind:value={active}>
-	<Tabs.List class="mb-4 flex gap-1 overflow-x-auto rounded-full bg-surface-muted p-1">
+	<ScrollRow fade="from-surface-muted" class="mb-4 overflow-hidden rounded-full bg-surface-muted">
+	<Tabs.List class="flex gap-1 p-1">
 		{#each tabs as t (t.key)}
 			<Tabs.Trigger
 				value={t.key}
@@ -23,5 +25,6 @@ let {
 			</Tabs.Trigger>
 		{/each}
 	</Tabs.List>
+	</ScrollRow>
 	{#if children}<Tabs.Content value={active}>{@render children()}</Tabs.Content>{/if}
 </Tabs.Root>

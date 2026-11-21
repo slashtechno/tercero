@@ -5,7 +5,7 @@ Members never edit the catalogue directly. They send a suggestion, a moderator r
 ## What users see
 **Member**
 - On a community page, *Suggest a place* opens a form for a new place. On a place page, *Suggest a change* edits its
-  details and *Report closed* sends a reason. *Wrong location?* opens the update form on the map. Each form has an
+  details and *Report closed* sends a reason. *Wrong location?* (next to *Suggest an update*, signed in) opens the update form on the map. Each form has an
   optional note for moderators. Signed-out visitors get a sign-in prompt.
 - *Me → Suggested* lists their suggestions with a status. A pending one has *Withdraw*.
 - The inbox tells them the outcome ([email](email.md)).

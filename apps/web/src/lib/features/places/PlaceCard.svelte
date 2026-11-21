@@ -3,7 +3,7 @@
 import { amenities, amenityValueLabel } from '@tercero/shared';
 import type { PlaceSummary } from '$lib/api/types.ts';
 import { distanceText } from '$lib/format/distance.ts';
-import { Icon, PlaceTile } from '$ui';
+import { Icon, PlaceTile, SafeImage } from '$ui';
 
 /** Lists that don't compute distance/open-now (favorites) pass places without them. Only staff lists carry the community name. */
 type Place = Omit<PlaceSummary, 'distanceKm' | 'openNow' | 'community'> &
@@ -35,7 +35,7 @@ const distance = $derived(place.distanceKm == null ? null : distanceText(place.d
 
 <a {href} class="flex min-h-16 items-center gap-3 px-4 py-3 transition hover:bg-surface-muted">
 	{#if cover && !coverBroken}
-		<img src={cover.url} alt="" class="size-12 shrink-0 rounded-lg object-cover" loading="lazy" onerror={() => (coverBroken = true)} />
+		<SafeImage src={cover.url} alt="" class="size-12 shrink-0 rounded-lg object-cover" loading="lazy" onfail={() => (coverBroken = true)} />
 	{:else}
 		<PlaceTile category={place.category} />
 	{/if}

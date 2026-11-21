@@ -6,6 +6,6 @@ import { nominatim } from './providers/nominatim.ts';
 import type { MapProvider } from './types.ts';
 
 export type { GeocodeResult, Geocoder } from './geocode.ts';
-export type { LatLng, MapMarker, MapOptions, MapView } from './types.ts';
+export type { LatLng, MapMarker, MapOptions, MapView, Viewport } from './types.ts';
 export const createMap: MapProvider = leafletMap;
 export const searchAddress: Geocoder = nominatim;

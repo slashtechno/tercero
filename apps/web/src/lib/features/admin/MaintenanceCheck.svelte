@@ -20,10 +20,12 @@ let {
 
 let found = $state<T[]>([]);
 let checked = $state(0);
-let phase = $state<'idle' | 'scanning' | 'done'>('idle');
-let deleting = $state(false);
+// idle → scanning → ready → deleting → ready. One value, so a check can never overlap a delete.
+let phase = $state<'idle' | 'scanning' | 'ready' | 'deleting'>('idle');
+const deleting = $derived(phase === 'deleting');
 
 async function check() {
+	if (phase === 'scanning' || phase === 'deleting') return;
 	phase = 'scanning';
 	found = [];
 	checked = 0;
@@ -35,7 +37,7 @@ async function check() {
 			checked += page.checked;
 			cursor = page.nextCursor ?? undefined;
 		} while (cursor);
-		phase = 'done';
+		phase = 'ready';
 	} catch (err) {
 		phase = 'idle'; // a failed check proves nothing; run it again
 		throw err;
@@ -50,7 +52,7 @@ async function removeOne(item: T) {
 
 async function removeAll() {
 	if (!confirm(`Delete all ${found.length} found? This can't be undone.`)) return;
-	deleting = true;
+	phase = 'deleting';
 	let failed = 0;
 	for (const item of [...found]) {
 		try {
@@ -60,7 +62,7 @@ async function removeAll() {
 			failed++; // e.g. the last admin; it stays in the list
 		}
 	}
-	deleting = false;
+	phase = 'ready';
 	if (failed) toasts.push('error', `${failed} could not be deleted and are still listed.`);
 }
 </script>
@@ -70,12 +72,12 @@ async function removeAll() {
 		<h2 class="font-medium">{title}</h2>
 		<p class="text-sm text-ink-muted">{help}</p>
 	</div>
-	<Button variant="secondary" size="sm" loading={phase === 'scanning'} onclick={check}>
-		{phase === 'done' ? 'Check again' : 'Check now'}
+	<Button variant="secondary" size="sm" loading={phase === 'scanning'} disabled={deleting} onclick={check}>
+		{phase === 'ready' || deleting ? 'Check again' : 'Check now'}
 	</Button>
 	{#if phase === 'scanning'}
 		<p class="text-sm text-ink-muted">Checked {checked} so far…</p>
-	{:else if phase === 'done'}
+	{:else if phase === 'ready' || deleting}
 		{#if found.length === 0}
 			<p class="text-sm text-ink-muted">Nothing to clean up. Checked {checked}.</p>
 		{:else}

@@ -13,7 +13,7 @@ import { SignInPrompt, session } from '$lib/auth';
 import { placeJsonLd } from '$lib/seo/place-schema.ts';
 import Seo from '$lib/seo/Seo.svelte';
 import { absoluteUrl, pageTitle } from '$lib/seo/site.ts';
-import { Badge, Button, Icon, PageHeader, TextLink } from '$ui';
+import { Badge, Button, Icon, PageHeader, PlaceTile, TextLink } from '$ui';
 
 const { data } = $props();
 const place = $derived(data.place);
@@ -39,6 +39,7 @@ const summary = $derived(
 <Seo title={pageTitle(place.name, data.community.name)} description={summary} {path} image={place.images[0]?.url} schema={placeJsonLd(place, absoluteUrl(PUBLIC_WEB_ORIGIN, path))} />
 
 <PageHeader title={place.name} subtitle="{place.category.name}{place.address ? ` · ${place.address}` : ''}" back={base}>
+	{#snippet lead()}<PlaceTile category={place.category} size="lg" />{/snippet}
 	{#snippet actions()}<FavoriteButton placeId={place.id} favorited={place.favorited} />{/snippet}
 </PageHeader>
 
@@ -47,7 +48,7 @@ const summary = $derived(
 <ImageGallery images={place.images} />
 
 <section class="mt-5 space-y-5">
-	<PlaceActions {place} {path} suggestHref="{path}/suggest" />
+	<PlaceActions {place} {path} />
 
 	{#if place.description}<p class="text-[15px] leading-relaxed">{place.description}</p>{/if}
 
@@ -74,6 +75,7 @@ const summary = $derived(
 		{#if session.signedIn}
 			<ImageUploader placeId={place.id} alt={place.name} />
 			<Button variant="secondary" size="sm" href="{path}/suggest"><Icon name="plus" />Suggest an update</Button>
+			<Button variant="ghost" size="sm" href="{path}/suggest?focus=location"><Icon name="flag" />Wrong location?</Button>
 		{:else}
 			<SignInPrompt action="add photos or updates" />
 		{/if}

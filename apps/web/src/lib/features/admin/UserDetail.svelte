@@ -1,7 +1,7 @@
 <script lang="ts">
 // Admin → Users → Details: what an account has done, so an admin can judge a deletion or a role change.
 import { api, errorMessage, unwrap } from '$lib/api/client.ts';
-import { Spinner } from '$ui';
+import { Loading } from '$ui';
 
 let { id }: { id: string } = $props();
 const load = $derived(unwrap(api.admin.users[':id'].$get({ param: { id } })));
@@ -9,7 +9,7 @@ const load = $derived(unwrap(api.admin.users[':id'].$get({ param: { id } })));
 
 <div class="border-t border-line bg-surface-muted/40 px-3 py-2 text-xs text-ink-muted">
 	{#await load}
-		<Spinner />
+		<Loading shape="detail" />
 	{:then u}
 		<p>Approved suggestions (trust score): <strong>{u.trustScore}</strong>. Trust grows by one for each approved suggestion and lets the triage tool approve a trusted member's simple edits.</p>
 		<ul class="mt-1 grid grid-cols-2 gap-x-4 sm:grid-cols-4">

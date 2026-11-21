@@ -4,6 +4,7 @@ import {
 	encodeCursor,
 	isOpenAt,
 	type PlaceListQuery,
+	type PlacePinsQuery,
 	parseHours,
 	parseLatLng,
 } from '@tercero/shared';
@@ -75,6 +76,33 @@ export async function listPlaces(
 	return {
 		items: summaries.map(enrich),
 		nextCursor: rest.length > q.limit && last ? encodeCursor(last.key, last.id) : null,
+	};
+}
+
+/** The most pins one map request returns. A community is a city, so this is far above any real catalog. */
+export const MAX_PINS = 5000;
+
+/**
+ * Every place matching the filters, as light pins for the map (see `listPlaces` for the filter rules). Not paged:
+ * the map must show all of them. If more than MAX_PINS match, the first MAX_PINS by name come back and `truncated`
+ * is true, so the screen can say so instead of silently dropping places.
+ */
+export async function listPins(ctx: Ctx, community: Community, q: PlacePinsQuery) {
+	const matches = q.q ? await ctx.repos.places.search(community.id, q.q) : null;
+	// Without `openNow` the database can stop at the cap. With it, hours are read in memory, so every match loads.
+	const rows = await ctx.repos.places.pins(
+		community.id,
+		q,
+		{ ids: matches?.map((m) => m.id) },
+		q.openNow === 'true' ? undefined : MAX_PINS + 1,
+	);
+	const now = new Date();
+	const open = rows.filter(
+		(p) => q.openNow !== 'true' || isOpenAt(parseHours(p.hours), now, community.timezone),
+	);
+	return {
+		pins: open.slice(0, MAX_PINS).map(({ hours: _hours, ...pin }) => pin),
+		truncated: open.length > MAX_PINS,
 	};
 }
 

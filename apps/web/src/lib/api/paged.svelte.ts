@@ -84,9 +84,13 @@ export class Paged<T> {
  */
 export function debouncedReload<T>(list: Paged<T>, read: () => unknown) {
 	read();
+	// The first load starts at once; only later changes (typing) wait.
+	const first = !started.has(list);
+	started.add(list);
 	untrack(() => {
 		list.reset();
 		list.loading = true;
 	});
-	return debounced(read, () => list.reload());
+	return debounced(read, () => list.reload(), first ? 0 : undefined);
 }
+const started = new WeakSet<Paged<unknown>>();

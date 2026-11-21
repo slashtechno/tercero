@@ -12,7 +12,7 @@ import { api, errorMessage, unwrap } from '$lib/api/client.ts';
 import { Paged } from '$lib/api/paged.svelte.ts';
 import type { Category, PlaceHistoryEvent, StaffPlace, Tag } from '$lib/api/types.ts';
 import { me } from '$lib/auth/me.svelte.ts';
-import { Button, EmptyState, PageHeader, Spinner, Tabs, TextLink, toasts } from '$ui';
+import { Button, EmptyState, Loading, PageHeader, Tabs, TextLink, toasts } from '$ui';
 
 const id = $derived(page.params.id ?? '');
 
@@ -45,17 +45,27 @@ $effect(() => {
 	if (tab === 'history') untrack(() => history.reload());
 });
 
+// One write at a time: the header buttons and the form's save button all wait on `busy`.
 async function save(patch: Record<string, unknown>) {
-	place = await staffApi.patchPlace(id, patch);
-	saves++;
-	toasts.push('success', 'Saved');
+	busy = true;
+	try {
+		place = await staffApi.patchPlace(id, patch);
+		saves++;
+		toasts.push('success', 'Saved');
+	} finally {
+		busy = false;
+	}
 }
 async function setStatus(status: 'PUBLISHED' | 'ARCHIVED' | 'CLOSED') {
 	busy = true;
 	try {
 		await staffApi.setStatus(id, status);
-		place = await staffApi.place(id);
+		// Show the new status even if the reload below fails.
+		if (place) place = { ...place, status };
+		// Archiving removes the Merge tab, so leave it.
+		if (status === 'ARCHIVED' && tab === 'merge') tab = 'edit';
 		toasts.push('success', `Marked ${status.toLowerCase()}`);
+		place = await staffApi.place(id);
 	} finally {
 		busy = false;
 	}
@@ -97,14 +107,14 @@ const canMerge = $derived(place && !place.mergedIntoId && place.status !== 'ARCH
 </PageHeader>
 
 {#if loadError}<EmptyState title="Couldn't open this place" body={loadError}><Button href="/staff?tab=places">Back to places</Button></EmptyState>
-{:else if !place}<Spinner />
+{:else if !place}<Loading shape="form" />
 {:else}
 	{#if place.mergedInto}<p class="mb-3 text-sm text-ink-muted">Merged into <TextLink href="/c/{place.community.slug}/p/{place.mergedInto.slug}">{place.mergedInto.slug}</TextLink>.</p>{/if}
 	<Tabs tabs={[{ key: 'edit', label: 'Edit' }, { key: 'history', label: 'History' }, ...(canMerge ? [{ key: 'merge', label: 'Merge' }] : [])]} bind:active={tab}>
 	<!-- Hidden rather than unmounted, so peeking at History keeps unsaved edits. -->
 	<div class:hidden={tab !== 'edit'}>
 		{#key saves}
-			<PlaceForm {categories} {tags} partial initial={toDetails(place)} defaultCenter={{ lat: place.lat, lng: place.lng }} timezone={place.community.timezone} submitLabel="Save changes" onsubmit={save} />
+			<PlaceForm {categories} {tags} partial initial={toDetails(place)} defaultCenter={{ lat: place.lat, lng: place.lng }} timezone={place.community.timezone} submitLabel="Save changes" onsubmit={save} disabled={busy} />
 		{/key}
 	</div>
 	{#if tab === 'history'}

@@ -30,6 +30,8 @@ type Props = {
 	/** Extra fields rendered above the submit button (e.g. a note for moderators). */
 	children?: Snippet;
 	onsubmit: (details: PlaceDetails | Partial<PlaceDetails>) => Promise<void>;
+	/** The page is busy with another write, so saving waits. */
+	disabled?: boolean;
 };
 let {
 	categories,
@@ -42,6 +44,7 @@ let {
 	focus,
 	children,
 	onsubmit,
+	disabled = false,
 }: Props = $props();
 
 let formEl = $state<HTMLFormElement>();
@@ -163,5 +166,5 @@ const otherErrors = $derived(
 	{#if otherErrors.length}
 		<ul class="space-y-1 text-sm text-danger" role="alert">{#each otherErrors as msg, i (i)}<li>{msg}</li>{/each}</ul>
 	{/if}
-	<Button type="submit" loading={form.busy} class="w-full">{submitLabel}</Button>
+	<Button type="submit" loading={form.busy} {disabled} class="w-full">{submitLabel}</Button>
 </form>

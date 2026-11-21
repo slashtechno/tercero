@@ -1,7 +1,7 @@
 // Leaflet implementation of the map seam. Only this file may import `leaflet`.
 import type * as Leaflet from 'leaflet';
 import { optionalPublic } from '../env.ts';
-import type { LatLng, MapMarker, MapProvider } from '../types.ts';
+import type { LatLng, MapMarker, MapProvider, Viewport } from '../types.ts';
 
 // The tile server is configuration. The default server allows light use only.
 const tiles = {
@@ -13,9 +13,14 @@ const tiles = {
 
 /** Leaflet touches `window` at import time, so it loads lazily and only in the browser. */
 async function loadLeaflet(): Promise<typeof Leaflet> {
-	const L = await import('leaflet');
+	const module = await import('leaflet');
+	const L = module.default ?? module;
 	await import('leaflet/dist/leaflet.css');
-	return L.default ?? L;
+	// The cluster plugin looks for a global `L` when it loads.
+	(window as unknown as { L: typeof Leaflet }).L = L;
+	await import('leaflet.markercluster');
+	await import('leaflet.markercluster/dist/MarkerCluster.css');
+	return L;
 }
 
 export const leafletMap: MapProvider = async (el, options) => {
@@ -25,38 +30,69 @@ export const leafletMap: MapProvider = async (el, options) => {
 		options.zoom,
 	);
 	L.tileLayer(tiles.url, { attribution: tiles.attribution }).addTo(map);
-	const markers = L.layerGroup().addTo(map);
+	const markers = L.markerClusterGroup({
+		showCoverageOnHover: false,
+		maxClusterRadius: 45,
+		iconCreateFunction: (cluster) =>
+			L.divIcon({
+				className: '',
+				html: `<span class="flex size-10 items-center justify-center rounded-full border-2 border-white bg-ink text-sm font-semibold text-canvas shadow-md ring-4 ring-ink/20">${cluster.getChildCount()}</span>`,
+				iconSize: [40, 40],
+			}),
+	}).addTo(map);
+	// A map that starts hidden (or whose box changes size) would draw grey tiles, so it re-measures itself.
+	// A fit asked for while the box has no size would zoom to the world, so it waits until the box appears.
+	let waitingFit: (() => void) | null = null;
+	const resize = new ResizeObserver(() => {
+		map.invalidateSize();
+		if (waitingFit && map.getSize().x > 0 && map.getSize().y > 0) {
+			const run = waitingFit;
+			waitingFit = null;
+			run();
+		}
+	});
+	resize.observe(el);
+	let you: Leaflet.Marker | undefined;
 	let pin: Leaflet.Marker | undefined;
 	let circle: Leaflet.Circle | undefined;
 	let picked: (at: LatLng) => void = () => {};
 	const at = (p: Leaflet.LatLng): LatLng => ({ lat: p.lat, lng: p.lng });
 
-	// A styled div instead of Leaflet's default PNG marker, whose image path breaks in bundled builds.
-	const dot = L.divIcon({
-		className: '',
-		html: '<span class="block size-4 rounded-full border-2 border-white bg-brand shadow"></span>',
-		iconSize: [16, 16],
+	let tapped: () => void = () => {};
+	let moved: (view: Viewport) => void = () => {};
+	map.on('moveend', () => {
+		const c = map.getCenter();
+		moved({ lat: c.lat, lng: c.lng, zoom: map.getZoom() });
 	});
 
 	map.on('click', (e) => {
 		pin?.setLatLng(e.latlng);
 		circle?.setLatLng(e.latlng);
 		if (pin) picked(at(e.latlng));
+		tapped();
 	});
 
 	return {
-		setMarkers(list: MapMarker[]) {
+		setMarkers(list: MapMarker[], fit: false | { top: () => number }) {
 			markers.clearLayers();
-			for (const m of list) {
-				const marker = L.marker([m.at.lat, m.at.lng], { icon: dot, title: m.title });
-				if (m.popup) marker.bindPopup(m.popup);
-				marker.addTo(markers);
-			}
-			if (list.length)
-				map.fitBounds(L.latLngBounds(list.map((m) => [m.at.lat, m.at.lng])), {
-					padding: [24, 24],
+			markers.addLayers(
+				list.map((m) => {
+					// A div icon instead of Leaflet's default PNG marker, whose image path breaks in bundled builds.
+					const icon = L.divIcon({ className: '', html: m.element, iconSize: [m.size, m.size] });
+					return L.marker([m.at.lat, m.at.lng], { icon, title: m.title }).on('click', m.onSelect);
+				}),
+			);
+			waitingFit = null;
+			if (!fit || !list.length) return;
+			const bounds = L.latLngBounds(list.map((m) => [m.at.lat, m.at.lng]));
+			const run = () =>
+				map.fitBounds(bounds, {
+					paddingTopLeft: [24, 24 + fit.top()],
+					paddingBottomRight: [24, 24],
 					maxZoom: 16,
 				});
+			if (map.getSize().x > 0 && map.getSize().y > 0) run();
+			else waitingFit = run;
 		},
 		setPin(p) {
 			if (pin) {
@@ -80,6 +116,12 @@ export const leafletMap: MapProvider = async (el, options) => {
 		onPick(callback) {
 			picked = callback;
 		},
+		onTap(callback) {
+			tapped = callback;
+		},
+		onMove(callback) {
+			moved = callback;
+		},
 		setCircle(radiusKm) {
 			circle?.remove();
 			circle = undefined;
@@ -90,10 +132,28 @@ export const leafletMap: MapProvider = async (el, options) => {
 				fillOpacity: 0.08,
 			}).addTo(map);
 		},
-		setCenter(p, zoom) {
-			map.setView([p.lat, p.lng], zoom ?? map.getZoom());
+		setYou(p) {
+			you?.remove();
+			you = undefined;
+			if (!p) return;
+			you = L.marker([p.lat, p.lng], {
+				// Not interactive, and above the place markers, so a place under it stays tappable through the halo.
+				icon: L.divIcon({
+					className: '',
+					html: '<span class="block size-4 rounded-full border-2 border-white bg-ink shadow ring-8 ring-ink/20"></span>',
+					iconSize: [16, 16],
+				}),
+				interactive: false,
+				keyboard: false,
+				zIndexOffset: 1000,
+			}).addTo(map);
+		},
+		setCenter(p, zoom, animate = true) {
+			map.setView([p.lat, p.lng], zoom ?? map.getZoom(), { animate });
 		},
 		destroy() {
+			resize.disconnect();
+			markers.clearLayers();
 			map.remove();
 		},
 	};

@@ -1,6 +1,6 @@
 import { createApi, unwrap } from '$lib/api/client.ts';
 
-/** The public community list, shared by the landing page and the explore page. */
+/** The public community list, shared by the landing page and the explore page. Empty communities stay: members fill them. */
 export function loadCommunities(fetch: typeof globalThis.fetch) {
 	return unwrap(createApi(fetch).public.communities.$get());
 }

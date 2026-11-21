@@ -7,7 +7,7 @@ let {
 }: { tone?: 'neutral' | 'brand' | 'warn' | 'danger'; children: Snippet } = $props();
 const tones = {
 	neutral: 'bg-surface-muted text-ink-muted',
-	brand: 'bg-brand-soft text-brand-strong',
+	brand: 'bg-brand-soft text-brand-ink',
 	warn: 'bg-warn-soft text-warn',
 	danger: 'bg-danger-soft text-danger',
 };

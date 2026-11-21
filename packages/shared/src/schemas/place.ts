@@ -87,6 +87,14 @@ export const placeListQuerySchema = paginationSchema.extend({
 });
 export type PlaceListQuery = z.infer<typeof placeListQuerySchema>;
 
+/** The same filters as the list, without paging or sorting: the map asks for every match at once. */
+export const placePinsQuerySchema = placeListQuerySchema.omit({
+	cursor: true,
+	limit: true,
+	sort: true,
+});
+export type PlacePinsQuery = z.infer<typeof placePinsQuerySchema>;
+
 export const placeIdParam = z.object({ placeId: idSchema });
 export const placeStatusSchema = z.object({ status: z.enum(placeStatuses) });
 /** Staff create: a place published at once, without a suggestion. */

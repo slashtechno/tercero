@@ -1,65 +1,19 @@
 <script lang="ts">
-import { brand, nearestCommunity } from '@tercero/shared';
-import { onMount } from 'svelte';
+import { nearestCommunity } from '@tercero/shared';
 import { goto } from '$app/navigation';
 import CommunityRow from '$features/communities/CommunityRow.svelte';
-import { EXPLORE_START, lastCommunity } from '$features/communities/store.ts';
 import type { Community } from '$lib/api/types.ts';
 import { me } from '$lib/auth/me.svelte.ts';
 import { closestText } from '$lib/format/distance.ts';
 import { currentPosition } from '$lib/platform';
 import Seo from '$lib/seo/Seo.svelte';
-import { Button, EmptyState, Icon, List, Spinner, toasts } from '$ui';
+import { Button, EmptyState, Icon, List, toasts } from '$ui';
 
 const { data } = $props();
 let locating = $state(false);
 
 const followed = $derived(data.communities.filter((c) => me.follows.has(c.id)));
 const others = $derived(data.communities.filter((c) => !me.follows.has(c.id)));
-
-/** True while the first visit of a session picks a community. The list only shows when that finds nothing. */
-let opening = $state(true);
-
-/** Where to open: the last community, else (per EXPLORE_START) the nearest or the one with the most places. */
-async function pickCommunity(): Promise<{ slug: string; note?: string } | null> {
-	const list = data.communities;
-	const remembered = lastCommunity.get();
-	if (remembered && list.some((c) => c.slug === remembered)) return { slug: remembered };
-	if (EXPLORE_START === 'nearest') {
-		try {
-			const here = await Promise.race([
-				currentPosition(),
-				new Promise<never>((_, reject) => setTimeout(() => reject(new Error('timeout')), 5000)),
-			]);
-			const best = nearestCommunity(list, here);
-			if (best)
-				return {
-					slug: best.community.slug,
-					note: best.inside ? undefined : closestText(best.community.name, best.distanceKm),
-				};
-		} catch {
-			// Location denied, unavailable or slow: use the biggest community instead.
-		}
-	}
-	const biggest = [...list].sort((a, b) => b._count.places - a._count.places)[0];
-	// An empty community is a dead end for a visitor. Show the list instead.
-	return biggest && biggest._count.places > 0 ? { slug: biggest.slug } : null;
-}
-
-onMount(async () => {
-	// Opening once per session keeps "Back" to this page from bouncing the user away again.
-	if (!lastCommunity.claimAutoOpen()) {
-		opening = false;
-		return;
-	}
-	const dest = await pickCommunity();
-	if (!dest) {
-		opening = false;
-		return;
-	}
-	if (dest.note) toasts.push('info', dest.note);
-	goto(`/c/${dest.slug}`, { replaceState: true });
-});
 
 async function nearMe() {
 	locating = true;
@@ -90,9 +44,7 @@ async function nearMe() {
 	<List>{#each items as c (c.id)}<li><CommunityRow community={c} /></li>{/each}</List>
 {/snippet}
 
-{#if opening && data.communities.length}
-	<div class="text-center text-ink-muted"><Spinner /><p>{EXPLORE_START === 'nearest' ? 'Finding places near you…' : 'Opening the map…'}</p></div>
-{:else if data.communities.length === 0}
+{#if data.communities.length === 0}
 	<EmptyState title="No communities yet" body="An admin needs to create the first community." />
 {:else}
 	{#if followed.length}

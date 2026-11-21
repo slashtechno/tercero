@@ -1,10 +1,27 @@
-import { communityBySlugOr404, DomainError, listPlaces, recentCheckIns } from '@tercero/core';
-import { isOpenAt, parseHours, placeListQuerySchema } from '@tercero/shared';
+import {
+	communityBySlugOr404,
+	DomainError,
+	listPins,
+	listPlaces,
+	recentCheckIns,
+} from '@tercero/core';
+import { isOpenAt, parseHours, placeListQuerySchema, placePinsQuerySchema } from '@tercero/shared';
 import { Hono } from 'hono';
 import type { AppEnv } from '../../http/context.ts';
 import { param } from '../../http/params.ts';
 import { validate } from '../../http/validate.ts';
 import { serializePlace } from './serialize.ts';
+
+/** Mounted at /public/communities/:communitySlug/pins: every match for the map, in one light list. */
+export const pinsPublic = new Hono<AppEnv>().get(
+	'/',
+	validate('query', placePinsQuerySchema),
+	async (c) => {
+		const ctx = c.get('ctx');
+		const community = await communityBySlugOr404(ctx, param(c, 'communitySlug'));
+		return c.json(await listPins(ctx, community, c.req.valid('query')));
+	},
+);
 
 /** Mounted at /public/communities/:communitySlug/places */
 export const placesPublic = new Hono<AppEnv>()

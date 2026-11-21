@@ -48,7 +48,6 @@ What to build next, and why people would use the app because of it. Not a change
 - Show errors, not empty lists, when a load fails on Me → Settings and the map (they read as "nothing here"). Lists built on `PagedList` already do.
 - Screen-reader labels: photo descriptions in the gallery and viewer, and a name and announced results for the location map.
 - A Follow button on the community map page (today it is only on the About page, and signed-out visitors see none).
-- Apply the chosen theme before first paint (a small inline script in `app.html`), so dark-mode users see no flash.
 - Shorten address-search results to street and city before they fill the address field.
 - Dark theme contrast: separate text colours for links and danger so small text passes 4.5:1 (one brand colour cannot be both a button fill and link text).
 

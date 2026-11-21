@@ -1,9 +1,9 @@
-import { placeListQuerySchema, placePatchSchema } from '@tercero/shared';
+import { placeListQuerySchema, placePatchSchema, placePinsQuerySchema } from '@tercero/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { reviewSuggestion, reviewSuggestions, submitSuggestion } from '../suggestions/service.ts';
 import { fixture, hasDb, placeInput } from '../test-db.ts';
 import { checkIn } from './check-in.ts';
-import { listPlaces } from './list.ts';
+import { listPins, listPlaces } from './list.ts';
 import { createPlace, mergePlaces, patchPlace } from './service.ts';
 
 const details = (name: string, category: string, extra: object = {}) => ({
@@ -117,6 +117,22 @@ describe.skipIf(!hasDb)('place services', () => {
 		expect(found.items.map((p) => p.name)).toEqual(['Always Open Diner']);
 		const open = await listPlaces(f.ctx, f.community, q({ openNow: 'true' }));
 		expect(open.items.map((p) => p.name)).toEqual(['Always Open Diner']);
+		// The map gets the same matches as light pins, with the same filters and no paging.
+		const pins = await listPins(
+			f.ctx,
+			f.community,
+			placePinsQuerySchema.parse({ openNow: 'true' }),
+		);
+		expect(pins.pins.map((p) => p.name)).toEqual(['Always Open Diner']);
+		expect(pins.truncated).toBe(false);
+		expect(Object.keys(pins.pins[0] ?? {}).sort()).toEqual([
+			'category',
+			'id',
+			'lat',
+			'lng',
+			'name',
+			'slug',
+		]);
 		// Staff can list and search every community at once. Open-now is unknown there.
 		const all = await listPlaces(f.ctx, null, q({ q: 'alway din' }), { includeUnpublished: true });
 		expect(all.items.map((p) => [p.name, p.openNow])).toEqual([['Always Open Diner', null]]);

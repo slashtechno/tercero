@@ -1,13 +1,13 @@
 // Per-device display settings (units, theme). Saved in this browser only; they do not follow the account.
 // To add a setting: add a field to `Prefs` and `defaults()`, then a control in features/profile/Appearance.svelte.
-import { brand, type DistanceUnits, defaultUnits, distanceUnits } from '@tercero/shared';
+import { type DistanceUnits, defaultUnits, distanceUnits } from '@tercero/shared';
 import { browser } from '$app/environment';
+import { PREFS_KEY } from './prefs-key.ts';
 
 export const themes = ['system', 'light', 'dark'] as const;
 export type Theme = (typeof themes)[number];
 type Prefs = { units: DistanceUnits; theme: Theme };
 
-const KEY = `${brand.slug}:prefs`;
 const defaults = (): Prefs => ({
 	units: defaultUnits(browser ? navigator.language : undefined),
 	theme: 'system',
@@ -17,7 +17,7 @@ function load(): Prefs {
 	const base = defaults();
 	if (!browser) return base;
 	try {
-		const saved = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Prefs>;
+		const saved = JSON.parse(localStorage.getItem(PREFS_KEY) ?? '{}') as Partial<Prefs>;
 		return {
 			units: distanceUnits.includes(saved.units as DistanceUnits)
 				? (saved.units as DistanceUnits)
@@ -40,7 +40,7 @@ class Preferences {
 	set<K extends keyof Prefs>(key: K, value: Prefs[K]) {
 		(this as Prefs)[key] = value;
 		try {
-			localStorage.setItem(KEY, JSON.stringify({ units: this.units, theme: this.theme }));
+			localStorage.setItem(PREFS_KEY, JSON.stringify({ units: this.units, theme: this.theme }));
 		} catch {}
 		if (key === 'theme') this.applyTheme();
 	}

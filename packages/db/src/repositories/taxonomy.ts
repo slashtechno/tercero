@@ -5,6 +5,20 @@ export function taxonomyRepo(db: Db) {
 		listCategories() {
 			return db.category.findMany({ orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }] });
 		},
+		/** Only categories that have a published place in the community, each with its place count. */
+		async listCategoriesInCommunity(communityId: string) {
+			const counts = await db.place.groupBy({
+				by: ['categoryId'],
+				where: { communityId, status: 'PUBLISHED' },
+				_count: { _all: true },
+			});
+			const categories = await db.category.findMany({
+				where: { id: { in: counts.map((c) => c.categoryId) } },
+				orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
+			});
+			const byId = new Map(counts.map((c) => [c.categoryId, c._count._all]));
+			return categories.map((c) => ({ ...c, count: byId.get(c.id) ?? 0 }));
+		},
 		findCategoryBySlug(slug: string) {
 			return db.category.findUnique({ where: { slug } });
 		},

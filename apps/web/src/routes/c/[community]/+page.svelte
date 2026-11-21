@@ -6,11 +6,12 @@ import PlaceMap from '$features/places/PlaceMap.svelte';
 import { api, unwrap } from '$lib/api/client.ts';
 import { Paged } from '$lib/api/paged.svelte.ts';
 import type { PlaceSummary } from '$lib/api/types.ts';
+import type { Viewport } from '$lib/map';
 import { currentPosition } from '$lib/platform';
 import Seo from '$lib/seo/Seo.svelte';
 import { pageTitle } from '$lib/seo/site.ts';
 import { urlState } from '$lib/url/params.svelte.ts';
-import { Button, EmptyState, Icon, List, LoadMore, PageHeader, Segmented, toasts } from '$ui';
+import { Button, EmptyState, Icon, IconButton, List, LoadMore, PageHeader, toasts } from '$ui';
 
 const { data } = $props();
 
@@ -18,10 +19,13 @@ const { data } = $props();
 const f = urlState(
 	(s) => ({
 		q: s.get('q') ?? '',
-		category: s.get('category') ?? '',
+		category: data.categories.some((c) => c.slug === s.get('category'))
+			? (s.get('category') ?? '')
+			: '',
 		amenity: s.getAll('amenity'),
 		openNow: s.get('openNow') === 'true',
 		near: s.get('near') ?? '',
+		view: s.get('view') === 'list' ? 'list' : 'map',
 	}),
 	(f) => {
 		const params = new URLSearchParams();
@@ -30,6 +34,7 @@ const f = urlState(
 		for (const a of f.amenity) params.append('amenity', a);
 		if (f.openNow) params.set('openNow', 'true');
 		if (f.near) params.set('near', f.near);
+		if (f.view === 'list') params.set('view', 'list');
 		return params;
 	},
 );
@@ -66,49 +71,80 @@ async function toggleNearest() {
 	}
 }
 
-let view = $state<'list' | 'map'>('list');
+// Selected category first-class even when this community has no place in it (a link or an old bookmark).
+const categories = $derived(
+	f.category && !data.communityCategories.some((c) => c.slug === f.category)
+		? [...data.communityCategories, ...data.categories.filter((c) => c.slug === f.category)]
+		: data.communityCategories,
+);
+// Back from a place page, the map keeps its view and the open preview (SvelteKit stores this with the history entry).
+let controls = $state<HTMLElement>();
+let viewport = $state.raw<Viewport | null>(null);
+let selectedId = $state<string | null>(null);
+export const snapshot = {
+	capture: () => ({ viewport, selectedId }),
+	restore: (saved: { viewport: Viewport | null; selectedId: string | null }) => {
+		viewport = saved.viewport;
+		selectedId = saved.selectedId;
+	},
+};
+const mapView = $derived(f.view === 'map');
+const filtered = $derived(!!(f.q || f.category || f.amenity.length || f.openNow || f.near));
 const href = (p: { slug: string }) => `/c/${data.community.slug}/p/${p.slug}`;
 </script>
 
-<Seo title={pageTitle(data.community.name)} description={data.community.description || `Third spaces in ${data.community.name}, curated by the community.`} path="/c/{data.community.slug}" />
+<Seo title={pageTitle(data.community.name)} description={data.community.description || `Cafés, libraries and parks in ${data.community.name}, with hours and amenities.`} path="/c/{data.community.slug}" />
 
-<PageHeader title={data.community.name} subtitle={data.community.description} back="/explore">
-	{#snippet actions()}
-		<Button size="sm" variant="secondary" href="/c/{data.community.slug}/suggest"><Icon name="plus" />Add a place</Button>
-	{/snippet}
-</PageHeader>
+<!-- Phone: the map fills the screen under floating controls, or the list replaces it. From `lg` up both sit side by side and the switch is hidden. -->
+<div class="lg:grid lg:h-[calc(100dvh-7rem)] lg:grid-cols-[28rem_1fr] lg:gap-6">
+	<section class="flex min-h-0 flex-col lg:overflow-y-auto lg:pr-1">
+		<div class={mapView ? 'hidden lg:block' : ''}>
+			<PageHeader title={data.community.name} back={data.hasOtherCommunities ? '/explore' : undefined} backLabel="All communities">
+				{#snippet actions()}
+					<Button size="sm" variant="secondary" href="/c/{data.community.slug}/suggest"><Icon name="plus" />Add a place</Button>
+				{/snippet}
+			</PageHeader>
+		</div>
 
-<PlaceFilters
-	categories={data.categories}
-	bind:q={f.q}
-	bind:category={f.category}
-	bind:amenity={f.amenity}
-	bind:openNow={f.openNow}
-	nearest={!!f.near}
-	{locating}
-	onnearest={toggleNearest}
-/>
+		<div bind:this={controls} class={mapView ? 'fixed inset-x-0 top-safe z-20 px-4 lg:static lg:z-auto lg:px-0' : ''}>
+			<PlaceFilters
+				categories={categories}
+				bind:q={f.q}
+				bind:category={f.category}
+				bind:amenity={f.amenity}
+				bind:openNow={f.openNow}
+				nearest={!!f.near}
+				{locating}
+				onnearest={toggleNearest}
+			>
+				{#snippet trailing()}
+					<IconButton class="lg:hidden" icon={mapView ? 'list' : 'map'} label={mapView ? 'Show list' : 'Show map'} onclick={() => (f.view = mapView ? 'list' : 'map')} />
+				{/snippet}
+			</PlaceFilters>
+		</div>
 
-<div class="mt-4 flex items-center justify-between">
-	<p class="text-sm text-ink-muted" aria-live="polite">
-		{list.items.length}{list.hasMore ? '+' : ''} {list.items.length === 1 ? 'place' : 'places'}
-	</p>
-	<Segmented variant="pill" label="View" value={view} onchange={(v) => (view = v as 'list' | 'map')} options={[{ value: 'list', label: 'List', icon: 'list' }, { value: 'map', label: 'Map', icon: 'map' }]} />
+		<div class={mapView ? 'hidden lg:block' : ''}>
+			<p class="mt-4 text-sm text-ink-muted" aria-live="polite">
+				{list.items.length}{list.hasMore ? '+' : ''} {list.items.length === 1 ? 'place' : 'places'}
+			</p>
+
+			<div class="mt-3 transition-opacity {refreshing ? 'opacity-60' : ''}" aria-busy={refreshing}>
+				{#if list.items.length === 0}
+					<EmptyState title={filtered ? 'No places match' : 'No places yet'} body={filtered ? 'Remove a filter, or add the place you have in mind.' : 'Be the first to add one. A moderator checks it before it appears.'}>
+						<Button href="/c/{data.community.slug}/suggest">Add a place</Button>
+					</EmptyState>
+				{:else}
+					<List>{#each list.items as p (p.id)}<li><PlaceCard place={p} href={href(p)} /></li>{/each}</List>
+				{/if}
+				<LoadMore hasMore={list.hasMore} busy={list.busy} onclick={() => list.more()} />
+				<p class="mt-6 text-center text-sm">
+					<a class="inline-flex min-h-11 items-center text-ink-muted underline" href="/c/{data.community.slug}/about">About {data.community.name}</a>
+				</p>
+			</div>
+		</div>
+	</section>
+
+	<div class="{mapView ? 'fixed inset-x-0 top-(--banner-h) bottom-nav z-0' : 'hidden'} lg:static lg:block lg:h-auto">
+		<PlaceMap pins={data.pins} truncated={data.pinsTruncated} communitySlug={data.community.slug} center={{ lat: data.community.lat, lng: data.community.lng }} hrefFor={href} addHref="/c/{data.community.slug}/suggest" overlay={controls} bind:viewport bind:selectedId />
+	</div>
 </div>
-
-<div class="mt-3 transition-opacity {refreshing ? 'opacity-60' : ''}" aria-busy={refreshing}>
-	{#if list.items.length === 0}
-		<EmptyState title="No places match" body="Remove a filter, or add the place you have in mind.">
-			<Button href="/c/{data.community.slug}/suggest">Add a place</Button>
-		</EmptyState>
-	{:else if view === 'map'}
-		<PlaceMap places={list.items} center={{ lat: data.community.lat, lng: data.community.lng }} hrefFor={href} />
-	{:else}
-		<List>{#each list.items as p (p.id)}<li><PlaceCard place={p} href={href(p)} /></li>{/each}</List>
-	{/if}
-	<LoadMore hasMore={list.hasMore} busy={list.busy} onclick={() => list.more()} />
-</div>
-
-<p class="mt-6 text-center text-sm">
-	<a class="inline-flex min-h-11 items-center text-ink-muted underline" href="/c/{data.community.slug}/about">About {data.community.name}</a>
-</p>

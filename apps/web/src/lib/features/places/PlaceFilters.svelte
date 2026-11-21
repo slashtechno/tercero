@@ -1,9 +1,10 @@
 <script lang="ts">
-// Search, one row of categories, and a Filters sheet for everything else. The page keeps the state in the URL.
+// Search, one row of categories (the caller passes only those with places), and a Filters sheet for everything else. The page keeps the state in the URL.
 import { amenities } from '@tercero/shared';
 import { Dialog } from 'bits-ui';
+import type { Snippet } from 'svelte';
 import type { Category } from '$lib/api/types.ts';
-import { Button, Chip, Icon, Input, Segmented } from '$ui';
+import { Button, Chip, categoryColor, IconButton, Input, Segmented } from '$ui';
 
 let {
 	categories,
@@ -14,6 +15,7 @@ let {
 	nearest = false,
 	locating = false,
 	onnearest,
+	trailing,
 }: {
 	categories: Category[];
 	category?: string;
@@ -23,6 +25,8 @@ let {
 	nearest?: boolean;
 	locating?: boolean;
 	onnearest: () => void;
+	/** Extra controls after the Filters button (the page puts the map/list switch here). */
+	trailing?: Snippet;
 } = $props();
 
 const quick = amenities.filter((a) => a.kind === 'bool' && a.quick);
@@ -40,19 +44,17 @@ let sheetOpen = $state(false);
 </script>
 
 <div class="flex gap-2">
-	<Input type="search" placeholder="Search places" aria-label="Search places" bind:value={q} class="flex-1" />
-	<button
-		type="button"
-		onclick={() => (sheetOpen = true)}
-		class="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg border border-line bg-surface px-3 text-sm font-medium"
-	>
-		<Icon name="filter" class="size-4" />Filters{#if count}<span class="rounded-full bg-brand px-1.5 text-xs text-white">{count}</span>{/if}
-	</button>
+	<Input type="search" placeholder="Search places" aria-label="Search places" bind:value={q} class="flex-1 rounded-full px-4 shadow-md" />
+	<IconButton icon="filter" label="Filters" badge={count} onclick={() => (sheetOpen = true)} />
+	{@render trailing?.()}
 </div>
 
-<div class="mt-3">
-	<Segmented variant="underline" label="Category" value={category} onchange={(v) => (category = v)} options={[{ value: '', label: 'All' }, ...categories.map((c) => ({ value: c.slug, label: c.name }))]} />
+<!-- One category (or none) is no choice, so the row only appears when there is something to pick. -->
+{#if categories.length > 1 || category}
+<div class="mt-2">
+	<Segmented variant="chips" fade="from-transparent lg:from-canvas" label="Category" value={category} onchange={(v) => (category = v)} options={[{ value: '', label: 'All' }, ...categories.map((c) => ({ value: c.slug, label: c.name, dot: categoryColor(c.slug) }))]} />
 </div>
+{/if}
 
 <Dialog.Root bind:open={sheetOpen}>
 	<Dialog.Portal>

@@ -4,14 +4,33 @@ A **community** is a city or region. A **place** belongs to one community and on
 place holds, what readers see, and what else changes when a place changes.
 
 ## What users see
-- **Explore:** a map and a list for the chosen community. One search field, one row of category chips, and a *Filters*
-  sheet (open now, free, nearest first, quick amenity chips such as Wi-Fi or outlets). Filters live in the URL.
-- **Opening the app:** `/explore` opens a community once per session. It uses the last community this browser
-  opened (saved in the browser, so it is the same signed in or out, and not tied to an account). Otherwise it follows
-  `EXPLORE_START` in `apps/web/src/lib/features/communities/store.ts`: `biggest` (default) opens the community with the
-  most places; `nearest` asks for the user's location first. It shows the community list instead when no community has
-  places, or when the user comes back to it from a community page's back button. With no communities at all, it shows
-  "No communities yet". Users can still sort by distance with the *nearest first* filter.
+- **Community page** (`/c/:slug`): a map and a list. On a phone the map fills the screen under floating controls (search,
+  Filters, a map/list switch, category chips); `?view=list` swaps it for the list. From `lg` up both show side by side.
+  Filters (open now, free, nearest first, quick amenity chips such as Wi-Fi or outlets) sit in a sheet. The chip row lists
+  only categories that have a published place in the community, hides when there is just one, and its dots match the pin
+  colours. Filters and the view live in the URL.
+- **Map** (`PlaceMap`): each place is a pin in its category colour (`MapPin`). Close pins merge into numbered clusters
+  (`leaflet.markercluster`, inside the Leaflet provider only). The map has its own data: `GET …/pins` returns every place
+  matching the current filters as `{id, slug, name, lat, lng, category}`, up to `MAX_PINS` (`packages/core/src/places/list.ts`);
+  past that the response says `truncated` and the map asks the person to narrow the search. The list is paged separately.
+  Tapping a pin opens a preview card (the full row loads on tap); tapping empty map or pressing Escape closes it. Going to
+  a place and back keeps the map's view and the open card (SvelteKit `snapshot` in the community page). Round buttons add
+  a place and mark the user's position (`MapView.setYou`). The base map is tinted to stay quiet, and inverted in dark
+  mode (`app.css`). Touch screens hide Leaflet's zoom buttons. Pin responses over 100 KB are not kept for offline use
+  (`offline-cache.ts`).
+- **Opening the app:** signed-out visitors and search engines always get the landing page (`/`). A signed-in person goes
+  straight to the last community they opened, which is saved in a cookie (`HOME_COOKIE` in
+  `features/communities/home.ts`). `hooks.server.ts` redirects a full page load of `/` before any HTML is sent;
+  `routes/+page.ts` does the same for in-app navigation. Signing out clears the cookie (root layout). If the sign-in
+  ended while the app was closed, the cookie is stale and the server cannot know. The redirect therefore also sets a
+  30-second marker cookie. When the root layout finds the person signed out and sees the marker, it clears both
+  cookies and returns to `/` (`home.undoStaleBounce`). The landing page's button, and sign-in, go to `/explore`. With
+  exactly one community, `/explore` redirects to it from its `load`; with several it lists them, followed ones first,
+  and the community page shows *All communities*. The mobile app has no landing page and opens `/explore`.
+- **Landing page** (`/` and `/welcome`): the "Places in …" card shows the first four places of the community with the most
+  published places (`loadLanding`). It is not a setting, so the city can change as data grows. Communities with no places
+  are still listed, as "No places yet", and their page invites the first suggestion: members fill communities, not staff. If the
+  API is down the page still renders, without the card.
 - **List row:** a coloured category tile, the name, open or closed now, up to three facts, and the distance.
 - **Place page:** key facts first, then groups of details that open on demand. It also has the map, photos, hours,
   directions, share, favorite, *Suggest a change* and *Report closed*. Hours show grouped ("Mon–Fri 08:00–18:00"), with

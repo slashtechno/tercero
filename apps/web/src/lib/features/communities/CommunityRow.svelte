@@ -17,7 +17,7 @@ let { community: c, variant = 'row' }: { community: Community; variant?: 'row' |
 	{#if variant === 'row'}<Avatar name={c.name} square color={categoryColor(c.slug)} />{/if}
 	<span class="min-w-0 flex-1">
 		<span class="block truncate font-medium">{c.name}</span>
-		<span class="block truncate text-sm text-ink-muted">{plural(c._count.places, 'place')}{c.description ? ` · ${c.description}` : ''}</span>
+		<span class="block truncate text-sm text-ink-muted">{c._count.places ? plural(c._count.places, 'place') : 'No places yet'}{c.description ? ` · ${c.description}` : ''}</span>
 	</span>
 	<Icon name="chevron-right" class="size-5 shrink-0 text-ink-muted" />
 </a>

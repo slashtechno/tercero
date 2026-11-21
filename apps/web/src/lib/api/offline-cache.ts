@@ -56,7 +56,9 @@ export function withOfflineCache(inner: typeof fetch): typeof fetch {
 	if (typeof window === 'undefined') return inner; // server-side rendering: no cache
 	const wrapped = async (input: RequestInfo | URL, init?: RequestInit) => {
 		const req = new Request(input, init);
-		if (req.method !== 'GET' || !new URL(req.url).pathname.startsWith('/public/'))
+		const path = new URL(req.url).pathname;
+		// Map pins depend on the filters and are cheap to fetch again, so they must not push saved places out.
+		if (req.method !== 'GET' || !path.startsWith('/public/') || path.endsWith('/pins'))
 			return inner(input, init);
 		try {
 			const res = await inner(input, init);

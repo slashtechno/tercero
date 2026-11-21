@@ -2,24 +2,28 @@
 // A few choices side by side; exactly one is selected (a radio group: the library handles arrow keys and focus).
 // An option with value '' is the "Unknown" choice and looks neutral.
 // `fill` (default) is a full-width bar, as in amenity fields where Unknown is the honest default. `pill` is a compact
-// toggle (list/map). `underline` is a scrolling row of tabs (categories).
+// toggle (list/map). `chips` is a scrolling row of pills (categories); an option's `dot` colour shows before its label.
 import { RadioGroup } from 'bits-ui';
 import Icon from './Icon.svelte';
+import ScrollRow from './ScrollRow.svelte';
 
-type Option = { value: string; label: string; icon?: string };
-type Variant = 'fill' | 'pill' | 'underline';
+type Option = { value: string; label: string; icon?: string; dot?: string };
+type Variant = 'fill' | 'pill' | 'chips';
 let {
 	value,
 	options,
 	label,
 	onchange,
 	variant = 'fill',
+	fade,
 }: {
 	value: string;
 	options: readonly Option[];
 	label: string;
 	onchange: (v: string) => void;
 	variant?: Variant;
+	/** Edge-fade colour of the `chips` row (see ScrollRow). Match the background behind it. */
+	fade?: string;
 } = $props();
 
 const shapes: Record<
@@ -40,12 +44,13 @@ const shapes: Record<
 		off: 'text-ink-muted',
 		unknown: 'bg-ink text-white',
 	},
-	underline: {
-		box: 'no-scrollbar -mx-4 flex gap-1 overflow-x-auto px-4',
-		button: 'min-h-11 shrink-0 border-b-2 px-3 text-sm',
-		on: 'border-brand font-semibold text-ink',
-		off: 'border-transparent text-ink-muted',
-		unknown: 'border-brand font-semibold text-ink',
+	chips: {
+		box: 'flex gap-2 py-1',
+		button:
+			'inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full border px-3.5 text-sm shadow-sm transition',
+		on: 'border-ink bg-ink font-medium text-canvas',
+		off: 'border-line bg-surface text-ink hover:bg-surface-muted',
+		unknown: 'border-ink bg-ink font-medium text-canvas',
 	},
 };
 const shape = $derived(shapes[variant]);
@@ -56,11 +61,15 @@ const toItem = (v: string) => (v === '' ? NONE : v);
 const fromItem = (v: string) => (v === NONE ? '' : v);
 </script>
 
+{#snippet group()}
 <RadioGroup.Root value={toItem(value)} onValueChange={(v) => onchange(fromItem(v))} aria-label={label} orientation="horizontal" class={shape.box}>
 	{#each options as o (o.value)}
 		<RadioGroup.Item
 			value={toItem(o.value)}
 			class="{shape.button} {value === o.value ? (o.value === '' ? shape.unknown : shape.on) : shape.off}"
-		>{#if o.icon}<Icon name={o.icon} class="size-4" />{/if}{o.label}</RadioGroup.Item>
+		>{#if o.icon}<Icon name={o.icon} class="size-4" />{/if}{#if o.dot}<span class="size-2.5 rounded-full" style="background:{o.dot}"></span>{/if}{o.label}</RadioGroup.Item>
 	{/each}
 </RadioGroup.Root>
+{/snippet}
+
+{#if variant === 'chips'}<ScrollRow bleed {fade}>{@render group()}</ScrollRow>{:else}{@render group()}{/if}
