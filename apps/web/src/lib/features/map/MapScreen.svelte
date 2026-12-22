@@ -7,6 +7,7 @@ import {
 	boundsText,
 	distanceKm,
 	type LatLng,
+	middleOf,
 	nearestCommunity,
 } from '@tercero/shared';
 import { untrack } from 'svelte';
@@ -117,9 +118,7 @@ const summary = $derived.by(() => {
 	return `${plural(inView.length, 'place')}${truncated ? ' or more' : ''}`;
 });
 
-const centre = $derived<LatLng>(
-	view ?? ('zoom' in focus ? focus : { lat: focus.south, lng: focus.west }),
-);
+const centre = $derived<LatLng>(view ?? ('zoom' in focus ? focus : middleOf(focus)));
 const near = (p: LatLng) => ({ near: `${p.lat.toFixed(5)},${p.lng.toFixed(5)}` });
 const listQuery = $derived.by(() => {
 	const sort = 'distance' as const;

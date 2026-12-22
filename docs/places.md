@@ -30,7 +30,7 @@ place holds, what readers see, and what else changes when a place changes.
 - **Place page:** what is known, one row per topic. It also has a still map with one pin, photos, hours,
   directions, share, favorite, *Suggest a change* and *Report closed*. Hours show grouped ("Mon–Fri 8 AM–6 PM"), with
   holiday exceptions.
-- **Freshness:** "Verified 3 months ago" and "confirmed by N people recently". Past a year it warns that details may be
+- **Freshness:** "Last confirmed 3 months ago" and "by N people recently". Past a year it warns that details may be
   out of date. *I was here, still accurate* is a one-tap check-in. It is limited to once per window per place.
 - **City About page:** follow button, stats, and a public activity feed.
 - **Status badges:** a `CLOSED` place stays reachable with a badge but leaves lists. An `ARCHIVED` place is hidden.
@@ -43,7 +43,8 @@ place holds, what readers see, and what else changes when a place changes.
 - **Fields.** A place has fixed columns (name, address, location, hours, website, phone, tags) and an `attributes`
   object of **facts**. `packages/shared/src/registries/fact-defs.ts` lists them by topic, and drives validation, the edit
   form, the place page, the filters, the suggestion diff and the CSV columns. A fact is true or unknown. One with a `no` in the
-  list ("No Wi-Fi") can also be false; for the others a stored false reads as unknown. Each
+  list ("No Wi-Fi") can also be false; for the others a stored false reads as unknown. A fact marked
+  `opinion` ("Quiet") is shown as what visitors say. "It depends" goes in the note. Each
   topic also has one note, in people's own words ("2 hour limit"). Only facts can be filtered on.
 - **Categories** are database rows. A new database starts with the ones in `registries/categories.ts`; from then on admins manage them in *Admin → Categories and tags*. A rename keeps the slug, so links
   and stored suggestions keep working.

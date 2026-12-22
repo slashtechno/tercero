@@ -13,6 +13,11 @@ export function parseLatLng(text: string): { lat: number; lng: number } | null {
 /** A box on the map. */
 export type Bounds = { south: number; west: number; north: number; east: number };
 
+export const middleOf = (b: Bounds) => ({
+	lat: (b.south + b.north) / 2,
+	lng: (b.west + b.east) / 2,
+});
+
 const clamp = (n: number, max: number) => Math.max(-max, Math.min(max, n));
 
 /** Bounds as `south,west,north,east`, for a URL. A map panned past the edge of the world is cut off there. */

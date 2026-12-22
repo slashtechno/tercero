@@ -1,5 +1,5 @@
 <script lang="ts">
-// "Last verified" + the one-tap check-in that refreshes it. Old data is called out, not hidden.
+// "Last confirmed" + the one-tap check-in that refreshes it. Old data is called out, not hidden.
 import { ApiRequestError, api, errorMessage, unwrap } from '$lib/api/client.ts';
 import { gated, session } from '$lib/auth';
 import { plural } from '$lib/format/text.ts';
@@ -38,8 +38,8 @@ const confirm = gated('confirm', () =>
 <section class="flex flex-wrap items-center justify-between gap-2 rounded-card p-3 text-sm {stale ? 'bg-warn-soft text-warn' : 'bg-surface-muted'}">
 	<p>
 		<Icon name="check-circle" class="inline size-4" />
-		{#if fresh.verifiedAt}Verified <Time at={fresh.verifiedAt} />{:else}Not verified yet{/if}{#if stale}. Details may be out of date.{/if}
-		{#if fresh.recentCheckIns}<span class="text-ink-muted"> · confirmed by {plural(fresh.recentCheckIns, 'person', 'people')} recently</span>{/if}
+		{#if fresh.verifiedAt}Last confirmed <Time at={fresh.verifiedAt} />{:else}Not confirmed yet{/if}{#if stale}. Details may be out of date.{/if}
+		{#if fresh.recentCheckIns}<span class="text-ink-muted"> · by {plural(fresh.recentCheckIns, 'person', 'people')} recently</span>{/if}
 	</p>
 	{#if !fresh.done}
 		<Button size="sm" variant="secondary" loading={busy.now} disabled={session.status === 'loading'} class="disabled:opacity-100" onclick={confirm}>I was here, still accurate</Button>

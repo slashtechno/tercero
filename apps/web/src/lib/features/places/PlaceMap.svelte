@@ -2,6 +2,7 @@
 // The map of places. Each place is a pin; pins that would overlap merge into a numbered one. Tapping a pin
 // opens a preview card at the bottom (as in Google Maps); tapping empty map, or pressing Escape, closes it. The card
 // links to the place page.
+import { middleOf } from '@tercero/shared';
 import { type ComponentProps, mount, onMount, type Snippet, tick, unmount, untrack } from 'svelte';
 import { api, unwrap } from '$lib/api/client.ts';
 import type { Pin } from '$lib/api/types.ts';
@@ -70,7 +71,7 @@ function look(map: MapView, animate: boolean) {
 }
 onMount(() => {
 	let gone = false;
-	const start = 'zoom' in focus ? focus : { lat: focus.south, lng: focus.west, zoom: 13 };
+	const start = 'zoom' in focus ? focus : { ...middleOf(focus), zoom: 13 };
 	createMap(el, { center: start, zoom: start.zoom })
 		.then((v) => {
 			if (gone) return v.destroy();

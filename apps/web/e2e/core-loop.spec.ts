@@ -96,7 +96,7 @@ test('follow a city and confirm a place', async ({ page }) => {
 
 	await page.goto('/c/demo/p/dolores-park');
 	await page.getByRole('button', { name: 'I was here, still accurate' }).click();
-	await expect(page.getByText(/confirmed by \d+ (person|people) recently/)).toBeVisible();
+	await expect(page.getByText(/by \d+ (person|people) recently/)).toBeVisible();
 });
 
 test('a visitor saves a place: sign in, and it is saved', async ({ page }) => {

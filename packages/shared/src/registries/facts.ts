@@ -9,6 +9,8 @@ export type Fact = {
 	no?: string;
 	/** Worth a place on list rows and in the filters. The value is the icon to show there. */
 	quick?: string;
+	/** A matter of taste, which can differ by person and hour. Shown as what visitors say, not as something checked. */
+	opinion?: true;
 };
 export type Topic = {
 	key: string;
