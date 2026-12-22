@@ -163,6 +163,14 @@ let controls = $state<HTMLElement>();
 	<div class="{mapView ? 'fixed inset-x-0 top-bars bottom-nav z-0' : 'hidden'} lg:static lg:block lg:h-auto">
 		<PlaceMap pins={map.pins} truncated={map.truncated} {focus} onview={(now) => (view = now)} you={you.at} onlocate={locate} locating={locating.now} overlay={controls} highlightId={hovered} bind:selectedId>
 			{#snippet bar()}
+				<!-- A phone hides the list, so the map says it when there is nothing in this city. -->
+				{#if count === 0}
+					<div class="flex flex-wrap items-center justify-center gap-2 rounded-lg bg-surface p-3 text-sm shadow-md lg:hidden">
+						<p class="font-medium">{filtered ? `No places match in ${city.name}` : `No places in ${city.name} yet`}</p>
+						{#if others[0]}{@const c = others[0]}<Button size="sm" href="/c/{c.slug}{page.url.search}">{plural(matches.get(c.slug)?.length ?? 0, 'place')} in {c.name}</Button>{/if}
+						{#if filtered}<Button size="sm" variant="secondary" onclick={clear}>Clear filters</Button>{/if}
+					</div>
+				{/if}
 				<div class="flex justify-between gap-2 lg:hidden">
 					<Button variant="secondary" class="shadow-md" href="/add?city={city.slug}"><Icon name="plus" />Add a place</Button>
 					<Button variant="secondary" class="shadow-md" onclick={() => (f.view = 'list')}><Icon name="list" />List of {count}</Button>

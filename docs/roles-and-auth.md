@@ -15,7 +15,7 @@ permissions.
 - **Signed out:** can browse everything public, and set the theme and distance units under *You* (kept in this browser).
   Saving, confirming, following, adding and uploading lead to one sign-in page that says why. After sign-in the app
   returns to the page you came from, and a save, confirmation or follow is finished for you.
-- **Member:** the **Me** tab: *Saved*, *Suggested*, *Inbox*, *Settings*.
+- **Member:** the **Me** tab: *Saved*, *Contributions*, *Inbox*, *Settings*.
 - **Moderator:** also a **Staff** tab: the review queue (*Suggestions*, *Photos*, *Places*) and the place editor
   (*Changes*, *Edit*, *Merge a duplicate*).
 - **Admin:** also **Admin** (button on Staff): *Communities*, *Categories and tags*, *Users*, *Maintenance*.
@@ -113,7 +113,8 @@ Production needs `API_CORS_ORIGINS` to equal your site's origin, because Clerk t
 ## Add or swap a provider
 Four edits, and the compiler lists what is missing:
 1. **API:** a file in `packages/auth/src/providers/` that implements `AuthProvider` (`packages/auth/src/provider.ts`):
-   `verifyRequest`, `fetchIdentity`, `existingSubjects`, `deleteUser`. Only this folder imports the vendor SDK.
+   `oauthIssuer`, `verifyRequest` (which must keep website sign-ins and AI app tokens apart), `fetchIdentity`,
+   `existingSubjects`, `deleteUser`. Only this folder imports the vendor SDK.
 2. **API:** one `case` in `packages/auth/src/factory.ts`, plus its variables in `packages/config/src/spec.ts`
    (then `bun run docs:generate`).
 3. **Web:** a `Root` and a `Form` component in `apps/web/src/lib/auth/providers/`, one branch in that folder's

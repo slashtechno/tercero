@@ -10,6 +10,7 @@ place holds, what readers see, and what else changes when a place changes.
   closest ones with a match. The server sends the places in the HTML, for search engines. On a phone the map
   fills the screen and `?view=list` swaps it for the list. From `lg` up both show side by side, and pointing at a row marks
   its pin. Filters offer only what would find something (`filterOptions`, `packages/core/src/places/filter-options.ts`).
+  When nothing matches, the screen names the closest city that has a match.
 - **Changing city** always opens another page: type the city's name in the search, follow a link, or use *Near me* on the landing page or
   *Show my location* on the map. The last two open the closest city that has places (`features/map/near-me.svelte.ts`) and then
   sort by distance. The exact position stays on the device; the API gets it rounded to about 100 m.

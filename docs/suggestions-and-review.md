@@ -7,7 +7,7 @@ Members never edit the catalogue directly. They send a suggestion, a moderator r
 - On a city page, *Add a place* opens a form for a new place. On a place page, *Suggest a change* edits its
   details and *Report closed* sends a reason. *Wrong location?* (next to *Suggest an update*, signed in) opens the update form on the map. Each form has an
   optional note for moderators. Signed-out visitors are asked to sign in first ([roles-and-auth](roles-and-auth.md)).
-- *Me → Suggested* lists their suggestions with a status. A pending one has *Withdraw*.
+- *Me → Contributions* lists their suggestions, and what they changed directly as staff, with a status. A pending one has *Withdraw*.
 - The inbox tells them the outcome ([email](email.md)).
 
 **Moderator** (*Staff* tab; a dot shows while anything waits, from `GET /staff/waiting`)
