@@ -1,4 +1,5 @@
 import {
+	factAnswer,
 	factKeys,
 	type LatLng,
 	type PlacePatch,
@@ -76,7 +77,7 @@ function fieldChange(key: string, before: Place | null, after: Place, names: Nam
 }
 
 function factChange(key: string, before: Place | null, after: Place) {
-	const [was, is] = [before?.attributes?.[key], after.attributes?.[key]];
+	const [was, is] = [before, after].map((p) => factAnswer(key, p?.attributes?.[key]));
 	// A yes or no is a value; a note is prose, where a single changed word matters.
 	const kind = typeof (is ?? was) === 'string' ? 'text' : 'value';
 	return words(kind, before !== null, answer(was), answer(is));

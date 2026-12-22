@@ -9,7 +9,7 @@ const rows = $derived(
 		.map((t) => ({
 			topic: t,
 			has: t.facts.filter((f) => facts[f.key] === true),
-			lacks: t.facts.filter((f) => facts[f.key] === false),
+			lacks: t.facts.flatMap((f) => (f.no && facts[f.key] === false ? [f.no] : [])),
 			note: facts[t.key],
 		}))
 		.filter((r) => r.has.length || r.lacks.length || r.note),
@@ -25,7 +25,7 @@ const rows = $derived(
 				<dt class="text-ink-muted">{r.topic.label}</dt>
 				<dd class="col-span-2 min-w-0 break-words">
 					{#if r.has.length}<p class="font-medium">{r.has.map((f) => f.label).join(', ')}</p>{/if}
-					{#if r.lacks.length}<p class="text-ink-muted">Not: {r.lacks.map((f) => f.label.toLowerCase()).join(', ')}</p>{/if}
+					{#if r.lacks.length}<p class="text-ink-muted">{r.lacks.join(', ')}</p>{/if}
 					{#if r.note}<p>{r.note}</p>{/if}
 				</dd>
 			</div>

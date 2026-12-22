@@ -42,7 +42,8 @@ place holds, what readers see, and what else changes when a place changes.
 ## How it works
 - **Fields.** A place has fixed columns (name, address, location, hours, website, phone, tags) and an `attributes`
   object of **facts**. `packages/shared/src/registries/fact-defs.ts` lists them by topic, and drives validation, the edit
-  form, the place page, the filters, the suggestion diff and the CSV columns. A fact is true, false or unknown. Each
+  form, the place page, the filters, the suggestion diff and the CSV columns. A fact is true or unknown. One with a `no` in the
+  list ("No Wi-Fi") can also be false; for the others a stored false reads as unknown. Each
   topic also has one note, in people's own words ("2 hour limit"). Only facts can be filtered on.
 - **Categories** are database rows. A new database starts with the ones in `registries/categories.ts`; from then on admins manage them in *Admin → Categories and tags*. A rename keeps the slug, so links
   and stored suggestions keep working.

@@ -17,12 +17,12 @@ function set(key: string, v: boolean | string | undefined) {
 
 <fieldset class="space-y-5">
 	<legend class="font-medium">What is it like?</legend>
-	<p class="text-xs text-ink-muted">Tap once for yes, twice for no. Leave out what you don't know.</p>
+	<p class="text-xs text-ink-muted">Tap what's true. Tap again where it can say no, such as “No Wi-Fi”. Leave out what you don't know.</p>
 	{#each topics as t (t.key)}
 		<div class="space-y-2" role="group" aria-label={t.label}>
 			<p class="text-sm">{t.label}</p>
 			<div class="flex flex-wrap gap-2">
-				{#each t.facts as f (f.key)}<FactChip label={f.label} value={value[f.key] as boolean | undefined} onchange={(v) => set(f.key, v)} />{/each}
+				{#each t.facts as f (f.key)}<FactChip label={f.label} no={f.no} value={value[f.key] as boolean | undefined} onchange={(v) => set(f.key, v)} />{/each}
 			</div>
 			<!-- The note appears once there is something to add to, so an empty form stays short. -->
 			{#if noted.has(t.key) || value[t.key] || t.facts.some((f) => f.key in value)}
