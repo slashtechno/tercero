@@ -30,7 +30,6 @@ const facts = $derived(
 			`joined ${formatDate(user.createdAt)}`,
 			user._count.suggestions && recordText(user.record),
 			user._count.favorites && `${plural(user._count.favorites, 'place')} saved`,
-			user._count.follows && `follows ${plural(user._count.follows, 'city', 'cities')}`,
 		].filter(Boolean),
 );
 </script>

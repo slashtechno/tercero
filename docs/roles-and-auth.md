@@ -13,18 +13,17 @@ permissions.
 
 ## What users see
 - **Signed out:** can browse everything public, and set the theme and distance units under *You* (kept in this browser).
-  Saving, confirming, following, adding and uploading lead to one sign-in page that says why. After sign-in the app
-  returns to the page you came from, and a save, confirmation or follow is finished for you.
+  Saving, confirming, adding and uploading lead to one sign-in page that says why. After sign-in the app
+  returns to the page you came from, and a save or confirmation is finished for you.
 - **Member:** a **Saved** tab, and *Contributions*, *Inbox* and *Settings* under **You**.
 - **Moderator:** also a **Staff** tab: *Suggestions*, *Photos*, *Places* and *Changes*. A place there opens
   to read, with *Edit* and *More* (close, archive, merge).
 - **Admin:** also **Admin** (button on Staff): *Cities*, *Categories and tags*, *People*, *Maintenance*.
   A person's page (*People*, or their name on any staff screen) shows everything they did, one tab per kind: suggestions,
   places, photos, check-ins, reviews and changes, each linked to where you can act on it. *Role, name and account* there changes
-  the role or the public name, or deletes the account. What someone saved or follows shows only as a count.
+  the role or the public name, or deletes the account. What someone saved shows only as a count.
 - **Settings:** public name, a switch to hide your name from credits, the email switch, a *Sign-in and security* button
-  (only when the provider has an account screen), the *Display* choices (units and theme, saved per device), the
-  communities you follow, and delete account.
+  (only when the provider has an account screen), the *Display* choices (units and theme, saved per device), and delete account.
   Your first and last name are private. Others see only the public name, "First L." by default. A name that reads as
   a staff role ("Moderator") is refused. Staff screens show the role beside the name, and "you" for yourself.
 
@@ -85,7 +84,7 @@ The dev provider never does, so locally run `bun run db:grant-admin <name>`. Adm
 
 ## Delete an account
 *You → Settings → Delete account*, or an admin in *People*. The row stays, scrubbed: name becomes "Former member",
-email and names are cleared, and favorites, follows, notifications and check-ins are removed. Pending suggestions are
+email and names are cleared, and favorites, notifications and check-ins are removed. Pending suggestions are
 withdrawn. Approved content stays. The account is then deleted at the sign-in provider. If that call fails, the next
 request answers 401 `ACCOUNT_DELETED` and the app retries it, then signs the user out.
 

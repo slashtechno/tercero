@@ -30,7 +30,6 @@ export function communitiesRepo(db: Db) {
 						_count: {
 							select: {
 								places: true,
-								followers: true,
 								suggestions: { where: { status: 'PENDING' } },
 							},
 						},
@@ -53,30 +52,6 @@ export function communitiesRepo(db: Db) {
 		},
 		findBySlug(slug: string) {
 			return db.community.findUnique({ where: { slug } });
-		},
-		/** Public "about" numbers. */
-		async stats(communityId: string) {
-			const [places, followers] = await Promise.all([
-				db.place.count({ where: { communityId, status: 'PUBLISHED' } }),
-				db.communityFollow.count({ where: { communityId } }),
-			]);
-			return { places, followers };
-		},
-		/** Idempotent. */
-		follow(communityId: string, userId: string) {
-			return db.communityFollow.upsert({
-				where: { userId_communityId: { userId, communityId } },
-				create: { communityId, userId },
-				update: {},
-			});
-		},
-		isFollowing(communityId: string, userId: string) {
-			return db.communityFollow
-				.findUnique({ where: { userId_communityId: { userId, communityId } } })
-				.then(Boolean);
-		},
-		unfollow(communityId: string, userId: string) {
-			return db.communityFollow.deleteMany({ where: { communityId, userId } });
 		},
 		findById(id: string) {
 			return db.community.findUnique({ where: { id } });

@@ -49,7 +49,7 @@ async function remove() {
 		title: user.deletedAt ? 'Remove this empty record?' : `Delete ${user.displayName}'s account?`,
 		body: user.deletedAt
 			? 'The personal data is already gone. This removes the record too, if nothing uses it.'
-			: `Their name, email, saves, follows and confirmations are deleted, and suggestions still waiting are withdrawn. Their places and photos stay, credited to “Former member”. You can't undo this.${own}`,
+			: `Their name, email, saves and confirmations are deleted, and suggestions still waiting are withdrawn. Their places and photos stay, credited to “Former member”. You can't undo this.${own}`,
 		action: user.deletedAt ? 'Remove' : 'Delete account',
 		tone: 'danger',
 	});

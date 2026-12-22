@@ -5,7 +5,7 @@ place holds, what readers see, and what else changes when a place changes.
 
 ## What users see
 - **City** (`/c/:slug`, the *Places* tab): the main screen (`features/map/CityScreen.svelte`). It lists the city's places beside a
-  map, with the description, recent changes and a follow button. The address holds the city and the filters. The list is
+  map, with the description and recent changes. The address holds the city and the filters. The list is
   always this city's; moving the map changes nothing. The page scrolls the list, and the search and the map stay in place. The map also shows the pins of other cities, and *In other cities* links the
   closest ones with a match. The server sends the places in the HTML, for search engines. On a phone the map
   fills the screen and `?view=list` swaps it for the list. From `lg` up both show side by side, and pointing at a row marks
@@ -72,7 +72,7 @@ place holds, what readers see, and what else changes when a place changes.
   `assertNotMerged` blocks edits, status changes, further merges, suggestions and photos on it.
 - **Check-in** (`packages/core/src/places/check-in.ts`): stores a row and sets `verifiedAt`. `CHECK_IN_WINDOW_HOURS`
   and `CHECK_IN_RECENT_DAYS` set the limits. Only `PUBLISHED` places accept one.
-- **Favorites and follows** are plain rows (`PUT`/`DELETE`), listed under *Saved* and in *You → Settings*.
+- **Favorites** are plain rows (`PUT`/`DELETE`), listed under *Saved*.
 
 ## What it touches
 - A change to `fact-defs.ts` changes every screen above and the CSV. Removing an entry hides old stored values;

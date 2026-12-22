@@ -84,10 +84,7 @@ export function usersRepo(db: Db) {
 			}
 		},
 		findById(id: string) {
-			return db.user.findUnique({
-				where: { id },
-				include: { follows: { select: { communityId: true } } },
-			});
+			return db.user.findUnique({ where: { id } });
 		},
 		updateProfile(
 			id: string,
@@ -145,7 +142,6 @@ export function usersRepo(db: Db) {
 		deleteAccount(id: string) {
 			return db.$transaction([
 				db.favorite.deleteMany({ where: { userId: id } }),
-				db.communityFollow.deleteMany({ where: { userId: id } }),
 				db.notification.deleteMany({ where: { userId: id } }),
 				db.checkIn.deleteMany({ where: { userId: id } }),
 				db.suggestion.updateMany({
@@ -172,7 +168,6 @@ export function usersRepo(db: Db) {
 				include: {
 					_count: {
 						select: {
-							follows: true,
 							favorites: true,
 							checkIns: true,
 							suggestions: true,

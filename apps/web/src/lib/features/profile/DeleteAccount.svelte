@@ -29,6 +29,6 @@ async function deleteAccount() {
 
 <section class="space-y-2 rounded-card border border-danger/40 p-4">
 	<h2 class="text-sm font-medium">Delete account</h2>
-	<p class="text-xs text-ink-muted">Deletes your name, email, saved places, follows and confirmations, and withdraws suggestions that are still waiting. Places and photos you added stay, credited to “Former member”.</p>
+	<p class="text-xs text-ink-muted">Deletes your name, email, saved places and confirmations, and withdraws suggestions that are still waiting. Places and photos you added stay, credited to “Former member”.</p>
 	<Button variant="danger" size="sm" loading={deleting} onclick={deleteAccount}>Delete my account</Button>
 </section>

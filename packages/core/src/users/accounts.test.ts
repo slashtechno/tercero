@@ -104,7 +104,6 @@ describe.skipIf(!hasDb)('account lifecycle', () => {
 		const community = await db.community.create({
 			data: { slug: `${prefix}-c${n}`, name: 'Acct', lat: 0, lng: 0 },
 		});
-		await db.communityFollow.create({ data: { userId: user.id, communityId: community.id } });
 		await db.notification.create({ data: { userId: user.id, kind: 'test', payload: {} } });
 		const pending = await db.suggestion.create({
 			data: { communityId: community.id, type: 'NEW_PLACE', payload: {}, submittedById: user.id },
@@ -115,7 +114,6 @@ describe.skipIf(!hasDb)('account lifecycle', () => {
 		const row = await db.user.findUniqueOrThrow({ where: { id: user.id } });
 		expect(row).toMatchObject({ email: null, firstName: '', displayName: 'Former member' });
 		expect(row.deletedAt).not.toBeNull();
-		expect(await db.communityFollow.count({ where: { userId: user.id } })).toBe(0);
 		expect(await db.notification.count({ where: { userId: user.id } })).toBe(0);
 		expect((await db.suggestion.findUniqueOrThrow({ where: { id: pending.id } })).status).toBe(
 			'WITHDRAWN',

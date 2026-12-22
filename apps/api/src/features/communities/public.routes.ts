@@ -7,16 +7,7 @@ import { validate } from '../../http/validate.ts';
 
 export const communitiesPublic = new Hono<AppEnv>()
 	.get('/', async (c) => c.json(await c.get('ctx').repos.communities.list()))
-	.get('/:slug', async (c) => {
-		const ctx = c.get('ctx');
-		const community = await communityBySlugOr404(ctx, c.req.param('slug'));
-		const principal = c.get('principal');
-		const [stats, following] = await Promise.all([
-			ctx.repos.communities.stats(community.id),
-			principal ? ctx.repos.communities.isFollowing(community.id, principal.userId) : false,
-		]);
-		return c.json({ ...community, stats, following });
-	})
+	.get('/:slug', async (c) => c.json(await communityBySlugOr404(c.get('ctx'), c.req.param('slug'))))
 	.get('/:slug/filters', async (c) => {
 		const ctx = c.get('ctx');
 		const community = await communityBySlugOr404(ctx, c.req.param('slug'));

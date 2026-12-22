@@ -5,8 +5,6 @@ when a row is deleted. Repositories (`packages/db/src/repositories`) are the onl
 
 ```mermaid
 erDiagram
-  User ||--o{ CommunityFollow : follows
-  Community ||--o{ CommunityFollow : has
   Community ||--o{ Place : contains
   Category ||--o{ Place : classifies
   Place ||--o{ PlaceTag : has
@@ -32,7 +30,7 @@ erDiagram
 | a place | Its images, tags, favorites, suggestions, check-ins and history go with it. `core.deletePlace` then removes the stored files. Places merged into it lose their redirect (their `mergedIntoId` becomes null, so old links 404). |
 | a community | Refused (409, with a count) while it has places or waiting suggestions. Suggestions that were decided go with it. |
 | a category | Refused while any place uses it. Re-categorize first. |
-| a user | Not removed. `core.deleteAccount` scrubs the row and deletes follows, favorites, check-ins and notifications. Content they made stays, shown under "Former member". |
+| a user | Not removed. `core.deleteAccount` scrubs the row and deletes favorites, check-ins and notifications. Content they made stays, shown under "Former member". |
 | a suggestion | Place history rows keep their data and lose the link. |
 
 ## How the data behaves

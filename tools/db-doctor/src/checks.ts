@@ -41,13 +41,6 @@ export const checks: Check[] = [
 		},
 	},
 	{
-		name: 'follows by soft-deleted users',
-		count: (db) => db.communityFollow.count({ where: ofDeletedUser }),
-		fix: async (db) => {
-			await db.communityFollow.deleteMany({ where: ofDeletedUser });
-		},
-	},
-	{
 		name: 'no admin at all (run db:grant-admin)',
 		count: async (db) => ((await db.user.count({ where: { role: 'ADMIN' } })) === 0 ? 1 : 0),
 	},

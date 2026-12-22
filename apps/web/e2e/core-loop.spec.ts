@@ -102,12 +102,8 @@ test('staff add a place without review', async ({ page }) => {
 	await expect(page.getByRole('link', { name: new RegExp(`E2E Direct ${stamp}`) })).toBeVisible();
 });
 
-test('follow a city and confirm a place', async ({ page }) => {
+test('confirm a place', async ({ page }) => {
 	await signIn(page, `e2e-member-${stamp}`);
-
-	await page.goto('/c/demo?view=list');
-	await page.getByRole('button', { name: 'Follow' }).click();
-	await expect(page.getByRole('button', { name: 'Following' })).toBeVisible();
 
 	await page.goto('/c/demo/p/dolores-park');
 	await page.getByRole('button', { name: 'I was here, still accurate' }).click();

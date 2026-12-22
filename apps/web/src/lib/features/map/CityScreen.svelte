@@ -6,7 +6,6 @@ import { type ComponentProps, tick } from 'svelte';
 import { navigating, page } from '$app/state';
 import ActivityFeed from '$features/communities/ActivityFeed.svelte';
 import CityLink from '$features/communities/CityLink.svelte';
-import FollowButton from '$features/communities/FollowButton.svelte';
 import { placeHref } from '$features/places/href.ts';
 import PlaceCard from '$features/places/PlaceCard.svelte';
 import PlaceFilters from '$features/places/PlaceFilters.svelte';
@@ -161,10 +160,7 @@ let controls = $state<HTMLElement>();
 				</section>
 			{/if}
 			<section>
-				<div class="mb-2 flex items-center justify-between gap-2">
-					<h2 class="font-semibold">Recent changes</h2>
-					<FollowButton communityId={city.id} />
-				</div>
+				<h2 class="mb-2 font-semibold">Recent changes</h2>
 				<ActivityFeed slug={city.slug} initial={activity} />
 			</section>
 			<AppFooter />

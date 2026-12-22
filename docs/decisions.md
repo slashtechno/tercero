@@ -37,7 +37,7 @@ Audience is one returning developer and maybe a friend. Entry point is the READM
 Supersedes 0006. Per-community roles meant every staff route had to prove each id belonged to the URL's community
 (one IDOR slipped through), plus a members UI and join/leave rules. Owner's call: multiple cities, but moderators
 are trusted everywhere. `User.role` = MEMBER/MODERATOR/ADMIN; `/staff` = reversible content work,
-`/admin` = structure, people, irreversible. Following communities is a plain `CommunityFollow` table. If per-city
+`/admin` = structure, people, irreversible. If per-city
 moderators are ever needed, add an optional community list checked only in the `/staff` tier.
 
 ## 0009 — Full-text search via a generated column <a id="0009"></a>
@@ -109,8 +109,8 @@ so nothing runs on your own server.
 
 ## 0019 — The list is a list, and the details wait behind one control <a id="0019"></a>
 The goal is that people prefer the app to a map search. A place row shows a colored sign tile, the name, the open state, up to three facts, and the distance. The category slug sets the color. The list screen has one
-search field, one row of categories, and one Filters button that opens a sheet. Follow and About moved to the About
-page. On the place page, key facts come first and each detail group opens on demand. The type is Atkinson Hyperlegible
+search field, one row of categories, and one Filters button that opens a sheet.
+On the place page, key facts come first and each detail group opens on demand. The type is Atkinson Hyperlegible
 Next, bundled with the app so the offline build works. Its slashed zero is intentional and stays.
 
 ## 0020 — Outside services degrade; the map tile server is configuration <a id="0020"></a>

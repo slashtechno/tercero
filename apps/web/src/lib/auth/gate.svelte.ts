@@ -14,10 +14,6 @@ export const gateReasons = {
 		title: 'Sign in to confirm this place',
 		body: 'It tells others the details still hold.',
 	},
-	follow: {
-		title: 'Sign in to follow this city',
-		body: 'Your cities are listed under You → Settings.',
-	},
 	photo: { title: 'Sign in to add photos', body: 'A moderator checks them before they go public.' },
 	suggest: {
 		title: 'Sign in to contribute',

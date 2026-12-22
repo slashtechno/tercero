@@ -13,11 +13,6 @@ export async function communityBySlugOr404(ctx: Ctx, slug: string) {
 	return community;
 }
 
-export async function followCommunity(ctx: Ctx, communityId: string, userId: string) {
-	await communityOr404(ctx, communityId);
-	return ctx.repos.communities.follow(communityId, userId);
-}
-
 /** Refuses while the city has places or waiting suggestions (409). Suggestions that were decided go with it. */
 export async function deleteCommunity(ctx: Ctx, id: string) {
 	const [places, waiting] = await Promise.all([
