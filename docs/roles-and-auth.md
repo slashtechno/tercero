@@ -21,10 +21,10 @@ permissions.
 - **Admin:** also **Admin** (button on Staff): *Cities*, *Categories and tags*, *People*, *Maintenance*.
   A person's page (*People*, or their name on any staff screen) shows everything they did, one tab per kind: suggestions,
   places, photos, check-ins, reviews and changes, each linked to where you can act on it. *Role, name and account* there changes
-  the role or the public name, or deletes the account. What someone saved shows only as a count.
-- **Settings:** public name, a switch to hide your name from credits, the email switch, a *Sign-in and security* button
+  the role or the display name, or deletes the account. What someone saved shows only as a count.
+- **Settings:** display name, the email switch, a *Sign-in and security* button
   (only when the provider has an account screen), the *Display* choices (units and theme, saved per device), and delete account.
-  Your first and last name are private. Others see only the public name, "First L." by default. A name that reads as
+  Only you and admins see your first and last name. Moderators see the display name, "First L." by default. Visitors see no names. A name that reads as
   a staff role ("Moderator") is refused. Staff screens show the role beside the name, and "you" for yourself.
 
 ## How sign-in works
@@ -80,8 +80,8 @@ In the Clerk dashboard (names may change; the reasons hold):
 |---|---|---|
 | Email address | required, verified (code or link) | Admin bootstrap trusts only a verified primary email |
 | Password | off. Sign in with an email code; passkeys are fine | The app never sees credentials, so any method works. Passwordless means nothing to leak or reset, and a code also proves the email, which admin bootstrap needs. Sign-in then depends on Clerk's email delivery |
-| First and last name | off | Optional. Without them the public name is the username, else "Member". Members pick their own in *You → Settings* |
-| Username | off, or on if you want a nicer default public name | Not used for anything else |
+| First and last name | off | Optional. Without them the display name is the username, else "Member". Members pick their own in *You → Settings* |
+| Username | off, or on if you want a nicer default display name | Not used for anything else |
 | Phone number | off | The app never reads it |
 | Social logins | fine | They return verified emails |
 | Users can delete their own account | off | Deleting in Clerk skips our scrub. Use *You → Settings → Delete account*, which deletes both. *Admin → Maintenance* finds accounts deleted behind our back |

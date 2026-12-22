@@ -2,10 +2,9 @@
 // The main screen: one city. Its places in a list, beside a map that also shows the pins of other cities. The city and the
 // filters are in the URL, and the page loads what matches. Moving the map into another city opens that city, in place.
 import { distanceKm, nearestCommunity } from '@tercero/shared';
-import { type ComponentProps, tick } from 'svelte';
+import { tick } from 'svelte';
 import { goto, preloadData } from '$app/navigation';
 import { navigating, page } from '$app/state';
-import ActivityFeed from '$features/communities/ActivityFeed.svelte';
 import CityLink from '$features/communities/CityLink.svelte';
 import { placeHref } from '$features/places/href.ts';
 import PlaceCard from '$features/places/PlaceCard.svelte';
@@ -16,11 +15,10 @@ import { api, unwrap } from '$lib/api/client.ts';
 import { Paged } from '$lib/api/paged.svelte.ts';
 import type { Community, CommunityPage, FilterOptions, Pin, PlaceSummary } from '$lib/api/types.ts';
 import { plural } from '$lib/format/text.ts';
-import { timeAgo } from '$lib/format/time.ts';
 import { Busy } from '$lib/forms/busy.svelte.ts';
 import type { Bounds, Viewport } from '$lib/map';
 import { urlState } from '$lib/url/params.svelte.ts';
-import { Button, EmptyState, Icon, Input, List, LoadMore, Section, Sheet, TextLink } from '$ui';
+import { Button, EmptyState, Icon, Input, List, LoadMore, Sheet, TextLink } from '$ui';
 import { areaOf } from './area.ts';
 import { readCityState, writeCityState } from './filters.ts';
 import { nearMe, you } from './near-me.svelte.ts';
@@ -38,7 +36,6 @@ let {
 	community: city,
 	communities,
 	offer,
-	activity,
 	query,
 	places,
 	map,
@@ -46,7 +43,6 @@ let {
 	community: CommunityPage;
 	communities: Community[];
 	offer: FilterOptions;
-	activity: ComponentProps<typeof ActivityFeed>['initial'];
 	/** What `places` was loaded with, to load more of the same. */
 	query: PlacesQuery;
 	/** The first page of this city's places that match the filters. */
@@ -204,9 +200,6 @@ let controls = $state<HTMLElement>();
 					<h2 class="mb-2 font-semibold">In other cities</h2>
 					<List>{#each others as c (c.id)}<li><CityLink city={c} places={matches.get(c.slug)?.length ?? 0} search={page.url.search} /></li>{/each}</List>
 				</section>
-			{/if}
-			{#if activity.items[0]}
-				{#key city.id}<Section title="Recent changes" status={timeAgo(activity.items[0].createdAt)}><ActivityFeed slug={city.slug} initial={activity} /></Section>{/key}
 			{/if}
 			<AppFooter />
 		</div>

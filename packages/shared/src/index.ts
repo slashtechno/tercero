@@ -24,7 +24,7 @@ export * from './schemas/place.ts';
 export * from './schemas/suggestion.ts';
 export * from './schemas/taxonomy.ts';
 export * from './schemas/user.ts';
-export * from './text/public-name.ts';
+export * from './text/display-name.ts';
 export * from './text/slug.ts';
 export * from './time/hours.ts';
 export * from './time/hours-rows.ts';

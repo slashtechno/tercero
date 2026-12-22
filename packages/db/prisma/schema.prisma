@@ -39,10 +39,8 @@ model User {
   /// Private: from sign-up, shown only to the user and admins.
   firstName          String    @default("")
   lastName           String    @default("")
-  /// PUBLIC name ("Ana R." by default): the only name other members see (activity).
+  /// "Ana R." by default: the name staff see beside what this person sends.
   displayName        String
-  /// "Credit me publicly": false hides the user from activity credits.
-  publicCredit       Boolean   @default(true)
   role               Role      @default(MEMBER)
   createdAt          DateTime  @default(now())
   /// Also touched by core `withUserLock`, so it is not "last profile change".
@@ -177,8 +175,7 @@ enum PlaceEventKind {
   MERGED
 }
 
-/// Audit log of catalog changes, written only by packages/core place services. Drives place history and the
-/// community activity feed. `detail` shape per kind is documented in core/places/events.ts.
+/// Audit log of catalog changes, written only by packages/core place services. Drives place history. `detail` shape per kind is documented in core/places/events.ts.
 model PlaceEvent {
   id           String         @id @default(uuid())
   placeId      String

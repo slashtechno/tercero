@@ -18,7 +18,7 @@ export async function setUserRole(ctx: Ctx, userId: string, role: Role) {
 	return ctx.repos.users.setRole(userId, role);
 }
 
-/** Admin-only change of someone's public name. A deleted account keeps "Former member". */
+/** Admin-only change of someone's display name. A deleted account keeps "Former member". */
 export async function renameUser(ctx: Ctx, userId: string, displayName: string) {
 	const user = await userOr404(ctx, userId);
 	if (user.deletedAt) throw new DomainError('CONFLICT', 'This account was deleted');

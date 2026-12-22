@@ -5,14 +5,14 @@ const staffNames = new Set([
 	...roles.filter((r) => r !== 'MEMBER').map((r) => roleInfo[r].label.toLowerCase()),
 ]);
 
-/** "Admin" or "Moderator" as a public name reads as a role, not a person, so nobody can have it. */
+/** "Admin" or "Moderator" as a display name reads as a role, not a person, so nobody can have it. */
 export const isStaffName = (name: string) => staffNames.has(name.trim().toLowerCase());
 
 /**
- * Default PUBLIC name for a new account: "Ana R." (first name + last initial). Members can change it in
+ * Default display name for a new account: "Ana R." (first name + last initial). Members can change it in
  * Me → Settings. Full first/last names are private (only the user and admins see them).
  */
-export function defaultPublicName(p: {
+export function defaultDisplayName(p: {
 	firstName?: string;
 	lastName?: string;
 	username?: string;

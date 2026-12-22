@@ -73,8 +73,7 @@ test('suggest → correct and approve → published', async ({ browser }) => {
 	await admin.locator('.leaflet-marker-icon').click();
 	await expect(admin.getByRole('link', { name: new RegExp(placeName) })).toBeVisible();
 	await admin.getByRole('button', { name: /^List: 1 in/ }).click();
-	// The first one is the row. The place is also under *Recent changes*.
-	await expect(admin.getByRole('link', { name: new RegExp(placeName) }).first()).toBeVisible();
+	await expect(admin.getByRole('link', { name: new RegExp(placeName) })).toBeVisible();
 });
 
 test('staff add a place without review', async ({ page }) => {

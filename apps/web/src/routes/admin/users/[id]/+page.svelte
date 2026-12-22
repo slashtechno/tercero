@@ -34,7 +34,7 @@ const facts = $derived(
 );
 </script>
 
-<PageHeader title={user ? fullName(user) : 'Person'} subtitle={user ? `Public name: ${user.displayName}${user.publicCredit ? '' : ' (chose not to be credited)'}` : undefined} back="/admin?tab=users" backLabel="People" />
+<PageHeader title={user ? fullName(user) : 'Person'} subtitle={user ? `Display name: ${user.displayName}` : undefined} back="/admin?tab=users" backLabel="People" />
 
 	<LoadedView of={loaded} errorTitle="Couldn't open this person" shape="detail">
 		{#snippet children(user)}

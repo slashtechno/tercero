@@ -51,7 +51,7 @@ request, fine for a community catalog, revisit at tens of thousands of places.
 ## 0010 — Place history is an event log, not suggestion rows <a id="0010"></a>
 Staff edit places directly and merge/close them, which never produce suggestions. `PlaceEvent` (written only by
 core place services) records CREATED/UPDATED (before/after of changed fields)/STATUS_CHANGED/MERGED, links the
-suggestion that caused it, and powers both the staff history view and the public activity feed.
+suggestion that caused it, and powers the staff history view. A public feed of it on the city page was dropped: it did not help anyone choose a place.
 
 ## 0011 — Email via Resend behind a seam; no push yet <a id="0011"></a>
 `notify()` always writes an in-app `Notification` row, then emails through `EmailProvider` (`log` locally,
@@ -67,10 +67,10 @@ only if a native change can't be expressed in Trapeze; then committing the folde
 PWA: Capacitor suggests a manifest + a service worker library (Workbox); SvelteKit's built-in service worker
 covers the same app-shell caching without another dependency.
 
-## 0013 — Private names, chosen public name <a id="0013"></a>
-The activity feed is public, so the full name from sign-up must never appear there. First/last
-name are private (user + admins); `displayName` is a separate public name defaulting to "First L.", and
-`publicCredit` lets anyone opt out of being credited. Existing users were backfilled to "First L." by migration.
+## 0013 — Private names, chosen display name <a id="0013"></a>
+Moderators need a name beside a suggestion, not someone's full name. First/last name are private (user + admins);
+`displayName` is a separate name defaulting to "First L." that staff see. Visitors see no names, so there is no setting
+to hide one.
 
 ## 0014 — No Vercel Blob provider; production fails closed <a id="0014"></a>
 Amends 0004. The Blob provider kept object URLs in memory, so images broke on every cold start; R2 through the `s3`
@@ -124,7 +124,7 @@ hard-coded to the public OpenStreetMap server, which allows light use only. `PUB
 
 ## 0021 — The leaderboard is removed <a id="0021"></a>
 A ranking of contributors adds a public score, a route, a query and an opt-out rule. A local-places catalogue does not
-need it, and it pushes people to submit many small edits. Research agrees. Rank feedback widens the gap between users (Tsvetkova 2022). The best-supported methods are one-tap confirms, a visible freshness date, and a quick human reply to each suggestion. The app has all three (check-ins, `Freshness`, review notifications). The activity feed stays and still hides members who opt out.
+need it, and it pushes people to submit many small edits. Research agrees. Rank feedback widens the gap between users (Tsvetkova 2022). The best-supported methods are one-tap confirms, a visible freshness date, and a quick human reply to each suggestion. The app has all three (check-ins, `Freshness`, review notifications).
 The merge tool, the CSV export, check-ins and `db-doctor` stay. Each one keeps catalogue data correct. A hobbyist maintainer cannot do that work by hand in SQL. The Capacitor mobile build also stays. The owner asked for it, and the build is generated, so it needs no upkeep until the owner changes it. Remove them only when a real need to do so appears.
 
 ## 0022 — Plain English, not ASD-STE100 <a id="0022"></a>

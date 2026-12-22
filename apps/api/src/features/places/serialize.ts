@@ -15,7 +15,7 @@ export function serializeImage(ctx: Ctx, img: ImageRow) {
 
 /**
  * Replaces storage keys with public URLs (the client never sees keys) and types the facts and hours JSON.
- * Drops `createdById`: who added a place is credited only through the activity feed (which honors publicCredit).
+ * Drops `createdById`: only staff see who added a place.
  */
 export function serializePlace<
 	T extends {

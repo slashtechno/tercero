@@ -1,4 +1,4 @@
-import { defaultPublicName, type Role } from '@tercero/shared';
+import { defaultDisplayName, type Role } from '@tercero/shared';
 import type { Db } from '../client.ts';
 import { Prisma } from '../generated/client.ts';
 import { createdAtWindow, toDatePage } from './pagination.ts';
@@ -71,7 +71,7 @@ export function usersRepo(db: Db) {
 						email: details.email,
 						firstName: details.firstName ?? '',
 						lastName: details.lastName ?? '',
-						displayName: defaultPublicName(details),
+						displayName: defaultDisplayName(details),
 						identitySyncedAt: new Date(),
 					},
 				});
@@ -93,7 +93,6 @@ export function usersRepo(db: Db) {
 				firstName?: string;
 				lastName?: string;
 				displayName?: string;
-				publicCredit?: boolean;
 				emailNotifications?: boolean;
 			},
 		) {

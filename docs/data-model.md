@@ -35,8 +35,8 @@ erDiagram
 
 ## How the data behaves
 - **Users.** `User.id` is ours. `(authProvider, authSubject)` is the only link to the sign-in vendor, so no other table
-  knows about Clerk. `firstName` and `lastName` are private. `displayName` is the public name. `publicCredit = false`
-  hides a user from the activity feed.
+  knows about Clerk. `firstName` and `lastName` are private. Staff see `displayName`.
+  Visitors see no names.
 - **Facts** are in `Place.attributes` (JSONB), one flat object checked against `fact-defs.ts`: a fact's key holds true or
   false, a topic's key holds its note, and a missing key means unknown. Adding one needs no migration. Filters compare JSON
   paths, which is fine at community scale. Add a GIN index above about 50,000 places.

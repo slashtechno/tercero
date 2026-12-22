@@ -1,5 +1,5 @@
 <script lang="ts">
-// What an admin can change about a person: role, public name, and deleting the account.
+// What an admin can change about a person: role, display name, and deleting the account.
 import { adminUserPatchSchema, type Role, roleInfo, roles } from '@tercero/shared';
 import { goto } from '$app/navigation';
 import { api, unwrap } from '$lib/api/client.ts';
@@ -19,7 +19,7 @@ const form = createForm({
 	values: () => ({ displayName }),
 	save: async (json) => {
 		await unwrap(api.admin.users[':id'].$patch({ param, json }));
-		toasts.push('success', 'Public name changed');
+		toasts.push('success', 'Display name changed');
 		onchanged();
 	},
 });
@@ -68,8 +68,8 @@ async function remove() {
 			{#if !user.deletedAt}
 				<Field label="Role"><Select value={user.role} options={roles.map((r) => ({ value: r, label: roleInfo[r].label }))} onchange={(e) => setRole(e.currentTarget.value as Role, e.currentTarget)} /></Field>
 				<form onsubmit={form.submit}>
-					<Field group label="Public name" error={form.errors.displayName} hint="Everyone sees it. Change it only if it is offensive or misleading.">
-						<div class="flex gap-2"><Input bind:value={displayName} aria-label="Public name" required maxlength={40} /><Button type="submit" variant="secondary" loading={form.busy} disabled={displayName === user.displayName}>Save</Button></div>
+					<Field group label="Display name" error={form.errors.displayName} hint="Moderators see it. Change it only if it is offensive or misleading.">
+						<div class="flex gap-2"><Input bind:value={displayName} aria-label="Display name" required maxlength={40} /><Button type="submit" variant="secondary" loading={form.busy} disabled={displayName === user.displayName}>Save</Button></div>
 					</Field>
 				</form>
 			{/if}

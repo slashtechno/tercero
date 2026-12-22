@@ -1,6 +1,5 @@
 <script lang="ts">
-// Me → Settings. Private vs public identity is spelled out on screen: only the public name is ever shown to
-// other members (community activity), and members can opt out of being credited at all.
+// Me → Settings: who sees which name is spelled out on screen. Visitors see none.
 import { profilePatchSchema } from '@tercero/shared';
 import { api, unwrap } from '$lib/api/client.ts';
 import { me } from '$lib/auth/me.svelte.ts';
@@ -12,11 +11,10 @@ const seed = me.user;
 let firstName = $state(seed?.firstName ?? '');
 let lastName = $state(seed?.lastName ?? '');
 let displayName = $state(seed?.displayName ?? '');
-let publicCredit = $state(seed?.publicCredit ?? true);
 let emailNotifications = $state(seed?.emailNotifications ?? true);
 const form = createForm({
 	schema: () => profilePatchSchema,
-	values: () => ({ firstName, lastName, displayName, publicCredit, emailNotifications }),
+	values: () => ({ firstName, lastName, displayName, emailNotifications }),
 	save: async (data) => {
 		await unwrap(api.me.$patch({ json: data }));
 		await me.refresh();
@@ -27,13 +25,9 @@ const form = createForm({
 
 <form onsubmit={form.submit} class="space-y-6">
 	<Card class="space-y-4">
-		<Field label="Public name" error={form.errors.displayName} hint="Everyone sees it. A first name and initial works well, like “Ana R.”">
+		<Field label="Display name" error={form.errors.displayName} hint="Moderators see it beside what you send. A first name and initial works well, like “Ana R.”">
 			<Input bind:value={displayName} required maxlength={40} />
 		</Field>
-		<label class="flex items-start gap-3 text-sm">
-			<Checkbox bind:checked={publicCredit} />
-			<span><span class="font-medium">Credit me publicly</span><br /><span class="text-ink-muted">When off, what you add shows no name.</span></span>
-		</label>
 	</Card>
 
 	<Card class="space-y-3">

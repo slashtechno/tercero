@@ -7,9 +7,6 @@ export type PlaceSummary = Data<PlacesApi['$get']>['items'][number];
 export type Pin = Data<PlacesApi['pins']['$get']>['pins'][number];
 export type Community = Data<Api['public']['communities']['$get']>[number];
 export type CommunityPage = Data<Api['public']['communities'][':slug']['$get']>;
-export type ActivityItem = Data<
-	Api['public']['communities'][':slug']['activity']['$get']
->['items'][number];
 export type Category = Data<Api['public']['categories']['$get']>[number];
 /** The filters that match at least one place in a city. */
 export type FilterOptions = Data<Api['public']['communities'][':slug']['filters']['$get']>;
