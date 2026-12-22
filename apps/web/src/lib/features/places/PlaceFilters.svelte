@@ -33,6 +33,9 @@ const pick = (slug: string) => (category = category === slug ? '' : slug);
 const facts = $derived(
 	quickFacts.filter((f) => offer.facts.includes(f.key) || has.includes(f.key)),
 );
+const mustHave = $derived(facts.length > 0 || offer.hours || openNow);
+// One category is no choice.
+const kinds = $derived(offer.categories.length > 1 || !!category);
 const count = $derived(has.length + Number(openNow) + Number(!!category));
 const clear = () => {
 	has = [];
@@ -44,23 +47,24 @@ let open = $state(false);
 
 {#snippet openChip()}{#if offer.hours || openNow}<Chip active={openNow} onclick={() => (openNow = !openNow)}>Open now</Chip>{/if}{/snippet}
 {#snippet categoryChips()}
-	<!-- One category is no choice. -->
-	{#if offer.categories.length > 1 || category}
+	{#if kinds}
 		{#each offer.categories as c (c.slug)}<Chip active={category === c.slug} onclick={() => pick(c.slug)}><span class="size-2.5 rounded-full" style="background:{categoryColor(c.slug)}"></span>{c.name}</Chip>{/each}
 	{/if}
 {/snippet}
 
-<ScrollRow bleed {fade}>
-	<div class="flex gap-2 py-1">
-		<Chip active={count > 0} opens onclick={() => (open = true)}><Icon name="filter" class="size-4" />Filters{#if count}<span class="tabular-nums">({count})</span>{/if}</Chip>
-		{@render openChip()}
-		{@render categoryChips()}
-	</div>
-</ScrollRow>
+{#if mustHave || kinds}
+	<ScrollRow bleed {fade}>
+		<div class="flex gap-2 py-1">
+			<Chip active={count > 0} opens onclick={() => (open = true)}><Icon name="filter" class="size-4" />Filters{#if count}<span class="tabular-nums">({count})</span>{/if}</Chip>
+			{@render openChip()}
+			{@render categoryChips()}
+		</div>
+	</ScrollRow>
+{/if}
 
 <Sheet bind:open title="Filters">
 	<div class="space-y-5">
-		{#if facts.length || offer.hours}
+		{#if mustHave}
 			<section class="space-y-2">
 				<h3 class="text-sm font-medium">Must have</h3>
 				<div class="flex flex-wrap gap-2">
@@ -70,7 +74,7 @@ let open = $state(false);
 				<p class="text-xs text-ink-muted">Shows only places known to have these.</p>
 			</section>
 		{/if}
-		{#if offer.categories.length > 1 || category}
+		{#if kinds}
 			<section class="space-y-2">
 				<h3 class="text-sm font-medium">Kind of place</h3>
 				<div class="flex flex-wrap gap-2">{@render categoryChips()}</div>
