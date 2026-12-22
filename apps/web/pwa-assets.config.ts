@@ -1,7 +1,7 @@
 import { defineConfig, minimal2023Preset } from '@vite-pwa/assets-generator/config';
 
 // Icons for the installed web app, made from one logo: `bun run pwa:icons`. Commit the result.
-// The logo is a white mark on nothing, so every icon gets the brand colour (`--color-forest` in app.css) behind it.
+// The logo is a white mark on nothing, so every icon gets the brand colour (`--color-brand-strong` in app.css) behind it.
 const background = '#1f4d40';
 const flat = { fit: 'contain', background } as const;
 

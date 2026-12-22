@@ -27,6 +27,9 @@ env:
   PUBLIC_WEB_ORIGIN: ${{ inputs.web_origin || vars.PUBLIC_WEB_ORIGIN }}
   PUBLIC_AUTH_PROVIDER: ${{ inputs.auth_provider || 'clerk' }}
   PUBLIC_CLERK_PUBLISHABLE_KEY: ${{ vars.PUBLIC_CLERK_PUBLISHABLE_KEY }}
+  PUBLIC_MAP_TILE_URL: ${{ vars.PUBLIC_MAP_TILE_URL }}
+  PUBLIC_MAP_ATTRIBUTION: ${{ vars.PUBLIC_MAP_ATTRIBUTION }}
+  PUBLIC_GEOCODER_URL: ${{ vars.PUBLIC_GEOCODER_URL }}
 
 jobs:
   config:

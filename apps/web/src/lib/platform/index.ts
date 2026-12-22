@@ -4,6 +4,6 @@ import { Capacitor } from '@capacitor/core';
 export const platform = () => Capacitor.getPlatform() as 'web' | 'ios' | 'android';
 
 export { currentPosition } from './geolocation.ts';
-export { initNativeShell } from './native-shell.ts';
+export { initNativeShell, matchStatusBar } from './native-shell.ts';
 export { saveFile } from './save-file.ts';
 export { share } from './share.ts';

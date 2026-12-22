@@ -20,7 +20,7 @@ onMount(async () => {
 </script>
 
 {#if !installed}
-	<Card padding="p-4" class="flex items-center gap-3">
+	<Card class="flex items-center gap-3">
 		<span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand-ink"><Icon name="smartphone" class="size-5" /></span>
 		<div class="min-w-0 flex-1">
 			<h2 class="text-sm font-medium">Install the app</h2>

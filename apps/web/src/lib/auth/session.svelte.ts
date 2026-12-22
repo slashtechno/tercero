@@ -6,8 +6,6 @@ export type AuthStatus = 'loading' | 'signed-out' | 'signed-in';
 
 class Session {
 	status = $state<AuthStatus>('loading');
-	/** Provider-side subject; the API maps it to the internal user id. */
-	subject = $state<string | null>(null);
 	displayName = $state<string | null>(null);
 	getToken: () => Promise<string | null> = async () => null;
 	signOut: () => Promise<void> = async () => {};
@@ -19,7 +17,6 @@ class Session {
 	/** Back to signed out, with nothing left from the previous provider session. Providers call this on sign-out. */
 	reset() {
 		this.status = 'signed-out';
-		this.subject = null;
 		this.displayName = null;
 		this.getToken = async () => null;
 		this.manageAccount = null;

@@ -7,7 +7,7 @@
  * - App shell (build output + static files): cache-first, replaced on each deploy.
  * - Pages: network-first, falling back to the last cached copy, so recently viewed pages open offline.
  *   Both caches are per deploy: a cached page only works with the JS/CSS of the build that rendered it.
- * API data offline is handled separately by $lib/api/offline-cache.ts (the API is another origin).
+ * API data offline is handled separately by $lib/api/offline-cache.ts, also when the API shares this origin.
  */
 import { brand } from '@tercero/shared/brand';
 import { build, files, version } from '$service-worker';

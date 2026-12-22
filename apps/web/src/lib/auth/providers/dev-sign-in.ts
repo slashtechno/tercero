@@ -8,7 +8,6 @@ const KEY = `${brand.slug}:dev-user`;
 export function devSignIn(name: string) {
 	localStorage.setItem(KEY, name);
 	session.status = 'signed-in';
-	session.subject = name;
 	session.displayName = name;
 	session.extraHeaders = () => ({ 'x-dev-user': name });
 	session.signOut = async () => {

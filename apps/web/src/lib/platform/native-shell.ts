@@ -4,22 +4,26 @@ import { brand } from '@tercero/shared/brand';
 /** URL scheme registered in Info.plist / AndroidManifest: tercero://c/demo opens /c/demo. */
 export const APP_SCHEME = brand.slug;
 
+/** Light text in the phone's status bar on a dark page, dark text on a light one. No-op on the web. */
+export async function matchStatusBar(dark: boolean) {
+	if (!Capacitor.isNativePlatform()) return;
+	const { StatusBar, Style } = await import('@capacitor/status-bar');
+	await StatusBar.setStyle({ style: dark ? Style.Dark : Style.Light }).catch(() => {});
+}
+
 /**
  * Native-only wiring, called once from the root layout. No-op on the web.
  * - hides the splash once the first screen has rendered
- * - status bar text dark (matches the light canvas)
  * - Android back button walks history, and leaves the app from the home screen
  * - tercero:// links (and https links, once app links are configured) navigate inside the app
  */
 export async function initNativeShell(navigate: (path: string) => void) {
 	if (!Capacitor.isNativePlatform()) return;
 	// Imported lazily so the web/SSR bundles never evaluate native plugin code.
-	const [{ App }, { SplashScreen }, { StatusBar, Style }] = await Promise.all([
+	const [{ App }, { SplashScreen }] = await Promise.all([
 		import('@capacitor/app'),
 		import('@capacitor/splash-screen'),
-		import('@capacitor/status-bar'),
 	]);
-	await StatusBar.setStyle({ style: Style.Light }).catch(() => {});
 	await SplashScreen.hide();
 	App.addListener('backButton', ({ canGoBack }) => {
 		if (canGoBack) history.back();

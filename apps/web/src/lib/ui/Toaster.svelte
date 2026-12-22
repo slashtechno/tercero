@@ -5,4 +5,4 @@ import { prefs } from '$lib/preferences.svelte.ts';
 </script>
 
 <!-- Offset keeps toasts above the bottom tab bar. -->
-<Toaster position="bottom-center" theme={prefs.theme} richColors offset="5rem" mobileOffset="5rem" />
+<Toaster position="bottom-center" theme={prefs.theme} richColors closeButton offset="5rem" mobileOffset="5rem" />

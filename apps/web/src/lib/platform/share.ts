@@ -1,5 +1,6 @@
 import { Share } from '@capacitor/share';
 import { PUBLIC_WEB_ORIGIN } from '$env/static/public';
+import { absoluteUrl } from '$lib/seo/site.ts';
 
 /**
  * Share a path of the public website. The Capacitor plugin opens the native share sheet on iOS/Android and uses
@@ -10,7 +11,7 @@ export async function share(
 	path: string,
 	title: string,
 ): Promise<'shared' | 'copied' | 'cancelled'> {
-	const url = `${PUBLIC_WEB_ORIGIN}${path}`;
+	const url = absoluteUrl(PUBLIC_WEB_ORIGIN, path);
 	if ((await Share.canShare()).value) {
 		try {
 			await Share.share({ title, url });

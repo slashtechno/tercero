@@ -1,4 +1,5 @@
 import { untrack } from 'svelte';
+import { errorMessage } from './client.ts';
 import { debounced } from './debounce.ts';
 
 // A cursor-paged list: first page via reload(), further pages appended by more().
@@ -12,8 +13,8 @@ export class Paged<T> {
 	loading = $state(false);
 	/** True while an extra page is loading. */
 	busy = $state(false);
-	/** Set when a first-page load fails; cleared by the next reload. */
-	error = $state<Error | null>(null);
+	/** Set when a first page failed to load and there is nothing to show; cleared by the next reload. */
+	error = $state<string | null>(null);
 	#run = 0;
 	#fetchPage: (cursor?: string) => Promise<Page<T>>;
 
@@ -41,7 +42,7 @@ export class Paged<T> {
 		this.set({ items: [], nextCursor: null });
 	}
 
-	/** Fetches the first page. Current items stay visible until it arrives. */
+	/** Fetches the first page. Current items stay visible until it arrives, and also when that fails (the layout shows a toast). */
 	async reload() {
 		const run = ++this.#run;
 		this.loading = true;
@@ -54,7 +55,8 @@ export class Paged<T> {
 			this.nextCursor = page.nextCursor;
 		} catch (e) {
 			if (run !== this.#run) return;
-			this.error = e instanceof Error ? e : new Error(String(e));
+			if (this.items.length) throw e;
+			this.error = errorMessage(e, 'Could not load');
 		} finally {
 			if (run === this.#run) this.loading = false;
 		}

@@ -1,7 +1,10 @@
 import { SitemapStream, streamToPromise } from 'sitemap';
+import { absoluteUrl } from './site.ts';
 
-/** Paths that crawlers must skip: private areas and pages that only make sense signed in. */
-/** Those pages render only in the browser, so a `noindex` tag cannot reach crawlers; robots.txt is what keeps them out. */
+/**
+ * Paths that crawlers must skip: private areas and pages that only make sense signed in. They render only in the
+ * browser, so a `noindex` tag cannot reach crawlers; robots.txt is what keeps them out.
+ */
 export const privatePaths = [
 	'/app',
 	'/me',
@@ -19,7 +22,7 @@ export function robotsTxt(origin: string): string {
 		'User-agent: *',
 		...privatePaths.map((p) => `Disallow: ${p}`),
 		'',
-		`Sitemap: ${origin.replace(/\/$/, '')}/sitemap.xml`,
+		`Sitemap: ${absoluteUrl(origin, '/sitemap.xml')}`,
 		'',
 	].join('\n');
 }

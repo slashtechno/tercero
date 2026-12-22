@@ -6,10 +6,9 @@ let {
 	hasMore,
 	busy = false,
 	onclick,
-	class: cls = '',
-}: { hasMore: boolean; busy?: boolean; onclick: () => void; class?: string } = $props();
+}: { hasMore: boolean; busy?: boolean; onclick: () => void } = $props();
 </script>
 
 {#if hasMore}
-	<Button variant="secondary" class="mt-3 w-full {cls}" loading={busy} {onclick}>Show more</Button>
+	<Button variant="secondary" class="mt-3 w-full" loading={busy} {onclick}>Show more</Button>
 {/if}

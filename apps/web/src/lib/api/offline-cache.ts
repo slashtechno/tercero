@@ -1,4 +1,5 @@
 import { brand } from '@tercero/shared/brand';
+import { PUBLIC_API_BASE_URL } from '$env/static/public';
 
 /**
  * Keeps the last successful response of public GET requests in localStorage, and serves it when the network
@@ -54,10 +55,11 @@ export function clearOfflineCache() {
 /** Wraps fetch. Only same-API public GETs are cached; everything else passes straight through. */
 export function withOfflineCache(inner: typeof fetch): typeof fetch {
 	if (typeof window === 'undefined') return inner; // server-side rendering: no cache
+	// The API can be another site, or a path on this one (`/api` on Vercel).
+	const cached = new URL(`${PUBLIC_API_BASE_URL}/public/`, location.origin).href;
 	const wrapped = async (input: RequestInfo | URL, init?: RequestInit) => {
 		const req = new Request(input, init);
-		const { pathname: path } = new URL(req.url);
-		if (req.method !== 'GET' || !path.startsWith('/public/')) return inner(input, init);
+		if (req.method !== 'GET' || !req.url.startsWith(cached)) return inner(input, init);
 		try {
 			const res = await inner(input, init);
 			if (res.ok)
@@ -69,10 +71,7 @@ export function withOfflineCache(inner: typeof fetch): typeof fetch {
 		} catch (err) {
 			const body = recall(req.url);
 			if (body === null) throw err;
-			return new Response(body, {
-				status: 200,
-				headers: { 'content-type': 'application/json', [`x-${brand.slug}-offline`]: '1' },
-			});
+			return new Response(body, { headers: { 'content-type': 'application/json' } });
 		}
 	};
 	return wrapped as typeof fetch;

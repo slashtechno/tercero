@@ -1,6 +1,5 @@
-import { type DistanceUnits, formatDistance } from '@tercero/shared';
+import { formatDistance } from '@tercero/shared';
 import { prefs } from '$lib/preferences.svelte.ts';
 
 /** A distance from the API (always km) in the person's own units, e.g. "350 m" or "1.2 mi". */
-export const distanceText = (km: number, units: DistanceUnits = prefs.units) =>
-	formatDistance(km, units);
+export const distanceText = (km: number) => formatDistance(km, prefs.units);

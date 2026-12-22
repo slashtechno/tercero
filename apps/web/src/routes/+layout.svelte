@@ -8,7 +8,6 @@ import { inbox } from '$features/notifications/inbox.svelte.ts';
 import AppFooter from '$features/shell/AppFooter.svelte';
 import AppNav from '$features/shell/AppNav.svelte';
 import { waiting } from '$features/staff/waiting.svelte.ts';
-import { isNetworkError } from '$lib/api/client.ts';
 import { AuthProvider, session } from '$lib/auth';
 import { me } from '$lib/auth/me.svelte.ts';
 import { initNativeShell } from '$lib/platform';
@@ -67,14 +66,7 @@ const onVisible = () => {
 	updated.check().catch(() => {});
 };
 // The one error surface for actions that fail without their own handling.
-const onRejection = (e: PromiseRejectionEvent) => {
-	const err = e.reason;
-	let message = 'Something went wrong.';
-	if (isNetworkError(err)) message = "You're offline. Nothing was sent.";
-	else if (err instanceof Error && !(err instanceof TypeError) && err.message)
-		message = err.message;
-	toasts.push('error', message);
-};
+const onRejection = (e: PromiseRejectionEvent) => toasts.fail(e.reason, 'Something went wrong.');
 
 // The landing page has its own header and footer, and no tab bar.
 const landing = $derived(page.url.pathname === '/' || page.url.pathname === '/welcome');

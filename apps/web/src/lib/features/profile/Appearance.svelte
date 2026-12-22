@@ -13,7 +13,7 @@ const themeLabel: Record<Theme, string> = {
 };
 </script>
 
-<Card padding="p-4" class="space-y-3">
+<Card class="space-y-3">
 	<h2 class="text-sm font-medium">Display <span class="font-normal text-ink-muted">· this device only</span></h2>
 	<div>
 		<p class="mb-1.5 text-sm">Distances ({longUnitName(prefs.units)})</p>

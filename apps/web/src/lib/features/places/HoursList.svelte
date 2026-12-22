@@ -27,7 +27,7 @@ const exceptions = $derived(
 );
 </script>
 
-<Card padding="p-3" class="text-sm">
+<Card class="p-3 text-sm">
 	<div class="mb-2 flex items-center gap-2">
 		<Icon name="clock" />
 		<span class="font-medium">Hours</span>

@@ -2,6 +2,7 @@
 // To add a setting: add a field to `Prefs` and `defaults()`, then a control in features/profile/Appearance.svelte.
 import { type DistanceUnits, defaultUnits, distanceUnits } from '@tercero/shared';
 import { browser } from '$app/environment';
+import { matchStatusBar } from './platform/native-shell.ts';
 import { PREFS_KEY } from './prefs-key.ts';
 
 export const themes = ['system', 'light', 'dark'] as const;
@@ -47,7 +48,7 @@ class Preferences {
 
 	/**
 	 * Sets `data-theme` on <html> to "light" or "dark" (the OS answer when the choice is "system") and matches the
-	 * browser's theme colour to the page. Runs again when the OS switches while "system" is chosen.
+	 * browser's theme colour and the phone's status bar to the page. Runs again when the OS switches while "system" is chosen.
 	 */
 	applyTheme() {
 		if (!browser) return;
@@ -57,6 +58,7 @@ class Preferences {
 			.getPropertyValue('--color-canvas')
 			.trim();
 		document.querySelector('meta[name="theme-color"]')?.setAttribute('content', colour);
+		matchStatusBar(dark);
 	}
 }
 

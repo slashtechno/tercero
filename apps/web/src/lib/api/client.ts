@@ -36,9 +36,13 @@ export function isNetworkError(err: unknown): boolean {
 	return err instanceof TypeError && /fetch|network|load failed/i.test(err.message);
 }
 
-/** The message of a caught value when it has one, else `fallback`. */
+/** What to tell the person about a caught value: its message when it was written for people, else `fallback`. */
 export function errorMessage(err: unknown, fallback: string): string {
-	return err instanceof Error && err.message ? err.message : fallback;
+	if (isNetworkError(err)) return "Can't connect. Check your internet and try again.";
+	// Any other TypeError is a bug in the code, and its message means nothing to a person.
+	return err instanceof Error && !(err instanceof TypeError) && err.message
+		? err.message
+		: fallback;
 }
 
 type SuccessStatus = 200 | 201 | 202 | 204 | 205 | 206;

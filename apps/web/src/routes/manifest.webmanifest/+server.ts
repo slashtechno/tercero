@@ -19,8 +19,8 @@ export const GET = () =>
 			start_url: '/app',
 			scope: '/',
 			display: 'standalone',
-			background_color: '#f7f7f5',
-			theme_color: '#f7f7f5',
+			background_color: '#f2f4f1',
+			theme_color: '#f2f4f1',
 			icons: [192, 512].flatMap((s) => [icon(s, 'any'), icon(s, 'maskable')]),
 		}),
 		{

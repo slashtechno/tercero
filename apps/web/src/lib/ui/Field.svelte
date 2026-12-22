@@ -12,7 +12,7 @@ let {
 }: { label: string; error?: string; hint?: string; group?: boolean; children: Snippet } = $props();
 </script>
 
-<svelte:element this={group ? 'div' : 'label'} class="block">
+<svelte:element this={group ? 'div' : 'label'} role={group ? 'group' : undefined} aria-label={group ? label : undefined} class="block">
 	<span class="mb-1 block text-sm font-medium text-ink">{label}</span>
 	{@render children()}
 	{#if error}<span class="mt-1 block text-xs text-danger-ink">{error}</span>

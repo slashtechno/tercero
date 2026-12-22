@@ -4,7 +4,7 @@ import adapterVercel from '@sveltejs/adapter-vercel';
 import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
 
 /**
- * One codebase, three build targets (docs/architecture.md → "Build targets"):
+ * One codebase, three build targets:
  *   vercel    (default) SSR on Vercel
  *   node      SSR in Docker (Coolify / VPS)
  *   capacitor static SPA bundled into the iOS/Android app (no server code at all)

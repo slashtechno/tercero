@@ -35,8 +35,8 @@ let {
 
 {#if list.loading && list.items.length === 0}
 	<Loading />
-{:else if list.error && list.items.length === 0}
-	<EmptyState title={errorTitle} body={list.error.message}>
+{:else if list.error}
+	<EmptyState title={errorTitle} body={list.error}>
 		<Button onclick={() => list.reload()}>Retry</Button>
 	</EmptyState>
 {:else}

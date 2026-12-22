@@ -10,9 +10,8 @@ KEEP_DAYS="${KEEP_DAYS:-30}"
 mkdir -p "$BACKUP_DIR"
 name="tercero-$(date -u +%Y%m%d-%H%M%S).sql.gz"
 file="$BACKUP_DIR/$name"
-pg_dump --no-owner --no-privileges "$DATABASE_URL" | gzip > "$file"
-# A dump smaller than 1 KB means pg_dump failed quietly.
-[ "$(wc -c < "$file")" -gt 1024 ] || { echo "backup too small: $file" >&2; rm -f "$file"; exit 1; }
+# pg_dump compresses the file itself. Behind a pipe to gzip, a dump that breaks off halfway would look like a good one.
+pg_dump --no-owner --no-privileges --compress=6 --file="$file" "$DATABASE_URL" || { rm -f "$file"; exit 1; }
 
 if [ -z "${BACKUP_S3_BUCKET:-}" ]; then
 	echo "backup ok (local only): $file"

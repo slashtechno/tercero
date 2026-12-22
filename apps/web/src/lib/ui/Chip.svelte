@@ -5,13 +5,11 @@ import type { Snippet } from 'svelte';
 
 let {
 	active = false,
-	disabled = false,
 	onclick,
 	opens = false,
 	children,
 }: {
 	active?: boolean;
-	disabled?: boolean;
 	onclick?: () => void;
 	opens?: boolean;
 	children: Snippet;
@@ -21,10 +19,9 @@ let {
 <button
 	type="button"
 	{onclick}
-	{disabled}
 	aria-pressed={opens ? undefined : active}
 	aria-haspopup={opens ? 'dialog' : undefined}
-	class="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-sm transition-colors pointer-fine:min-h-9 disabled:opacity-60 {active ? 'border-ink bg-ink text-canvas' : 'border-line bg-surface text-ink hover:bg-surface-muted'}"
+	class="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-sm transition-colors pointer-fine:min-h-9 {active ? 'border-ink bg-ink text-canvas' : 'border-line bg-surface text-ink hover:bg-surface-muted'}"
 >
 	{@render children()}
 </button>

@@ -1,4 +1,4 @@
-# Full stack for a self-hosted deployment (e.g. Coolify on a VPS). See docs/operations.md#deploy.
+# Full stack for a self-hosted deployment (e.g. Coolify on a VPS). See docs/deploying.md.
 # The api container applies migrations on start; uploads live on the `uploads` volume (STORAGE_PROVIDER=local).
 services:
   db:
@@ -33,6 +33,9 @@ services:
         PUBLIC_WEB_ORIGIN: ${PUBLIC_WEB_ORIGIN:?set PUBLIC_WEB_ORIGIN}
         PUBLIC_AUTH_PROVIDER: ${PUBLIC_AUTH_PROVIDER:-clerk}
         PUBLIC_CLERK_PUBLISHABLE_KEY: ${PUBLIC_CLERK_PUBLISHABLE_KEY:-}
+        PUBLIC_MAP_TILE_URL: ${PUBLIC_MAP_TILE_URL:-}
+        PUBLIC_MAP_ATTRIBUTION: ${PUBLIC_MAP_ATTRIBUTION:-}
+        PUBLIC_GEOCODER_URL: ${PUBLIC_GEOCODER_URL:-}
     environment:
       ORIGIN: ${PUBLIC_WEB_ORIGIN} # adapter-node: the site's public origin behind the proxy
     depends_on:

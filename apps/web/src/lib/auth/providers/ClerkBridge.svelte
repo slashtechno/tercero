@@ -18,7 +18,6 @@ $effect(() => {
 		return;
 	}
 	session.status = status;
-	session.subject = ctx.auth.userId ?? null;
 	session.displayName = ctx.user?.fullName ?? ctx.user?.username ?? null;
 	session.getToken = async () => (await ctx.session?.getToken()) ?? null;
 	session.signOut = async () => {
