@@ -1,9 +1,9 @@
 /**
  * Every request limit of the API: how many requests, per how long, and counted per what. The API reads this list
- * (`apps/api/src/middleware/limits.ts`) and `docs/rate-limits.md` is generated from it, so change a number here only.
+ * (`apps/api/src/middleware/limits.ts`) and the table in `docs/api.md` is generated from it, so change a number here only.
  *
  * A request is counted once per rule that applies to it. Over the limit, the API answers 429 `RATE_LIMITED` with a
- * `Retry-After` header. Limits that count rows (pending suggestions, photos, check-ins) are different: they live in
+ * `Retry-After` header. Limits that count rows (photos, check-ins) are different: they live in
  * `packages/core`.
  *
  * Many people share one IP address (a campus, an office, a phone network). So signed-in requests are counted per
@@ -23,7 +23,8 @@ export const rateLimitScopes = {
 	},
 	'signed-in-writes': {
 		by: 'account',
-		applies: 'Signed-in requests that change data (POST, PUT, PATCH, DELETE)',
+		applies:
+			'Signed-in requests that change data (POST, PUT, PATCH, DELETE), except those of an AI app',
 	},
 } as const satisfies Record<string, { by: 'ip' | 'account'; applies: string }>;
 

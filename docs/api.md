@@ -64,7 +64,7 @@ edits to a suggestion by the member after sending it (withdraw it and send a new
 |---|---|---|
 | Every request with no sign-in | Client IP address | 600 per 60 s |
 | Every request from a signed-in account | Account | 600 per 60 s |
-| Signed-in requests that change data (POST, PUT, PATCH, DELETE) | Account | 40 per 60 s |
+| Signed-in requests that change data (POST, PUT, PATCH, DELETE), except those of an AI app | Account | 40 per 60 s |
 <!-- /gen -->
 
 Sign-in and roles: see [roles-and-auth](roles-and-auth.md).

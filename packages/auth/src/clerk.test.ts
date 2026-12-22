@@ -32,8 +32,9 @@ function token(typ: string, claims: object, header = {}) {
 	return `${body}.${sign('RSA-SHA256', Buffer.from(body), privateKey).toString('base64url')}`;
 }
 const websiteToken = (azp = SITE) => token('JWT', { azp, sid: 'sess_1' }, SESSION);
+/** Without scopes, because some AI apps ask for none. */
 const appToken = (claims: object) =>
-	token('at+jwt', { client_id: 'client_1', jti: 'oat_1', scope: 'profile', ...claims });
+	token('at+jwt', { client_id: 'client_1', jti: 'oat_1', ...claims });
 
 const who = (bearer: string, appAddress?: string) =>
 	provider.verifyRequest(
