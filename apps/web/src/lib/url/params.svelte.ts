@@ -12,6 +12,30 @@ export function setUrlParam(key: string, value: string) {
 	goto(url, keep);
 }
 
+/**
+ * The text of a search box, kept in the URL so Back returns to the same results. Typing updates the URL 250 ms later.
+ * Call it while a component starts up: it sets up an effect.
+ */
+export function urlText(key: string) {
+	let value = $state(page.url.searchParams.get(key) ?? '');
+	$effect(() =>
+		debounced(
+			() => value,
+			(next) => {
+				if (next !== (page.url.searchParams.get(key) ?? '')) setUrlParam(key, next);
+			},
+		),
+	);
+	return {
+		get value() {
+			return value;
+		},
+		set value(next: string) {
+			value = next;
+		},
+	};
+}
+
 /** The active tab, kept in the URL as `?tab=`, so Back returns to it. `first` is the default and stays out of the URL. */
 export function urlTab(first: string) {
 	return {

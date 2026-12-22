@@ -5,7 +5,7 @@ import { page } from '$app/state';
 import { fromHere } from '$features/staff/back.ts';
 import PersonLink from '$features/staff/PersonLink.svelte';
 import type { Category, PlaceChange, Tag } from '$lib/api/types.ts';
-import { TextLink, Time } from '$ui';
+import { Icon, TextLink, Time } from '$ui';
 import { eventSummary } from './event-summary.ts';
 import PlaceDiff from './PlaceDiff.svelte';
 
@@ -42,8 +42,8 @@ const from = $derived(fromHere(page.url));
 	</p>
 	{#if detail.after}
 		<!-- An edit shows its old and new values at once: that is what a reader of this list wants to know. -->
-		<details class="mt-1" open={c.kind === 'UPDATED'}>
-			<summary class="inline-flex min-h-8 cursor-pointer items-center text-ink-muted hover:text-ink">{c.kind === 'CREATED' ? 'What was entered' : 'What changed'}</summary>
+		<details class="group mt-1" open={c.kind === 'UPDATED'}>
+			<summary class="inline-flex min-h-8 cursor-pointer items-center gap-1 text-ink-muted hover:text-ink">{c.kind === 'CREATED' ? 'What was entered' : 'What changed'}<Icon name="chevron-right" class="size-4 transition-transform group-open:rotate-90" /></summary>
 			<div class="mt-1"><PlaceDiff after={detail.after} before={detail.before} {categories} {tags} /></div>
 		</details>
 	{/if}

@@ -12,13 +12,24 @@ import InstallApp from '$features/profile/InstallApp.svelte';
 import ProfileSettings from '$features/profile/ProfileSettings.svelte';
 import SignInAccount from '$features/profile/SignInAccount.svelte';
 import SuggestionCard from '$features/suggestions/SuggestionCard.svelte';
-import { api, errorMessage, unwrap } from '$lib/api/client.ts';
+import { api, unwrap } from '$lib/api/client.ts';
+import { Loaded } from '$lib/api/loaded.svelte.ts';
 import { Paged } from '$lib/api/paged.svelte.ts';
-import type { Community, Contribution } from '$lib/api/types.ts';
+import type { Contribution } from '$lib/api/types.ts';
 import { SignInGate, session } from '$lib/auth';
 import { me } from '$lib/auth/me.svelte.ts';
 import { urlTab } from '$lib/url/params.svelte.ts';
-import { Avatar, Button, confirmAction, List, Loading, PagedList, PageHeader, Tabs } from '$ui';
+import {
+	Avatar,
+	Button,
+	confirmAction,
+	List,
+	LoadedView,
+	Loading,
+	PagedList,
+	PageHeader,
+	Tabs,
+} from '$ui';
 
 const name = $derived(me.user?.displayName ?? session.displayName ?? 'You');
 const tabs = urlTab('contributions');
@@ -26,25 +37,17 @@ const tab = $derived(tabs.active);
 const contributions = new Paged<Contribution>((cursor) =>
 	unwrap(api.me.contributions.$get({ query: { cursor } })),
 );
-let communities = $state<Community[]>([]);
-let loadError = $state<string | null>(null);
+const communities = new Loaded(() => unwrap(api.public.communities.$get()));
 let withdrawing = $state<string | null>(null);
 
-const followed = $derived(communities.filter((c) => me.follows.has(c.id)));
-
-function load() {
-	loadError = null;
-	contributions.reload();
-	unwrap(api.public.communities.$get())
-		.then((c) => (communities = c))
-		.catch((err) => (loadError = errorMessage(err, 'Could not load')));
-}
 // Signing out (or switching accounts) must not leave the previous user's lists on screen.
 $effect(() => {
 	const signedIn = session.signedIn;
 	untrack(() => {
 		contributions.reset();
-		if (signedIn) load();
+		if (!signedIn) return;
+		contributions.reload();
+		communities.reload();
 	});
 });
 
@@ -88,7 +91,7 @@ async function withdraw(id: string) {
 		bind:active={tabs.active}
 	>
 	{#if tab === 'contributions'}
-		<PagedList list={contributions} divided empty={{ title: 'Nothing here yet', body: 'Add a missing place from the map, or correct one from its page.' }}>
+		<PagedList list={contributions} divided empty={{ title: 'Nothing here yet', body: 'Add a missing place, or correct one from its page.' }}>
 			{#snippet row(item)}
 				{#if item.kind === 'CHANGE'}
 					<ChangeCard change={item.change} />
@@ -111,15 +114,21 @@ async function withdraw(id: string) {
 			<Appearance />
 			<div>
 				<h2 class="mb-2 font-medium">Cities you follow</h2>
-				{#if loadError}<p class="text-sm text-ink-muted">{loadError}</p>{:else if followed.length === 0}<p class="text-sm text-ink-muted">None yet. Follow a city from its About page.</p>{/if}
-				<List>
-					{#each followed as c (c.id)}
-						<li class="flex min-h-14 items-center justify-between gap-2 px-3">
-							<a href="/c/{c.slug}" class="min-w-0 flex-1 truncate font-medium">{c.name}</a>
-							<Button size="sm" variant="ghost" onclick={() => setFollowing(c.id, false)}>Unfollow</Button>
-						</li>
-					{/each}
-				</List>
+				<LoadedView of={communities} errorTitle="Couldn't load your cities">
+					{#snippet children(all)}
+						{@const followed = all.filter((c) => me.follows.has(c.id))}
+						{#if followed.length}
+							<List>
+								{#each followed as c (c.id)}
+									<li class="flex min-h-14 items-center justify-between gap-2 px-3">
+										<a href="/c/{c.slug}" class="min-w-0 flex-1 truncate font-medium">{c.name}</a>
+										<Button size="sm" variant="ghost" onclick={() => setFollowing(c.id, false)}>Unfollow</Button>
+									</li>
+								{/each}
+							</List>
+						{:else}<p class="text-sm text-ink-muted">None yet. Tap Follow on a city's page.</p>{/if}
+					{/snippet}
+				</LoadedView>
 			</div>
 			{#if me.user}<DeleteAccount />{/if}
 		</section>

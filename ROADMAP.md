@@ -50,7 +50,6 @@ What to build next, and why people would use the app because of it. Not a change
 - Accessibility checks in CI (`pa11y-ci`).
 - A monthly restore test of the newest backup into a scratch Neon branch.
 - A short privacy page (strictly necessary cookies only, no analytics).
-- Show errors, not empty lists, when a load fails on Me → Settings and the map (they read as "nothing here"). Lists built on `PagedList` already do.
 - Screen-reader labels: photo descriptions in the gallery and viewer, and a name and announced results for the location map.
 
 ## Not doing

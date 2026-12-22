@@ -16,7 +16,7 @@ export const gateReasons = {
 	},
 	follow: {
 		title: 'Sign in to follow this city',
-		body: 'Cities you follow come first in the list.',
+		body: 'Your cities are listed under You → Settings.',
 	},
 	photo: { title: 'Sign in to add photos', body: 'A moderator checks them before they go public.' },
 	suggest: {

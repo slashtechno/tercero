@@ -5,7 +5,7 @@ import { profilePatchSchema } from '@tercero/shared';
 import { api, unwrap } from '$lib/api/client.ts';
 import { me } from '$lib/auth/me.svelte.ts';
 import { createForm } from '$lib/forms/form.svelte.ts';
-import { Button, Checkbox, Field, Icon, Input, toasts } from '$ui';
+import { Button, Card, Checkbox, Field, Input, toasts } from '$ui';
 
 // svelte-ignore state_referenced_locally
 const seed = me.user;
@@ -26,25 +26,23 @@ const form = createForm({
 </script>
 
 <form onsubmit={form.submit} class="space-y-6">
-	<fieldset class="space-y-3 rounded-card border border-line bg-surface p-4">
-		<legend class="px-1 text-sm font-medium">Your name <span class="font-normal text-ink-muted">· private</span></legend>
-		<p class="text-xs text-ink-muted">Only you and the app's admins can see this.</p>
-		<div class="grid grid-cols-2 gap-3">
-			<Field label="First name" error={form.errors.firstName}><Input bind:value={firstName} autocomplete="given-name" /></Field>
-			<Field label="Last name" error={form.errors.lastName}><Input bind:value={lastName} autocomplete="family-name" /></Field>
-		</div>
-	</fieldset>
-
-	<fieldset class="space-y-3 rounded-card border border-brand/40 bg-brand-soft/40 p-4">
-		<legend class="px-1 text-sm font-medium"><Icon name="users" class="inline size-4" /> Public name <span class="font-normal text-ink-muted">· visible to everyone</span></legend>
-		<Field label="Public name" error={form.errors.displayName} hint="Tip: a first name and initial, like “Ana R.”">
+	<Card class="space-y-4">
+		<Field label="Public name" error={form.errors.displayName} hint="Everyone sees it. A first name and initial works well, like “Ana R.”">
 			<Input bind:value={displayName} required maxlength={40} />
 		</Field>
 		<label class="flex items-start gap-3 text-sm">
 			<Checkbox bind:checked={publicCredit} />
-			<span><span class="font-medium">Credit me publicly</span><br /><span class="text-ink-muted">When off, your contributions still count but appear anonymously.</span></span>
+			<span><span class="font-medium">Credit me publicly</span><br /><span class="text-ink-muted">When off, what you add shows no name.</span></span>
 		</label>
-	</fieldset>
+	</Card>
+
+	<Card class="space-y-3">
+		<h2 class="text-sm font-medium">Your name <span class="font-normal text-ink-muted">· only you and admins see it</span></h2>
+		<div class="grid grid-cols-2 gap-3">
+			<Field label="First name" error={form.errors.firstName}><Input bind:value={firstName} autocomplete="given-name" /></Field>
+			<Field label="Last name" error={form.errors.lastName}><Input bind:value={lastName} autocomplete="family-name" /></Field>
+		</div>
+	</Card>
 
 	<label class="flex items-start gap-3 rounded-card border border-line bg-surface p-4 text-sm">
 		<Checkbox bind:checked={emailNotifications} />

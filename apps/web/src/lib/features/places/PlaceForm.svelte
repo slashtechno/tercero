@@ -81,7 +81,7 @@ let {
 /** "Wrong location?" links open the form on the map. */
 const onLocation = page.url.searchParams.get('focus') === 'location';
 /** Whether the second button was pressed. */
-let suggest = false;
+let suggest = $state(false);
 let formEl = $state<HTMLFormElement>();
 let locationEl = $state<HTMLDivElement>();
 $effect(() => {
@@ -233,7 +233,7 @@ const otherErrors = $derived(
 		<ul class="space-y-1 text-sm text-danger-ink" role="alert">{#each otherErrors as msg, i (i)}<li>{msg}</li>{/each}</ul>
 	{/if}
 	<div class="space-y-2">
-		<Button type="submit" loading={form.busy} {disabled} onclick={() => (suggest = false)} class="w-full">{submitLabel}</Button>
-		{#if onsuggest}<Button type="submit" variant="secondary" disabled={form.busy || disabled} onclick={() => (suggest = true)} class="w-full">Send as a suggestion</Button>{/if}
+		<Button type="submit" loading={form.busy && !suggest} disabled={form.busy || disabled} onclick={() => (suggest = false)} class="w-full">{submitLabel}</Button>
+		{#if onsuggest}<Button type="submit" variant="secondary" loading={form.busy && suggest} disabled={form.busy || disabled} onclick={() => (suggest = true)} class="w-full">Send as a suggestion</Button>{/if}
 	</div>
 </form>

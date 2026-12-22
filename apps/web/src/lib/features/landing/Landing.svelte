@@ -1,6 +1,7 @@
 <script lang="ts">
 // The first page for a new visitor, and for anyone whose city we do not know: what the app is for, and which city to open.
 
+import { invalidateAll } from '$app/navigation';
 import CityLink from '$features/communities/CityLink.svelte';
 import { nearMe } from '$features/map/near-me.svelte.ts';
 import AppFooter from '$features/shell/AppFooter.svelte';
@@ -9,11 +10,12 @@ import type { Community } from '$lib/api/types.ts';
 import { session } from '$lib/auth';
 import { Busy } from '$lib/forms/busy.svelte.ts';
 import Seo from '$lib/seo/Seo.svelte';
-import { Button, Icon, List } from '$ui';
+import { Button, EmptyState, Icon, List } from '$ui';
 
-const { communities }: { communities: Community[] } = $props();
+const { communities }: { communities: Community[] | null } = $props();
+const retrying = new Busy();
 const locating = new Busy();
-const locate = () => locating.run(() => nearMe(communities));
+const locate = () => locating.run(() => nearMe(communities ?? []));
 </script>
 
 <Seo path="/" />
@@ -33,7 +35,11 @@ const locate = () => locating.run(() => nearMe(communities));
 			<p class="mt-4 max-w-prose text-ink-muted sm:text-lg">Cafés, libraries and parks where you can stay a while, with the hours, Wi-Fi and outlets. The people who go there keep it up to date.</p>
 		</div>
 
-		{#if communities.length}
+		{#if !communities}
+			<EmptyState title="Couldn't load the cities" body="Try again in a moment."><Button loading={retrying.now} onclick={() => retrying.run(invalidateAll)}>Retry</Button></EmptyState>
+		{:else if communities.length === 0}
+			<EmptyState title="No cities yet" />
+		{:else}
 			<section class="space-y-3">
 				<h2 class="font-medium">Where are you looking?</h2>
 				<Button class="w-full" loading={locating.now} onclick={locate}><Icon name="locate" />Near me</Button>

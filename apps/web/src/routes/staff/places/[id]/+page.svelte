@@ -1,20 +1,18 @@
 <script lang="ts">
 import { hasRole } from '@tercero/authz';
-import type { PlaceDetails, PlacePatch, PlaceStatus } from '@tercero/shared';
+import type { PlaceStatus } from '@tercero/shared';
 import { type ComponentProps, untrack } from 'svelte';
 import { goto } from '$app/navigation';
 import { page } from '$app/state';
 import ChangeList from '$features/changes/ChangeList.svelte';
-import { toDetails } from '$features/places/details.ts';
 import MergePanel from '$features/places/MergePanel.svelte';
-import PlaceForm from '$features/places/PlaceForm.svelte';
+import PlaceEditor from '$features/places/PlaceEditor.svelte';
 import PlaceInfo from '$features/places/PlaceInfo.svelte';
 import { loadTaxonomy } from '$features/places/taxonomy.ts';
 import { staffApi } from '$features/staff/api.ts';
 import { staffBack } from '$features/staff/back.ts';
 import PlacePhotos from '$features/staff/PlacePhotos.svelte';
 import SuggestionsList from '$features/staff/SuggestionsList.svelte';
-import { sendSuggestion } from '$features/suggestions/send.ts';
 import { Loaded } from '$lib/api/loaded.svelte.ts';
 import { Paged } from '$lib/api/paged.svelte.ts';
 import type { PlaceChange, StaffPlace } from '$lib/api/types.ts';
@@ -42,7 +40,6 @@ const tabs = urlTab('details');
 const details = $derived.by(() => {
 	const url = new URL(page.url);
 	url.searchParams.delete('tab');
-	url.searchParams.delete('focus');
 	return url.pathname + url.search;
 });
 const acting = $derived(tabs.active === 'edit' || tabs.active === 'merge');
@@ -52,6 +49,7 @@ const loaded = new Loaded(async () => {
 });
 const place = $derived(loaded.value?.place);
 const history = new Paged<PlaceChange>((cursor) => staffApi.changes({ placeId: id }, cursor));
+/** One write at a time: the header buttons all wait on it. */
 const busy = new Busy();
 
 // Runs again when a merge navigates to another place on this same route: start that page fresh.
@@ -72,20 +70,9 @@ const show = (changed: Partial<StaffPlace>) => {
 		loaded.value = { ...loaded.value, place: { ...loaded.value.place, ...changed } };
 };
 
-// One write at a time: the header buttons and the form's save button all wait on `busy`.
-async function save(_: PlaceDetails, change: PlacePatch) {
-	await busy.run(async () => {
-		show(await staffApi.patchPlace(id, change));
-		toasts.push('success', 'Saved');
-		await goto(details, { replaceState: true });
-	});
-}
-async function suggest(_: PlaceDetails, payload: PlacePatch) {
-	await busy.run(async () => {
-		await sendSuggestion({ type: 'UPDATE_PLACE', placeId: id, payload, note: '' });
-		await goto(details, { replaceState: true });
-		await loaded.reload();
-	});
+async function edited() {
+	await loaded.reload();
+	await goto(details, { replaceState: true });
 }
 async function setStatus(status: PlaceStatus) {
 	await busy.run(async () => {
@@ -151,7 +138,7 @@ const menu = $derived.by(() => {
 	{#snippet children({ place, categories, tags })}
 	{#if place.mergedInto}<p class="mb-3 text-sm text-ink-muted">Merged into <TextLink href="/c/{place.community.slug}/p/{place.mergedInto.slug}">{place.mergedInto.slug}</TextLink>.</p>{/if}
 	{#if tabs.active === 'edit'}
-		<PlaceForm {categories} {tags} baseline={toDetails(place)} defaultCenter={{ lat: place.lat, lng: place.lng }} timezone={place.community.timezone} submitLabel="Save changes" onsubmit={save} onsuggest={suggest} disabled={busy.now} />
+		<PlaceEditor {place} {categories} {tags} ondone={edited} />
 	{:else if tabs.active === 'merge'}
 		<MergePanel placeId={place.id} communityId={place.communityId} name={place.name} />
 	{:else}
