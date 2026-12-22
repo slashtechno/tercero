@@ -27,7 +27,7 @@ import { z } from 'zod';
 
 const tasteFacts = topics.flatMap((t) => t.facts.filter((f) => f.opinion).map((f) => f.key));
 
-const INSTRUCTIONS = `Tercero lists places to work, read or meet. You help a moderator check and add places.
+const INSTRUCTIONS = `Tercero lists third places: cafés, libraries, parks and others where people spend time outside home and work. You help a moderator check and add places.
 Wrong information is worse than none. Suggest only what a source you have read says, and leave out what you did not find.
 Good sources are the place's own website and OpenStreetMap. Never estimate a location.
 Do not suggest these facts, which are a matter of taste: ${tasteFacts.join(', ')}.

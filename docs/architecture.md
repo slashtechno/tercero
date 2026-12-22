@@ -98,7 +98,7 @@ Each term names one thing.
 | Term | Meaning |
 |---|---|
 | community | A city or region with a map centre, radius and time zone. Places belong to one. It has no permissions. |
-| place | One third place (café, library, park, trail). Has a category, facts, hours, photos and a status. |
+| place | One third place (café, library, park, trail): somewhere people spend time that is not home or work. On screen, "third place" says what the app is about, and "place" is one of them. Has a category, facts, hours, photos and a status. |
 | fact | One statement about a place that is true, false or unknown (Wi-Fi, street parking). Defined once in `registries/fact-defs.ts`. |
 | registry | A typed list in `packages/shared/src/registries` that other code derives from (facts, categories, roles, notification kinds). |
 | suggestion | A proposed change, from a member, a moderator who wants a second look, or an AI app: a new place, an update, or a closed report. Applied only when a moderator approves. |

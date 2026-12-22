@@ -6,7 +6,7 @@
 export const brand = {
 	name: 'Tercero',
 	slug: 'tercero',
-	tagline: 'Find your third space',
+	tagline: 'Find your third place',
 	description:
-		'Cafés, libraries and parks near you, with their hours, Wi-Fi and outlets, kept up to date by the people who go there.',
+		'Third places near you: cafés, libraries and parks, with their hours, Wi-Fi and outlets, kept up to date by the people who go there.',
 } as const;

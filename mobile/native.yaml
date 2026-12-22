@@ -10,7 +10,7 @@ platforms:
           - replace: false
             entries:
               # Permission prompt texts. iOS shows them to the user, and crashes if one is missing.
-              - NSLocationWhenInUseUsageDescription: Tercero uses your location to show the nearest community and sort places by distance.
+              - NSLocationWhenInUseUsageDescription: Tercero uses your location to show the nearest city and sort places by distance.
               - NSCameraUsageDescription: Take a photo of a place to add it to Tercero.
               - NSPhotoLibraryUsageDescription: Choose a photo of a place to add it to Tercero.
               # tercero:// links open the app (handled in apps/web/src/lib/platform/native-shell.ts).

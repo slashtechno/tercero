@@ -43,7 +43,7 @@ function looksSame(a: Spot, b: Spot) {
 	return km < 0.05 || (km < 0.5 && plainName(a.name) === plainName(b.name));
 }
 
-/** Listed places (open or closed, not archived) that look like the same venue as a new one, nearest first. */
+/** Listed places (open or closed, not archived) that look like the same place as a new one, nearest first. */
 export async function findLikelyDuplicates(ctx: Ctx, communityId: string, details: Spot) {
 	const nearby = await ctx.repos.places.nearby(communityId, details.location, 0.5);
 	return nearby

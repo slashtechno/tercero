@@ -1,6 +1,7 @@
 <script lang="ts">
 // The first page for a new visitor, and for anyone whose city we do not know: what the app is for, which city to open,
 // and a few real places to show what is in it.
+import { brand } from '@tercero/shared';
 import { invalidateAll } from '$app/navigation';
 import CityLink from '$features/communities/CityLink.svelte';
 import { nearMe } from '$features/map/near-me.svelte.ts';
@@ -25,8 +26,8 @@ const locate = () => locating.run(() => nearMe(communities ?? []));
 	<div>
 		<!-- The bar at the bottom of a phone has no room for the name. -->
 		<BrandLink class="mb-8 flex md:hidden" />
-		<h1 class="text-balance text-3xl font-semibold leading-tight tracking-tight sm:text-5xl">Find a place to work, read or meet</h1>
-		<p class="mt-4 max-w-prose text-ink-muted sm:text-lg">Cafés, libraries and parks where you can stay a while, with the hours, Wi-Fi and outlets. The people who go there keep it up to date.</p>
+		<h1 class="text-balance text-3xl font-semibold leading-tight tracking-tight sm:text-5xl">{brand.tagline}</h1>
+		<p class="mt-4 max-w-prose text-ink-muted sm:text-lg">Somewhere to spend time that isn't home or work: a café, a library, a park. See the hours, Wi-Fi and outlets before you go, kept up to date by the people who go there.</p>
 
 		<div class="mt-8">
 			{#if !communities}
