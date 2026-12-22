@@ -48,10 +48,22 @@ sw.addEventListener('fetch', (event) => {
 					}
 					return res;
 				})
-				.catch(async () => (await caches.match(event.request)) ?? offlinePage()),
+				.catch(
+					async () =>
+						(url.pathname === '/' ? await lastCity() : undefined) ??
+						(await caches.match(event.request)) ??
+						offlinePage(),
+				),
 		);
 	}
 });
+
+/** Online, the server sends `/` to the last city. Offline, this does: to the city page saved last. */
+async function lastCity() {
+	const saved = await (await caches.open(PAGES)).keys();
+	const city = saved.findLast((page) => /^\/c\/[^/]+$/.test(new URL(page.url).pathname));
+	return city && Response.redirect(city.url);
+}
 
 /** Shown for pages never opened online: better than the browser's own error screen. */
 function offlinePage() {
