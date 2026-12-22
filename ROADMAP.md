@@ -59,7 +59,7 @@ What to build next, and why people would use the app because of it. Not a change
 - Screen-reader labels: photo descriptions in the gallery and viewer, and a name and announced results for the location map.
 - A Follow button on the community map page (today it is only on the About page, and signed-out visitors see none).
 - Dark theme contrast: separate text colours for links and danger so small text passes 4.5:1 (one brand colour cannot be both a button fill and link text).
-- Research pipeline: compare a place with public sources (its website, OpenStreetMap), flag what is clearly wrong and send the correction, with its sources, to the review queue as a suggestion. It never edits by itself. The same pipeline could draft places for a new community, alongside *Bulk place import*.
+- AI research pipeline: check places and new suggestions against public sources (the place's website, OpenStreetMap). Flag facts that are clearly wrong and low-quality content (adverts, vague or made-up details), and send a correction with its sources to the review queue as a suggestion. It never edits or rejects by itself. The same pipeline could draft places for a new community, alongside *Bulk place import*.
 
 ## Not doing
 - Per-community roles. One global role is a deliberate limit ([decisions](docs/decisions.md)).
