@@ -1,8 +1,6 @@
-// Prints every route with its tier. `bun run api:routes`. Docs reference this instead of listing routes.
+// Prints every route. `bun run api:routes`. Docs reference this instead of listing routes.
 import { app } from './app.ts';
 
-const rows = app.routes
-	.filter((r) => r.method !== 'ALL')
-	.map((r) => ({ tier: r.path.split('/')[1] ?? '', method: r.method, path: r.path }))
-	.sort((a, b) => a.path.localeCompare(b.path) || a.method.localeCompare(b.method));
-console.table(rows);
+// Hono lists a route once for each of its handlers (`validate` is one), so the Set drops the repeats.
+const routes = app.routes.filter((r) => r.method !== 'ALL').map((r) => `${r.path} ${r.method}`);
+for (const route of [...new Set(routes)].sort()) console.log(route);
