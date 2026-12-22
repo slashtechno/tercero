@@ -5,14 +5,14 @@ import type { StaffPlace } from '$lib/api/types.ts';
 import { Badge, TextLink } from '$ui';
 import FactList from './FactList.svelte';
 import HoursList from './HoursList.svelte';
-import LocationMap from './LocationMap.svelte';
+import StillMap from './StillMap.svelte';
 
 type Info = Pick<
 	StaffPlace,
 	'name' | 'description' | 'website' | 'phone' | 'hours' | 'attributes' | 'lat' | 'lng'
 > & {
 	tags: { slug: string; name: string }[];
-	category: { icon: string };
+	category: { slug: string; icon: string };
 	community: { timezone: string };
 };
 let {
@@ -36,7 +36,7 @@ const opening = $derived(openStatus(place.hours, new Date(), place.community.tim
 
 <FactList facts={place.attributes} {suggestHref} />
 
-<LocationMap at={{ lat: place.lat, lng: place.lng }} icon={place.category.icon} label="Map of {place.name}" />
+<StillMap pins={[place]} label="Map of {place.name}" />
 
 {#if website || place.phone}
 	<div class="flex flex-wrap gap-x-5 text-sm">

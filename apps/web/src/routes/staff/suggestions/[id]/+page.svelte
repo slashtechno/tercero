@@ -57,9 +57,8 @@ $effect(() => {
 const shown = $derived(
 	(change?.after ?? s?.appliedPayload ?? s?.payload ?? {}) as Record<string, unknown>,
 );
-const icon = $derived(
-	loaded.value?.categories.find((c) => c.slug === (shown.categorySlug ?? current?.categorySlug))
-		?.icon,
+const category = $derived(
+	loaded.value?.categories.find((c) => c.slug === (shown.categorySlug ?? current?.categorySlug)),
 );
 /** The form starts from the member's version, on top of the place as it is now. */
 const proposal = $derived(
@@ -128,14 +127,14 @@ function onkey(e: KeyboardEvent) {
 			</PlaceForm>
 		{:else}
 			{#if s.type === 'REPORT_CLOSED'}<Note>“{(s.payload as { reason: string }).reason}”</Note>
-			{:else}<PlaceDiff after={shown} before={change?.before ?? current} {categories} {tags} {icon} />{/if}
+			{:else}<PlaceDiff after={shown} before={change?.before ?? current} {categories} {tags} {category} />{/if}
 
 			{#if s.status !== 'PENDING'}
 				{#if s.reviewNote}<div><h2 class="mb-1.5 text-sm font-medium">Note to the member</h2><Note>“{s.reviewNote}”</Note></div>{/if}
 				{#if s.appliedPayload}
 					<div>
 						<h2 class="mb-1.5 text-sm font-medium">What the member sent</h2>
-						<PlaceDiff after={s.payload as Record<string, unknown>} {categories} {tags} {icon} />
+						<PlaceDiff after={s.payload as Record<string, unknown>} {categories} {tags} {category} />
 					</div>
 				{/if}
 			{/if}

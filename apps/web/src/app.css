@@ -6,12 +6,12 @@
  * Components reference these via Tailwind utilities (bg-surface, text-ink, …).
  */
 @theme {
-	--color-canvas: #f7f7f5;
+	--color-canvas: #f2f4f1;
 	--color-surface: #ffffff;
-	--color-surface-muted: #eeeeeb;
-	--color-ink: #1a1c1b;
-	--color-ink-muted: #5a605c;
-	--color-line: #dfe0dc;
+	--color-surface-muted: #e7ece7;
+	--color-ink: #12261f;
+	--color-ink-muted: #55655e;
+	--color-line: #d5dcd6;
 	--color-brand: #2f6f5e;
 	--color-brand-strong: #1f4d40;
 	--color-brand-soft: #dcebe5;
@@ -33,10 +33,10 @@
 	/* New text in a change; removed text uses the danger colours. */
 	--color-added-ink: #166534;
 	--color-added-soft: #dcfce7;
-	/* Two radii: `rounded-control` for buttons, fields and tiles, `rounded-card` for boxes. Only avatars, map controls and
-	   dots are round. */
-	--radius-control: 0.375rem;
-	--radius-card: 0.5rem;
+	/* Two radii: `rounded-control` for buttons, fields and tiles, `rounded-card` for boxes. Filter
+	   chips, avatars, map controls and dots are round. */
+	--radius-control: 0.625rem;
+	--radius-card: 0.875rem;
 	--font-sans: 'Atkinson Hyperlegible Next Variable', ui-sans-serif, system-ui, sans-serif;
 }
 
@@ -53,12 +53,12 @@
 	}
 }
 :root[data-theme='dark'] {
-	--color-canvas: #111312;
-	--color-surface: #1a1c1b;
-	--color-surface-muted: #262927;
-	--color-ink: #ececea;
-	--color-ink-muted: #a3a9a5;
-	--color-line: #323634;
+	--color-canvas: #0f1714;
+	--color-surface: #17211d;
+	--color-surface-muted: #202c27;
+	--color-ink: #e6eee9;
+	--color-ink-muted: #9db0a7;
+	--color-line: #2c3a34;
 	--color-brand: #2a7a66;
 	--color-brand-strong: #236857;
 	--color-brand-soft: #173329;

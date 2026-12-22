@@ -38,7 +38,7 @@ export const leafletMap: MapProvider = async (el, options) => {
 		iconCreateFunction: (cluster) =>
 			L.divIcon({
 				className: '',
-				html: `<span class="flex size-9 items-center justify-center rounded-full border-2 border-white bg-brand text-sm font-semibold text-white shadow-md">${cluster.getChildCount()}</span>`,
+				html: `<span class="flex size-9 items-center justify-center rounded-full border-2 border-surface bg-ink text-sm font-semibold text-canvas shadow-md">${cluster.getChildCount()}</span>`,
 				iconSize: [36, 36],
 			}),
 	}).addTo(map);

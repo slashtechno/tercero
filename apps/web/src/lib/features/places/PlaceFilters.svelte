@@ -4,7 +4,7 @@
 import { quickFacts } from '@tercero/shared';
 import type { FilterOptions } from '$lib/api/types.ts';
 import { plural } from '$lib/format/text.ts';
-import { Button, Chip, Icon, ScrollRow, Sheet } from '$ui';
+import { Button, Chip, categoryColor, Icon, ScrollRow, Sheet } from '$ui';
 
 let {
 	offer,
@@ -46,7 +46,7 @@ let open = $state(false);
 {#snippet categoryChips()}
 	<!-- One category is no choice. -->
 	{#if offer.categories.length > 1 || category}
-		{#each offer.categories as c (c.slug)}<Chip active={category === c.slug} onclick={() => pick(c.slug)}>{c.name}</Chip>{/each}
+		{#each offer.categories as c (c.slug)}<Chip active={category === c.slug} onclick={() => pick(c.slug)}><span class="size-2.5 rounded-full" style="background:{categoryColor(c.slug)}"></span>{c.name}</Chip>{/each}
 	{/if}
 {/snippet}
 

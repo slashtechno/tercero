@@ -27,7 +27,7 @@ let {
 		<div class="flex items-center gap-3">
 			{@render lead?.()}
 			<div class="min-w-0">
-				<h1 class="truncate text-xl font-semibold tracking-tight">{title}</h1>
+				<h1 class="text-balance break-words text-2xl font-semibold leading-tight tracking-tight">{title}</h1>
 				{#if subtitle}<p class="mt-0.5 text-sm text-ink-muted">{subtitle}</p>{/if}
 			</div>
 		</div>

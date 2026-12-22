@@ -37,7 +37,7 @@ const distance = $derived(place.distanceKm == null ? null : distanceText(place.d
 	{#if cover && !coverBroken}
 		<SafeImage src={cover.url} alt="" class="size-14 shrink-0 rounded-control object-cover" loading="lazy" onfail={() => (coverBroken = true)} />
 	{:else}
-		<PlaceTile icon={place.category.icon} />
+		<PlaceTile category={place.category} />
 	{/if}
 	<span class="min-w-0 flex-1 text-sm">
 		<span class="flex items-baseline justify-between gap-3">

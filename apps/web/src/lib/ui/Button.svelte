@@ -36,8 +36,8 @@ const button = tv({
 		},
 		size: {
 			// Small only with a mouse: a finger needs 44px whatever the design says.
-			sm: 'min-h-11 px-3 py-1 pointer-fine:min-h-8 pointer-fine:px-2.5',
-			md: 'min-h-11 px-4 py-1.5 pointer-fine:min-h-9',
+			sm: 'min-h-11 px-3 py-1 pointer-fine:min-h-9',
+			md: 'min-h-11 px-4 py-1.5 pointer-fine:min-h-10',
 		},
 	},
 });

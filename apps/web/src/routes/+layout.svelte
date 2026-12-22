@@ -77,8 +77,8 @@ const onRejection = (e: PromiseRejectionEvent) => {
 
 // The landing page has its own header and footer, and no tab bar.
 const landing = $derived(page.url.pathname === '/' || page.url.pathname === '/welcome');
-// The map and list sit side by side on a wide screen. Every other page is one narrow column.
-const wide = $derived(page.route.id === '/map');
+// The map and a city put a list and a map side by side on a wide screen. Every other page is one narrow column.
+const wide = $derived(page.route.id === '/map' || page.route.id === '/c/[community]');
 
 const path = $derived(page.url.pathname);
 const under = (...roots: string[]) => roots.some((r) => path === r || path.startsWith(`${r}/`));

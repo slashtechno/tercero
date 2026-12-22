@@ -37,7 +37,7 @@ const summary = $derived(
 <Seo title={pageTitle(place.name, data.community.name)} description={summary} {path} image={place.images[0]?.url} schema={placeJsonLd(place, absoluteUrl(PUBLIC_WEB_ORIGIN, path))} />
 
 <PageHeader title={place.name} subtitle="{place.category.name}{place.address ? ` · ${place.address}` : ''}" back="/map" backLabel="Map">
-	{#snippet lead()}<PlaceTile icon={place.category.icon} size="lg" />{/snippet}
+	{#snippet lead()}<PlaceTile category={place.category} size="lg" />{/snippet}
 	{#snippet actions()}<FavoriteButton placeId={place.id} favorited={place.favorited} />{/snippet}
 </PageHeader>
 

@@ -6,6 +6,7 @@ export { default as Card } from './Card.svelte';
 export { default as Checkbox } from './Checkbox.svelte';
 export { default as Chip } from './Chip.svelte';
 export { default as ConfirmDialog } from './ConfirmDialog.svelte';
+export { categoryColor } from './categoryColor.ts';
 export { confirmAction } from './confirm.svelte.ts';
 export { default as EmptyState } from './EmptyState.svelte';
 export { default as FactChip } from './FactChip.svelte';

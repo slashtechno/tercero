@@ -111,7 +111,7 @@ $effect(() => {
 	states.clear();
 	view.setMarkers(
 		pins.map((p) => {
-			const props = $state({ icon: p.category.icon, selected: p.id === open });
+			const props = $state({ category: p.category, selected: p.id === open });
 			const element = document.createElement('div');
 			mounted.push(mount(MapPin, { target: element, props }));
 			states.set(p.id, props);
@@ -186,7 +186,7 @@ $effect(() => {
 						<PlaceCard place={preview} href={placeHref(selectedPin)} />
 					{:else}
 						<a href={placeHref(selectedPin)} class="flex min-h-16 items-center gap-3 px-3 py-2.5">
-							<PlaceTile icon={selectedPin.category.icon} />
+							<PlaceTile category={selectedPin.category} />
 							<span class="truncate font-medium">{selectedPin.name}</span>
 						</a>
 					{/if}

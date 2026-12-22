@@ -10,13 +10,13 @@ place holds, what readers see, and what else changes when a place changes.
   map there. *Show my location* moves it to the person, in any city, and the list is then ordered by distance from the person. On a phone the map fills the screen and `?view=list` swaps it
   for the list. From `lg` up both show side by side, and pointing at a row marks its pin. Filters offer only what would
   find something (`filterOptions`, `packages/core/src/places/filter-options.ts`).
-- **City** (`/c/:slug`): a page about one city: description, follow button, its places as a list, and a public feed of recent
-  changes. *Open on the map* sends the map there. This is the page people share and search engines list, so the server sends
+- **City** (`/c/:slug`): a page about one city: description, follow button, its places on a map and in a list, and a public feed of
+  recent changes. The map there is a still picture (`StillMap`); tapping it opens the real map at the city. This is the page people share and search engines list, so the server sends
   the places in the HTML. There is no current city: a city is something to read about, not a mode the app is in.
 - **Where the map opens:** `/map` opens where this browser last looked (`features/map/last-view.ts`), else on the last
   city, else on the city with the most places. Going to a place and back keeps the view and the open card (SvelteKit
   `snapshot`).
-- **Pins** (`PlaceMap`): each place is a pin with its category pictogram (`MapPin`). Close pins merge into numbered clusters
+- **Pins** (`PlaceMap`): each place is a pin with its category's pictogram and colour (`MapPin`, `categoryColor`). Close pins merge into numbered clusters
   (`leaflet.markercluster`, inside the Leaflet provider only). Tapping a pin opens a preview card; the map moves only when
   the card would cover the pin (`MapView.reveal`). The close button, Escape or a tap on empty map closes it. The base map
   is inverted in dark mode (`app.css`). Touch screens hide Leaflet's zoom buttons.
@@ -29,7 +29,7 @@ place holds, what readers see, and what else changes when a place changes.
 - **Add a place** (`/add`): needs only a location, a name and a category. Picking a search result fills in the address and
   the name. A listed place with a similar name near the pin shows as soon as both are known. Everything else is a row that
   opens to edit it. Changing a place uses the same form (`PlaceForm`). The pin decides the city, and with it the time zone of the hours. Outside every city the form says so and does not send.
-- **List row:** the category pictogram, the name, when it closes or opens next, up to three facts, and the distance.
+- **List row:** a photo, or a tile in the category's colour with its pictogram, the name, when it closes or opens next, up to three facts, and the distance.
 - **Place page:** what is known, one row per topic. It also has a still map with one pin, photos, hours,
   directions, share, favorite, *Suggest a change* and *Report closed*. Hours show grouped ("Mon–Fri 8 AM–6 PM"), with
   holiday exceptions.

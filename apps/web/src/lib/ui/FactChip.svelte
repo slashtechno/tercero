@@ -24,6 +24,6 @@ const look = {
 };
 </script>
 
-<button type="button" aria-label="{label}: {state}" class="inline-flex min-h-11 items-center gap-1.5 rounded-control border px-3 text-sm transition-colors pointer-fine:min-h-8 {look[state]}" onclick={() => onchange(next[state])}>
+<button type="button" aria-label="{label}: {state}" class="inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3.5 text-sm transition-colors pointer-fine:min-h-9 {look[state]}" onclick={() => onchange(next[state])}>
 	{#if state !== 'unknown'}<Icon name={state === 'yes' ? 'check' : 'x'} class="size-4 shrink-0" />{/if}{state === 'no' ? no : label}
 </button>

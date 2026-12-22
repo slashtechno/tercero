@@ -13,15 +13,15 @@ let {
 	after,
 	categories,
 	tags,
-	icon,
+	category,
 }: {
 	before?: Record<string, unknown> | null;
 	after: Record<string, unknown>;
 	/** To show names; a stored change holds slugs. */
 	categories: Category[];
 	tags: Tag[];
-	/** The category pictogram for the pin on the map. */
-	icon?: string;
+	/** The place's category, for the pin on the map. */
+	category?: { slug: string; icon: string };
 } = $props();
 const changes = $derived(toChanges(before, after, { categories, tags }));
 </script>
@@ -35,7 +35,7 @@ const changes = $derived(toChanges(before, after, { categories, tags }));
 				<dt class="text-ink-muted">{c.label}</dt>
 				<dd class="min-w-0 break-words">
 					{#if c.kind === 'hours'}<HoursDiff before={c.before} after={c.after} />
-					{:else if c.kind === 'pin'}<PinDiff before={c.before} after={c.after} {icon} />
+					{:else if c.kind === 'pin'}<PinDiff before={c.before} after={c.after} {category} />
 					{:else if c.kind === 'text'}<TextDiff before={c.before} after={c.after} />
 					{:else if c.kind === 'set'}
 						<span class="flex flex-wrap gap-1.5">

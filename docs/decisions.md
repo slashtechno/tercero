@@ -191,11 +191,13 @@ second one to undo it. *Places* now opens the last city, for everyone. The city 
 people look for it. *Saved* is a tab because it is the reason to come back. Buttons on the map have words, because an
 icon alone had to be tried to be understood. Filters that would find nothing are not offered, so an empty result is rare.
 
-## 0031 — Neutral surfaces, one accent <a id="0031"></a>
-Category colours, large corners and tinted cards competed with the map and with each other. Colour now means
-something: green for the main action, red and green for removed and added, amber for what needs attention. Categories are told
-apart by pictogram, which also works for people who do not see colour differences. A browser `confirm()` box could not say
-what a button does, so a question now names the action on its button.
+## 0031 — Colour where people browse, quiet where they compare <a id="0031"></a>
+For a while every screen was neutral grey with one green, so that a change under review stood out. On the map and in lists
+that made every place look the same, and the app felt like an admin tool. Each category now has its colour again, on
+its tile, its pin and its filter, always with the pictogram, because not everyone sees colour differences. In a review
+only the change itself has colour: red and green for removed and added, amber for what needs attention.
+
+A browser `confirm()` box could not say what a button does, so a question names the action on its button.
 
 ## 0032 — Reading needs no account, and one gate asks for one <a id="0032"></a>
 The Wi-Fi note was hidden from signed-out people. A café tells its password to anyone who asks, so hiding it only made the
