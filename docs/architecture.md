@@ -19,8 +19,6 @@ flowchart LR
   C --> S[StorageProvider<br/>none / local / S3]
   C --> N[EmailProvider<br/>log / Resend]
   A --> AU[AuthProvider<br/>dev / Clerk]
-  T[tools/triage<br/>batch, run by hand] --> C
-  T --> AI[DecisionProvider<br/>Ollama / Laya / Jev]
 ```
 
 ## Code view
@@ -34,13 +32,11 @@ flowchart LR
 | `packages/config` | Environment variable spec and the readVar/requireVar readers. |
 | `packages/core` | Business rules: what approve, merge, upload and delete do. Called by the API and tools. |
 | `packages/db` | schema.prisma, migrations, seed and the repositories. The only place Prisma is called. |
-| `packages/decisions` | Decision-model seam for AI triage (System One protocol: Ollama, Laya, Jev). |
 | `packages/notify` | Email seam: log and Resend providers. |
 | `packages/shared` | Zod schemas, registries (amenities, categories, roles) and pure helpers such as hours. |
 | `packages/storage` | Photo storage seam: local disk and S3-compatible providers. |
 | `tools/db-doctor` | Consistency report for the database, with safe repairs. |
 | `tools/docs-gen` | Writes the parts of the docs that code declares and checks doc paths. |
-| `tools/triage` | Batch AI triage: rules, decision model, policy, auto-apply. |
 <!-- /gen -->
 
 ## Rules the structure follows
@@ -48,7 +44,7 @@ flowchart LR
   core function and shape the response.
 - **Only `packages/db` calls Prisma.** Core uses repositories.
 - **`packages/shared` does no I/O.** It holds schemas, registries and pure helpers, so the web and the API both import it.
-- **Seams hold vendors.** `auth`, `storage`, `notify` and `decisions` each have `providers/` (one file per vendor) and a
+- **Seams hold vendors.** `auth`, `storage` and `notify` each have `providers/` (one file per vendor) and a
   `factory.ts` that picks one from config. Vendor SDKs are imported only inside `providers/`. The map on the web
   (`lib/map`) and web sign-in (`lib/auth/providers`) follow the same shape. <a id="seams"></a>
 - **The API has four prefixes and no others.** See [roles-and-auth](roles-and-auth.md#how-access-is-enforced).
@@ -98,15 +94,15 @@ Each term names one thing.
 | Term | Meaning |
 |---|---|
 | community | A city or region with a map centre, radius and time zone. Places belong to one. It has no permissions. |
-| place | One third place (café, library, park, trail). Has a category, amenities, hours, photos and a status. |
-| amenity | One detail field on a place (Wi-Fi, restrooms, parking). Defined once in `registries/amenity-defs.ts`. |
-| registry | A typed list in `packages/shared/src/registries` that other code derives from (amenities, categories, roles, notification kinds). |
+| place | One third place (café, library, park, trail). Has a category, facts, hours, photos and a status. |
+| fact | One statement about a place that is true, false or unknown (Wi-Fi, street parking). Defined once in `registries/fact-defs.ts`. |
+| registry | A typed list in `packages/shared/src/registries` that other code derives from (facts, categories, roles, notification kinds). |
 | suggestion | A member's proposed change: a new place, an update, or a closed report. Applied only when a moderator approves. |
 | review | A moderator's decision on a suggestion or a photo. |
-| triage | The optional batch that recommends a review decision. See [ai-triage](ai-triage.md). |
+| check | Something a reviewer should know before deciding. See [suggestions-and-review](suggestions-and-review.md#before-you-decide). |
 | check-in | A member's "still accurate" confirmation of a place. Refreshes `verifiedAt`. |
 | merge | Staff move a duplicate place into another. The duplicate is archived and final. |
 | principal | The signed-in caller on one request: `{ userId, role }`. |
 | tier | One of the four route prefixes: `/public`, `/me`, `/staff`, `/admin`. |
-| seam | A typed interface with swappable `providers/` (auth, storage, notify, decisions, map). |
+| seam | A typed interface with swappable `providers/` (auth, storage, notify, map). |
 | provider | One implementation behind a seam, for example `s3` for storage. |

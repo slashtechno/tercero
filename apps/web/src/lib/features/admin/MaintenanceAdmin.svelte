@@ -3,10 +3,10 @@
 // and that nothing in the app can prevent. Checks are read-only; deleting a finding is the normal single delete.
 import { api, unwrap } from '$lib/api/client.ts';
 import type { MissingPhoto, OrphanAccount, OrphanFile } from '$lib/api/types.ts';
+import { fullName } from './full-name.ts';
 import MaintenanceCheck from './MaintenanceCheck.svelte';
 
-const accountLabel = (u: OrphanAccount) =>
-	`${[u.firstName, u.lastName].filter(Boolean).join(' ') || u.displayName}${u.email ? ` · ${u.email}` : ''}`;
+const accountLabel = (u: OrphanAccount) => `${fullName(u)}${u.email ? ` · ${u.email}` : ''}`;
 const fileLabel = (f: OrphanFile) => `${f.id} · ${Math.max(1, Math.round(f.bytes / 1024))} KB`;
 const photoLabel = (p: MissingPhoto) => `Photo of ${p.place.name} (${p.status.toLowerCase()})`;
 </script>

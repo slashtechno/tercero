@@ -18,8 +18,8 @@
 - **Humans maintain this without AI.** Boring, explicit code over clever abstractions. If a change needs a
   paragraph to explain, restructure it or put the paragraph in the relevant `docs/` topic file.
 - **Sources of truth are code, not prose.** Schema → `schema.prisma`; lists → `packages/shared/src/registries`;
-  roles → `registries/roles.ts` + `packages/authz/src/policy.ts`; env vars → `packages/config/src/spec.ts`; triage thresholds →
-  `tools/triage/src/policy.ts`. Never restate these in docs or UI; derive or generate (`bun run docs:generate`).
+  roles → `registries/roles.ts` + `packages/authz/src/policy.ts`; env vars → `packages/config/src/spec.ts`; what a reviewer is warned about →
+  `packages/core/src/suggestions/checks.ts`. Never restate these in docs or UI; derive or generate (`bun run docs:generate`).
 - **Docs answer questions.** Name a page after what a reader asks ("how does email work?"), not after a module. Extend the
   matching `docs/` page first; add a page only for a new question, and add it to the README table. No per-module READMEs,
   no ADR files (use `docs/decisions.md`). Describe what the user sees, how the code works, and what else it affects. Do not justify choices (that is `docs/decisions.md`). Write what a thing is, what it does and what breaks, for a reader about to change the code. If a flow needs paragraphs to explain, simplify the code first, then document what is left. Do not write change summaries (git is the changelog). Never restate a fact that code declares; name the constant or link the file. `docs:check` fails on a doc path that does not exist.
@@ -31,14 +31,14 @@
   (decisions 0008) — don't reintroduce them. Business rules go in `packages/core`, never in handlers.
 - **Intentional CRUD.** Every operation is a row in the matrix in `docs/api.md`; add the row with the endpoint. No raw
   SQL endpoints, no bulk deletes; deleting referenced taxonomy/communities returns 409; orphans are prevented by FK `onDelete`.
-- **Modular by default.** Every outside service (storage, auth, email, AI, map tiles, backups, hosting) sits behind
+- **Modular by default.** Every outside service (storage, auth, email, map tiles, backups, hosting) sits behind
   a typed interface in its own package or file. Callers import the interface, never a vendor. To add a vendor:
   write one file in `providers/`, add one `case` in the factory, add its variables to `packages/config/src/spec.ts`.
   To change the interface, change the type first: the compiler then lists every provider and caller to update.
   A change of stack must never need an edit in every caller. If it does, the seam is wrong: fix the seam.
 - **Degrade, do not crash.** When an outside service is down, the app keeps working with less. Photos missing:
   show the category tile. Storage down: uploads return a clear 503 message. Never let one vendor outage break a page.
-- **Seams stay clean.** Vendor SDKs (Clerk, aws4fetch, Ollama…) are imported only inside `providers/` folders.
+- **Seams stay clean.** Vendor SDKs (Clerk, aws4fetch…) are imported only inside `providers/` folders.
 - **Web data flow.** SvelteKit `load` → Hono RPC client (`unwrap()`); never `+page.server.ts` or form actions
   (absent in the Capacitor build). Authed areas set `ssr = false`. Repeated Tailwind → a `$ui` component.
 - **Done means:** `bun run check` passes (docs:check + typecheck incl. web svelte-check + lint + tests),

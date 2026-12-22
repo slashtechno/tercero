@@ -1,10 +1,5 @@
-/**
- * Icon names. Registries (amenities, categories) and the admin icon picker use these names; the API checks
- * category icons against this list. The web app maps each name to a Lucide icon in `apps/web/src/lib/ui/icons.ts`,
- * and the compiler fails there when a name has no icon. Add the name here first.
- */
-export const iconNames = [
-	'filter',
+/** Things a place can be or have. The category icon picker offers only these. */
+export const pictogramNames = [
 	'mountain',
 	'bike',
 	'car',
@@ -23,30 +18,8 @@ export const iconNames = [
 	'pin',
 	'heart',
 	'map',
-	'list',
-	'plus',
-	'user',
-	'shield',
 	'camera',
-	'check',
-	'x',
-	'share',
-	'directions',
-	'locate',
-	'smartphone',
-	'bell',
-	'flag',
-	'check-circle',
-	'merge',
-	'download',
-	'history',
 	'trophy',
-	'activity',
-	'wifi-off',
-	'external',
-	'chevron-left',
-	'chevron-right',
-	'settings',
 	'coffee',
 	'book',
 	'tree',
@@ -59,6 +32,39 @@ export const iconNames = [
 	'ball',
 	'building',
 	'glass',
+] as const;
+
+/**
+ * Icon names. Registries (facts, categories) and the admin icon picker use these names; the API checks
+ * category icons against this list. The web app maps each name to a Lucide icon in `apps/web/src/lib/ui/icons.ts`,
+ * and the compiler fails there when a name has no icon. Add the name here first.
+ */
+export const iconNames = [
+	...pictogramNames,
+	// Interface symbols.
+	'filter',
+	'list',
+	'plus',
+	'user',
+	'shield',
+	'check',
+	'x',
+	'share',
+	'directions',
+	'locate',
+	'smartphone',
+	'bell',
+	'flag',
+	'check-circle',
+	'merge',
+	'download',
+	'history',
+	'activity',
+	'wifi-off',
+	'external',
+	'chevron-left',
+	'chevron-right',
+	'settings',
 	'arrow-left',
 	'arrow-right',
 	'spinner',

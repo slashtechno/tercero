@@ -18,7 +18,6 @@ erDiagram
   Community ||--o{ Suggestion : scopes
   Place o|--o{ Suggestion : targets
   User ||--o{ Suggestion : submits
-  Suggestion ||--o| TriageResult : has
   Place ||--o{ PlaceEvent : history
   Suggestion |o--o{ PlaceEvent : caused
   Place ||--o{ CheckIn : has
@@ -34,23 +33,24 @@ erDiagram
 | a community | Refused (409, with a count) while it has places or suggestions. |
 | a category | Refused while any place uses it. Re-categorize first. |
 | a user | Not removed. `core.deleteAccount` scrubs the row and deletes follows, favorites, check-ins and notifications. Content they made stays, shown under "Former member". |
-| a suggestion | Its triage result goes with it. Place history rows keep their data and lose the link. |
+| a suggestion | Place history rows keep their data and lose the link. |
 
 ## How the data behaves
 - **Users.** `User.id` is ours. `(authProvider, authSubject)` is the only link to the sign-in vendor, so no other table
   knows about Clerk. `firstName` and `lastName` are private. `displayName` is the public name. `publicCredit = false`
   hides a user from the activity feed.
-- **Amenities** are in `Place.attributes` (JSONB), checked against `amenity-defs.ts`. Adding an amenity needs no
-  migration. Filters compare JSON paths, which is fine at community scale. Add a GIN index above about 50,000 places.
+- **Facts** are in `Place.attributes` (JSONB), one flat object checked against `fact-defs.ts`: a fact's key holds true or
+  false, a topic's key holds its note, and a missing key means unknown. Adding one needs no migration. Filters compare JSON
+  paths, which is fine at community scale. Add a GIN index above about 50,000 places.
 - **Status.** A place is `PUBLISHED`, `CLOSED` or `ARCHIVED`. There is no draft: unpublished proposals are `Suggestion` rows.
 - **Suggestions.** `Suggestion.type` fixes the shape of `payload` (`suggestionInputSchema`). `applyPayload` in
-  `packages/core/src/suggestions/service.ts` has one `case` per type.
+  `packages/core/src/suggestions/service.ts` has one `case` per type. `appliedPayload` holds a moderator's corrected version;
+  null means it was applied as sent.
 - **Hours** are JSON (`weeklyHoursSchema`), read in `Community.timezone`. `null` means unknown. Open-now is computed in
   code (`isOpenAt`), not in SQL.
 - **Search.** `Place.searchVector` is a generated Postgres column. Prisma cannot declare one, so the migration is
   hand-edited. Do not change it without reading the migration.
-- **`verifiedAt`** is set by approved changes, staff edits and check-ins. **`trustScore`** counts approved suggestions
-  and gates triage auto-apply. Members never see it.
+- **`verifiedAt`** is set by approved changes, staff edits and check-ins.
 - **`RateLimitHit`** has no relations. It holds request counters and is written only by `rateLimitsRepo`. Rows are
   safe to delete.
 

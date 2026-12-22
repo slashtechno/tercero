@@ -1,61 +1,44 @@
 <script lang="ts">
+// Admin → Users: find a person. Everything about them, and every action, is on their own page.
 import { type Role, roleInfo, roles } from '@tercero/shared';
 import { api, unwrap } from '$lib/api/client.ts';
 import { debouncedReload, Paged } from '$lib/api/paged.svelte.ts';
 import type { AdminUser } from '$lib/api/types.ts';
-import { me } from '$lib/auth/me.svelte.ts';
-import { Button, Input, PagedList, Select, toasts } from '$ui';
-import UserDetail from './UserDetail.svelte';
+import { plural } from '$lib/format/text.ts';
+import { Badge, Icon, Input, PagedList, Select } from '$ui';
+import { fullName } from './full-name.ts';
 
 let q = $state('');
-let openId = $state<string | null>(null);
+let role = $state<Role | ''>('');
 const users = new Paged<AdminUser>((cursor) =>
-	unwrap(api.admin.users.$get({ query: { q: q || undefined, cursor } })),
+	unwrap(api.admin.users.$get({ query: { q: q || undefined, role: role || undefined, cursor } })),
 );
-$effect(() => debouncedReload(users, () => q));
+$effect(() => debouncedReload(users, () => `${role} ${q}`));
 
-async function setRole(u: AdminUser, role: Role, select: HTMLSelectElement) {
-	const self = u.id === me.principal?.userId ? '\n\nThis is your own account.' : '';
-	if (!confirm(`Make ${u.displayName} ${roleInfo[role].label}?\n\n${roleInfo[role].can}${self}`)) {
-		select.value = u.role;
-		return;
-	}
-	try {
-		await unwrap(api.admin.users[':id'].role.$patch({ param: { id: u.id }, json: { role } }));
-		u.role = role;
-		toasts.push('success', 'Role updated');
-	} catch (err) {
-		select.value = u.role; // e.g. the last-admin guard refused; show the role the user still has
-		throw err;
-	}
-}
-
-async function remove(u: AdminUser) {
-	const self = u.id === me.principal?.userId ? ' This is your own account.' : '';
-	if (
-		!confirm(
-			`Delete ${u.displayName}'s account?\n\n${u.deletedAt ? 'This account is already scrubbed. If nothing refers to it, the entry is removed for good.' : 'Their personal data is removed and they are signed out for good. Their contributions stay, credited to “Former member”.'}${self}`,
-		)
-	)
-		return;
-	await unwrap(api.admin.users[':id'].$delete({ param: { id: u.id } }));
-	await users.reload();
-	toasts.push('success', 'Account deleted');
-}
+const did = (u: AdminUser) =>
+	[
+		u._count.suggestions && plural(u._count.suggestions, 'suggestion'),
+		u._count.createdPlaces && plural(u._count.createdPlaces, 'place'),
+		u._count.images && plural(u._count.images, 'photo'),
+	]
+		.filter(Boolean)
+		.join(' · ') || 'No contributions';
 </script>
 
-<Input type="search" placeholder="Search users" bind:value={q} class="mb-3" />
+<div class="mb-3 flex gap-2">
+	<Input type="search" placeholder="Search by name or email" aria-label="Search users" bind:value={q} />
+	<Select bind:value={role} options={roles.map((r) => ({ value: r, label: roleInfo[r].label }))} placeholder="Any role" aria-label="Role" class="w-40 shrink-0" />
+</div>
 <PagedList list={users} divided empty={{ title: 'No matching users' }} errorTitle="Couldn't load users">
 	{#snippet row(u)}
-		<div class="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 p-3 text-sm">
-			<div class="min-w-0 flex-1 basis-48"><p class="truncate font-medium">{[u.firstName, u.lastName].filter(Boolean).join(' ') || u.displayName} <span class="font-normal text-ink-muted">· public: {u.displayName}{u.publicCredit ? '' : ' (anonymous)'}</span></p><p class="truncate text-xs text-ink-muted">{u.email ?? u.authSubject} · joined {u.createdAt.slice(0, 10)}{u.deletedAt ? ' · deleted' : ''}</p></div>
-			<div class="flex shrink-0 items-center gap-2">
-				<Select value={u.role} options={roles.map((r) => ({ value: r, label: roleInfo[r].label }))} class="w-36" onchange={(e) => setRole(u, e.currentTarget.value as Role, e.currentTarget)} />
-				<Button variant="secondary" size="sm" onclick={() => (openId = openId === u.id ? null : u.id)} aria-expanded={openId === u.id}>Details</Button>
-				<Button variant="danger" size="sm" onclick={() => remove(u)} aria-label="Delete {u.displayName}'s account">Delete</Button>
-			</div>
-		</div>
-		{#if openId === u.id}<UserDetail id={u.id} />{/if}
+		<a href="/admin/users/{u.id}" class="flex min-h-16 items-center gap-3 p-3 text-sm hover:bg-canvas">
+			<span class="min-w-0 flex-1">
+				<span class="block truncate font-medium">{fullName(u)}{#if u.email}{' '}<span class="font-normal text-ink-muted">· {u.email}</span>{/if}</span>
+				<span class="block truncate text-ink-muted">{did(u)}</span>
+			</span>
+			{#if u.deletedAt}<Badge>deleted</Badge>{:else if u.role !== 'MEMBER'}<Badge tone="brand">{roleInfo[u.role].label}</Badge>{/if}
+			<Icon name="chevron-right" class="size-5 shrink-0 text-ink-muted" />
+		</a>
 	{/snippet}
 </PagedList>
 <dl class="mt-4 space-y-1 text-xs text-ink-muted">

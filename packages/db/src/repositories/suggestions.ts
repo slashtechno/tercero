@@ -2,18 +2,20 @@ import type { SuggestionStatus, SuggestionType } from '@tercero/shared';
 import type { Db } from '../client.ts';
 import type { Prisma } from '../generated/client.ts';
 import { createdAtWindow, toDatePage } from './pagination.ts';
+import { person } from './person.ts';
 
-/** What a member sees of their own suggestions: no triage verdict (staff-only). */
+/** What a member sees of their own suggestions. */
 const memberInclude = {
 	community: { select: { id: true, slug: true, name: true } },
-	reviewedBy: { select: { id: true, displayName: true } },
+	reviewedBy: person,
 	place: { select: { id: true, name: true, slug: true } },
 } satisfies Prisma.SuggestionInclude;
 
 export const suggestionInclude = {
 	...memberInclude,
-	submittedBy: { select: { id: true, displayName: true, trustScore: true } },
-	triage: true,
+	/** The centre and time zone let a moderator open the suggestion in the place form. */
+	community: { select: { id: true, slug: true, name: true, lat: true, lng: true, timezone: true } },
+	submittedBy: person,
 } satisfies Prisma.SuggestionInclude;
 
 export function suggestionsRepo(db: Db) {
@@ -32,18 +34,31 @@ export function suggestionsRepo(db: Db) {
 		findById(id: string) {
 			return db.suggestion.findUnique({ where: { id }, include: suggestionInclude });
 		},
-		/** Moderation queue; `communityId` narrows it to one community (a filter, not a permission). */
+		/**
+		 * Suggestions for staff. Waiting ones come oldest first (a queue), everything else newest first (a record). The
+		 * ids narrow the list to one community, place, submitter or reviewer (filters, not permissions).
+		 */
 		async listQueue(q: {
 			communityId?: string;
-			status: SuggestionStatus;
+			placeId?: string;
+			submittedById?: string;
+			reviewedById?: string;
+			status: SuggestionStatus | 'ALL';
 			cursor?: string;
 			limit: number;
 		}) {
 			const rows = await db.suggestion.findMany({
-				...createdAtWindow<Prisma.SuggestionWhereInput>(q, 'asc', {
-					status: q.status,
-					...(q.communityId && { communityId: q.communityId }),
-				}),
+				...createdAtWindow<Prisma.SuggestionWhereInput>(
+					q,
+					q.status === 'PENDING' ? 'asc' : 'desc',
+					{
+						...(q.status !== 'ALL' && { status: q.status }),
+						...(q.communityId && { communityId: q.communityId }),
+						...(q.placeId && { placeId: q.placeId }),
+						...(q.submittedById && { submittedById: q.submittedById }),
+						...(q.reviewedById && { reviewedById: q.reviewedById }),
+					},
+				),
 				include: suggestionInclude,
 			});
 			return toDatePage(rows, q.limit);
@@ -58,14 +73,6 @@ export function suggestionsRepo(db: Db) {
 				include: memberInclude,
 			});
 			return toDatePage(rows, q.limit);
-		},
-		listUntriaged(limit: number) {
-			return db.suggestion.findMany({
-				where: { status: 'PENDING', triage: null },
-				include: suggestionInclude,
-				orderBy: { createdAt: 'asc' },
-				take: limit,
-			});
 		},
 		/**
 		 * Moves a PENDING suggestion to its decision in one conditional write. Returns false when it was no longer
@@ -88,8 +95,12 @@ export function suggestionsRepo(db: Db) {
 				data: { status: 'PENDING', reviewedById: null, reviewNote: '', reviewedAt: null },
 			});
 		},
-		setPlace(id: string, placeId: string) {
-			return db.suggestion.update({ where: { id }, data: { placeId } });
+		/** After an approval: the place it created or changed, and the moderator's version when they corrected it. */
+		recordApplied(
+			id: string,
+			data: { placeId: string | null; appliedPayload?: Prisma.InputJsonValue },
+		) {
+			return db.suggestion.update({ where: { id }, data });
 		},
 		/** Conditional like claimForReview: false when it was no longer pending. */
 		async withdraw(id: string) {
@@ -99,32 +110,35 @@ export function suggestionsRepo(db: Db) {
 			});
 			return count === 1;
 		},
-		upsertTriage(
-			suggestionId: string,
-			data: {
-				provider: string;
-				model: string;
-				verdict: Prisma.InputJsonValue;
-				recommendation: 'APPROVE' | 'REJECT' | 'REVIEW';
-				confidence: number;
-				autoApplied: boolean;
-			},
-		) {
-			return db.triageResult.upsert({
-				where: { suggestionId },
-				create: { suggestionId, ...data },
-				update: { ...data, ranAt: new Date() },
+		/** How a member's suggestions were decided so far. */
+		async recordOf(submittedById: string) {
+			const rows = await db.suggestion.groupBy({
+				by: ['status'],
+				where: { submittedById, status: { in: ['APPROVED', 'REJECTED'] } },
+				_count: true,
 			});
+			const count = (status: SuggestionStatus) =>
+				rows.find((r) => r.status === status)?._count ?? 0;
+			return { approved: count('APPROVED'), rejected: count('REJECTED') };
 		},
-		/** Human decisions paired with triage verdicts → training labels. */
-		listReviewedWithTriage(since: Date) {
+		/** Other waiting suggestions of one type: for one place, or for new places in one community. Oldest first. */
+		listOtherPending(q: {
+			id: string;
+			type: SuggestionType;
+			communityId: string;
+			placeId: string | null;
+		}) {
 			return db.suggestion.findMany({
 				where: {
-					status: { in: ['APPROVED', 'REJECTED'] },
-					reviewedAt: { gte: since },
-					triage: { isNot: null },
+					id: { not: q.id },
+					status: 'PENDING',
+					type: q.type,
+					communityId: q.communityId,
+					placeId: q.placeId,
 				},
-				include: { triage: true },
+				select: { id: true, payload: true },
+				orderBy: { createdAt: 'asc' },
+				take: 200,
 			});
 		},
 	};

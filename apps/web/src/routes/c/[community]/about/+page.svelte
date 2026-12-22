@@ -1,10 +1,12 @@
 <script lang="ts">
+import { hasRole } from '@tercero/authz';
 import ActivityFeed from '$features/communities/ActivityFeed.svelte';
 import FollowButton from '$features/communities/FollowButton.svelte';
+import { me } from '$lib/auth/me.svelte.ts';
 import { plural } from '$lib/format/text.ts';
 import Seo from '$lib/seo/Seo.svelte';
 import { pageTitle } from '$lib/seo/site.ts';
-import { Card, Icon } from '$ui';
+import { Button, Card, Icon } from '$ui';
 
 const { data } = $props();
 const c = $derived(data.community);
@@ -18,7 +20,10 @@ const c = $derived(data.community);
 	<p class="mt-1 text-sm text-ink-muted">{plural(c.stats.places, 'place')} · {plural(c.stats.followers, 'follower')}</p>
 	{#if c.description}<p class="mt-3 text-[15px] leading-relaxed">{c.description}</p>{/if}
 	<p class="mt-3 text-xs text-ink-muted">Places and details come from community members and may be out of date.</p>
-	<div class="mt-4"><FollowButton communityId={c.id} /></div>
+	<div class="mt-4 flex flex-wrap gap-2">
+		<FollowButton communityId={c.id} />
+		{#if hasRole(me.principal, 'MODERATOR')}<Button size="sm" variant="secondary" href="/staff?communityId={c.id}">Review queue</Button>{/if}
+	</div>
 </Card>
 
 <section>

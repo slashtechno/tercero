@@ -1,4 +1,12 @@
-import { amenities, formatIntervals, parseHours, weekdayLabels, weekdays } from '@tercero/shared';
+import {
+	factKeys,
+	factText,
+	formatIntervals,
+	parseFacts,
+	parseHours,
+	weekdayLabels,
+	weekdays,
+} from '@tercero/shared';
 import Papa from 'papaparse';
 
 type Row = {
@@ -26,11 +34,10 @@ function hoursText(raw: unknown) {
 }
 
 /**
- * Staff CSV export: catalog data only (no user data), one column per amenity from the registry. `escapeFormulae`
+ * Staff CSV export: catalog data only (no user data), one column per fact and note from the registry. `escapeFormulae`
  * prefixes a quote to text a spreadsheet would run as a formula (= + - @), so exported community text cannot execute.
  */
 export function placesCsv(rows: Row[]) {
-	const attr = (r: Row, key: string) => (r.attributes as Record<string, unknown> | null)?.[key];
 	const columns: { header: string; value: (r: Row) => unknown }[] = [
 		{ header: 'id', value: (r) => r.id },
 		{ header: 'slug', value: (r) => r.slug },
@@ -44,7 +51,10 @@ export function placesCsv(rows: Row[]) {
 		{ header: 'phone', value: (r) => r.phone },
 		{ header: 'tags', value: (r) => r.tags.map((t) => t.tag.slug).join(' ') },
 		{ header: 'hours', value: (r) => hoursText(r.hours) },
-		...amenities.map((a) => ({ header: a.key, value: (r: Row) => attr(r, a.key) })),
+		...factKeys.map(({ key }) => ({
+			header: key,
+			value: (r: Row) => factText(parseFacts(r.attributes)[key]),
+		})),
 		{ header: 'verified_at', value: (r) => r.verifiedAt?.toISOString() ?? '' },
 		{ header: 'created_at', value: (r) => r.createdAt.toISOString() },
 		{ header: 'description', value: (r) => r.description },

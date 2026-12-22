@@ -94,12 +94,12 @@ const addException = () => {
 						<div class="flex flex-wrap items-center gap-2">
 							<IntervalsEditor intervals={row.intervals} label={rowLabel(row)} closable={false} onchange={(v) => { rows[i] = { ...row, intervals: v }; commit(); }} />
 						</div>
-						<Button type="button" size="sm" variant="ghost" aria-label="Remove hours for {rowLabel(row)}" onclick={() => { rows = rows.filter((_, j) => j !== i); commit(); }}>Remove row</Button>
+						<Button size="sm" variant="ghost" aria-label="Remove hours for {rowLabel(row)}" onclick={() => { rows = rows.filter((_, j) => j !== i); commit(); }}>Remove row</Button>
 					</div>
 				{/each}
 				<p class="text-sm text-ink-muted">{closed.length ? `Closed: ${closed.map((d) => weekdayLabels[d]).join(', ')}` : 'Open every day'}</p>
 				{#if closed.length}
-					<Button type="button" size="sm" variant="secondary" onclick={addRow}>Add hours for other days</Button>
+					<Button size="sm" variant="secondary" onclick={addRow}>Add hours for other days</Button>
 				{/if}
 				<p class="text-xs text-ink-muted">A closing time before the opening time runs past midnight.</p>
 				<Section title="Special hours and holidays" status={value.exceptions.length ? plural(value.exceptions.length, 'date') : 'Optional'} open={value.exceptions.length > 0}>
@@ -110,7 +110,7 @@ const addException = () => {
 									<Input type="date" value={ex.from} min={todayYmd()} class="w-40 py-1.5" aria-label="First date of special hours" oninput={(e) => editException(i, { from: e.currentTarget.value, to: ex.to < e.currentTarget.value ? e.currentTarget.value : ex.to })} />
 									<span>–</span>
 									<Input type="date" value={ex.to} min={ex.from} class="w-40 py-1.5" aria-label="Last date of special hours" oninput={(e) => editException(i, { to: e.currentTarget.value })} />
-									<Button type="button" size="sm" variant="ghost" aria-label="Remove special hours {ex.from}" onclick={() => removeException(i)}>Remove</Button>
+									<Button size="sm" variant="ghost" aria-label="Remove special hours {ex.from}" onclick={() => removeException(i)}>Remove</Button>
 								</div>
 								<div class="flex flex-wrap items-center gap-2">
 									<IntervalsEditor intervals={ex.intervals} label="special hours {ex.from}" onchange={(v) => editException(i, { intervals: v })} />
@@ -120,7 +120,7 @@ const addException = () => {
 						{/each}
 						<p class="text-xs text-ink-muted">Special hours replace the weekly hours on these dates. If dates overlap, the one lower in the list wins.</p>
 						{#if value.exceptions.length < MAX_EXCEPTIONS}
-							<Button type="button" size="sm" variant="secondary" onclick={addException}>Add special hours</Button>
+							<Button size="sm" variant="secondary" onclick={addException}>Add special hours</Button>
 						{/if}
 					</div>
 				</Section>

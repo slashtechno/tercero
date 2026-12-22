@@ -25,7 +25,8 @@ onNavigate((nav) => {
 	return new Promise((resolve) => {
 		document.startViewTransition(async () => {
 			resolve();
-			await nav.complete;
+			// Rejects when a newer navigation replaces this one. Nothing failed: the newer one has its own crossfade.
+			await nav.complete.catch(() => {});
 		});
 	});
 });
@@ -81,7 +82,9 @@ const tabs = $derived([
 const isActive = (href: string) =>
 	href === '/explore' || href.startsWith('/c/')
 		? page.url.pathname === '/explore' || page.url.pathname.startsWith('/c/')
-		: page.url.pathname.startsWith(href);
+		: page.url.pathname.startsWith(href) ||
+			// Admin is reached from Staff and has no tab of its own.
+			(href === '/staff' && page.url.pathname.startsWith('/admin'));
 </script>
 
 <svelte:document onvisibilitychange={onVisible} />

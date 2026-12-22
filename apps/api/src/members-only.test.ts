@@ -1,12 +1,12 @@
 import { getDb } from '@tercero/db';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-// A members-only amenity (the Wi-Fi password) must not appear in any answer to an anonymous caller.
+// A members-only note (the Wi-Fi password) must not appear in any answer to an anonymous caller.
 const hasDb = Boolean(process.env.DATABASE_URL);
 process.env.AUTH_PROVIDER = 'dev';
 process.env.NODE_ENV = 'test';
 
-describe.skipIf(!hasDb)('members-only amenities', async () => {
+describe.skipIf(!hasDb)('members-only notes', async () => {
 	const { app } = await import('./app.ts');
 	const stamp = Date.now();
 	const user = `secret-member-${stamp}`;
@@ -27,7 +27,7 @@ describe.skipIf(!hasDb)('members-only amenities', async () => {
 				name: 'Test cafe',
 				lat: 0,
 				lng: 0,
-				attributes: { wifi: true, wifiPassword: 'hunter2' },
+				attributes: { wifi: true, work: 'hunter2' },
 			},
 		});
 	});
@@ -54,12 +54,12 @@ describe.skipIf(!hasDb)('members-only amenities', async () => {
 			expect(await res.text()).toContain('hunter2');
 		}
 	});
-	it('refuses to filter by a members-only or unknown field, so a guess cannot reveal the value', async () => {
+	it('refuses to filter by a note or an unknown fact, so a guess cannot reveal the value', async () => {
 		const list = `/public/communities/${slug}/places`;
-		for (const query of ['wifiPassword=hunter2', 'nosuchfield=true', 'wifi=maybe', 'price=bogus']) {
-			const res = await app.request(`${list}?amenity=${query}`);
+		for (const query of ['work', 'hunter2', 'nosuchfact']) {
+			const res = await app.request(`${list}?has=${query}`);
 			expect(res.status, query).toBe(400);
 		}
-		expect((await app.request(`${list}?amenity=wifi=true`)).status).toBe(200);
+		expect((await app.request(`${list}?has=wifi`)).status).toBe(200);
 	});
 });

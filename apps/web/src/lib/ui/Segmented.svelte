@@ -1,7 +1,7 @@
 <script lang="ts">
 // A few choices side by side; exactly one is selected (a radio group: the library handles arrow keys and focus).
 // An option with value '' is the "Unknown" choice and looks neutral.
-// `fill` (default) is a full-width bar, as in amenity fields where Unknown is the honest default. `pill` is a compact
+// `fill` (default) is a full-width bar. `pill` is a compact
 // toggle (list/map). `chips` is a scrolling row of pills (categories); an option's `dot` colour shows before its label.
 import { RadioGroup } from 'bits-ui';
 import Icon from './Icon.svelte';

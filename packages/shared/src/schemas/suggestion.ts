@@ -25,12 +25,24 @@ export const suggestionInputSchema = z.discriminatedUnion('type', [
 ]);
 export type SuggestionInput = z.infer<typeof suggestionInputSchema>;
 
-export const suggestionReviewSchema = z.object({
+/** One decision for many suggestions. */
+export const suggestionDecisionSchema = z.object({
 	decision: z.enum(['APPROVED', 'REJECTED']),
 	note: z.string().trim().max(500).default(''),
 });
 
+/**
+ * One suggestion's review. `payload` is the moderator's corrected version, applied instead of the member's; core checks
+ * it against the suggestion's type.
+ */
+export const suggestionReviewSchema = suggestionDecisionSchema.extend({
+	payload: z.record(z.string(), z.unknown()).optional(),
+});
+
 export const suggestionQueueQuerySchema = paginationSchema.extend({
 	communityId: idSchema.optional(),
-	status: z.enum(['PENDING', 'APPROVED', 'REJECTED', 'WITHDRAWN']).default('PENDING'),
+	placeId: idSchema.optional(),
+	submittedById: idSchema.optional(),
+	reviewedById: idSchema.optional(),
+	status: z.enum(['PENDING', 'APPROVED', 'REJECTED', 'WITHDRAWN', 'ALL']).default('PENDING'),
 });

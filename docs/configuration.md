@@ -71,14 +71,6 @@ Docker, set the same names in the platform.
 | `PUBLIC_BUILD_TARGET` | no | `vercel` | web, web-build | Runtime hint; `capacitor` turns SSR off. Defaults to `BUILD_TARGET`, so set only that. |
 | `BUILD_TARGET` | no | `vercel` | web-build | Adapter: `vercel`, `node` (Docker) or `capacitor` (static SPA for the native app). |
 
-### AI triage
-
-| Variable | Required | Default | Used by | Description |
-|---|---|---|---|---|
-| `DECISIONS_BASE_URL` | no | — | tools | Base URL of a System One decision server. Ollama 0.40.9+ works (`http://localhost:11434` after `ollama pull d3`); so do Laya and Jev (`https://api.typesafe.ai`). Unset = triage uses its rules only. |
-| `DECISIONS_API_KEY` | no | — (secret) | tools | Bearer token, if the decision server wants one (Jev does). Empty for a local Ollama. |
-| `DECISIONS_MODEL` | no | — | tools | Model name sent with each request (for Ollama, a decision model such as `d3`). Empty = the server default. |
-
 ### Backups
 
 | Variable | Required | Default | Used by | Description |

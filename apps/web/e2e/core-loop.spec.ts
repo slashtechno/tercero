@@ -14,17 +14,13 @@ const signIn = async (page: Page, name: string) => {
 	await expect(page).toHaveURL(/\/(explore|c\/[^/]+)$/);
 };
 
-test('suggest → approve → published', async ({ browser }) => {
+test('suggest → correct and approve → published', async ({ browser }) => {
 	const member = await (await browser.newContext()).newPage();
 	await signIn(member, `e2e-member-${stamp}-a`);
 	await member.goto('/c/demo/suggest');
 	await member.getByRole('textbox', { name: 'Name' }).fill(placeName);
 	await member.getByLabel('Category').selectOption({ label: 'Café' });
-	await member.getByText('Facilities').click();
-	await member
-		.getByRole('radiogroup', { name: 'Wi-Fi' })
-		.getByRole('radio', { name: 'Yes' })
-		.click();
+	await member.getByRole('button', { name: 'Wi-Fi: unknown' }).click();
 	// Weekly hours are rows of days; a day in no row is closed.
 	await member.getByText('Opening hours').click();
 	await member.getByRole('radio', { name: 'Set hours' }).click();
@@ -33,8 +29,8 @@ test('suggest → approve → published', async ({ browser }) => {
 	await expect(member.getByText('Closed: Sun')).toBeVisible();
 	await member.getByRole('button', { name: /Add another period/ }).click();
 	await expect(member.getByLabel(/opens/)).toHaveCount(2);
-	// The pin was left at the community centre, so the form asks to confirm it.
-	member.once('dialog', (d) => d.accept());
+	// The pin was left at the community centre, so the form asks to confirm it. A place listed nearby asks again.
+	member.on('dialog', (d) => d.accept());
 	await member.getByRole('button', { name: 'Submit for review' }).click();
 	await expect(member).toHaveURL('/c/demo');
 
@@ -42,8 +38,21 @@ test('suggest → approve → published', async ({ browser }) => {
 	await signIn(admin, 'e2e-admin');
 	await admin.goto('/staff');
 	await admin.getByRole('link', { name: new RegExp(placeName) }).click();
-	await admin.getByRole('button', { name: 'Approve & apply' }).click();
+	await admin.getByRole('button', { name: 'Edit first' }).click();
+	await admin.getByRole('button', { name: 'Edit address' }).click();
+	await admin.getByRole('textbox', { name: 'Address' }).fill('1 Corrected Street');
+	admin.on('dialog', (d) => d.accept());
+	await admin.getByRole('button', { name: 'Approve with changes' }).click();
 	await expect(admin).toHaveURL('/staff');
+
+	// The member sees that it was changed, and an admin finds it on the member's page.
+	await member.goto('/me?tab=suggestions');
+	await expect(member.getByText('approved with changes').first()).toBeVisible();
+	await admin.goto('/admin?tab=users');
+	await admin.getByRole('searchbox', { name: 'Search users' }).fill(`e2e-member-${stamp}-a`);
+	await admin.getByRole('link', { name: new RegExp(`e2e-member-${stamp}-a`) }).click();
+	await admin.getByRole('link', { name: new RegExp(placeName) }).click();
+	await expect(admin.getByText('1 Corrected Street')).toBeVisible();
 
 	await admin.goto('/c/demo');
 	await admin.getByRole('searchbox').fill(String(stamp));
@@ -61,7 +70,7 @@ test('staff add a place without review', async ({ page }) => {
 	await page.goto('/c/demo/suggest');
 	await page.getByRole('textbox', { name: 'Name' }).fill(`E2E Direct ${stamp}`);
 	await page.getByLabel('Category').selectOption({ label: 'Café' });
-	page.once('dialog', (d) => d.accept());
+	page.on('dialog', (d) => d.accept());
 	await page.getByRole('button', { name: 'Publish place' }).click();
 	await expect(page).toHaveURL(/\/c\/demo\/p\//);
 	await expect(page.getByRole('heading', { name: `E2E Direct ${stamp}` })).toBeVisible();

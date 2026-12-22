@@ -3,7 +3,10 @@ import type { Db } from '../client.ts';
 export function taxonomyRepo(db: Db) {
 	return {
 		listCategories() {
-			return db.category.findMany({ orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }] });
+			return db.category.findMany({
+				orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
+				include: { _count: { select: { places: true } } },
+			});
 		},
 		/** Only categories that have a published place in the community, each with its place count. */
 		async listCategoriesInCommunity(communityId: string) {

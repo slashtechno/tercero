@@ -1,5 +1,5 @@
 import type { Ctx } from '@tercero/core';
-import { hideMemberOnly, parseAmenities, parseHours, type WeeklyHours } from '@tercero/shared';
+import { hideMemberNotes, parseFacts, parseHours, type WeeklyHours } from '@tercero/shared';
 
 type ImageRow = { id: string; storageKey: string; alt: string; width: number; height: number };
 
@@ -14,8 +14,8 @@ export function serializeImage(ctx: Ctx, img: ImageRow) {
 }
 
 /**
- * Replaces storage keys with public URLs (the client never sees keys) and types the amenities and hours JSON.
- * Members-only amenities (such as the Wi-Fi password) leave out of the answer unless `signedIn` is true.
+ * Replaces storage keys with public URLs (the client never sees keys) and types the facts and hours JSON.
+ * Members-only notes (such as the Wi-Fi password) are left out unless `signedIn` is true.
  * Drops `createdById`: who added a place is credited only through the activity feed (which honors publicCredit).
  */
 export function serializePlace<
@@ -30,7 +30,7 @@ export function serializePlace<
 	const { images, tags, attributes, hours, createdById: _creator, ...rest } = place;
 	return {
 		...rest,
-		attributes: signedIn ? parseAmenities(attributes) : hideMemberOnly(parseAmenities(attributes)),
+		attributes: signedIn ? parseFacts(attributes) : hideMemberNotes(parseFacts(attributes)),
 		hours: parseHours(hours) as WeeklyHours | null,
 		// With storage off there are no image URLs to give out.
 		images: !ctx.storage.available ? [] : images.map((i) => serializeImage(ctx, i)),

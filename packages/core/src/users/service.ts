@@ -3,14 +3,26 @@ import type { Role } from '@tercero/shared';
 import type { Ctx } from '../context.ts';
 import { DomainError } from '../errors.ts';
 
+export async function userOr404(ctx: Ctx, id: string) {
+	const user = await ctx.repos.users.findById(id);
+	if (!user) throw new DomainError('NOT_FOUND', 'User not found');
+	return user;
+}
+
 /** Admin-only role change. Refuses to remove the last admin, which would lock everyone out of /admin. */
 export async function setUserRole(ctx: Ctx, userId: string, role: Role) {
-	const user = await ctx.repos.users.findById(userId);
-	if (!user) throw new DomainError('NOT_FOUND', 'User not found');
+	const user = await userOr404(ctx, userId);
 	if (user.deletedAt) throw new DomainError('CONFLICT', 'This account was deleted');
 	if (user.role === 'ADMIN' && role !== 'ADMIN' && (await ctx.repos.users.countAdmins()) <= 1)
 		throw new DomainError('CONFLICT', "Can't remove the last admin; make someone else admin first");
 	return ctx.repos.users.setRole(userId, role);
+}
+
+/** Admin-only change of someone's public name. A deleted account keeps "Former member". */
+export async function renameUser(ctx: Ctx, userId: string, displayName: string) {
+	const user = await userOr404(ctx, userId);
+	if (user.deletedAt) throw new DomainError('CONFLICT', 'This account was deleted');
+	return ctx.repos.users.updateProfile(userId, { displayName });
 }
 
 /** How long a copy of the vendor's email and names is trusted before the next request refreshes it. */
@@ -79,11 +91,15 @@ function withTimeout<T>(promise: Promise<T>): Promise<T> {
 	]);
 }
 
-/** What an admin sees about one account: the profile and a count of everything the account touched. */
+/** What an admin sees about one account: the profile, a count of everything the account touched, and how its
+ * suggestions were decided. */
 export async function userDetail(ctx: Ctx, userId: string) {
-	const user = await ctx.repos.users.findWithActivity(userId);
+	const [user, record] = await Promise.all([
+		ctx.repos.users.findWithActivity(userId),
+		ctx.repos.suggestions.recordOf(userId),
+	]);
 	if (!user) throw new DomainError('NOT_FOUND', 'User not found');
-	return user;
+	return { ...user, record };
 }
 
 /**
@@ -93,8 +109,7 @@ export async function userDetail(ctx: Ctx, userId: string) {
  * refers to it. A first delete always keeps the row: it stops a token that still works from creating a fresh account.
  */
 export async function deleteAccount(ctx: Ctx, userId: string) {
-	const user = await ctx.repos.users.findById(userId);
-	if (!user) throw new DomainError('NOT_FOUND', 'User not found');
+	const user = await userOr404(ctx, userId);
 	const alreadyDeleted = Boolean(user.deletedAt);
 	if (!alreadyDeleted) {
 		if (user.role === 'ADMIN' && (await ctx.repos.users.countAdmins()) <= 1)

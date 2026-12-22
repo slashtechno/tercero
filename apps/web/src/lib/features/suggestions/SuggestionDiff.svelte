@@ -1,18 +1,31 @@
 <script lang="ts">
-// Shows what a change does: current → proposed for touched fields. Used for suggestions and place history.
+// What a change does, field by field: old → new. Used for suggestions and place history. With `current`, fields that
+// already have the proposed value are left out, so only real changes show.
 import {
-	type Amenities,
-	amenities,
-	amenityValueLabel,
+	distanceKm,
+	type FactsPatch,
+	factKeys,
+	factText,
 	formatHours,
+	type LatLng,
 	parseHours,
 } from '@tercero/shared';
+import type { Category, Tag } from '$lib/api/types.ts';
+import { distanceText } from '$lib/format/distance.ts';
 import { Icon } from '$ui';
 
 let {
 	payload,
 	current,
-}: { payload: Record<string, unknown>; current?: Record<string, unknown> | null } = $props();
+	categories,
+	tags,
+}: {
+	payload: Record<string, unknown>;
+	current?: Record<string, unknown> | null;
+	/** To show names; a stored change holds slugs. */
+	categories: Category[];
+	tags: Tag[];
+} = $props();
 
 const labels: Record<string, string> = {
 	name: 'Name',
@@ -26,42 +39,70 @@ const labels: Record<string, string> = {
 	tagSlugs: 'Tags',
 	hours: 'Hours',
 };
+const NONE = 'not set';
 
-function fmt(key: string, v: unknown): string {
-	if (v === undefined || v === null || v === '') return '—';
-	if (key === 'location' && typeof v === 'object') {
-		const l = v as { lat: number; lng: number };
-		return `${l.lat.toFixed(5)}, ${l.lng.toFixed(5)}`;
+const nameOf = (list: { slug: string; name: string }[], slug: unknown) =>
+	list.find((x) => x.slug === slug)?.name ?? String(slug);
+
+function show(key: string, v: unknown): string {
+	if (v === undefined || v === null || v === '') return NONE;
+	switch (key) {
+		case 'location': {
+			const at = v as LatLng;
+			return `${at.lat.toFixed(5)}, ${at.lng.toFixed(5)}`;
+		}
+		case 'hours': {
+			const h = parseHours(v);
+			return h ? formatHours(h) : NONE;
+		}
+		case 'categorySlug':
+			return nameOf(categories, v);
+		case 'tagSlugs':
+			return (v as string[]).map((slug) => nameOf(tags, slug)).join(', ') || NONE;
+		default:
+			return String(v);
 	}
-	if (key === 'hours') {
-		const h = parseHours(v);
-		return h ? formatHours(h) : '—';
-	}
-	if (Array.isArray(v)) return v.join(', ') || '—';
-	return String(v);
 }
-const scalarKeys = $derived(Object.keys(payload).filter((k) => k !== 'attributes'));
-const proposedAttrs = $derived((payload.attributes as Amenities | undefined) ?? {});
-const currentAttrs = $derived((current?.attributes as Amenities | undefined) ?? {});
+
+type Row = { key: string; label: string; before?: string; after: string };
+const rows = $derived.by((): Row[] => {
+	const { attributes, ...fields } = payload;
+	const now = (current?.attributes ?? {}) as FactsPatch;
+	const next = (attributes ?? {}) as FactsPatch;
+	const all: Row[] = Object.keys(fields).map((key) => {
+		const label = labels[key] ?? key;
+		if (key === 'location' && current?.location) {
+			const km = distanceKm(current.location as LatLng, fields.location as LatLng);
+			return { key, label, before: 'pin', after: km ? `moved ${distanceText(km)}` : 'pin' };
+		}
+		return {
+			key,
+			label,
+			before: current ? show(key, current[key]) : undefined,
+			after: show(key, fields[key]),
+		};
+	});
+	for (const { key, label } of factKeys) {
+		if (!(key in next)) continue;
+		const before = current ? factText(now[key]) || NONE : undefined;
+		all.push({ key, label, before, after: factText(next[key]) || NONE });
+	}
+	return all.filter((r) => (r.before === undefined ? r.after !== NONE : r.before !== r.after));
+});
 </script>
 
-<dl class="divide-y divide-line rounded-card border border-line bg-surface text-sm">
-	{#each scalarKeys as k (k)}
-		<div class="grid grid-cols-3 gap-2 px-3 py-2">
-			<dt class="text-ink-muted">{labels[k] ?? k}</dt>
-			<dd class="col-span-2">
-				{#if current && k in current}<span class="text-ink-muted line-through">{fmt(k, current[k])}</span> <Icon name="arrow-right" class="inline size-3.5 text-ink-muted" /> {/if}
-				<span class="font-medium">{fmt(k, payload[k])}</span>
-			</dd>
-		</div>
-	{/each}
-	{#each amenities.filter((a) => a.key in proposedAttrs) as a (a.key)}
-		<div class="grid grid-cols-3 gap-2 px-3 py-2">
-			<dt class="text-ink-muted">{a.label}</dt>
-			<dd class="col-span-2">
-				{#if current}<span class="text-ink-muted line-through">{amenityValueLabel(a, currentAttrs[a.key]) ?? '—'}</span> <Icon name="arrow-right" class="inline size-3.5 text-ink-muted" /> {/if}
-				<span class="font-medium">{amenityValueLabel(a, proposedAttrs[a.key]) ?? '—'}</span>
-			</dd>
-		</div>
-	{/each}
-</dl>
+{#if rows.length === 0}
+	<p class="text-sm text-ink-muted">Nothing here differs from the place as it is now.</p>
+{:else}
+	<dl class="divide-y divide-line rounded-card border border-line bg-surface text-sm">
+		{#each rows as r (r.key)}
+			<div class="grid grid-cols-3 gap-2 px-3 py-2">
+				<dt class="text-ink-muted">{r.label}</dt>
+				<dd class="col-span-2 min-w-0 break-words">
+					{#if r.before !== undefined}<span class="text-ink-muted {r.before === NONE ? '' : 'line-through'}">{r.before}</span> <Icon name="arrow-right" class="inline size-3.5 text-ink-muted" /> {/if}
+					<span class="font-medium">{r.after}</span>
+				</dd>
+			</div>
+		{/each}
+	</dl>
+{/if}

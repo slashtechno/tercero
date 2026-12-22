@@ -21,6 +21,8 @@ export const notificationSchema = z.discriminatedUnion('kind', [
 			type: z.enum(suggestionTypes),
 			decision,
 			reviewNote: z.string(),
+			/** A moderator corrected it before approving. Rows from before this existed have no value. */
+			edited: z.boolean().default(false),
 		}),
 	}),
 	z.object({
@@ -41,7 +43,7 @@ export function renderNotification(n: NotificationInput): RenderedNotification {
 	switch (n.kind) {
 		case 'suggestion_reviewed':
 			return {
-				title: `Your suggestion was ${verdict}`,
+				title: `Your suggestion was ${verdict}${n.payload.edited ? ' with changes' : ''}`,
 				body: `${suggestionTypeLabels[n.payload.type]}: ${p.placeName}${n.payload.reviewNote ? `. Note: ${n.payload.reviewNote}` : ''}`,
 				path,
 			};

@@ -4,12 +4,11 @@ import {
 	type PlaceListQuery,
 	type PlaceStatus,
 	type PlaceTextField,
-	parseAmenityFilter,
 	parseLatLng,
 } from '@tercero/shared';
 import type { Db } from '../client.ts';
 import type { Prisma } from '../generated/client.ts';
-import { keyset, toPage } from './pagination.ts';
+import { createdAtWindow, keyset, toDatePage, toPage } from './pagination.ts';
 
 export const placeSummarySelect = {
 	id: true,
@@ -63,30 +62,29 @@ export function toPrefixTsQuery(q: string): string | null {
 		: null;
 }
 
-function amenityFilters(raw: PlaceListQuery['amenity']): Prisma.PlaceWhereInput[] {
-	const list = raw === undefined ? [] : Array.isArray(raw) ? raw : [raw];
-	return list.flatMap((entry) => {
-		const filter = parseAmenityFilter(entry);
-		return filter ? [{ attributes: { path: [filter.key], equals: filter.value } }] : [];
-	});
-}
+const mustHave = (has: PlaceListQuery['has']): Prisma.PlaceWhereInput[] =>
+	[has ?? []].flat().map((key) => ({ attributes: { path: [key], equals: true } }));
 
 /** The filters the database applies. `q` and `openNow` are applied by the caller (full-text ids, hours in memory). */
-type PlaceFilters = Pick<PlaceListQuery, 'category' | 'tag' | 'amenity' | 'near'>;
+type PlaceFilters = Pick<PlaceListQuery, 'category' | 'tag' | 'has' | 'near'>;
+
+/** `status` is PUBLISHED unless staff ask for another one. */
+export type ListOptions = { status?: PlaceStatus | 'ALL'; ids?: string[] };
 
 /** Filters shared by every list mode. `ids` restricts to full-text matches when a search is active. */
 /** `communityId` undefined lists every community (staff only). */
 function listWhere(
 	communityId: string | undefined,
 	q: PlaceFilters,
-	opts: { includeUnpublished?: boolean; ids?: string[] },
+	opts: ListOptions,
 	extra: Prisma.PlaceWhereInput[] = [],
 ): Prisma.PlaceWhereInput {
+	const { status = 'PUBLISHED' } = opts;
 	const near = q.near ? parseLatLng(q.near) : null;
 	const box = near ? boundingBox(near, 50) : null;
 	return {
 		...(communityId && { communityId }),
-		...(opts.includeUnpublished ? {} : { status: 'PUBLISHED' }),
+		...(status !== 'ALL' && { status }),
 		...(opts.ids && { id: { in: opts.ids } }),
 		...(q.category && { category: { slug: q.category } }),
 		...(q.tag && { tags: { some: { tag: { slug: q.tag } } } }),
@@ -94,11 +92,9 @@ function listWhere(
 			lat: { gte: box.minLat, lte: box.maxLat },
 			lng: { gte: box.minLng, lte: box.maxLng },
 		}),
-		AND: [...amenityFilters(q.amenity), ...extra],
+		AND: [...mustHave(q.has), ...extra],
 	};
 }
-
-export type ListOptions = { includeUnpublished?: boolean; ids?: string[] };
 
 export function placesRepo(db: Db) {
 	return {
@@ -239,6 +235,14 @@ export function placesRepo(db: Db) {
 				});
 			});
 		},
+		/** Every place one person added, in any status, newest first (admin user page). */
+		async listCreatedBy(userId: string, q: { cursor?: string; limit: number }) {
+			const rows = await db.place.findMany({
+				...createdAtWindow<Prisma.PlaceWhereInput>(q, 'desc', { createdById: userId }),
+				select: { ...placeSummarySelect, createdAt: true },
+			});
+			return toDatePage(rows, q.limit);
+		},
 		/** Rows for CSV export (staff). Includes unpublished places; the caller filters columns. */
 		exportRows(communityId: string) {
 			return db.place.findMany({
@@ -257,7 +261,7 @@ export function placesRepo(db: Db) {
 			return db.place.findMany({
 				where: {
 					communityId,
-					mergedIntoId: null,
+					status: { not: 'ARCHIVED' },
 					lat: { gte: box.minLat, lte: box.maxLat },
 					lng: { gte: box.minLng, lte: box.maxLng },
 				},

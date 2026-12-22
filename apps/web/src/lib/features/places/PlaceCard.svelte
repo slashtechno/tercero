@@ -1,6 +1,6 @@
 <script lang="ts">
 // One row in a place list: sign tile (or photo), name, and one line of facts that help decide.
-import { amenities, amenityValueLabel } from '@tercero/shared';
+import { quickFacts } from '@tercero/shared';
 import type { PlaceSummary } from '$lib/api/types.ts';
 import { distanceText } from '$lib/format/distance.ts';
 import { Icon, PlaceTile, SafeImage } from '$ui';
@@ -16,17 +16,8 @@ let {
 	showCommunity = false,
 }: { place: Place; href: string; showCommunity?: boolean } = $props();
 
-const priceDef = amenities.find((a) => a.key === 'price');
-/** At most three facts, with the same icons as the place page: the price, then the first "yes" fields marked `quick`. */
-const facts = $derived.by(() => {
-	const out: { label: string; icon: string }[] = [];
-	const price = priceDef && amenityValueLabel(priceDef, place.attributes.price);
-	if (priceDef && price) out.push({ label: price, icon: priceDef.icon });
-	for (const a of amenities)
-		if (out.length < 3 && a.kind === 'bool' && a.quick && place.attributes[a.key] === true)
-			out.push({ label: a.label, icon: a.icon });
-	return out;
-});
+/** At most three things it has. */
+const facts = $derived(quickFacts.filter((f) => place.attributes[f.key] === true).slice(0, 3));
 const cover = $derived(place.images[0]);
 // A photo that fails to load (storage down) falls back to the sign tile.
 let coverBroken = $state(false);
@@ -52,8 +43,8 @@ const distance = $derived(place.distanceKm == null ? null : distanceText(place.d
 			{:else if place.openNow === false}
 				<span>Closed</span>
 			{/if}
-			{#each facts as fact (fact.label)}<span class="inline-flex items-center gap-1"><Icon name={fact.icon} class="size-3.5 shrink-0" />{fact.label}</span>{/each}
+			{#each facts as f (f.key)}<span class="inline-flex items-center gap-1"><Icon name={f.quick ?? 'check'} class="size-3.5 shrink-0" />{f.label}</span>{/each}
 		</span>
-		<span class="block truncate text-sm text-ink-muted">{place.category.name}{#if showCommunity && place.community?.name} · {place.community.name}{/if}</span>
+		<span class="block truncate text-sm text-ink-muted">{place.category.name}{#if showCommunity && place.community?.name}{' · '}{place.community.name}{/if}</span>
 	</span>
 </a>

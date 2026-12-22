@@ -65,6 +65,6 @@ const form = createForm({
 	</div>
 	<div class="flex gap-2">
 		<Button type="submit" size="sm" loading={form.busy}>{submitLabel}</Button>
-		<Button type="button" size="sm" variant="ghost" onclick={oncancel}>Cancel</Button>
+		<Button size="sm" variant="ghost" onclick={oncancel}>Cancel</Button>
 	</div>
 </form>

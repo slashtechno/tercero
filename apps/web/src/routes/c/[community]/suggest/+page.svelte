@@ -7,6 +7,7 @@ import { staffApi } from '$features/staff/api.ts';
 import { api, unwrap } from '$lib/api/client.ts';
 import { SignInPrompt, session } from '$lib/auth';
 import { me } from '$lib/auth/me.svelte.ts';
+import { distanceText } from '$lib/format/distance.ts';
 import Seo from '$lib/seo/Seo.svelte';
 import { pageTitle } from '$lib/seo/site.ts';
 import { Field, Loading, PageHeader, Textarea, toasts } from '$ui';
@@ -16,9 +17,26 @@ let note = $state('');
 // Moderators and admins publish at once. Everyone else sends a suggestion.
 const publishNow = $derived(hasRole(me.principal, 'MODERATOR'));
 
-async function submit(details: Partial<PlaceDetails>) {
+/** Asks before adding a place that looks listed already. The check is a courtesy, so it never blocks when it fails. */
+async function isNew(details: PlaceDetails) {
+	const { lat, lng } = details.location;
+	const similar = await unwrap(
+		api.public.communities[':communitySlug']['similar-places'].$get({
+			param: { communitySlug: data.community.slug },
+			query: { name: details.name, lat: String(lat), lng: String(lng) },
+		}),
+	).catch(() => []);
+	const [closest] = similar;
+	if (!closest) return true;
+	return confirm(
+		`“${closest.name}” is already listed ${distanceText(closest.distanceKm)} from this pin. Is yours a different place?`,
+	);
+}
+
+async function submit(details: PlaceDetails) {
+	if (!(await isNew(details))) return;
 	if (publishNow) {
-		const place = await staffApi.createPlace(data.community.id, details as PlaceDetails);
+		const place = await staffApi.createPlace(data.community.id, details);
 		toasts.push('success', 'Published');
 		await goto(`/c/${data.community.slug}/p/${place.slug}`);
 		return;
@@ -28,7 +46,7 @@ async function submit(details: Partial<PlaceDetails>) {
 			json: {
 				type: 'NEW_PLACE',
 				communityId: data.community.id,
-				payload: details as PlaceDetails,
+				payload: details,
 				note,
 			},
 		}),

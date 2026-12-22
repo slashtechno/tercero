@@ -14,7 +14,7 @@ Users have internal ids; the only vendor link is `(authProvider, authSubject)`. 
 
 ## 0003 — Members change data only through suggestions <a id="0003"></a>
 Keeps the catalog trustworthy with tiny staff, gives one review surface for humans and AI, and every change is
-auditable. Growth is gated by review throughput; `trustScore` + triage auto-apply are the release valves.
+auditable. Growth is gated by review throughput; bulk review is the release valve (see [0028](#0028)).
 
 ## 0004 — Uploads pass through the API <a id="0004"></a>
 Browser resizes (≤ 2048 px WebP, ≤ 3 MB), API validates and calls `StorageProvider.put`. One client path for
@@ -89,13 +89,8 @@ that page through the records, one outside request per page of 100, and list wha
 then deletes each through the normal single-record delete. No automatic polling, no bulk-delete endpoint.
 
 ## 0016 — Amenity fields depend on each other, and some are for members only <a id="0016"></a>
-Amends the amenity registry. A field can have `requires: '<parent key>'`. The form shows it, and the API keeps it,
-only while the parent has a value. This covers restroom → gender-neutral and cleanliness, and parking → time limit →
-enforced. Categories are database rows that an admin can add, so no code depends on a category. A field with
-`visibility: 'members'` (the Wi-Fi password) leaves the answer for anonymous callers. `serializePlace` does this on the
-server, because a hidden form field still travels in the JSON. `quick: true` makes a yes/no field a filter chip.
-The old `cost` field became `price` (a level), `purchaseRequired`, and `localOwned`, because one field answered
-three questions. No data migration was needed: no real deploy existed, and unknown keys are ignored.
+Replaced by [0027](#0027). The members-only rule stays: the server removes the Wi-Fi note for signed-out callers, because
+a hidden form field still travels in the JSON.
 
 ## 0017 — Holiday and special hours are date ranges inside the hours JSON <a id="0017"></a>
 `Place.hours` has an `exceptions` list. Each item has `from`, `to` (local dates), `intervals` (empty = closed), and
@@ -168,3 +163,18 @@ A serverless instance forgets its counts, so an in-memory limiter only limits on
 already reads Postgres, so the counts go there too: no extra service, no extra variables, the same on every host. The
 cost is one write per request, and the limiter cannot shield Postgres itself (the Vercel Firewall does that). The store
 sits behind `apps/api/src/rate-limit/store.ts`, so a Redis or Valkey provider replaces it without touching a caller.
+
+## 0027 — What people know about a place is a flat list of facts, with a note per topic (replaces 0016) <a id="0027"></a>
+People answer with "yes, but": street parking, two hours; quiet before noon. Fields had four kinds, parents, exclusive
+options and extra fields for each "but", and every nuance needed new code. A fact is now true, false or unknown, so
+several can hold at once and nothing depends on anything else. The "but" goes in the topic's note. Price levels stay
+four plain facts: they are vague across kinds of place, but quick to answer, and the note can hold real prices. The list
+stays in code, not in the database: it changes rarely, and a typed file is easier to review than an admin screen.
+
+## 0028 — Review checks replace AI triage; the app has no AI <a id="0028"></a>
+The batch gave a verdict and a percentage that nobody could verify, and hid the facts behind it. It rejected on a keyword
+without a human, and applied edits for members whose `trustScore` only ever rose, so three easy approvals bought it. It
+also needed someone to run it. Now code states facts at the moment of review and only a person approves or rejects. A
+member's record is counted from their suggestions, so it can fall and can be opened. It informs the reviewer and unlocks
+nothing. A decision model that hinted at adverts and vague reports was tried and dropped: a reviewer sees both at a
+glance. The problem worth a model is wrong information, which needs research with sources (see *Later* in the roadmap).

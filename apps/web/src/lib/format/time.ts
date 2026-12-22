@@ -16,6 +16,8 @@ export function timeAgo(date: string | Date): string {
 	return 'just now';
 }
 
+export const formatDate = (date: string | Date) => new Date(date).toLocaleDateString();
+
 export function daysSince(date: string | Date): number {
 	return (Date.now() - new Date(date).getTime()) / 86_400_000;
 }

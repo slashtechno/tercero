@@ -1,3 +1,4 @@
+import { isFact } from '@tercero/shared';
 import { createApi, unwrap } from '$lib/api/client.ts';
 
 export async function load({ fetch, params, url, parent }) {
@@ -10,7 +11,8 @@ export async function load({ fetch, params, url, parent }) {
 		q: get('q'),
 		// A category that no longer exists (an old link) is ignored, so no filter hides results without showing.
 		category: categories.some((c) => c.slug === get('category')) ? get('category') : undefined,
-		amenity: url.searchParams.getAll('amenity'),
+		// Like the category: a filter that no longer exists is ignored, not an error page.
+		has: url.searchParams.getAll('has').filter(isFact),
 		openNow: get('openNow') === 'true' ? ('true' as const) : undefined,
 		near: get('near'),
 	};

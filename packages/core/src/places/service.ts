@@ -1,6 +1,8 @@
 import { type PlaceRow, Prisma } from '@tercero/db';
 import {
-	amenitiesSchema,
+	applyPlacePatch,
+	diffPlace,
+	factsSchema,
 	type PlaceDetails,
 	type PlacePatch,
 	type PlaceStatus,
@@ -13,18 +15,18 @@ import { communityOr404 } from '../communities/service.ts';
 import type { Ctx } from '../context.ts';
 import { DomainError } from '../errors.ts';
 import { assertMove } from '../transitions.ts';
-import { changedKeys, toDetails } from './details.ts';
+import { toDetails, valuesBefore } from './details.ts';
 import { type Actor, recordEvent } from './events.ts';
 
 /** Plain columns that need no lookup. */
-function scalarColumns(input: PlacePatch): Partial<PlaceRow> {
+function scalarColumns(input: Partial<PlaceDetails>): Partial<PlaceRow> {
 	const row: Partial<PlaceRow> = {};
 	for (const key of placeTextFields) if (input[key] !== undefined) row[key] = input[key];
 	if (input.location) {
 		row.lat = input.location.lat;
 		row.lng = input.location.lng;
 	}
-	if (input.attributes !== undefined) row.attributes = amenitiesSchema.parse(input.attributes);
+	if (input.attributes !== undefined) row.attributes = factsSchema.parse(input.attributes);
 	if (input.hours !== undefined)
 		row.hours =
 			input.hours === null ? Prisma.DbNull : pruneExceptions(weeklyHoursSchema.parse(input.hours));
@@ -32,7 +34,7 @@ function scalarColumns(input: PlacePatch): Partial<PlaceRow> {
 }
 
 /** Resolves slugs → ids and validates JSON; shared by create, patch, and suggestion apply. */
-async function resolveDetails(ctx: Ctx, input: PlacePatch) {
+async function resolveDetails(ctx: Ctx, input: Partial<PlaceDetails>) {
 	const row = scalarColumns(input);
 	if (input.categorySlug !== undefined) {
 		const category = await ctx.repos.taxonomy.findCategoryBySlug(input.categorySlug);
@@ -93,27 +95,32 @@ export async function createPlace(
 	return place;
 }
 
-/** Applies a partial update. Records only the fields that actually changed, with before/after values. */
+/**
+ * Applies a partial update. Only what differs from the place as it is now is written and recorded (before/after), so a
+ * patch made against an older version changes the fields it names and nothing else.
+ */
 export async function patchPlace(ctx: Ctx, placeId: string, patch: PlacePatch, actor: Actor) {
 	const existing = await placeOr404(ctx, placeId);
 	assertNotMerged(existing);
 	const current = toDetails(existing);
-	const keys = changedKeys(current, patch);
-	const { row, tagIds } = await resolveDetails(ctx, patch);
+	const next = applyPlacePatch(current, patch);
+	const change = diffPlace(current, next);
+	const changed = Object.keys(change) as (keyof PlaceDetails)[];
+	const { row, tagIds } = await resolveDetails(
+		ctx,
+		Object.fromEntries(changed.map((key) => [key, next[key]])),
+	);
 	const updated = await ctx.repos.places.update(
 		placeId,
 		{ ...row, verifiedAt: new Date() },
 		tagIds,
 	);
-	if (keys.length)
+	if (changed.length)
 		await recordEvent(
 			ctx,
 			placeId,
 			'UPDATED',
-			{
-				before: Object.fromEntries(keys.map((k) => [k, current[k]])),
-				after: Object.fromEntries(keys.map((k) => [k, patch[k]])),
-			},
+			{ before: valuesBefore(current, change), after: change },
 			actor,
 		);
 	return updated;

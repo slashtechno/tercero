@@ -16,6 +16,9 @@ const {
 	featured: { community: Community; places: PlaceSummary[] } | null;
 } = $props();
 
+/** The landing page shows the biggest communities. The full list, with a search, is on /explore. */
+const SHOWN = 6;
+
 /** False while the sign-in provider is still loading. */
 const ready = $derived(session.status !== 'loading');
 /** The newest confirmation among the featured places, shown under the card as proof that people keep them current. */
@@ -88,10 +91,11 @@ const lastConfirmed = $derived(
 		<section class="mx-auto max-w-5xl px-5 py-14">
 			<h2 class="text-2xl font-semibold tracking-tight">Communities</h2>
 			<ul class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
-				{#each communities as c (c.id)}
+				{#each communities.slice(0, SHOWN) as c (c.id)}
 					<li class="min-w-0"><CommunityRow community={c} variant="card" /></li>
 				{/each}
 			</ul>
+			{#if communities.length > SHOWN}<Button href="/explore" variant="secondary" class="mt-6">See all {communities.length} communities</Button>{/if}
 		</section>
 	{/if}
 

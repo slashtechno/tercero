@@ -21,7 +21,7 @@ What to build next, and why people would use the app because of it. Not a change
 
 ## Next
 ### Ask nearby members to confirm
-- **What:** when a member is at or near a place, ask whether the hours and amenities are still right. Today they must open the place and tap *Confirm*.
+- **What:** when a member is at or near a place, ask whether the hours and facts are still right. Today they must open the place and tap *Confirm*.
 - **Why:** stale data is why people stop trusting a directory. A prompt gets far more confirmations than a button nobody notices.
 - **Touches:** place page, `lib/platform` location, `packages/core` check-ins.
 
@@ -48,8 +48,8 @@ What to build next, and why people would use the app because of it. Not a change
 - Show errors, not empty lists, when a load fails on Me → Settings and the map (they read as "nothing here"). Lists built on `PagedList` already do.
 - Screen-reader labels: photo descriptions in the gallery and viewer, and a name and announced results for the location map.
 - A Follow button on the community map page (today it is only on the About page, and signed-out visitors see none).
-- Shorten address-search results to street and city before they fill the address field.
 - Dark theme contrast: separate text colours for links and danger so small text passes 4.5:1 (one brand colour cannot be both a button fill and link text).
+- Research pipeline: compare a place with public sources (its website, OpenStreetMap), flag what is clearly wrong and send the correction, with its sources, to the review queue as a suggestion. It never edits by itself. The same pipeline could draft places for a new community, alongside *Bulk place import*.
 
 ## Not doing
 - Per-community roles. One global role is a deliberate limit ([decisions](docs/decisions.md)).

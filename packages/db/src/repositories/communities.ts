@@ -14,6 +14,30 @@ export function communitiesRepo(db: Db) {
 				include: { _count: { select: { places: { where: { status: 'PUBLISHED' } } } } },
 			});
 		},
+		/** Every community with what an admin needs to judge its state. */
+		async listForAdmin() {
+			const [rows, unpublished] = await Promise.all([
+				db.community.findMany({
+					orderBy: { name: 'asc' },
+					include: {
+						_count: {
+							select: {
+								places: true,
+								followers: true,
+								suggestions: { where: { status: 'PENDING' } },
+							},
+						},
+					},
+				}),
+				db.place.groupBy({
+					by: ['communityId'],
+					where: { status: { not: 'PUBLISHED' } },
+					_count: { _all: true },
+				}),
+			]);
+			const hidden = new Map(unpublished.map((u) => [u.communityId, u._count._all]));
+			return rows.map((c) => ({ ...c, unpublished: hidden.get(c.id) ?? 0 }));
+		},
 		findBySlug(slug: string) {
 			return db.community.findUnique({ where: { slug } });
 		},

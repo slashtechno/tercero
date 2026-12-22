@@ -45,8 +45,6 @@ model User {
   publicCredit       Boolean   @default(true)
   avatarUrl          String?
   role               Role      @default(MEMBER)
-  /// Incremented on approved suggestions; drives auto-approve thresholds in triage policy.
-  trustScore         Int       @default(0)
   createdAt          DateTime  @default(now())
   /// Also touched by core `withUserLock`, so it is not "last profile change".
   updatedAt          DateTime  @updatedAt
@@ -140,7 +138,7 @@ model Place {
   lng          Float
   website      String                   @default("")
   phone        String                   @default("")
-  /// Amenities; shape defined by the registry in @tercero/shared (amenitiesSchema).
+  /// Facts; shape defined by the registry in @tercero/shared (factsSchema).
   attributes   Json                     @default("{}")
   /// Weekly opening hours (weeklyHoursSchema in @tercero/shared); null = unknown.
   hours        Json?
@@ -280,56 +278,34 @@ enum SuggestionStatus {
 }
 
 model Suggestion {
-  id            String           @id @default(uuid())
-  communityId   String
+  id             String           @id @default(uuid())
+  communityId    String
   /// Null for NEW_PLACE. Set when approved NEW_PLACE creates the place.
-  placeId       String?
-  type          SuggestionType
+  placeId        String?
+  type           SuggestionType
   /// Validated by suggestionInputSchema (discriminated on `type`) in @tercero/shared.
-  payload       Json
-  note          String           @default("")
-  status        SuggestionStatus @default(PENDING)
-  submittedById String?
-  reviewedById  String?
-  reviewNote    String           @default("")
-  reviewedAt    DateTime?
-  createdAt     DateTime         @default(now())
-  updatedAt     DateTime         @updatedAt
+  payload        Json
+  /// What was applied instead of `payload`, when the moderator corrected it before approving. Null: applied as sent.
+  appliedPayload Json?
+  note           String           @default("")
+  status         SuggestionStatus @default(PENDING)
+  submittedById  String?
+  reviewedById   String?
+  reviewNote     String           @default("")
+  reviewedAt     DateTime?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
 
   community   Community     @relation(fields: [communityId], references: [id], onDelete: Restrict)
   place       Place?        @relation(fields: [placeId], references: [id], onDelete: Cascade)
   submittedBy User?         @relation("SuggestionSubmitter", fields: [submittedById], references: [id], onDelete: SetNull)
   reviewedBy  User?         @relation("SuggestionReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
-  triage      TriageResult?
   events      PlaceEvent[]
 
   @@index([communityId, status, createdAt])
   @@index([submittedById, status])
   @@index([status, createdAt])
   @@index([placeId])
-}
-
-enum TriageRecommendation {
-  APPROVE
-  REJECT
-  REVIEW
-}
-
-/// Output of tools/triage. One per suggestion; re-running triage overwrites.
-model TriageResult {
-  id             String               @id @default(uuid())
-  suggestionId   String               @unique
-  provider       String
-  model          String
-  /// Raw provider answers + rule hits, for auditing and future fine-tuning exports.
-  verdict        Json
-  recommendation TriageRecommendation
-  confidence     Float
-  /// True when the policy auto-applied the recommendation without a human.
-  autoApplied    Boolean              @default(false)
-  ranAt          DateTime             @default(now())
-
-  suggestion Suggestion @relation(fields: [suggestionId], references: [id], onDelete: Cascade)
 }
 
 // ── Notifications ───────────────────────────────────────────────────────────

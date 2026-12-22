@@ -1,7 +1,8 @@
 import {
 	type PlaceDetails,
+	type PlacePatch,
 	type PlaceTextField,
-	parseAmenities,
+	parseFacts,
 	parseHours,
 	placeTextFields,
 } from '@tercero/shared';
@@ -24,15 +25,20 @@ export function toDetails(p: PlaceWithRelations): PlaceDetails {
 		>),
 		categorySlug: p.category.slug,
 		location: { lat: p.lat, lng: p.lng },
-		attributes: parseAmenities(p.attributes),
+		attributes: parseFacts(p.attributes),
 		hours: parseHours(p.hours),
 		tagSlugs: p.tags.map((t) => t.tag.slug),
 	};
 }
 
-/** Keys of `patch` whose value differs from `current` (JSON comparison is fine for these small values). */
-export function changedKeys(current: PlaceDetails, patch: Partial<PlaceDetails>) {
-	return (Object.keys(patch) as (keyof PlaceDetails)[]).filter(
-		(k) => patch[k] !== undefined && JSON.stringify(patch[k]) !== JSON.stringify(current[k]),
-	);
+/** The old values of exactly the fields and facts that `patch` changes, for history. */
+export function valuesBefore(current: PlaceDetails, patch: PlacePatch): Record<string, unknown> {
+	const { attributes, ...fields } = patch;
+	const before: Record<string, unknown> = {};
+	for (const key of Object.keys(fields) as (keyof typeof fields)[]) before[key] = current[key];
+	if (attributes)
+		before.attributes = Object.fromEntries(
+			Object.keys(attributes).map((key) => [key, current.attributes[key] ?? null]),
+		);
+	return before;
 }

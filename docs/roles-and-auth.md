@@ -17,7 +17,10 @@ permissions.
 - **Member:** the **Me** tab: *Saved*, *Suggested*, *Inbox*, *Settings*.
 - **Moderator:** also a **Staff** tab: the review queue (*Suggestions*, *Photos*, *Places*) and the place editor
   (*Edit*, *History*, *Merge*).
-- **Admin:** also **Admin** (button on Staff): *Communities*, *Taxonomy*, *Users*, *Maintenance*.
+- **Admin:** also **Admin** (button on Staff): *Communities*, *Categories and tags*, *Users*, *Maintenance*.
+  A person's page (*Users*, or their name on any staff screen) shows everything they did, one tab per kind: suggestions,
+  places, photos, check-ins, reviews and changes, each linked to where you can act on it. *Manage account* there changes
+  the role or the public name, or deletes the account. What someone saved or follows shows only as a count.
 - **Settings:** public name, a switch to hide your name from credits, the email switch, a *Sign-in and security* button
   (only when the provider has an account screen), the *Display* choices (units and theme, saved per device), the
   communities you follow, and delete account.

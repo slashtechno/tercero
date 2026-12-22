@@ -6,13 +6,19 @@ import {
 	upcomingExceptions,
 	type WeeklyHours,
 } from '@tercero/shared';
-import { Badge, Card, Icon } from '$ui';
+import { Badge, Card, Icon, TextLink } from '$ui';
 
 let {
 	hours,
 	timezone,
 	openNow,
-}: { hours: WeeklyHours | null; timezone: string; openNow: boolean | null } = $props();
+	suggestHref,
+}: {
+	hours: WeeklyHours | null;
+	timezone: string;
+	openNow: boolean | null;
+	suggestHref: string;
+} = $props();
 const today = $derived(localTime(new Date(), timezone).day);
 const exceptions = $derived(
 	hours ? upcomingExceptions(hours, localTime(new Date(), timezone).date) : [],
@@ -26,7 +32,7 @@ const exceptions = $derived(
 		{#if openNow === true}<Badge tone="brand">Open now</Badge>{:else if openNow === false}<Badge>Closed now</Badge>{/if}
 	</div>
 	{#if !hours}
-		<p class="text-ink-muted">Unknown. Know them? Suggest an update.</p>
+		<p class="text-ink-muted">Unknown. Know them? <TextLink href={suggestHref}>Suggest an update</TextLink>.</p>
 	{:else}
 		<dl class="grid grid-cols-[5.5rem_1fr] gap-y-0.5">
 			{#each groupHours(hours) as row (row.label)}

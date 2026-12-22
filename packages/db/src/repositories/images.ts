@@ -72,6 +72,14 @@ export function imagesRepo(db: Db) {
 			});
 			return toDatePage(rows, q.limit);
 		},
+		/** Every photo one person uploaded, in any status, newest first (admin user page). */
+		async listForUploader(userId: string, q: { cursor?: string; limit: number }) {
+			const rows = await db.placeImage.findMany({
+				...createdAtWindow<Prisma.PlaceImageWhereInput>(q, 'desc', { uploadedById: userId }),
+				include: { place: { select: { id: true, name: true } } },
+			});
+			return toDatePage(rows, q.limit);
+		},
 		setStatus(id: string, status: ImageStatus) {
 			return db.placeImage.update({ where: { id }, data: { status } });
 		},

@@ -22,7 +22,7 @@ $effect(() => {
 	return debounced(
 		() => q.trim(),
 		async (query) => {
-			const p = await staffApi.places(communityId, query);
+			const p = await staffApi.places({ communityId, q: query });
 			if (query === q.trim())
 				results = p.items.filter((r) => r.id !== placeId && r.status !== 'ARCHIVED');
 		},

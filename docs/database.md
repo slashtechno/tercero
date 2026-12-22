@@ -43,8 +43,9 @@ The default `neondb` database and `neondb_owner` role are fine. The app and the 
 Prisma needs a role that can create tables. A second, limited role gains little here.
 
 ## Running SQL by hand
-Use the UI first. Admin screens cover roles, communities, categories and tags, and `bun run db:doctor` covers common
-repairs. When you need SQL:
+You should not need to. *Admin → Users* shows everything one person did, *Staff → Activity* shows what changed anywhere, *Staff → All suggestions* holds past decisions, a place's
+*History* tab holds its changes, and `bun run db:doctor` finds common data problems. If a question about your data still
+needs SQL, a screen is missing. For emergencies:
 - **Where:** the Neon console's SQL editor, or `psql "<direct connection string>"`. `bun run db:studio` browses and edits rows.
 - **Before a risky change:** create a Neon branch (instant, free). Test there, or keep it as a restore point.
 - **Table names are quoted and case-sensitive:** `"User"`, `"Place"`, `"Suggestion"`. Columns are camelCase: `"mergedIntoId"`.

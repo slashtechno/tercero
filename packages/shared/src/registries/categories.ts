@@ -1,7 +1,6 @@
 /**
  * Category registry — seed data for the Category table and the canonical list of slugs.
- * Categories live in the DB (admins can add more at runtime); this list is what `db:seed` upserts
- * and what the triage classifier offers as choices. Keep ≤ 20 entries (System One models degrade past that).
+ * Categories live in the DB (admins can add more at runtime); this list is what `db:seed` upserts.
  */
 export const categorySeeds = [
 	{ slug: 'cafe', name: 'Café', icon: 'coffee' },

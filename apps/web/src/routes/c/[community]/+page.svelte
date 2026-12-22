@@ -1,4 +1,5 @@
 <script lang="ts">
+import { isFact } from '@tercero/shared';
 import { navigating, page } from '$app/state';
 import PlaceCard from '$features/places/PlaceCard.svelte';
 import PlaceFilters from '$features/places/PlaceFilters.svelte';
@@ -22,7 +23,7 @@ const f = urlState(
 		category: data.categories.some((c) => c.slug === s.get('category'))
 			? (s.get('category') ?? '')
 			: '',
-		amenity: s.getAll('amenity'),
+		has: s.getAll('has').filter(isFact),
 		openNow: s.get('openNow') === 'true',
 		near: s.get('near') ?? '',
 		view: s.get('view') === 'list' ? 'list' : 'map',
@@ -31,7 +32,7 @@ const f = urlState(
 		const params = new URLSearchParams();
 		if (f.q) params.set('q', f.q);
 		if (f.category) params.set('category', f.category);
-		for (const a of f.amenity) params.append('amenity', a);
+		for (const key of f.has) params.append('has', key);
 		if (f.openNow) params.set('openNow', 'true');
 		if (f.near) params.set('near', f.near);
 		if (f.view === 'list') params.set('view', 'list');
@@ -89,7 +90,7 @@ export const snapshot = {
 	},
 };
 const mapView = $derived(f.view === 'map');
-const filtered = $derived(!!(f.q || f.category || f.amenity.length || f.openNow || f.near));
+const filtered = $derived(!!(f.q || f.category || f.has.length || f.openNow || f.near));
 const href = (p: { slug: string }) => `/c/${data.community.slug}/p/${p.slug}`;
 </script>
 
@@ -111,7 +112,7 @@ const href = (p: { slug: string }) => `/c/${data.community.slug}/p/${p.slug}`;
 				categories={categories}
 				bind:q={f.q}
 				bind:category={f.category}
-				bind:amenity={f.amenity}
+				bind:has={f.has}
 				bind:openNow={f.openNow}
 				nearest={!!f.near}
 				{locating}

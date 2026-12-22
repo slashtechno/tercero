@@ -87,7 +87,6 @@ It calls the API from another origin. Build it with `PUBLIC_API_BASE_URL=https:/
 | Email provider | Reviews still work; the inbox still fills; the email is lost (logged) |
 | Sign-in provider | Signed-out browsing works; signing in and member actions fail |
 | Database | The app is down |
-| Triage model | Nothing. Triage is a batch you run by hand |
 
 ## Self-hosted (Docker)
 1. Create `.env` next to `docker-compose.yml` with `POSTGRES_PASSWORD`, `AUTH_PROVIDER=clerk`, the Clerk keys,

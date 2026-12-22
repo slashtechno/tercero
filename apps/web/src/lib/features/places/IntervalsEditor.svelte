@@ -31,25 +31,25 @@ const edit = (i: number, key: 'open' | 'close', v: string) =>
 
 {#if intervals.length === 0}
 	<span class="text-ink-muted">Closed</span>
-	<Button type="button" size="sm" variant="ghost" aria-label="Set {label} hours" onclick={() => onchange([{ ...defaultInterval }])}>Set hours</Button>
+	<Button size="sm" variant="ghost" aria-label="Set {label} hours" onclick={() => onchange([{ ...defaultInterval }])}>Set hours</Button>
 {:else if isAllDay}
 	<span class="font-medium">Open 24 hours</span>
-	<Button type="button" size="sm" variant="ghost" aria-label="Set {label} times" onclick={() => onchange([{ ...defaultInterval }])}>Set times</Button>
-	{#if closable}<Button type="button" size="sm" variant="ghost" aria-label="Mark {label} closed" onclick={() => onchange([])}>Mark closed</Button>{/if}
+	<Button size="sm" variant="ghost" aria-label="Set {label} times" onclick={() => onchange([{ ...defaultInterval }])}>Set times</Button>
+	{#if closable}<Button size="sm" variant="ghost" aria-label="Mark {label} closed" onclick={() => onchange([])}>Mark closed</Button>{/if}
 {:else}
 	{#each intervals as it, i (i)}
 		<Input type="time" value={it.open} class="w-28 py-1.5" aria-label="{label} opens" oninput={(e) => edit(i, 'open', e.currentTarget.value)} />
 		<span>–</span>
 		<Input type="time" value={it.close} class="w-28 py-1.5" aria-label="{label} closes" oninput={(e) => edit(i, 'close', e.currentTarget.value)} />
 		{#if intervals.length > 1}
-			<Button type="button" size="sm" variant="ghost" aria-label="Remove period {i + 1} of {label}" onclick={() => onchange(intervals.filter((_, j) => j !== i))}>Remove</Button>
+			<Button size="sm" variant="ghost" aria-label="Remove period {i + 1} of {label}" onclick={() => onchange(intervals.filter((_, j) => j !== i))}>Remove</Button>
 		{/if}
 	{/each}
 	<div class="flex w-full flex-wrap gap-1">
 		{#if intervals.length < MAX_PERIODS}
-			<Button type="button" size="sm" variant="ghost" aria-label="Add another period to {label}" onclick={() => onchange([...intervals, { open: '18:00', close: '22:00' }])}>Add period</Button>
+			<Button size="sm" variant="ghost" aria-label="Add another period to {label}" onclick={() => onchange([...intervals, { open: '18:00', close: '22:00' }])}>Add period</Button>
 		{/if}
-		<Button type="button" size="sm" variant="ghost" aria-label="Open {label} 24 hours" onclick={() => onchange([{ ...allDay }])}>24 hours</Button>
-		{#if closable}<Button type="button" size="sm" variant="ghost" aria-label="Mark {label} closed" onclick={() => onchange([])}>Mark closed</Button>{/if}
+		<Button size="sm" variant="ghost" aria-label="Open {label} 24 hours" onclick={() => onchange([{ ...allDay }])}>24 hours</Button>
+		{#if closable}<Button size="sm" variant="ghost" aria-label="Mark {label} closed" onclick={() => onchange([])}>Mark closed</Button>{/if}
 	</div>
 {/if}

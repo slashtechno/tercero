@@ -50,14 +50,9 @@ Dark colours are the `data-theme` blocks in `app.css`.
 
 Each recipe lists every file you touch. If a recipe needs more files than it lists, the seam is wrong; fix the seam.
 
-**Add or change a detail field (amenity).** Edit `packages/shared/src/registries/amenity-defs.ts`. Validation, forms,
-the place page, filters, and the suggestion diff all derive from it. Options on an entry:
-- `requires`: a parent field. The field shows only while the parent has a value.
-- `hiddenWhen`: hides the field while another field has one exact value ("purchase required" is hidden for a free place).
-- `visibility: 'members'`: the API sends it only to signed-in members.
-- `quick`: a one-tap filter chip for a yes/no field.
-
-A new icon needs its name in `packages/shared/src/registries/icons.ts` and a [Lucide](https://lucide.dev/icons) component in `apps/web/src/lib/ui/icons.ts` (the compiler fails until both exist). A new category goes in `registries/categories.ts`.
+**Add or change something people can say about a place (a fact).** Edit `packages/shared/src/registries/fact-defs.ts`.
+Validation, the form, the place page, filters, and the suggestion diff all derive from it. `quick` puts the fact on list
+rows and in the filters.
 
 **Add an endpoint.** Pick the tier (`/public`, `/me`, `/staff`, `/admin`) and add the route to
 `apps/api/src/features/<feature>/<tier>.routes.ts`. The tier applies auth where it is mounted, so a handler never
@@ -67,15 +62,18 @@ inputs. Add the row to the CRUD matrix in [api](api.md). On web, add a `Data<Api
 
 **Add a web list, form or filter.** Pick the helper that already exists:
 - A long list: `Paged` (`lib/api/paged.svelte.ts`) holds the pages and drops stale responses. `PagedList` (`$ui`) shows it with a spinner, an error with Retry, an empty state and `LoadMore`. For a search box, call `debouncedReload`.
+- One thing a page loads: `Loaded` (`lib/api/loaded.svelte.ts`), shown by `LoadedView` (`$ui`), with the same spinner, error and Retry.
+- A link to a staff page: add `fromHere(page.url)` (`features/staff/back.ts`), so Back on that page returns to the right tab.
 - A form: `createForm` (`lib/forms/form.svelte.ts`) validates with the shared zod schema and shows server errors next to the fields.
-- Filters that belong in the address bar: `urlState` (`lib/url/params.svelte.ts`). `setUrlParam` sets one value.
+- Filters that belong in the address bar: `urlState` (`lib/url/params.svelte.ts`). `setUrlParam` sets one value. `urlTab` keeps the open tab there.
+- A form for a place: `PlaceForm`. Give it `baseline` to edit an existing place; `onsubmit` then gets only what changed.
 - A page for one role: wrap it in `RequireRole` (`lib/auth`).
 
 **Add a suggestion type.** Edit `registries/suggestion-types.ts` and add the variant to `schemas/suggestion.ts`. Add
 the `case` to `applyPayload` in `packages/core/src/suggestions/service.ts`. Copy
 `routes/c/[community]/suggest/+page.svelte` for the form. Add the Prisma enum value and run `bun run db:migrate --name …`.
 
-**Add a vendor (storage, auth, email, map, AI).** Write one file in the seam's `providers/` folder. Add one `case` to
+**Add a vendor (storage, auth, email, map).** Write one file in the seam's `providers/` folder. Add one `case` to
 the seam's factory. Add its variables to `packages/config/src/spec.ts`. Callers do not change.
 
 ## Before you commit
@@ -89,8 +87,7 @@ review flow, or the web shell, also run `bun run e2e`. CI runs `check` and the n
 | `registries/roles.ts` | run `bun run docs:generate` (it rewrites the table in [roles-and-auth](roles-and-auth.md)) |
 | an env var | `packages/config/src/spec.ts`, then `bun run docs:generate` |
 | a provider | [deploying](deploying.md) or the page for that seam ([email](email.md), [photos](photos.md), [roles-and-auth](roles-and-auth.md)), and [decisions](decisions.md) |
-| triage thresholds or questions | [ai-triage](ai-triage.md) |
-| `amenity-defs.ts` or another registry | nothing (derived) |
+| `fact-defs.ts` or another registry | nothing (derived) |
 
 ## Other changes
 - **Swap the sign-in provider.** See [roles-and-auth](roles-and-auth.md#add-or-swap-a-provider) and [decision 0002](decisions.md#0002).

@@ -16,6 +16,7 @@ import {
 	placeListQuerySchema,
 	placeMergeSchema,
 	placePatchSchema,
+	placeStatuses,
 	placeStatusSchema,
 } from '@tercero/shared';
 import { Hono } from 'hono';
@@ -32,7 +33,13 @@ const communityQuery = z.object({ communityId: idSchema });
 export const placesStaff = new Hono<AuthedEnv>()
 	.get(
 		'/',
-		validate('query', placeListQuerySchema.extend(communityQuery.partial().shape)),
+		validate(
+			'query',
+			placeListQuerySchema.extend({
+				...communityQuery.partial().shape,
+				status: z.enum([...placeStatuses, 'ALL']).default('ALL'),
+			}),
+		),
 		async (c) => {
 			const ctx = c.get('ctx');
 			const { communityId } = c.req.valid('query');
@@ -41,12 +48,17 @@ export const placesStaff = new Hono<AuthedEnv>()
 				throw new DomainError('INVALID', 'Pick a community to filter by open now');
 			const community = communityId ? await communityOr404(ctx, communityId) : null;
 			const page = await listPlaces(ctx, community, c.req.valid('query'), {
-				includeUnpublished: true,
+				status: c.req.valid('query').status,
 			});
 			return c.json(jsonPage(page, (p) => serializePlace(ctx, p, true)));
 		},
 	)
-	// Declared before '/:id' so "export.csv" is not read as an id.
+	// The two fixed paths come before '/:id', so they are not read as an id.
+	.get(
+		'/events',
+		validate('query', paginationSchema.extend(communityQuery.partial().shape)),
+		async (c) => c.json(await c.get('ctx').repos.placeEvents.list(c.req.valid('query'))),
+	)
 	.get('/export.csv', validate('query', communityQuery), async (c) => {
 		const ctx = c.get('ctx');
 		const community = await communityOr404(ctx, c.req.valid('query').communityId);
@@ -76,18 +88,7 @@ export const placesStaff = new Hono<AuthedEnv>()
 			const page = await c
 				.get('ctx')
 				.repos.placeEvents.listForPlace(c.req.valid('param').id, c.req.valid('query'));
-			return c.json(
-				jsonPage(page, ({ actor, suggestion, ...e }) => ({
-					...e,
-					actor: actor?.displayName ?? null,
-					suggestion: suggestion && {
-						id: suggestion.id,
-						type: suggestion.type,
-						note: suggestion.note,
-						submittedBy: suggestion.submittedBy?.displayName ?? null,
-					},
-				})),
-			);
+			return c.json(page);
 		},
 	)
 	.patch('/:id', validate('param', idParam), validate('json', placePatchSchema), async (c) => {

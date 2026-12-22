@@ -1,16 +1,17 @@
 <script lang="ts">
-// One form for: new-place suggestion, update suggestion, staff edit. Mode only changes the submit label.
+// One form for a new place and for a change to one (with `baseline`): suggestions, staff edits and moderator corrections.
 import {
-	type Amenities,
+	diffPlace,
+	type Facts,
 	type PlaceDetails,
+	type PlacePatch,
 	placeDetailsSchema,
-	placePatchSchema,
 } from '@tercero/shared';
 import { type Snippet, tick } from 'svelte';
 import type { Category, Tag } from '$lib/api/types.ts';
 import { createForm } from '$lib/forms/form.svelte.ts';
 import { Button, Chip, Field, Input, Section, Sections, Select, Textarea } from '$ui';
-import AmenityFields from './AmenityFields.svelte';
+import FactFields from './FactFields.svelte';
 import HoursFields from './HoursFields.svelte';
 import LocationPicker from './LocationPicker.svelte';
 
@@ -19,28 +20,31 @@ type SectionKey = 'hours' | 'attributes' | 'tagSlugs';
 type Props = {
 	categories: Category[];
 	tags: Tag[];
+	/** The place as it is now. Makes this a change: `onsubmit` gets what differs from it, and at least one thing must. */
+	baseline?: PlaceDetails;
+	/** What the fields start with. Defaults to `baseline`; differs when a moderator edits someone's suggestion. */
 	initial?: Partial<PlaceDetails>;
 	defaultCenter: { lat: number; lng: number };
 	/** The community's timezone: opening hours and special dates are in it. */
 	timezone: string;
 	submitLabel: string;
-	partial?: boolean;
 	/** Scrolls to and highlights a section on open, e.g. "Wrong location?" links. */
 	focus?: 'location';
 	/** Extra fields rendered above the submit button (e.g. a note for moderators). */
 	children?: Snippet;
-	onsubmit: (details: PlaceDetails | Partial<PlaceDetails>) => Promise<void>;
+	/** `change` is what differs from `baseline`; empty for a new place. */
+	onsubmit: (details: PlaceDetails, change: PlacePatch) => Promise<void>;
 	/** The page is busy with another write, so saving waits. */
 	disabled?: boolean;
 };
 let {
 	categories,
 	tags,
-	initial = {},
+	baseline,
+	initial = baseline ?? {},
 	defaultCenter,
 	timezone,
 	submitLabel,
-	partial = false,
 	focus,
 	children,
 	onsubmit,
@@ -63,15 +67,15 @@ let address = $state(seed.address ?? '');
 let website = $state(seed.website ?? '');
 let phone = $state(seed.phone ?? '');
 let location = $state(seed.location);
-let attributes = $state<Amenities>(seed.attributes ?? {});
+let attributes = $state<Facts>(seed.attributes ?? {});
 let hours = $state(seed.hours ?? null);
 let tagSlugs = $state<string[]>(seed.tagSlugs ?? []);
 
 const toggleTag = (slug: string) =>
 	(tagSlugs = tagSlugs.includes(slug) ? tagSlugs.filter((t) => t !== slug) : [...tagSlugs, slug]);
 
-const form = createForm<Partial<PlaceDetails>>({
-	schema: () => (partial ? placePatchSchema : placeDetailsSchema),
+const form = createForm<PlaceDetails>({
+	schema: () => placeDetailsSchema,
 	values: () => ({
 		name,
 		categorySlug,
@@ -89,21 +93,14 @@ const form = createForm<Partial<PlaceDetails>>({
 		formEl?.querySelector('.text-danger')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
 	},
 	save: async (values): Promise<void> => {
-		// Partial mode (updates) sends only what changed, so reviewers see a focused diff.
-		const data = partial
-			? Object.fromEntries(
-					Object.entries(values).filter(
-						([k, v]) => JSON.stringify(v) !== JSON.stringify(seed[k as keyof typeof seed]),
-					),
-				)
-			: values;
-		if (partial && Object.keys(data).length === 0) {
+		const change = baseline ? diffPlace(baseline, values) : {};
+		if (baseline && Object.keys(change).length === 0) {
 			await form.fail({ _: 'Nothing changed yet.' });
 			return;
 		}
 		const pinUntouched = location.lat === defaultCenter.lat && location.lng === defaultCenter.lng;
 		if (
-			!partial &&
+			!baseline &&
 			pinUntouched &&
 			!confirm(
 				"The map pin hasn't moved, so the place will sit at the default spot. Submit anyway?",
@@ -112,15 +109,15 @@ const form = createForm<Partial<PlaceDetails>>({
 			locationEl?.scrollIntoView({ block: 'center', behavior: 'smooth' });
 			return;
 		}
-		await onsubmit(data);
+		await onsubmit(values, change);
 	},
 });
 const topKey = (path: string) => path.split('.')[0] ?? '';
-// Errors for keys without their own field (hours, amenities, tags, form-level) are listed above the button.
+// Errors for keys without their own field (hours, facts, tags, form-level) are listed above the button.
 // A Record, so a new section in the schema fails the type check until it has a label.
 const sectionLabels: Record<SectionKey, string> = {
 	hours: 'Opening hours',
-	attributes: 'Amenities',
+	attributes: 'What is it like',
 	tagSlugs: 'Tags',
 };
 const otherErrors = $derived(
@@ -134,13 +131,13 @@ const otherErrors = $derived(
 </script>
 
 <form bind:this={formEl} onsubmit={form.submit} class="space-y-5">
-	<Field label="Name" error={form.errors.name}><Input bind:value={name} required={!partial} /></Field>
+	<Field label="Name" error={form.errors.name}><Input bind:value={name} required /></Field>
 	<Field label="Category" error={form.errors.categorySlug}>
 		<Select bind:value={categorySlug} options={categories.map((c) => ({ value: c.slug, label: c.name }))} placeholder="Choose a category" />
 	</Field>
 	<div bind:this={locationEl} class={focus === 'location' ? 'rounded-xl ring-2 ring-brand ring-offset-4' : ''}>
-		<Field group label="Address and location" hint="Search or type the address, then drag the pin or tap the map" error={form.errors.address ?? form.errors['location.lat'] ?? form.errors['location.lng']}>
-			<LocationPicker bind:value={location} bind:query={address} placeholder="Street, city" />
+		<Field group label="Where is it?" hint="Search, tap the map or drag the pin. The address comes from the pin." error={form.errors.address ?? form.errors['location.lat'] ?? form.errors['location.lng']}>
+			<LocationPicker bind:value={location} bind:address />
 		</Field>
 	</div>
 	<Field label="Description" error={form.errors.description}><Textarea bind:value={description} placeholder="What makes this a good place to spend time?" /></Field>
@@ -152,7 +149,7 @@ const otherErrors = $derived(
 			</div>
 		</Section>
 	</Sections>
-	<AmenityFields bind:value={attributes} />
+	<FactFields bind:value={attributes} />
 	<HoursFields bind:value={hours} {timezone} />
 	{#if tags.length}
 		<div>

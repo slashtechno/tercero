@@ -6,6 +6,7 @@ import { validate } from '../../http/validate.ts';
 
 /** Mounted at /admin/communities */
 export const communitiesAdmin = new Hono<AuthedEnv>()
+	.get('/', async (c) => c.json(await c.get('ctx').repos.communities.listForAdmin()))
 	.post('/', validate('json', communityInputSchema), async (c) =>
 		c.json(await c.get('ctx').repos.communities.create(c.req.valid('json')), 201),
 	)

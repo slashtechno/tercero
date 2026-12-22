@@ -1,8 +1,10 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { fixture, hasDb, placeInput } from '../test-db.ts';
+import { suggestionChecks } from './checks.ts';
 import {
 	MAX_PENDING_SUGGESTIONS,
 	reviewSuggestion,
+	reviewSuggestions,
 	submitSuggestion,
 	withdrawSuggestion,
 } from './service.ts';
@@ -15,7 +17,7 @@ describe.skipIf(!hasDb)('suggestions service', () => {
 	});
 	afterAll(() => f.cleanup());
 
-	it('approving a NEW_PLACE creates the place and bumps trust', async () => {
+	it('approving a NEW_PLACE creates the place and counts for the member', async () => {
 		const s = await submitSuggestion(
 			f.ctx,
 			{
@@ -41,11 +43,76 @@ describe.skipIf(!hasDb)('suggestions service', () => {
 
 		const place = await f.ctx.repos.places.findBySlug(f.community.id, 'corner-cafe');
 		expect(place?.attributes).toEqual({ wifi: true });
-		expect((await f.ctx.repos.users.findById(f.user.id))?.trustScore).toBe(1);
+		expect(await f.ctx.repos.suggestions.recordOf(f.user.id)).toEqual({ approved: 1, rejected: 0 });
 
 		await expect(
 			reviewSuggestion(f.ctx, s.id, { decision: 'REJECTED', note: '', reviewedById: null }),
 		).rejects.toThrow(/already/);
+	});
+
+	it('applies a corrected suggestion and keeps what the member sent', async () => {
+		const place = await f.ctx.repos.places.findBySlug(f.community.id, 'corner-cafe');
+		if (!place) throw new Error('place from previous test missing');
+		const send = () =>
+			submitSuggestion(
+				f.ctx,
+				{
+					type: 'UPDATE_PLACE',
+					placeId: place.id,
+					payload: { phone: '555', attributes: { outlets: true } },
+					note: '',
+				},
+				f.user.id,
+			);
+		const approve = (id: string, payload: Record<string, unknown>) =>
+			reviewSuggestion(f.ctx, id, {
+				decision: 'APPROVED',
+				note: '',
+				reviewedById: f.staff.id,
+				payload,
+			});
+
+		const corrected = await approve((await send()).id, { phone: '556' });
+		expect(corrected.payload).toMatchObject({ phone: '555' });
+		expect(corrected.appliedPayload).toEqual({ phone: '556' });
+		const now = await f.ctx.repos.places.findById(place.id);
+		expect([now?.phone, now?.attributes]).toEqual(['556', { wifi: true }]);
+
+		// Opened in the form and approved without a real change: the member is not told it was corrected.
+		const same = await approve((await send()).id, { phone: '555', attributes: { outlets: true } });
+		expect(same.appliedPayload).toBeNull();
+	});
+
+	it('lists what a reviewer should know, and a bulk approval leaves those waiting', async () => {
+		const send = (name: string, lat: number, address: string) =>
+			submitSuggestion(
+				f.ctx,
+				{
+					type: 'NEW_PLACE',
+					communityId: f.community.id,
+					note: '',
+					payload: placeInput(name, f.category.slug, { location: { lat, lng: 2 }, address }),
+				},
+				f.user.id,
+			);
+		// Corner Café is listed at 1, 2 already.
+		const again = await send('corner cafe', 1.001, '1 Main St');
+		const other = await send('Reading Room', 5, '2 Main St');
+		const kinds = async (id: string) => {
+			const s = await f.ctx.repos.suggestions.findById(id);
+			return s && (await suggestionChecks(f.ctx, s)).map((c) => c.kind);
+		};
+		expect(await kinds(again.id)).toEqual(['listed']);
+		expect(await kinds(other.id)).toEqual([]);
+
+		const results = await reviewSuggestions(f.ctx, [again.id, other.id], {
+			decision: 'APPROVED',
+			note: '',
+			reviewedById: f.staff.id,
+		});
+		expect(results.map((r) => r.ok)).toEqual([false, true]);
+		expect((await f.ctx.repos.suggestions.findById(again.id))?.status).toBe('PENDING');
+		await withdrawSuggestion(f.ctx, again.id, f.user.id);
 	});
 
 	it('withdraw only works while pending', async () => {

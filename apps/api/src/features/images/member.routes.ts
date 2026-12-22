@@ -1,4 +1,4 @@
-import { DomainError, deleteImage, uploadPlaceImage } from '@tercero/core';
+import { DomainError, deleteImage, imageOr404, uploadPlaceImage } from '@tercero/core';
 import { idParam, placeIdParam } from '@tercero/shared';
 import { Hono } from 'hono';
 import type { AuthedEnv } from '../../http/context.ts';
@@ -27,8 +27,7 @@ export const imagesMember = new Hono<AuthedEnv>()
 	})
 	.delete('/:id', validate('param', idParam), async (c) => {
 		const ctx = c.get('ctx');
-		const img = await ctx.repos.images.findById(c.req.valid('param').id);
-		if (!img) throw new DomainError('NOT_FOUND', 'Image not found');
+		const img = await imageOr404(ctx, c.req.valid('param').id);
 		assertCanRemovePending(c.get('principal'), {
 			ownerId: img.uploadedById,
 			isPending: img.status === 'PENDING',

@@ -162,20 +162,20 @@ export function usersRepo(db: Db) {
 		purge(id: string) {
 			return db.user.delete({ where: { id } });
 		},
-		bumpTrust(id: string, delta: number) {
-			return db.user.update({ where: { id }, data: { trustScore: { increment: delta } } });
-		},
-		async list(args: { q?: string; cursor?: string; limit: number }) {
+		async list(args: { q?: string; role?: Role; cursor?: string; limit: number }) {
 			const rows = await db.user.findMany({
 				...createdAtWindow<Prisma.UserWhereInput>(args, 'desc', {
+					...(args.role && { role: args.role }),
 					...(args.q && {
 						OR: [
 							{ displayName: { contains: args.q, mode: 'insensitive' } },
 							{ email: { contains: args.q, mode: 'insensitive' } },
+							{ firstName: { contains: args.q, mode: 'insensitive' } },
+							{ lastName: { contains: args.q, mode: 'insensitive' } },
 						],
 					}),
 				}),
-				include: { _count: { select: { follows: true } } },
+				include: { _count: { select: { suggestions: true, images: true, createdPlaces: true } } },
 			});
 			return toDatePage(rows, args.limit);
 		},

@@ -21,14 +21,21 @@ export type Suggestion = Data<Api['me']['suggestions']['$get']>['items'][number]
 export type Favorite = Data<Api['me']['favorites']['$get']>['items'][number];
 export type Notification = Data<Api['me']['notifications']['$get']>['items'][number];
 export type StaffSuggestion = Data<Api['staff']['suggestions'][':id']['$get']>;
-/** A row of the staff queue (unlike a member's own suggestion, it carries submitter and triage). */
+/** A row of the staff queue (unlike a member's own suggestion, it carries the submitter). */
 export type QueueItem = Data<Api['staff']['suggestions']['$get']>['items'][number];
 export type StaffPlace = Data<Api['staff']['places'][':id']['$get']>;
 export type PlaceHistoryEvent = Data<
 	Api['staff']['places'][':id']['history']['$get']
 >['items'][number];
+export type StaffEvent = Data<Api['staff']['places']['events']['$get']>['items'][number];
 export type PendingImage = Data<Api['staff']['images']['pending']['$get']>['items'][number];
+export type AdminCommunity = Data<Api['admin']['communities']['$get']>[number];
 export type AdminUser = Data<Api['admin']['users']['$get']>['items'][number];
+export type AdminUserDetail = Data<Api['admin']['users'][':id']['$get']>;
+export type UserPlace = Data<Api['admin']['users'][':id']['places']['$get']>['items'][number];
+export type UserImage = Data<Api['admin']['users'][':id']['images']['$get']>['items'][number];
+export type UserCheckIn = Data<Api['admin']['users'][':id']['check-ins']['$get']>['items'][number];
+export type UserChange = Data<Api['admin']['users'][':id']['changes']['$get']>['items'][number];
 export type OrphanAccount = Data<Api['admin']['maintenance']['accounts']['$get']>['items'][number];
 export type OrphanFile = Data<Api['admin']['maintenance']['files']['$get']>['items'][number];
 export type MissingPhoto = Data<Api['admin']['maintenance']['photos']['$get']>['items'][number];

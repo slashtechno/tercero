@@ -5,6 +5,7 @@ import {
 	isOpenAt,
 	type PlaceListQuery,
 	type PlacePinsQuery,
+	type PlaceStatus,
 	parseHours,
 	parseLatLng,
 } from '@tercero/shared';
@@ -30,7 +31,7 @@ export async function listPlaces(
 	ctx: Ctx,
 	community: Community | null,
 	q: PlaceListQuery,
-	opts: { includeUnpublished?: boolean } = {},
+	opts: { status?: PlaceStatus | 'ALL' } = {},
 ) {
 	const matches = q.q ? await ctx.repos.places.search(community?.id, q.q) : null;
 	const rankOf = new Map(matches?.map((m) => [m.id, m.rank]));

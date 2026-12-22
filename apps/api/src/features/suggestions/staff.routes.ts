@@ -1,13 +1,14 @@
 import {
 	BULK_REVIEW_LIMIT,
-	DomainError,
-	findLikelyDuplicates,
 	reviewSuggestion,
 	reviewSuggestions,
+	suggestionChecks,
+	suggestionOr404,
 } from '@tercero/core';
 import {
 	idParam,
 	idSchema,
+	suggestionDecisionSchema,
 	suggestionQueueQuerySchema,
 	suggestionReviewSchema,
 } from '@tercero/shared';
@@ -26,7 +27,7 @@ export const suggestionsStaff = new Hono<AuthedEnv>()
 		'/review-batch',
 		validate(
 			'json',
-			suggestionReviewSchema.extend({ ids: z.array(idSchema).min(1).max(BULK_REVIEW_LIMIT) }),
+			suggestionDecisionSchema.extend({ ids: z.array(idSchema).min(1).max(BULK_REVIEW_LIMIT) }),
 		),
 		async (c) => {
 			const { ids, decision, note } = c.req.valid('json');
@@ -37,28 +38,24 @@ export const suggestionsStaff = new Hono<AuthedEnv>()
 	)
 	.get('/:id', validate('param', idParam), async (c) => {
 		const ctx = c.get('ctx');
-		const s = await ctx.repos.suggestions.findById(c.req.valid('param').id);
-		if (!s) throw new DomainError('NOT_FOUND', 'Suggestion not found');
-		const payload = s.payload as { name?: string; location?: { lat: number; lng: number } };
-		const duplicates =
-			s.type === 'NEW_PLACE' && payload.name && payload.location
-				? await findLikelyDuplicates(ctx, s.communityId, {
-						name: payload.name,
-						location: payload.location,
-					})
-				: [];
-		return c.json({ ...s, duplicates });
+		const s = await suggestionOr404(ctx, c.req.valid('param').id);
+		const [checks, submitterRecord] = await Promise.all([
+			suggestionChecks(ctx, s),
+			s.submittedById ? ctx.repos.suggestions.recordOf(s.submittedById) : null,
+		]);
+		return c.json({ ...s, checks, submitterRecord });
 	})
 	.post(
 		'/:id/review',
 		validate('param', idParam),
 		validate('json', suggestionReviewSchema),
 		async (c) => {
-			const { decision, note } = c.req.valid('json');
+			const { decision, note, payload } = c.req.valid('json');
 			return c.json(
 				await reviewSuggestion(c.get('ctx'), c.req.valid('param').id, {
 					decision,
 					note,
+					payload,
 					reviewedById: c.get('principal').userId,
 				}),
 			);

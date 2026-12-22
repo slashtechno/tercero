@@ -1,5 +1,11 @@
 import { z } from 'zod';
-import { amenitiesSchema, isFilterableAmenity } from '../registries/amenities.ts';
+import {
+	applyFactsPatch,
+	diffFacts,
+	factsPatchSchema,
+	factsSchema,
+	isFact,
+} from '../registries/facts.ts';
 import { weeklyHoursSchema } from '../time/hours.ts';
 import { idSchema, latLngSchema, paginationSchema, slugSchema } from './common.ts';
 
@@ -33,7 +39,7 @@ const placeFields = {
 		.max(300)
 		.refine((v) => v === '' || isWebUrl(v), 'Use a full web address starting with https://'),
 	phone: z.string().trim().max(40),
-	attributes: amenitiesSchema,
+	attributes: factsSchema,
 	/** null = unknown. */
 	hours: weeklyHoursSchema.nullable(),
 	tagSlugs: z.array(slugSchema).max(20),
@@ -60,8 +66,34 @@ export type PlaceDetails = z.infer<typeof placeDetailsSchema>;
  * Partial update (UPDATE_PLACE suggestions, staff PATCH). Built from the default-free rules on purpose:
  * `placeDetailsSchema.partial()` would fill every omitted field with its default and blank real data.
  */
-export const placePatchSchema = z.object(placeFields).partial();
+export const placePatchSchema = z
+	.object({ ...placeFields, attributes: factsPatchSchema })
+	.partial();
 export type PlacePatch = z.infer<typeof placePatchSchema>;
+
+/** The place after a change. Fields the patch does not name stay as they are, fact by fact. */
+export function applyPlacePatch(current: PlaceDetails, patch: PlacePatch): PlaceDetails {
+	const { attributes, ...fields } = patch;
+	return {
+		...current,
+		...fields,
+		attributes: applyFactsPatch(current.attributes, attributes ?? {}),
+	};
+}
+
+/** Only what differs between two versions of a place; `{}` when nothing does. The opposite of `applyPlacePatch`. */
+export function diffPlace(before: PlaceDetails, after: PlaceDetails): PlacePatch {
+	const comparable = (v: unknown, key: string) =>
+		JSON.stringify(key === 'tagSlugs' ? [...(v as string[])].sort() : v);
+	const { attributes, ...fields } = after;
+	const patch: PlacePatch = Object.fromEntries(
+		Object.entries(fields).filter(
+			([k, v]) => comparable(v, k) !== comparable(before[k as keyof PlaceDetails], k),
+		),
+	);
+	const facts = diffFacts(before.attributes, attributes);
+	return Object.keys(facts).length ? { ...patch, attributes: facts } : patch;
+}
 
 export const placeSorts = ['name', 'distance', 'relevance'] as const;
 
@@ -69,14 +101,14 @@ export const placeSorts = ['name', 'distance', 'relevance'] as const;
  * Every sort pages with a keyset `cursor`: `name` (default) by name, `relevance` (needs `q`) by rank and
  * `distance` (needs `near`) by distance, each with the id as tie-breaker.
  */
-const amenityFilterSchema = z.string().refine(isFilterableAmenity, 'Not an allowed amenity filter');
+const factFilterSchema = z.string().refine(isFact, 'Not a known fact');
 
 export const placeListQuerySchema = paginationSchema.extend({
 	q: z.string().trim().max(80).optional(),
 	category: slugSchema.optional(),
 	tag: slugSchema.optional(),
-	/** Amenity filters such as `wifi=true` or `price=free`. Checked against the registry (see isFilterableAmenity). */
-	amenity: z.array(amenityFilterSchema).or(amenityFilterSchema).optional(),
+	/** Facts that must be true, such as `wifi` or `free`. */
+	has: z.array(factFilterSchema).or(factFilterSchema).optional(),
 	near: z
 		.string()
 		.regex(/^-?\d+(\.\d+)?,-?\d+(\.\d+)?$/)
@@ -94,6 +126,13 @@ export const placePinsQuerySchema = placeListQuerySchema.omit({
 	sort: true,
 });
 export type PlacePinsQuery = z.infer<typeof placePinsQuerySchema>;
+
+/** A place about to be added, to look for one that is already listed. */
+export const similarPlacesQuerySchema = z.object({
+	name: z.string().trim().min(1).max(120),
+	lat: z.coerce.number().min(-90).max(90),
+	lng: z.coerce.number().min(-180).max(180),
+});
 
 export const placeIdParam = z.object({ placeId: idSchema });
 export const placeStatusSchema = z.object({ status: z.enum(placeStatuses) });

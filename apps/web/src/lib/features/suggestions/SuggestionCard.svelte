@@ -1,20 +1,24 @@
 <script lang="ts">
 import { suggestionTypeLabels } from '@tercero/shared';
 import type { QueueItem, Suggestion } from '$lib/api/types.ts';
-import { Badge, Icon } from '$ui';
+import { formatDate } from '$lib/format/time.ts';
+import { Icon } from '$ui';
+import SuggestionStatusBadge from './SuggestionStatusBadge.svelte';
 import { suggestionTitle } from './title.ts';
 
-// Members see their own suggestions; staff queue rows also carry submitter and triage.
-let { suggestion, href }: { suggestion: Suggestion | QueueItem; href?: string } = $props();
-const staffRow = $derived('triage' in suggestion ? suggestion : null);
-const statusTone = {
-	PENDING: 'warn',
-	APPROVED: 'brand',
-	REJECTED: 'danger',
-	WITHDRAWN: 'neutral',
-} as const;
+// Members see their own suggestions; staff queue rows also carry the submitter.
+let {
+	suggestion,
+	href,
+	showStatus = !('submittedBy' in suggestion),
+}: {
+	suggestion: Suggestion | QueueItem;
+	href?: string;
+	/** The queue holds only waiting suggestions, so it leaves the badge out. */
+	showStatus?: boolean;
+} = $props();
+const staffRow = $derived('submittedBy' in suggestion ? suggestion : null);
 const typeIcon = { NEW_PLACE: 'plus', UPDATE_PLACE: 'wrench', REPORT_CLOSED: 'flag' } as const;
-const triageTone = { APPROVE: 'brand', REJECT: 'danger', REVIEW: 'neutral' } as const;
 const title = $derived(suggestionTitle(suggestion));
 </script>
 
@@ -25,11 +29,10 @@ const title = $derived(suggestionTitle(suggestion));
 	<span class="min-w-0 flex-1">
 		<span class="block truncate font-medium">{title}</span>
 		<span class="block truncate text-sm text-ink-muted">
-			{suggestionTypeLabels[suggestion.type]}{#if staffRow?.submittedBy} · {staffRow.submittedBy.displayName}{/if} · {suggestion.community.name} · {new Date(suggestion.createdAt).toLocaleDateString()}
+			{suggestionTypeLabels[suggestion.type]}{staffRow?.submittedBy ? ` · ${staffRow.submittedBy.displayName}` : ''} · {suggestion.community.name} · {formatDate(suggestion.createdAt)}
 		</span>
 	</span>
 	<span class="flex shrink-0 flex-col items-end gap-1">
-		{#if suggestion.status !== 'PENDING' || !staffRow}<Badge tone={statusTone[suggestion.status]}>{suggestion.status.toLowerCase()}</Badge>{/if}
-		{#if staffRow?.triage}<Badge tone={triageTone[staffRow.triage.recommendation]}>AI: {staffRow.triage.recommendation.toLowerCase()} {Math.round(staffRow.triage.confidence * 100)}%</Badge>{/if}
+		{#if suggestion.status !== 'PENDING' || showStatus}<SuggestionStatusBadge {suggestion} />{/if}
 	</span>
 </svelte:element>

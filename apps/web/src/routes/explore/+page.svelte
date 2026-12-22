@@ -7,13 +7,19 @@ import { me } from '$lib/auth/me.svelte.ts';
 import { closestText } from '$lib/format/distance.ts';
 import { currentPosition } from '$lib/platform';
 import Seo from '$lib/seo/Seo.svelte';
-import { Button, EmptyState, Icon, List, toasts } from '$ui';
+import { Button, EmptyState, Icon, Input, List, toasts } from '$ui';
 
 const { data } = $props();
 let locating = $state(false);
 
-const followed = $derived(data.communities.filter((c) => me.follows.has(c.id)));
-const others = $derived(data.communities.filter((c) => !me.follows.has(c.id)));
+/** Below this many communities, reading the list is faster than typing in a search box. */
+const SEARCH_FROM = 8;
+let q = $state('');
+const matches = $derived(
+	data.communities.filter((c) => c.name.toLowerCase().includes(q.trim().toLowerCase())),
+);
+const followed = $derived(matches.filter((c) => me.follows.has(c.id)));
+const others = $derived(matches.filter((c) => !me.follows.has(c.id)));
 
 async function nearMe() {
 	locating = true;
@@ -47,10 +53,14 @@ async function nearMe() {
 {#if data.communities.length === 0}
 	<EmptyState title="No communities yet" body="An admin needs to create the first community." />
 {:else}
+	{#if data.communities.length >= SEARCH_FROM}
+		<Input type="search" placeholder="Search communities" aria-label="Search communities" bind:value={q} class="mb-4" />
+	{/if}
+	{#if matches.length === 0}<EmptyState title="No community with that name" body="Try a nearby city, or use Find places near me." />{/if}
 	{#if followed.length}
 		<h2 class="mb-2 text-sm font-medium text-ink-muted">Following</h2>
 		{@render list(followed)}
-		<h2 class="mb-2 mt-6 text-sm font-medium text-ink-muted">All communities</h2>
+		{#if others.length}<h2 class="mb-2 mt-6 text-sm font-medium text-ink-muted">Other communities</h2>{/if}
 	{/if}
 	{#if others.length}{@render list(others)}{/if}
 {/if}

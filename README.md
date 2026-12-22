@@ -16,8 +16,8 @@ Try it locally with [Bun](https://bun.sh) and Postgres: `bun install`, copy `.en
 |---|---|
 | `apps/web` | SvelteKit app. Builds for Vercel, Docker and the Capacitor mobile shell from the same routes. |
 | `apps/api` | Hono API in four tiers: `/public`, `/me`, `/staff`, `/admin`. |
-| `packages/` | `core` (business rules), `db` (Prisma), `shared` (schemas, registries) and the swappable seams: `auth`, `storage`, `notify`, `decisions`. |
-| `tools/` | Batch AI triage, a database consistency report, and the docs generator. |
+| `packages/` | `core` (business rules), `db` (Prisma), `shared` (schemas, registries) and the swappable seams: `auth`, `storage`, `notify`. |
+| `tools/` | A database consistency report and the docs generator. |
 
 [architecture](docs/architecture.md) has the full module list and a glossary.
 
@@ -30,7 +30,6 @@ Try it locally with [Bun](https://bun.sh) and Postgres: `bun install`, copy `.en
 | How and when the app sends email | [email](docs/email.md) |
 | How search results and link previews get their text, and what the sitemap lists | [search-engines](docs/search-engines.md) |
 | How photos are uploaded, reviewed and stored | [photos](docs/photos.md) |
-| How the optional AI triage works | [ai-triage](docs/ai-triage.md) |
 | How to run, change and check the code | [development](docs/development.md) |
 | How the database connects, migrates and resets | [database](docs/database.md) |
 | How the code is organised | [architecture](docs/architecture.md), [data-model](docs/data-model.md), [api](docs/api.md) |

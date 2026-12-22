@@ -1,4 +1,4 @@
-// Idempotent seed: categories from the registry + one demo community with a few places. Safe to re-run.// Demo data for local development: one community with a few places. Safe to re-run.
+// Demo data for local development: one community with a few places. Safe to re-run.
 // Categories come from reference.ts, which `bun run db:seed` runs first.
 import { getDb } from '../src/client.ts';
 
@@ -31,7 +31,7 @@ const demoPlaces = [
 		address: '300 Bartlett St',
 		lat: 37.7502,
 		lng: -122.4193,
-		attributes: { wifi: true, restroom: true, outlets: true, price: 'free', noise: 'quiet' },
+		attributes: { wifi: true, restroom: true, outlets: true, free: true, quiet: true },
 		hours: { ...every('10:00', '18:00'), sun: [] },
 	},
 	{
@@ -42,7 +42,13 @@ const demoPlaces = [
 		address: 'Dolores St & 19th St',
 		lat: 37.7596,
 		lng: -122.4269,
-		attributes: { restroom: true, setting: 'outdoor', price: 'free', noise: 'lively' },
+		attributes: {
+			restroom: true,
+			outdoor: true,
+			free: true,
+			lively: true,
+			vibe: 'Calmer on weekday mornings',
+		},
 		hours: every('06:00', '22:00'),
 	},
 	{
@@ -53,7 +59,16 @@ const demoPlaces = [
 		address: '1200 Valencia St',
 		lat: 37.7545,
 		lng: -122.4211,
-		attributes: { wifi: true, outlets: true, price: 'low', purchaseRequired: true, food: 'snacks' },
+		attributes: {
+			wifi: true,
+			outlets: true,
+			priceLow: true,
+			purchase: true,
+			cost: 'Coffee $4',
+			drinks: true,
+			snacks: true,
+			meals: false,
+		},
 		hours: every('18:00', '02:00'),
 	},
 ];

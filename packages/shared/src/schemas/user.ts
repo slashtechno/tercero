@@ -12,4 +12,9 @@ export const profilePatchSchema = z.object({
 	emailNotifications: z.boolean().optional(),
 });
 
+/** What an admin may change on someone else's profile: the public name, when it is offensive or misleading. */
+export const adminUserPatchSchema = z.object({
+	displayName: profilePatchSchema.shape.displayName.unwrap(),
+});
+
 export const rolePatchSchema = z.object({ role: z.enum(roles) });

@@ -1,4 +1,5 @@
-import type { PlaceDetails, PlacePatch, SuggestionStatus } from '@tercero/shared';
+import type { PlaceDetails, PlacePatch, PlaceStatus } from '@tercero/shared';
+import type { InferRequestType } from 'hono/client';
 import { PUBLIC_API_BASE_URL } from '$env/static/public';
 import { api, unwrap } from '$lib/api/client.ts';
 import { authHeaders } from '$lib/auth/session.svelte.ts';
@@ -9,28 +10,44 @@ const s = api.staff;
 
 /** Every /staff call the moderator screens make. `communityId` is only ever a filter. */
 export const staffApi = {
-	queue: (status: SuggestionStatus, communityId?: string, cursor?: string) =>
-		unwrap(s.suggestions.$get({ query: { status, communityId, cursor, limit: '50' } })),
+	suggestions: (
+		filter: Omit<InferRequestType<typeof s.suggestions.$get>['query'], 'cursor' | 'limit'>,
+		cursor?: string,
+	) => unwrap(s.suggestions.$get({ query: { ...filter, cursor, limit: '50' } })),
 	suggestion: (id: string) => unwrap(s.suggestions[':id'].$get({ param: { id } })),
-	review: (id: string, decision: Decision, note: string) =>
-		unwrap(s.suggestions[':id'].review.$post({ param: { id }, json: { decision, note } })),
+	/** `payload` is the moderator's corrected version, for an approval with changes. */
+	review: (id: string, decision: Decision, note: string, payload?: Record<string, unknown>) =>
+		unwrap(s.suggestions[':id'].review.$post({ param: { id }, json: { decision, note, payload } })),
 	reviewBatch: (ids: string[], decision: Decision, note = '') =>
 		unwrap(s.suggestions['review-batch'].$post({ json: { ids, decision, note } })),
 	pendingImages: (communityId?: string, cursor?: string) =>
 		unwrap(s.images.pending.$get({ query: { communityId, cursor } })),
 	moderateImage: (id: string, status: Decision) =>
 		unwrap(s.images[':id'].status.$post({ param: { id }, json: { status } })),
-	places: (communityId: string | undefined, q: string, cursor?: string) =>
-		unwrap(s.places.$get({ query: { communityId, q: q || undefined, cursor, limit: '50' } })),
+	places: (
+		filter: {
+			communityId?: string;
+			q?: string;
+			category?: string;
+			tag?: string;
+			status?: PlaceStatus;
+		},
+		cursor?: string,
+	) => unwrap(s.places.$get({ query: { ...filter, cursor, limit: '50' } })),
+	events: (communityId: string | undefined, cursor?: string) =>
+		unwrap(s.places.events.$get({ query: { communityId, cursor } })),
 	createPlace: (communityId: string, place: PlaceDetails) =>
 		unwrap(s.places.$post({ json: { communityId, place } })),
+	deleteImage: (id: string) => unwrap(s.images[':id'].$delete({ param: { id } })),
+	reorderImages: (placeId: string, orderedIds: string[]) =>
+		unwrap(s.images.reorder.$post({ json: { placeId, orderedIds } })),
 	place: (id: string) => unwrap(s.places[':id'].$get({ param: { id } })),
 	history: (id: string, cursor?: string) =>
 		unwrap(s.places[':id'].history.$get({ param: { id }, query: { cursor } })),
 	patchPlace: (id: string, json: PlacePatch) =>
 		unwrap(s.places[':id'].$patch({ param: { id }, json })),
 	deletePlace: (id: string) => unwrap(api.admin.places[':id'].$delete({ param: { id } })),
-	setStatus: (id: string, status: 'PUBLISHED' | 'ARCHIVED' | 'CLOSED') =>
+	setStatus: (id: string, status: PlaceStatus) =>
 		unwrap(s.places[':id'].status.$post({ param: { id }, json: { status } })),
 	merge: (id: string, intoPlaceId: string) =>
 		unwrap(s.places[':id'].merge.$post({ param: { id }, json: { intoPlaceId } })),

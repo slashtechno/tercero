@@ -1,15 +1,18 @@
 <script lang="ts">
+import { hasRole } from '@tercero/authz';
 import { isWebUrl } from '@tercero/shared';
 import { invalidate } from '$app/navigation';
 import { PUBLIC_WEB_ORIGIN } from '$env/static/public';
 import ImageGallery from '$features/images/ImageGallery.svelte';
 import ImageUploader from '$features/images/ImageUploader.svelte';
-import AmenityList from '$features/places/AmenityList.svelte';
+import FactList from '$features/places/FactList.svelte';
 import FavoriteButton from '$features/places/FavoriteButton.svelte';
 import Freshness from '$features/places/Freshness.svelte';
 import HoursList from '$features/places/HoursList.svelte';
+import LocationMap from '$features/places/LocationMap.svelte';
 import PlaceActions from '$features/places/PlaceActions.svelte';
 import { SignInPrompt, session } from '$lib/auth';
+import { me } from '$lib/auth/me.svelte.ts';
 import { placeJsonLd } from '$lib/seo/place-schema.ts';
 import Seo from '$lib/seo/Seo.svelte';
 import { absoluteUrl, pageTitle } from '$lib/seo/site.ts';
@@ -58,9 +61,11 @@ const summary = $derived(
 		</div>
 	{/if}
 
-	<HoursList hours={place.hours} timezone={place.community.timezone} openNow={place.openNow} />
+	<HoursList hours={place.hours} timezone={place.community.timezone} openNow={place.openNow} suggestHref="{path}/suggest" />
 
-	<AmenityList attributes={place.attributes} />
+	<FactList facts={place.attributes} suggestHref="{path}/suggest" />
+
+	<LocationMap at={{ lat: place.lat, lng: place.lng }} category={place.category} label="Map of {place.name}" />
 
 	{#if website || place.phone}
 		<div class="flex flex-wrap gap-x-5 text-sm">
@@ -72,6 +77,7 @@ const summary = $derived(
 	<Freshness placeId={place.id} verifiedAt={place.verifiedAt} recentCheckIns={place.recentCheckIns} />
 
 	<div class="flex flex-wrap gap-2 border-t border-line pt-4">
+		{#if hasRole(me.principal, 'MODERATOR')}<Button variant="secondary" size="sm" href="/staff/places/{place.id}"><Icon name="wrench" />Edit as staff</Button>{/if}
 		{#if session.signedIn}
 			<ImageUploader placeId={place.id} alt={place.name} />
 			<Button variant="secondary" size="sm" href="{path}/suggest"><Icon name="plus" />Suggest an update</Button>

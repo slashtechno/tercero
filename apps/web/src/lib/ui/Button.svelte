@@ -4,6 +4,7 @@ import type { HTMLAnchorAttributes, HTMLButtonAttributes } from 'svelte/elements
 import { cn, tv } from './cn.ts';
 import Icon from './Icon.svelte';
 
+// Only `type="submit"` submits a form. The browser's own default would make every Cancel button submit.
 type Props = HTMLButtonAttributes & {
 	variant?: 'primary' | 'secondary' | 'ghost' | 'danger';
 	size?: 'sm' | 'md';
@@ -17,6 +18,7 @@ let {
 	loading = false,
 	disabled = false,
 	href,
+	type = 'button',
 	children,
 	class: cls = '',
 	...rest
@@ -43,7 +45,7 @@ const className = $derived(cn(button({ variant, size }), cls));
 {#if href}
 	<a {href} class={className} {...rest as HTMLAnchorAttributes}>{@render children()}</a>
 {:else}
-	<button {...rest} class={className} disabled={loading || disabled} aria-busy={loading || undefined}>
+	<button {...rest} {type} class={className} disabled={loading || disabled} aria-busy={loading || undefined}>
 		{#if loading}<Icon name="spinner" class="size-4 animate-spin" />{/if}
 		{@render children()}
 	</button>

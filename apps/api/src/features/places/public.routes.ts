@@ -1,11 +1,18 @@
 import {
 	communityBySlugOr404,
 	DomainError,
+	findLikelyDuplicates,
 	listPins,
 	listPlaces,
 	recentCheckIns,
 } from '@tercero/core';
-import { isOpenAt, parseHours, placeListQuerySchema, placePinsQuerySchema } from '@tercero/shared';
+import {
+	isOpenAt,
+	parseHours,
+	placeListQuerySchema,
+	placePinsQuerySchema,
+	similarPlacesQuerySchema,
+} from '@tercero/shared';
 import { Hono } from 'hono';
 import type { AppEnv } from '../../http/context.ts';
 import { param } from '../../http/params.ts';
@@ -20,6 +27,18 @@ export const pinsPublic = new Hono<AppEnv>().get(
 		const ctx = c.get('ctx');
 		const community = await communityBySlugOr404(ctx, param(c, 'communitySlug'));
 		return c.json(await listPins(ctx, community, c.req.valid('query')));
+	},
+);
+
+/** Mounted at /public/communities/:communitySlug/similar-places: is the place someone is about to add already listed? */
+export const similarPlacesPublic = new Hono<AppEnv>().get(
+	'/',
+	validate('query', similarPlacesQuerySchema),
+	async (c) => {
+		const ctx = c.get('ctx');
+		const community = await communityBySlugOr404(ctx, param(c, 'communitySlug'));
+		const { name, ...location } = c.req.valid('query');
+		return c.json(await findLikelyDuplicates(ctx, community.id, { name, location }));
 	},
 );
 

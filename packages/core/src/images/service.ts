@@ -85,9 +85,14 @@ export async function uploadPlaceImage(
 	return image;
 }
 
+export async function imageOr404(ctx: Ctx, id: string) {
+	const image = await ctx.repos.images.findById(id);
+	if (!image) throw new DomainError('NOT_FOUND', 'Image not found');
+	return image;
+}
+
 export async function deleteImage(ctx: Ctx, imageId: string) {
-	const img = await ctx.repos.images.findById(imageId);
-	if (!img) throw new DomainError('NOT_FOUND', 'Image not found');
+	const img = await imageOr404(ctx, imageId);
 	// Record first: if storage is down the photo still leaves the app. A file left behind shows up in
 	// Admin → Maintenance, which deletes it.
 	await ctx.repos.images.delete(imageId);
@@ -103,8 +108,7 @@ export async function moderateImage(
 	status: 'APPROVED' | 'REJECTED',
 	moderatorId: string,
 ) {
-	const img = await ctx.repos.images.findById(imageId);
-	if (!img) throw new DomainError('NOT_FOUND', 'Image not found');
+	const img = await imageOr404(ctx, imageId);
 	assertMove('image', img.status, status, 'photo');
 	// A rejected photo is deleted, file and record, so nothing keeps serving it. Only approved ones stay.
 	if (status === 'REJECTED') await deleteImage(ctx, imageId);

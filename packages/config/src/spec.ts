@@ -19,15 +19,7 @@ export type VarSpec = {
 	usedBy: ('api' | 'web' | 'db' | 'tools' | 'web-build' | 'backup')[];
 };
 
-export type Group =
-	| 'Database'
-	| 'API'
-	| 'Auth'
-	| 'Storage'
-	| 'Email'
-	| 'Web'
-	| 'AI triage'
-	| 'Backups';
+export type Group = 'Database' | 'API' | 'Auth' | 'Storage' | 'Email' | 'Web' | 'Backups';
 
 export const configSpec = [
 	// ── Database
@@ -279,30 +271,6 @@ export const configSpec = [
 		usedBy: ['web-build'],
 	},
 
-	// ── AI triage (batch only)
-	{
-		key: 'DECISIONS_BASE_URL',
-		group: 'AI triage',
-		description:
-			'Base URL of a System One decision server. Ollama 0.40.9+ works (`http://localhost:11434` after `ollama pull d3`); so do Laya and Jev (`https://api.typesafe.ai`). Unset = triage uses its rules only.',
-		example: 'http://localhost:8000',
-		usedBy: ['tools'],
-	},
-	{
-		key: 'DECISIONS_API_KEY',
-		group: 'AI triage',
-		description:
-			'Bearer token, if the decision server wants one (Jev does). Empty for a local Ollama.',
-		secret: true,
-		usedBy: ['tools'],
-	},
-	{
-		key: 'DECISIONS_MODEL',
-		group: 'AI triage',
-		description:
-			'Model name sent with each request (for Ollama, a decision model such as `d3`). Empty = the server default.',
-		usedBy: ['tools'],
-	},
 	...backupSpec,
 ] as const satisfies readonly VarSpec[];
 

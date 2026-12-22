@@ -17,9 +17,12 @@ import { Paged } from '$lib/api/paged.svelte.ts';
 import type { Community, Favorite, Suggestion } from '$lib/api/types.ts';
 import { session, signInHref } from '$lib/auth';
 import { me } from '$lib/auth/me.svelte.ts';
-import { Avatar, Button, EmptyState, List, Loading, PagedList, Tabs } from '$ui';
+import { urlTab } from '$lib/url/params.svelte.ts';
+import { Avatar, Button, EmptyState, List, Loading, PagedList, PageHeader, Tabs } from '$ui';
 
-let tab = $state('favorites');
+const name = $derived(me.user?.displayName ?? session.displayName ?? 'You');
+const tabs = urlTab('favorites');
+const tab = $derived(tabs.active);
 const favorites = new Paged<Favorite>((cursor) =>
 	unwrap(api.me.favorites.$get({ query: { cursor } })),
 );
@@ -62,14 +65,10 @@ async function withdraw(id: string) {
 }
 </script>
 
-<header class="mb-5 flex items-center gap-3">
-	<Avatar name={me.user?.displayName ?? session.displayName ?? '?'} class="size-14 text-xl" />
-	<div class="min-w-0 flex-1">
-		<h1 class="truncate text-2xl font-semibold tracking-tight">{me.user?.displayName ?? session.displayName ?? 'You'}</h1>
-		{#if me.principal && me.principal.role !== 'MEMBER'}<p class="text-sm text-ink-muted">{roleInfo[me.principal.role].label}</p>{/if}
-	</div>
-	{#if session.signedIn}<Button variant="secondary" size="sm" onclick={() => session.signOut()}>Sign out</Button>{/if}
-</header>
+<PageHeader title={name} subtitle={me.principal && me.principal.role !== 'MEMBER' ? roleInfo[me.principal.role].label : undefined}>
+	{#snippet lead()}<Avatar {name} class="size-14 text-xl" />{/snippet}
+	{#snippet actions()}{#if session.signedIn}<Button variant="secondary" size="sm" onclick={() => session.signOut()}>Sign out</Button>{/if}{/snippet}
+</PageHeader>
 
 {#if session.status === 'loading'}
 	<Loading />
@@ -87,7 +86,7 @@ async function withdraw(id: string) {
 			{ key: 'inbox', label: 'Inbox', count: inbox.unread || undefined },
 			{ key: 'settings', label: 'Settings' },
 		]}
-		bind:active={tab}
+		bind:active={tabs.active}
 	>
 	{#if tab === 'favorites'}
 		<PagedList list={favorites} key={(f) => f.place.id} empty={{ title: 'Nothing saved yet', body: 'Tap Save on a place to keep it here.' }}>
@@ -98,6 +97,7 @@ async function withdraw(id: string) {
 		<PagedList list={suggestions} divided empty={{ title: 'No suggestions yet', body: 'Know a place that is missing, or a fact that is wrong? Add or correct it from any place page.' }}>
 			{#snippet row(s)}
 				<SuggestionCard suggestion={s} />
+				{#if s.reviewNote}<p class="px-3 pb-3 text-sm text-ink-muted">Moderator: “{s.reviewNote}”</p>{/if}
 				{#if s.status === 'PENDING'}<div class="px-3 pb-3"><Button size="sm" variant="ghost" loading={withdrawing === s.id} onclick={() => withdraw(s.id)}>Withdraw</Button></div>{/if}
 			{/snippet}
 		</PagedList>

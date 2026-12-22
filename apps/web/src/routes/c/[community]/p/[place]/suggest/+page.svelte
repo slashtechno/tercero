@@ -1,4 +1,5 @@
 <script lang="ts">
+import type { PlaceDetails, PlacePatch } from '@tercero/shared';
 import { goto } from '$app/navigation';
 import { page } from '$app/state';
 import { toDetails } from '$features/places/details.ts';
@@ -17,7 +18,7 @@ let note = $state('');
 let reason = $state('');
 let busy = $state(false);
 
-async function submitUpdate(payload: Record<string, unknown>) {
+async function submitUpdate(_: PlaceDetails, payload: PlacePatch) {
 	await unwrap(
 		api.me.suggestions.$post({ json: { type: 'UPDATE_PLACE', placeId: place.id, payload, note } }),
 	);
@@ -54,8 +55,7 @@ async function submitClosed(e: SubmitEvent) {
 		<PlaceForm
 			categories={data.categories}
 			tags={data.tags}
-			partial
-			initial={toDetails(place)}
+			baseline={toDetails(place)}
 			focus={page.url.searchParams.get('focus') === 'location' ? 'location' : undefined}
 			defaultCenter={{ lat: place.lat, lng: place.lng }}
 			timezone={place.community.timezone}

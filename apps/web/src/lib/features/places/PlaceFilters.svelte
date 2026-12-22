@@ -1,6 +1,6 @@
 <script lang="ts">
 // Search, one row of categories (the caller passes only those with places), and a Filters sheet for everything else. The page keeps the state in the URL.
-import { amenities } from '@tercero/shared';
+import { quickFacts } from '@tercero/shared';
 import { Dialog } from 'bits-ui';
 import type { Snippet } from 'svelte';
 import type { Category } from '$lib/api/types.ts';
@@ -10,17 +10,18 @@ let {
 	categories,
 	category = $bindable(''),
 	q = $bindable(''),
-	amenity = $bindable<string[]>([]),
+	has = $bindable<string[]>([]),
 	openNow = $bindable(false),
 	nearest = false,
 	locating = false,
 	onnearest,
 	trailing,
 }: {
-	categories: Category[];
+	categories: Pick<Category, 'slug' | 'name'>[];
 	category?: string;
 	q?: string;
-	amenity?: string[];
+	/** Keys of the facts a place must have. */
+	has?: string[];
 	openNow?: boolean;
 	nearest?: boolean;
 	locating?: boolean;
@@ -29,14 +30,12 @@ let {
 	trailing?: Snippet;
 } = $props();
 
-const quick = amenities.filter((a) => a.kind === 'bool' && a.quick);
-const toggle = (key: string, value: string | boolean = true) => {
-	const v = `${key}=${value}`;
-	amenity = amenity.includes(v) ? amenity.filter((a) => a !== v) : [...amenity, v];
+const toggle = (key: string) => {
+	has = has.includes(key) ? has.filter((k) => k !== key) : [...has, key];
 };
-const count = $derived(amenity.length + (openNow ? 1 : 0) + (nearest ? 1 : 0));
+const count = $derived(has.length + (openNow ? 1 : 0) + (nearest ? 1 : 0));
 const clear = () => {
-	amenity = [];
+	has = [];
 	openNow = false;
 	if (nearest) onnearest();
 };
@@ -64,10 +63,9 @@ let sheetOpen = $state(false);
 	<div class="space-y-4 p-4 safe-bottom">
 		<div class="flex flex-wrap gap-2">
 			<Chip active={openNow} onclick={() => (openNow = !openNow)}>Open now</Chip>
-			<Chip active={amenity.includes('price=free')} onclick={() => toggle('price', 'free')}>Free</Chip>
 			<Chip active={nearest} disabled={locating} onclick={onnearest}>Nearest first</Chip>
-			{#each quick as a (a.key)}
-				<Chip active={amenity.includes(`${a.key}=true`)} onclick={() => toggle(a.key)}>{a.label}</Chip>
+			{#each quickFacts as f (f.key)}
+				<Chip active={has.includes(f.key)} onclick={() => toggle(f.key)}>{f.label}</Chip>
 			{/each}
 		</div>
 		<div class="flex gap-2">

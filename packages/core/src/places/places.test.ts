@@ -47,7 +47,7 @@ describe.skipIf(!hasDb)('place services', () => {
 		expect(updated.phone).toBe('123');
 	});
 
-	it('edits a place whose stored amenities hold a value the registry no longer accepts', async () => {
+	it('edits a place whose stored facts hold a value the registry no longer accepts', async () => {
 		const p = await createPlace(
 			f.ctx,
 			f.community.id,
@@ -55,7 +55,7 @@ describe.skipIf(!hasDb)('place services', () => {
 			null,
 			staff(),
 		);
-		await f.db.place.update({ where: { id: p.id }, data: { attributes: { price: 'cheap' } } });
+		await f.db.place.update({ where: { id: p.id }, data: { attributes: { wifi: 'maybe' } } });
 		const updated = await patchPlace(f.ctx, p.id, { phone: '42' }, staff());
 		expect(updated.phone).toBe('42');
 	});
@@ -134,7 +134,7 @@ describe.skipIf(!hasDb)('place services', () => {
 			'slug',
 		]);
 		// Staff can list and search every community at once. Open-now is unknown there.
-		const all = await listPlaces(f.ctx, null, q({ q: 'alway din' }), { includeUnpublished: true });
+		const all = await listPlaces(f.ctx, null, q({ q: 'alway din' }), { status: 'ALL' });
 		expect(all.items.map((p) => [p.name, p.openNow])).toEqual([['Always Open Diner', null]]);
 	});
 
@@ -146,7 +146,11 @@ describe.skipIf(!hasDb)('place services', () => {
 					type: 'NEW_PLACE',
 					communityId: f.community.id,
 					note: '',
-					payload: details(name, f.category.slug),
+					payload: details(name, f.category.slug, {
+						address: '1 Main St',
+						// Away from the other test places, so nothing looks like a duplicate.
+						location: { lat: name.length, lng: 40 },
+					}),
 				},
 				f.user.id,
 			);
