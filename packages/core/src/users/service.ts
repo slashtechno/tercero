@@ -32,12 +32,6 @@ const IDENTITY_TIMEOUT_MS = 3000;
 
 export type Caller = { deleted: false; userId: string; role: Role } | { deleted: true };
 
-/**
- * Who a verified token belongs to. Creates the account on first sight, and pulls the vendor's current email and
- * names at most once a day (best effort: a vendor outage never fails a request), so nothing depends on the
- * vendor pushing changes to us. A deleted account stays deleted; if the vendor still has it (the delete call
- * failed earlier), finish removing it there now.
- */
 /** True when this verified email is listed in ADMIN_EMAILS. The dev provider never sets `emailVerified`. */
 export function isBootstrapAdmin(identity: { email?: string; emailVerified?: boolean }): boolean {
 	if (!identity.emailVerified || !identity.email) return false;
@@ -45,6 +39,12 @@ export function isBootstrapAdmin(identity: { email?: string; emailVerified?: boo
 	return list.includes(identity.email.toLowerCase());
 }
 
+/**
+ * Who a verified token belongs to. Creates the account on first sight, and pulls the vendor's current email
+ * at most once a day (best effort: a vendor outage never fails a request), so nothing depends on the
+ * vendor pushing changes to us. A deleted account stays deleted; if the vendor still has it (the delete call
+ * failed earlier), finish removing it there now.
+ */
 export async function resolveCaller(
 	ctx: Ctx,
 	subject: { provider: string; subject: string },
@@ -65,15 +65,10 @@ export async function resolveCaller(
 	if (age > IDENTITY_TTL_MS) {
 		try {
 			const identity = await withTimeout(ctx.auth.fetchIdentity(subject.subject));
-			const { email, firstName, lastName } = identity;
 			if (isBootstrapAdmin(identity) && user.role !== 'ADMIN') {
 				user = await users.setRole(user.id, 'ADMIN');
 			}
-			await users.syncFromProvider(subject.provider, subject.subject, {
-				email,
-				firstName,
-				lastName,
-			});
+			await users.syncFromProvider(subject.provider, subject.subject, identity.email);
 		} catch {
 			// Record the attempt so a vendor outage is retried tomorrow, not on every request.
 			await users.syncFromProvider(subject.provider, subject.subject);

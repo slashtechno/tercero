@@ -115,10 +115,8 @@ describe.skipIf(!hasDb)('maintenance: photos whose file is missing', () => {
 				data: {
 					placeId: place.id,
 					storageKey: key,
-					contentType: 'image/webp',
 					width: 10,
 					height: 10,
-					bytes: 10,
 					alt: `p${i}`,
 					uploadedById: f.user.id,
 					status: 'APPROVED',
@@ -183,10 +181,8 @@ describe.skipIf(!hasDb)('maintenance: stored files with no photo record', () => 
 					data: {
 						placeId,
 						storageKey: key,
-						contentType: 'image/webp',
 						width: 1,
 						height: 1,
-						bytes: 3,
 						alt: name,
 						uploadedById: f.user.id,
 						status: 'APPROVED',

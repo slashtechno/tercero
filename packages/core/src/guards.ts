@@ -22,12 +22,3 @@ export function withUserLock<T>(
 		return fn(scopedCtx(ctx, tx));
 	});
 }
-
-/** Caps how much a member may have waiting for review at once (cheap abuse limit; no in-memory rate limiter). */
-export function assertUnderQuota(count: number, max: number, what: string) {
-	if (count >= max)
-		throw new DomainError(
-			'RATE_LIMITED',
-			`You have ${max} ${what} waiting for review. Please try again once some are reviewed.`,
-		);
-}

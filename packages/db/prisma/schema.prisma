@@ -6,7 +6,7 @@
 //  • Every FK declares onDelete explicitly. Cascade = child is meaningless without parent.
 //    SetNull = keep content, drop authorship. Restrict = must be emptied first (API returns 409).
 //  • Accounts are deleted by scrubbing the User row (deletedAt, core.deleteAccount); the row stays for content history.
-//  • JSON columns (attributes, payload, verdict) are validated by zod schemas in @tercero/shared.
+//  • JSON columns (attributes, hours, payload) are validated by zod schemas in @tercero/shared.
 // ─────────────────────────────────────────────────────────────────────────────
 
 datasource db {
@@ -22,7 +22,7 @@ generator client {
 // ── Identity ────────────────────────────────────────────────────────────────
 
 /// One role for the whole app. MODERATOR looks after content in every community (/staff);
-/// ADMIN also manages structure and people (/admin). See docs/api.md.
+/// ADMIN also manages structure and people (/admin). See docs/roles-and-auth.md.
 enum Role {
   MEMBER
   MODERATOR
@@ -43,13 +43,12 @@ model User {
   displayName        String
   /// "Credit me publicly": false hides the user from activity credits.
   publicCredit       Boolean   @default(true)
-  avatarUrl          String?
   role               Role      @default(MEMBER)
   createdAt          DateTime  @default(now())
   /// Also touched by core `withUserLock`, so it is not "last profile change".
   updatedAt          DateTime  @updatedAt
   deletedAt          DateTime?
-  /// Last time (or attempt) to copy email and names from the auth vendor; refreshed lazily, see core resolveCaller.
+  /// Last time (or attempt) to copy the email from the auth vendor; refreshed lazily, see core resolveCaller.
   identitySyncedAt   DateTime?
   /// Email me when my suggestions/photos are reviewed. In-app notifications are always kept.
   emailNotifications Boolean   @default(true)
@@ -235,10 +234,8 @@ model PlaceImage {
   placeId      String
   /// Key inside the StorageProvider. Deleting the row must also delete the object (core service).
   storageKey   String      @unique
-  contentType  String
   width        Int
   height       Int
-  bytes        Int
   alt          String      @default("")
   status       ImageStatus @default(PENDING)
   sortOrder    Int         @default(0)
@@ -296,7 +293,7 @@ model Suggestion {
   createdAt      DateTime         @default(now())
   updatedAt      DateTime         @updatedAt
 
-  community   Community     @relation(fields: [communityId], references: [id], onDelete: Restrict)
+  community   Community     @relation(fields: [communityId], references: [id], onDelete: Cascade)
   place       Place?        @relation(fields: [placeId], references: [id], onDelete: Cascade)
   submittedBy User?         @relation("SuggestionSubmitter", fields: [submittedById], references: [id], onDelete: SetNull)
   reviewedBy  User?         @relation("SuggestionReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)

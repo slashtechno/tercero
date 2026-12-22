@@ -131,7 +131,6 @@ export function suggestionsRepo(db: Db) {
 				},
 				select: { id: true, payload: true },
 				orderBy: { createdAt: 'asc' },
-				take: 200,
 			});
 		},
 	};

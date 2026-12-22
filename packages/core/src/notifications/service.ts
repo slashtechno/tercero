@@ -16,7 +16,7 @@ export async function notify(ctx: Ctx, userId: string, n: NotificationInput) {
 		await ctx.email.send({
 			to: user.email,
 			subject: title,
-			text: `${body}\n\n${origin}${path}\n\nTurn these emails off under Me → Settings: ${origin}/me`,
+			text: `${body}\n\n${origin}${path}\n\nTurn these emails off under You → Settings: ${origin}/me?tab=settings`,
 		});
 	} catch (err) {
 		console.error('[notify] email failed', err);

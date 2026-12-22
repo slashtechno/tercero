@@ -12,7 +12,6 @@ export type ExternalIdentity = {
 	firstName?: string;
 	lastName?: string;
 	username?: string;
-	avatarUrl?: string;
 };
 
 export interface AuthProvider {

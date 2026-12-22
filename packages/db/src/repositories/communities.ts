@@ -92,7 +92,10 @@ export function communitiesRepo(db: Db) {
 		countPlaces(id: string) {
 			return db.place.count({ where: { communityId: id } });
 		},
-		/** Caller must check countPlaces() === 0 first (schema uses Restrict, so this throws otherwise). */
+		countWaiting(id: string) {
+			return db.suggestion.count({ where: { communityId: id, status: 'PENDING' } });
+		},
+		/** Throws while the city has places (`Restrict` in the schema). `deleteCommunity` in core checks first. */
 		delete(id: string) {
 			return db.community.delete({ where: { id } });
 		},

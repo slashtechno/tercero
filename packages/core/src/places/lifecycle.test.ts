@@ -1,4 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { deleteCommunity } from '../communities/service.ts';
+import { moderateImage } from '../images/service.ts';
 import { submitSuggestion } from '../suggestions/service.ts';
 import { fixture, hasDb, placeInput } from '../test-db.ts';
 import { setUserRole } from '../users/service.ts';
@@ -42,6 +44,41 @@ describe.skipIf(!hasDb)('place lifecycle', () => {
 		await expect(mergePlaces(f.ctx, b.id, a.id, actor())).rejects.toMatchObject({
 			code: 'CONFLICT',
 		});
+	});
+
+	it('keeps the cover when a photo is approved or a place is merged in', async () => {
+		const [a, b] = [await make('Photo A'), await make('Photo B')];
+		const photo = (placeId: string, key: string, status: 'PENDING' | 'APPROVED') =>
+			f.db.placeImage.create({
+				data: { placeId, storageKey: `${placeId}/${key}`, width: 1, height: 1, status },
+			});
+		// The older photo waits longest, so without an order of its own it would win.
+		const late = await photo(a.id, 'late', 'PENDING');
+		await photo(b.id, 'other', 'APPROVED');
+		const cover = await photo(a.id, 'cover', 'APPROVED');
+		await moderateImage(f.ctx, late.id, 'APPROVED', f.staff.id);
+		const { images } = await mergePlaces(f.ctx, b.id, a.id, actor());
+		expect(images.map((i) => i.storageKey.split('/')[1])).toEqual(['cover', 'late', 'other']);
+		expect(images[0]?.id).toBe(cover.id);
+	});
+
+	it('deletes an empty city with its decided suggestions, but not while one waits', async () => {
+		const slug = `empty${Date.now()}`;
+		const city = await f.db.community.create({ data: { slug, name: slug, lat: 0, lng: 0 } });
+		const sent = await submitSuggestion(
+			f.ctx,
+			{
+				type: 'NEW_PLACE',
+				communityId: city.id,
+				payload: placeInput('Nowhere', f.category.slug),
+				note: '',
+			},
+			f.user.id,
+		);
+		await expect(deleteCommunity(f.ctx, city.id)).rejects.toMatchObject({ code: 'CONFLICT' });
+		await f.db.suggestion.update({ where: { id: sent.id }, data: { status: 'REJECTED' } });
+		await deleteCommunity(f.ctx, city.id);
+		expect(await f.db.suggestion.count({ where: { id: sent.id } })).toBe(0);
 	});
 
 	it('does not change the role of a deleted account', async () => {

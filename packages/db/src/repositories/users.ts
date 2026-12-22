@@ -9,7 +9,6 @@ type Identity = {
 	firstName?: string;
 	lastName?: string;
 	username?: string;
-	avatarUrl?: string;
 };
 
 /**
@@ -73,7 +72,6 @@ export function usersRepo(db: Db) {
 						firstName: details.firstName ?? '',
 						lastName: details.lastName ?? '',
 						displayName: defaultPublicName(details),
-						avatarUrl: details.avatarUrl,
 						identitySyncedAt: new Date(),
 					},
 				});
@@ -131,17 +129,13 @@ export function usersRepo(db: Db) {
 			return toDatePage(rows, q.limit);
 		},
 		/**
-		 * Copies the vendor's email and names onto a live account and stamps the sync time (also with no data, to
-		 * record a failed attempt). Deleted accounts are never touched, so nothing can restore what deletion cleared.
+		 * Copies the vendor's email onto a live account and stamps the sync time (also with no email, to record a
+		 * failed attempt). The names stay as the person set them. Deleted accounts are never touched, so nothing can restore what deletion cleared.
 		 */
-		syncFromProvider(
-			provider: string,
-			subject: string,
-			data: { email?: string; firstName?: string; lastName?: string } = {},
-		) {
+		syncFromProvider(provider: string, subject: string, email?: string) {
 			return db.user.updateMany({
 				where: { authProvider: provider, authSubject: subject, deletedAt: null },
-				data: { ...data, identitySyncedAt: new Date() },
+				data: { email, identitySyncedAt: new Date() },
 			});
 		},
 		/**
@@ -164,7 +158,6 @@ export function usersRepo(db: Db) {
 						deletedAt: new Date(),
 						role: 'MEMBER',
 						email: null,
-						avatarUrl: null,
 						firstName: '',
 						lastName: '',
 						displayName: 'Former member',

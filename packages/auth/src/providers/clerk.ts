@@ -20,7 +20,6 @@ function toIdentity(u: User): ExternalIdentity {
 		firstName: u.firstName ?? undefined,
 		lastName: u.lastName ?? undefined,
 		username: u.username ?? undefined,
-		avatarUrl: u.imageUrl,
 	};
 }
 

@@ -54,6 +54,14 @@ export const weeklyHoursSchema = z.object({
 	) as Record<Weekday, z.ZodDefault<z.ZodArray<typeof hoursIntervalSchema>>>),
 	exceptions: z.array(hoursExceptionSchema).max(40).default([]),
 });
+/** The same, but every day must be named. For a sender that could take a day it left out as "unchanged" (`mcp/tools.ts`). */
+export const wholeWeekSchema = z.object({
+	...(Object.fromEntries(weekdays.map((d) => [d, weeklyHoursSchema.shape[d].unwrap()])) as Record<
+		Weekday,
+		z.ZodArray<typeof hoursIntervalSchema>
+	>),
+	exceptions: weeklyHoursSchema.shape.exceptions.unwrap(),
+});
 export type WeeklyHours = z.infer<typeof weeklyHoursSchema>;
 
 export function isValidTimeZone(tz: string): boolean {

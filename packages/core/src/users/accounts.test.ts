@@ -79,7 +79,7 @@ describe.skipIf(!hasDb)('account lifecycle', () => {
 		await resolveCaller(ctx, subjectOf(user.authSubject));
 		const after = await db.user.findUniqueOrThrow({ where: { id: user.id } });
 		expect(after.email).toBe('new@example.test');
-		expect(after.firstName).toBe('Anna');
+		expect(after.firstName).toBe('Ana'); // names belong to the member: Settings can change them
 		expect(vendor.calls.fetchIdentity).toBe(2); // sign-up + one refresh
 	});
 

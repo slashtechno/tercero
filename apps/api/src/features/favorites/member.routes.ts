@@ -1,3 +1,4 @@
+import { placeOr404 } from '@tercero/core';
 import { paginationSchema, placeIdParam } from '@tercero/shared';
 import { Hono } from 'hono';
 import type { AuthedEnv } from '../../http/context.ts';
@@ -18,7 +19,10 @@ export const favoritesMember = new Hono<AuthedEnv>()
 		);
 	})
 	.put('/:placeId', validate('param', placeIdParam), async (c) => {
-		await c.get('ctx').repos.favorites.add(c.get('principal').userId, c.req.valid('param').placeId);
+		const ctx = c.get('ctx');
+		const { placeId } = c.req.valid('param');
+		await placeOr404(ctx, placeId);
+		await ctx.repos.favorites.add(c.get('principal').userId, placeId);
 		return c.json({ favorited: true });
 	})
 	.delete('/:placeId', validate('param', placeIdParam), async (c) => {

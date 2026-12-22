@@ -1,7 +1,7 @@
 import { imageLimits } from '@tercero/shared';
 import type { Ctx } from '../context.ts';
 import { DomainError } from '../errors.ts';
-import { assertStorageOn, assertUnderQuota, withUserLock } from '../guards.ts';
+import { assertStorageOn, withUserLock } from '../guards.ts';
 import { notify } from '../notifications/service.ts';
 import { placeForContent } from '../places/service.ts';
 import { assertMove } from '../transitions.ts';
@@ -58,18 +58,16 @@ export async function uploadPlaceImage(
 	const image = await withUserLock(ctx, args.uploadedById, async (locked) => {
 		if ((await locked.repos.images.countForPlace(args.placeId)) >= imageLimits.maxPerPlace)
 			throw new DomainError('CONFLICT', 'This place has the maximum number of images');
-		assertUnderQuota(
-			await locked.repos.images.countPendingByUploader(args.uploadedById),
-			MAX_PENDING_IMAGES,
-			'photos',
-		);
+		if ((await locked.repos.images.countPendingByUploader(args.uploadedById)) >= MAX_PENDING_IMAGES)
+			throw new DomainError(
+				'RATE_LIMITED',
+				`You have ${MAX_PENDING_IMAGES} photos waiting for review. Please try again once some are reviewed.`,
+			);
 		return locked.repos.images.create({
 			placeId: args.placeId,
 			storageKey: key,
-			contentType,
 			width: args.width,
 			height: args.height,
-			bytes: args.body.byteLength,
 			alt: args.alt,
 			uploadedById: args.uploadedById,
 			status: 'PENDING',
@@ -112,7 +110,7 @@ export async function moderateImage(
 	assertMove('image', img.status, status, 'photo');
 	// A rejected photo is deleted, file and record, so nothing keeps serving it. Only approved ones stay.
 	if (status === 'REJECTED') await deleteImage(ctx, imageId);
-	else await ctx.repos.images.setStatus(imageId, status);
+	else await ctx.repos.images.approve(imageId, img.placeId);
 	if (img.uploadedById && img.uploadedById !== moderatorId) {
 		const place = await ctx.repos.places.findById(img.placeId);
 		if (place)

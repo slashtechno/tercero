@@ -228,9 +228,14 @@ export function placesRepo(db: Db) {
 					data: tags.map((t) => ({ placeId: targetId, tagId: t.tagId })),
 					skipDuplicates: true,
 				});
+				// After the photos that the target has, so its cover stays.
+				const { _max } = await tx.placeImage.aggregate({
+					where: { placeId: targetId },
+					_max: { sortOrder: true },
+				});
 				await tx.placeImage.updateMany({
 					where: { placeId: sourceId },
-					data: { placeId: targetId },
+					data: { placeId: targetId, sortOrder: { increment: (_max.sortOrder ?? -1) + 1 } },
 				});
 				await tx.checkIn.updateMany({ where: { placeId: sourceId }, data: { placeId: targetId } });
 				await tx.suggestion.updateMany({
@@ -259,7 +264,7 @@ export function placesRepo(db: Db) {
 				orderBy: [{ name: 'asc' }, { id: 'asc' }],
 			});
 		},
-		/** Hard delete. Images' storage objects must be removed by the caller first (core service). */
+		/** Hard delete. The caller reads the photo keys first and deletes the files after (`deletePlace` in core). */
 		delete(id: string) {
 			return db.place.delete({ where: { id } });
 		},

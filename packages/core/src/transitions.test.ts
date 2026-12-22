@@ -21,7 +21,7 @@ it('only lists moves between known states', () => {
 
 /** A service that writes a status without checking the table brings the old ad-hoc checks back. */
 it('every status write in core goes through assertMove', () => {
-	const writes = ['repos.places.setStatus(', 'repos.images.setStatus('];
+	const writes = ['repos.places.setStatus(', 'repos.images.approve('];
 	const files = (dir: string): string[] =>
 		readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
 			e.isDirectory()

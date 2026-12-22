@@ -8,10 +8,8 @@ export function imagesRepo(db: Db) {
 		create(data: {
 			placeId: string;
 			storageKey: string;
-			contentType: string;
 			width: number;
 			height: number;
-			bytes: number;
 			alt: string;
 			uploadedById: string;
 			status: ImageStatus;
@@ -83,8 +81,16 @@ export function imagesRepo(db: Db) {
 			});
 			return toDatePage(rows, q.limit);
 		},
-		setStatus(id: string, status: ImageStatus) {
-			return db.placeImage.update({ where: { id }, data: { status } });
+		/** Puts the photo after the others of its place, so approving one never changes the cover. */
+		async approve(id: string, placeId: string) {
+			const { _max } = await db.placeImage.aggregate({
+				where: { placeId, status: 'APPROVED' },
+				_max: { sortOrder: true },
+			});
+			return db.placeImage.update({
+				where: { id },
+				data: { status: 'APPROVED', sortOrder: (_max.sortOrder ?? -1) + 1 },
+			});
 		},
 		reorder(placeId: string, orderedIds: string[]) {
 			return db.$transaction(

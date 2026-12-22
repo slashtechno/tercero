@@ -108,6 +108,12 @@ describe.skipIf(!process.env.DATABASE_URL)('mcp', async () => {
 			{},
 		);
 
+		// One day alone would close the other six.
+		const monday = { hours: { mon: [{ open: '09:00', close: '17:00' }] } };
+		expect(await tool('suggest_change', { placeId, change: monday, source })).toMatchObject({
+			isError: true,
+		});
+
 		const same = await tool('suggest_change', { placeId, change: { name: 'MCP Café' }, source });
 		expect(same).toMatchObject({
 			isError: true,

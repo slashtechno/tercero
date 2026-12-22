@@ -14,9 +14,7 @@ export function favoritesRepo(db: Db) {
 					{ userId, place: { status: 'PUBLISHED' } },
 					'placeId',
 				),
-				include: {
-					place: { select: { ...placeSummarySelect, community: { select: { slug: true } } } },
-				},
+				include: { place: { select: placeSummarySelect } },
 			});
 			return toDatePage(
 				rows.map((f) => ({ ...f, id: f.placeId })),
