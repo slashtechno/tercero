@@ -17,7 +17,7 @@ describe('route tiers', () => {
 	});
 
 	it('rejects unauthenticated member/staff/admin requests with 401', async () => {
-		for (const path of ['/me', '/me/suggestions', '/staff/suggestions', '/admin/users']) {
+		for (const path of ['/me', '/me/contributions', '/staff/suggestions', '/admin/users']) {
 			const res = await app.request(path);
 			expect(res.status, path).toBe(401);
 		}

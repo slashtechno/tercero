@@ -1,9 +1,11 @@
 <script lang="ts">
 import { roleInfo } from '@tercero/shared';
 import { untrack } from 'svelte';
+import ChangeCard from '$features/changes/ChangeCard.svelte';
 import { setFollowing } from '$features/communities/follow.ts';
 import { inbox } from '$features/notifications/inbox.svelte.ts';
 import NotificationList from '$features/notifications/NotificationList.svelte';
+import { placeHref } from '$features/places/href.ts';
 import Appearance from '$features/profile/Appearance.svelte';
 import DeleteAccount from '$features/profile/DeleteAccount.svelte';
 import InstallApp from '$features/profile/InstallApp.svelte';
@@ -12,17 +14,17 @@ import SignInAccount from '$features/profile/SignInAccount.svelte';
 import SuggestionCard from '$features/suggestions/SuggestionCard.svelte';
 import { api, errorMessage, unwrap } from '$lib/api/client.ts';
 import { Paged } from '$lib/api/paged.svelte.ts';
-import type { Community, Suggestion } from '$lib/api/types.ts';
+import type { Community, Contribution } from '$lib/api/types.ts';
 import { SignInGate, session } from '$lib/auth';
 import { me } from '$lib/auth/me.svelte.ts';
 import { urlTab } from '$lib/url/params.svelte.ts';
 import { Avatar, Button, confirmAction, List, Loading, PagedList, PageHeader, Tabs } from '$ui';
 
 const name = $derived(me.user?.displayName ?? session.displayName ?? 'You');
-const tabs = urlTab('suggestions');
+const tabs = urlTab('contributions');
 const tab = $derived(tabs.active);
-const suggestions = new Paged<Suggestion>((cursor) =>
-	unwrap(api.me.suggestions.$get({ query: { cursor } })),
+const contributions = new Paged<Contribution>((cursor) =>
+	unwrap(api.me.contributions.$get({ query: { cursor } })),
 );
 let communities = $state<Community[]>([]);
 let loadError = $state<string | null>(null);
@@ -32,7 +34,7 @@ const followed = $derived(communities.filter((c) => me.follows.has(c.id)));
 
 function load() {
 	loadError = null;
-	suggestions.reload();
+	contributions.reload();
 	unwrap(api.public.communities.$get())
 		.then((c) => (communities = c))
 		.catch((err) => (loadError = errorMessage(err, 'Could not load')));
@@ -41,7 +43,7 @@ function load() {
 $effect(() => {
 	const signedIn = session.signedIn;
 	untrack(() => {
-		suggestions.reset();
+		contributions.reset();
 		if (signedIn) load();
 	});
 });
@@ -56,7 +58,7 @@ async function withdraw(id: string) {
 	withdrawing = id;
 	try {
 		await unwrap(api.me.suggestions[':id'].withdraw.$post({ param: { id } }));
-		await suggestions.reload();
+		await contributions.reload();
 	} finally {
 		withdrawing = null;
 	}
@@ -79,19 +81,24 @@ async function withdraw(id: string) {
 {:else}
 	<Tabs
 		tabs={[
-			{ key: 'suggestions', label: 'Suggestions' },
+			{ key: 'contributions', label: 'Contributions' },
 			{ key: 'inbox', label: 'Inbox', count: inbox.unread || undefined },
 			{ key: 'settings', label: 'Settings' },
 		]}
 		bind:active={tabs.active}
 	>
-	{#if tab === 'suggestions'}
-		<PagedList list={suggestions} divided empty={{ title: 'No suggestions yet', body: 'Add a missing place from the map, or correct one from its page.' }}>
-			{#snippet row(s)}
-				<SuggestionCard suggestion={s}>
-					{#snippet end()}{#if s.status === 'PENDING'}<Button size="sm" variant="ghost" loading={withdrawing === s.id} onclick={() => withdraw(s.id)}>Withdraw</Button>{/if}{/snippet}
-				</SuggestionCard>
-				{#if s.reviewNote}<p class="px-3 pb-3 text-sm text-ink-muted">Moderator: “{s.reviewNote}”</p>{/if}
+	{#if tab === 'contributions'}
+		<PagedList list={contributions} divided empty={{ title: 'Nothing here yet', body: 'Add a missing place from the map, or correct one from its page.' }}>
+			{#snippet row(item)}
+				{#if item.kind === 'CHANGE'}
+					<ChangeCard change={item.change} />
+				{:else}
+					{@const s = item.suggestion}
+					<SuggestionCard suggestion={s} href={s.place ? placeHref({ slug: s.place.slug, community: s.community }) : undefined}>
+						{#snippet end()}{#if s.status === 'PENDING'}<Button size="sm" variant="ghost" loading={withdrawing === s.id} onclick={() => withdraw(s.id)}>Withdraw</Button>{/if}{/snippet}
+					</SuggestionCard>
+					{#if s.reviewNote}<p class="px-3 pb-3 text-sm text-ink-muted">Moderator: “{s.reviewNote}”</p>{/if}
+				{/if}
 			{/snippet}
 		</PagedList>
 	{:else if tab === 'inbox'}

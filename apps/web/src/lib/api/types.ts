@@ -13,7 +13,9 @@ export type Category = Data<Api['public']['categories']['$get']>[number];
 /** The filters that match at least one place in a city. */
 export type FilterOptions = Data<PlacesApi['filters']['$get']>;
 export type Tag = Data<Api['public']['tags']['$get']>[number];
-export type Suggestion = Data<Api['me']['suggestions']['$get']>['items'][number];
+/** Something the signed-in person did for a place: a suggestion, or a direct change as staff. */
+export type Contribution = Data<Api['me']['contributions']['$get']>['items'][number];
+export type Suggestion = Extract<Contribution, { kind: 'SUGGESTION' }>['suggestion'];
 export type Favorite = Data<Api['me']['favorites']['$get']>['items'][number];
 export type Notification = Data<Api['me']['notifications']['$get']>['items'][number];
 export type StaffSuggestion = Data<Api['staff']['suggestions'][':id']['$get']>;

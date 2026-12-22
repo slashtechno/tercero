@@ -2,6 +2,7 @@
 
 export * from './communities/service.ts';
 export * from './context.ts';
+export * from './contributions/service.ts';
 export * from './errors.ts';
 export * from './guards.ts';
 export * from './images/service.ts';

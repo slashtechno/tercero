@@ -65,6 +65,22 @@ export function placeEventsRepo(db: Db) {
 			});
 			return toDatePage(rows, q.limit);
 		},
+		/** What one person changed directly, newest first: not by approving a suggestion, their own or someone else's. */
+		async listDirect(actorId: string, q: { cursor?: string; limit: number }) {
+			const rows = await db.placeEvent.findMany({
+				...createdAtWindow<Prisma.PlaceEventWhereInput>(q, 'desc', { actorId, suggestionId: null }),
+				select: {
+					id: true,
+					kind: true,
+					detail: true,
+					createdAt: true,
+					place: {
+						select: { name: true, slug: true, community: { select: { slug: true, name: true } } },
+					},
+				},
+			});
+			return toDatePage(rows, q.limit);
+		},
 		/** Public activity feed: additions and updates to published places, newest first. */
 		async listForCommunity(communityId: string, q: { cursor?: string; limit: number }) {
 			const rows = await db.placeEvent.findMany({

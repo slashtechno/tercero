@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import { communitiesMember } from '../features/communities/member.routes.ts';
+import { contributionsMember } from '../features/contributions/member.routes.ts';
 import { favoritesMember } from '../features/favorites/member.routes.ts';
 import { imagesMember } from '../features/images/member.routes.ts';
 import { notificationsMember } from '../features/notifications/member.routes.ts';
@@ -13,6 +14,7 @@ import { requireAuth } from '../middleware/authz.ts';
 export const memberTier = new Hono<AuthedEnv>()
 	.use(requireAuth)
 	.route('/', usersMember)
+	.route('/contributions', contributionsMember)
 	.route('/suggestions', suggestionsMember)
 	.route('/favorites', favoritesMember)
 	.route('/images', imagesMember)

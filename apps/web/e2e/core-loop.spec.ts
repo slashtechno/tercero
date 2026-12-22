@@ -57,7 +57,7 @@ test('suggest → correct and approve → published', async ({ browser }) => {
 	await expect(admin.getByText('Approved with your changes')).toBeVisible();
 
 	// The member sees that it was changed, and an admin finds it on the member's page.
-	await member.goto('/me?tab=suggestions');
+	await member.goto('/me');
 	await expect(member.getByText('Approved with changes').first()).toBeVisible();
 	await admin.goto('/admin?tab=users');
 	await admin.getByRole('searchbox', { name: 'Search people' }).fill(`e2e-member-${stamp}-a`);
