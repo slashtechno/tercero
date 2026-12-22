@@ -5,7 +5,7 @@ import { api, unwrap } from '$lib/api/client.ts';
 import { debouncedReload, Paged } from '$lib/api/paged.svelte.ts';
 import type { AdminUser } from '$lib/api/types.ts';
 import { plural } from '$lib/format/text.ts';
-import { Badge, Icon, Input, PagedList, Select } from '$ui';
+import { Badge, Input, ListRow, PagedList, Select } from '$ui';
 import { fullName } from './full-name.ts';
 
 let q = $state('');
@@ -31,14 +31,10 @@ const did = (u: AdminUser) =>
 </div>
 <PagedList list={users} divided empty={{ title: 'No matching users' }} errorTitle="Couldn't load users">
 	{#snippet row(u)}
-		<a href="/admin/users/{u.id}" class="flex min-h-16 items-center gap-3 p-3 text-sm hover:bg-canvas">
-			<span class="min-w-0 flex-1">
-				<span class="block truncate font-medium">{fullName(u)}{#if u.email}{' '}<span class="font-normal text-ink-muted">· {u.email}</span>{/if}</span>
-				<span class="block truncate text-ink-muted">{did(u)}</span>
-			</span>
-			{#if u.deletedAt}<Badge>deleted</Badge>{:else if u.role !== 'MEMBER'}<Badge tone="brand">{roleInfo[u.role].label}</Badge>{/if}
-			<Icon name="chevron-right" class="size-5 shrink-0 text-ink-muted" />
-		</a>
+		<ListRow href="/admin/users/{u.id}" detail={did(u)} arrow>
+			{#snippet title()}{fullName(u)}{#if u.email}{' '}<span class="font-normal text-ink-muted">· {u.email}</span>{/if}{/snippet}
+			{#snippet end()}{#if u.deletedAt}<Badge>deleted</Badge>{:else if u.role !== 'MEMBER'}<Badge tone="brand">{roleInfo[u.role].label}</Badge>{/if}{/snippet}
+		</ListRow>
 	{/snippet}
 </PagedList>
 <dl class="mt-4 space-y-1 text-xs text-ink-muted">

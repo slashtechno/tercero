@@ -15,15 +15,15 @@ import PlaceForm from '$features/places/PlaceForm.svelte';
 import { loadTaxonomy } from '$features/places/taxonomy.ts';
 import { staffApi } from '$features/staff/api.ts';
 import { fromHere, staffBack } from '$features/staff/back.ts';
-import PersonLink from '$features/staff/PersonLink.svelte';
 import ReviewChecks from '$features/suggestions/ReviewChecks.svelte';
-import { recordText } from '$features/suggestions/record.ts';
+import SuggestionByline from '$features/suggestions/SuggestionByline.svelte';
 import SuggestionDiff from '$features/suggestions/SuggestionDiff.svelte';
-import SuggestionStatusBadge from '$features/suggestions/SuggestionStatusBadge.svelte';
 import { suggestionTitle } from '$features/suggestions/title.ts';
 import { Loaded } from '$lib/api/loaded.svelte.ts';
-import { timeAgo } from '$lib/format/time.ts';
-import { Button, Field, LoadedView, PageHeader, Textarea, TextLink, toasts } from '$ui';
+import { Busy } from '$lib/forms/busy.svelte.ts';
+import { Button, Field, LoadedView, Note, PageHeader, Textarea, toasts } from '$ui';
+
+type Change = { before: Record<string, unknown>; after: Record<string, unknown> };
 
 const id = $derived(page.params.id ?? '');
 const back = $derived(staffBack(page.url, '/staff'));
@@ -31,15 +31,17 @@ const back = $derived(staffBack(page.url, '/staff'));
 const loaded = new Loaded(async () => {
 	const [suggestion, taxonomy] = await Promise.all([staffApi.suggestion(id), loadTaxonomy()]);
 	const { type, status, placeId } = suggestion;
-	// The place as it is now. Only for a waiting change: once decided, comparing with today's place says nothing.
+	// A waiting change compares with the place as it is now, an approved one with the place as it was then.
 	const compare = type === 'UPDATE_PLACE' && status === 'PENDING' && placeId;
 	const current = compare ? toDetails(await staffApi.place(compare)) : null;
-	return { suggestion, current, ...taxonomy };
+	const change = suggestion.change as Change | null;
+	return { suggestion, current, change, ...taxonomy };
 });
 const s = $derived(loaded.value?.suggestion);
 const current = $derived(loaded.value?.current ?? null);
+const change = $derived(loaded.value?.change ?? null);
 let note = $state('');
-let busy = $state(false);
+const busy = new Busy();
 let editing = $state(false);
 
 // "Compare" goes from one suggestion to another on this same page. Start over each time: a correction or a note for one
@@ -53,8 +55,10 @@ $effect(() => {
 	});
 });
 
-// What was applied when it was corrected, else what the member sent.
-const shown = $derived((s?.appliedPayload ?? s?.payload ?? {}) as Record<string, unknown>);
+// What changed on the place when it was approved. Else the corrected version, else what the member sent.
+const shown = $derived(
+	(change?.after ?? s?.appliedPayload ?? s?.payload ?? {}) as Record<string, unknown>,
+);
 const pin = $derived(shown.location as LatLng | undefined);
 const pinCategory = $derived(
 	loaded.value?.categories.find(
@@ -70,15 +74,12 @@ const proposal = $derived(
 );
 
 async function decide(decision: 'APPROVED' | 'REJECTED', payload?: Record<string, unknown>) {
-	busy = true;
-	try {
+	await busy.run(async () => {
 		await staffApi.review(id, decision, note, payload);
 		const approved = payload ? 'Approved with your changes' : 'Approved';
 		toasts.push('success', decision === 'APPROVED' ? approved : 'Rejected');
 		await goto(back);
-	} finally {
-		busy = false;
-	}
+	});
 }
 </script>
 
@@ -86,15 +87,17 @@ async function decide(decision: 'APPROVED' | 'REJECTED', payload?: Record<string
 	<Field label="Note to the member (optional)" hint="They see this with your decision. If you reject it, say why."><Textarea bind:value={note} maxlength={500} /></Field>
 {/snippet}
 
-<PageHeader title={s ? suggestionTitle(s) : 'Suggestion'} subtitle={s ? `${suggestionTypeLabels[s.type]} · ${s.community.name}` : undefined} {back} />
+<PageHeader title={s ? suggestionTitle(s) : 'Suggestion'} subtitle={s ? `${suggestionTypeLabels[s.type]} · ${s.community.name}` : undefined} {back}>
+	{#snippet actions()}
+		{#if s?.placeId}<Button variant="secondary" size="sm" href="/staff/places/{s.placeId}?{fromHere(page.url)}">Open the place</Button>{/if}
+	{/snippet}
+</PageHeader>
 
 <LoadedView of={loaded} errorTitle="Couldn't open this suggestion" shape="detail">
 	{#snippet children({ suggestion: s, categories, tags })}
 	<div class="space-y-4">
-		<p class="text-sm text-ink-muted">
-			By <PersonLink person={s.submittedBy} />{#if s.submitterRecord}{' '}({recordText(s.submitterRecord)}){/if} · {timeAgo(s.createdAt)}{#if s.placeId}{' · '}<TextLink href="/staff/places/{s.placeId}?{fromHere(page.url)}">Open the place</TextLink>{/if}
-		</p>
-		{#if s.note}<p class="rounded-xl bg-surface-muted p-3 text-sm">“{s.note}”</p>{/if}
+		<SuggestionByline suggestion={s} />
+		{#if s.note}<Note>“{s.note}”</Note>{/if}
 
 		<ReviewChecks checks={s.checks} />
 
@@ -107,29 +110,25 @@ async function decide(decision: 'APPROVED' | 'REJECTED', payload?: Record<string
 				defaultCenter={{ lat: s.community.lat, lng: s.community.lng }}
 				timezone={s.community.timezone}
 				submitLabel="Approve with changes"
-				disabled={busy}
+				disabled={busy.now}
 				onsubmit={(details, change) => decide('APPROVED', current ? change : details)}
 			>
 				{@render noteField()}
-				<Button variant="ghost" class="w-full" disabled={busy} onclick={() => (editing = false)}>Cancel editing</Button>
+				<Button variant="ghost" class="w-full" disabled={busy.now} onclick={() => (editing = false)}>Cancel editing</Button>
 			</PlaceForm>
 		{:else}
-			<SuggestionDiff payload={shown} {current} {categories} {tags} />
+			<SuggestionDiff payload={shown} current={change?.before ?? current} {categories} {tags} />
 			{#if pin}{#key pin}<LocationMap at={pin} category={pinCategory} label="Map of the suggested location" />{/key}{/if}
 
 			{#if s.status === 'PENDING'}
 				{@render noteField()}
 				<div class="flex flex-wrap gap-2">
-					<Button variant="danger" disabled={busy} onclick={() => decide('REJECTED')} class="flex-1">Reject</Button>
-					{#if s.type !== 'REPORT_CLOSED'}<Button variant="secondary" disabled={busy} onclick={() => (editing = true)} class="flex-1">Edit first</Button>{/if}
-					<Button loading={busy} onclick={() => decide('APPROVED')} class="flex-1">Approve</Button>
+					<Button variant="danger" disabled={busy.now} onclick={() => decide('REJECTED')} class="flex-1">Reject</Button>
+					{#if s.type !== 'REPORT_CLOSED'}<Button variant="secondary" disabled={busy.now} onclick={() => (editing = true)} class="flex-1">Edit first</Button>{/if}
+					<Button loading={busy.now} onclick={() => decide('APPROVED')} class="flex-1">Approve</Button>
 				</div>
 			{:else}
-				<p class="text-sm text-ink-muted">
-					<SuggestionStatusBadge suggestion={s} />
-					{#if s.reviewedAt}by <PersonLink person={s.reviewedBy} none="automatic review" /> · {timeAgo(s.reviewedAt)}{/if}
-				</p>
-				{#if s.reviewNote}<p class="rounded-xl bg-surface-muted p-3 text-sm">“{s.reviewNote}”</p>{/if}
+				{#if s.reviewNote}<Note>“{s.reviewNote}”</Note>{/if}
 				{#if s.appliedPayload}
 					<h2 class="font-medium">What the member sent</h2>
 					<SuggestionDiff payload={s.payload as Record<string, unknown>} {categories} {tags} />

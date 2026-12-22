@@ -17,6 +17,7 @@ import { Loaded } from '$lib/api/loaded.svelte.ts';
 import { Paged } from '$lib/api/paged.svelte.ts';
 import type { PlaceHistoryEvent, StaffPlace } from '$lib/api/types.ts';
 import { me } from '$lib/auth/me.svelte.ts';
+import { Busy } from '$lib/forms/busy.svelte.ts';
 import { urlTab } from '$lib/url/params.svelte.ts';
 import { Button, LoadedView, PageHeader, Tabs, TextLink, toasts } from '$ui';
 
@@ -29,7 +30,7 @@ const loaded = new Loaded(async () => {
 });
 const place = $derived(loaded.value?.place);
 const history = new Paged<PlaceHistoryEvent>((cursor) => staffApi.history(id, cursor));
-let busy = $state(false);
+const busy = new Busy();
 // Bumped after each save so the form reseeds from the saved place.
 let saves = $state(0);
 
@@ -52,18 +53,14 @@ const show = (changed: StaffPlace) => {
 
 // One write at a time: the header buttons and the form's save button all wait on `busy`.
 async function save(_: PlaceDetails, change: PlacePatch) {
-	busy = true;
-	try {
+	await busy.run(async () => {
 		show(await staffApi.patchPlace(id, change));
 		saves++;
 		toasts.push('success', 'Saved');
-	} finally {
-		busy = false;
-	}
+	});
 }
 async function setStatus(status: PlaceStatus) {
-	busy = true;
-	try {
+	await busy.run(async () => {
 		await staffApi.setStatus(id, status);
 		// Show the new status even if the reload below fails.
 		if (place) show({ ...place, status });
@@ -71,9 +68,7 @@ async function setStatus(status: PlaceStatus) {
 		if (status === 'ARCHIVED' && tabs.active === 'merge') tabs.active = 'edit';
 		toasts.push('success', `Marked ${status.toLowerCase()}`);
 		await loaded.reload();
-	} finally {
-		busy = false;
-	}
+	});
 }
 async function remove() {
 	if (
@@ -83,14 +78,11 @@ async function remove() {
 		)
 	)
 		return;
-	busy = true;
-	try {
+	await busy.run(async () => {
 		await staffApi.deletePlace(id);
 		toasts.push('success', 'Deleted');
 		await goto(`/staff?tab=places&communityId=${place.communityId}`);
-	} finally {
-		busy = false;
-	}
+	});
 }
 const statusHelp = {
 	PUBLISHED: 'Visible to everyone.',
@@ -104,11 +96,11 @@ const canMerge = $derived(place && !place.mergedIntoId && place.status !== 'ARCH
 	{#snippet actions()}
 		{#if place && place.status !== 'ARCHIVED'}<Button size="sm" variant="ghost" href="/c/{place.community.slug}/p/{place.slug}">View</Button>{/if}
 		{#if place && !place.mergedIntoId}
-			{#if place.status !== 'PUBLISHED'}<Button size="sm" variant="secondary" disabled={busy} onclick={() => setStatus('PUBLISHED')}>Publish</Button>{/if}
-			{#if place.status === 'PUBLISHED'}<Button size="sm" variant="secondary" disabled={busy} onclick={() => setStatus('CLOSED')}>Mark closed</Button>{/if}
-			{#if place.status !== 'ARCHIVED'}<Button size="sm" variant="secondary" disabled={busy} onclick={() => setStatus('ARCHIVED')}>Archive</Button>{/if}
+			{#if place.status !== 'PUBLISHED'}<Button size="sm" variant="secondary" disabled={busy.now} onclick={() => setStatus('PUBLISHED')}>Publish</Button>{/if}
+			{#if place.status === 'PUBLISHED'}<Button size="sm" variant="secondary" disabled={busy.now} onclick={() => setStatus('CLOSED')}>Mark closed</Button>{/if}
+			{#if place.status !== 'ARCHIVED'}<Button size="sm" variant="secondary" disabled={busy.now} onclick={() => setStatus('ARCHIVED')}>Archive</Button>{/if}
 		{/if}
-		{#if place && hasRole(me.principal, 'ADMIN')}<Button size="sm" variant="danger" disabled={busy} onclick={remove}>Delete</Button>{/if}
+		{#if place && hasRole(me.principal, 'ADMIN')}<Button size="sm" variant="danger" disabled={busy.now} onclick={remove}>Delete</Button>{/if}
 	{/snippet}
 </PageHeader>
 
@@ -119,7 +111,7 @@ const canMerge = $derived(place && !place.mergedIntoId && place.status !== 'ARCH
 	<!-- Hidden rather than unmounted, so peeking at History keeps unsaved edits. -->
 	<div class:hidden={tabs.active !== 'edit'}>
 		{#key saves}
-			<PlaceForm {categories} {tags} baseline={toDetails(place)} defaultCenter={{ lat: place.lat, lng: place.lng }} timezone={place.community.timezone} submitLabel="Save changes" onsubmit={save} disabled={busy} />
+			<PlaceForm {categories} {tags} baseline={toDetails(place)} defaultCenter={{ lat: place.lat, lng: place.lng }} timezone={place.community.timezone} submitLabel="Save changes" onsubmit={save} disabled={busy.now} />
 		{/key}
 	</div>
 	{#if tabs.active === 'photos'}

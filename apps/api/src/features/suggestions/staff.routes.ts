@@ -39,11 +39,12 @@ export const suggestionsStaff = new Hono<AuthedEnv>()
 	.get('/:id', validate('param', idParam), async (c) => {
 		const ctx = c.get('ctx');
 		const s = await suggestionOr404(ctx, c.req.valid('param').id);
-		const [checks, submitterRecord] = await Promise.all([
+		const [checks, submitterRecord, change] = await Promise.all([
 			suggestionChecks(ctx, s),
 			s.submittedById ? ctx.repos.suggestions.recordOf(s.submittedById) : null,
+			s.status === 'APPROVED' ? ctx.repos.placeEvents.changeFrom(s.id) : null,
 		]);
-		return c.json({ ...s, checks, submitterRecord });
+		return c.json({ ...s, checks, submitterRecord, change: change?.detail ?? null });
 	})
 	.post(
 		'/:id/review',

@@ -1,6 +1,7 @@
 <script lang="ts">
 import { PUBLIC_API_BASE_URL } from '$env/static/public';
 import { authHeaders } from '$lib/auth/session.svelte.ts';
+import { Busy } from '$lib/forms/busy.svelte.ts';
 import { Button, Icon, toasts } from '$ui';
 import { prepareImage } from './resize.ts';
 
@@ -12,12 +13,11 @@ type Props = {
 };
 let { placeId, alt = '', onuploaded }: Props = $props();
 let input: HTMLInputElement;
-let busy = $state(false);
+const busy = new Busy();
 
 // Multipart upload uses plain fetch: Hono RPC's typed client does not model FormData bodies.
 async function upload(file: File) {
-	busy = true;
-	try {
+	await busy.run(async () => {
 		const { blob, width, height } = await prepareImage(file);
 		const form = new FormData();
 		form.set('file', blob, 'photo.webp');
@@ -35,12 +35,9 @@ async function upload(file: File) {
 		}
 		toasts.push('success', 'Photo submitted for review');
 		onuploaded?.();
-	} finally {
-		busy = false;
-		input.value = '';
-	}
+	});
 }
 </script>
 
-<input bind:this={input} type="file" accept="image/*" class="hidden" onchange={(e) => { const f = e.currentTarget.files?.[0]; if (f) upload(f); }} />
-<Button variant="secondary" size="sm" loading={busy} onclick={() => input.click()}><Icon name="camera" />Add photo</Button>
+<input bind:this={input} type="file" accept="image/*" class="hidden" onchange={(e) => { const f = e.currentTarget.files?.[0]; e.currentTarget.value = ''; if (f) upload(f); }} />
+<Button variant="secondary" size="sm" loading={busy.now} onclick={() => input.click()}><Icon name="camera" />Add photo</Button>

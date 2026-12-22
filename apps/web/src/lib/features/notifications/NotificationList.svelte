@@ -1,7 +1,6 @@
 <script lang="ts">
 import { untrack } from 'svelte';
-import { timeAgo } from '$lib/format/time.ts';
-import { Button, PagedList } from '$ui';
+import { Button, PagedList, Time } from '$ui';
 import { inbox } from './inbox.svelte.ts';
 
 $effect(() => {
@@ -15,7 +14,7 @@ $effect(() => {
 		<a href={n.path} onclick={() => inbox.markRead(n.id)} class="block rounded-card border border-line bg-surface p-3 text-sm {n.readAt ? '' : 'border-l-4 border-l-brand'}">
 			<p class="font-medium">{n.title}</p>
 			<p class="text-ink-muted">{n.body}</p>
-			<p class="mt-1 text-xs text-ink-muted">{timeAgo(n.createdAt)}</p>
+			<p class="mt-1 text-xs text-ink-muted"><Time at={n.createdAt} inLink /></p>
 		</a>
 	{/snippet}
 </PagedList>

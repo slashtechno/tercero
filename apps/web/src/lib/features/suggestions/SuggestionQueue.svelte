@@ -1,17 +1,20 @@
 <script lang="ts">
 // Pending suggestions with multi-select for bulk approve/reject. Opening one goes to its review page.
+
 import { page } from '$app/state';
 import { staffApi } from '$features/staff/api.ts';
 import { fromHere } from '$features/staff/back.ts';
 import type { Paged } from '$lib/api/paged.svelte.ts';
 import type { QueueItem } from '$lib/api/types.ts';
-import { Button, PagedList, toasts } from '$ui';
+import { plural } from '$lib/format/text.ts';
+import { Busy } from '$lib/forms/busy.svelte.ts';
+import { Button, Checkbox, PagedList, toasts } from '$ui';
 import SuggestionCard from './SuggestionCard.svelte';
 import { suggestionTitle } from './title.ts';
 
 let { list, onchanged }: { list: Paged<QueueItem>; onchanged: () => void } = $props();
 let selected = $state<string[]>([]);
-let busy = $state(false);
+const busy = new Busy();
 // Only visible items count: a selection made under another community filter must not be acted on.
 const chosen = $derived(selected.filter((id) => list.items.some((s) => s.id === id)));
 
@@ -20,9 +23,8 @@ const toggle = (id: string) =>
 
 async function bulk(decision: 'APPROVED' | 'REJECTED') {
 	const verb = decision === 'APPROVED' ? 'Approve and apply' : 'Reject';
-	if (!confirm(`${verb} ${chosen.length} suggestion(s)?`)) return;
-	busy = true;
-	try {
+	if (!confirm(`${verb} ${plural(chosen.length, 'suggestion')}?`)) return;
+	await busy.run(async () => {
 		const { results } = await staffApi.reviewBatch(chosen, decision);
 		const failed = results.filter((r) => !r.ok);
 		toasts.push(
@@ -33,9 +35,7 @@ async function bulk(decision: 'APPROVED' | 'REJECTED') {
 		);
 		selected = [];
 		onchanged();
-	} finally {
-		busy = false;
-	}
+	});
 }
 </script>
 
@@ -43,8 +43,8 @@ async function bulk(decision: 'APPROVED' | 'REJECTED') {
 		<div class="sticky top-2 z-10 mb-3 flex items-center justify-between gap-2 rounded-card border border-line bg-surface p-2 shadow-sm">
 			<span class="px-2 text-sm">{chosen.length} selected</span>
 			<div class="flex gap-2">
-				<Button size="sm" variant="danger" loading={busy} onclick={() => bulk('REJECTED')}>Reject</Button>
-				<Button size="sm" loading={busy} onclick={() => bulk('APPROVED')}>Approve</Button>
+				<Button size="sm" variant="danger" loading={busy.now} onclick={() => bulk('REJECTED')}>Reject</Button>
+				<Button size="sm" loading={busy.now} onclick={() => bulk('APPROVED')}>Approve</Button>
 			</div>
 		</div>
 	{/if}
@@ -52,7 +52,7 @@ async function bulk(decision: 'APPROVED' | 'REJECTED') {
 	{#snippet row(s)}
 		<div class="flex items-center">
 			<label class="flex size-11 shrink-0 items-center justify-center">
-				<input type="checkbox" class="size-5 accent-brand" aria-label="Select {suggestionTitle(s)}" checked={selected.includes(s.id)} onchange={() => toggle(s.id)} />
+				<Checkbox aria-label="Select {suggestionTitle(s)}" checked={selected.includes(s.id)} onchange={() => toggle(s.id)} />
 			</label>
 			<div class="min-w-0 flex-1"><SuggestionCard suggestion={s} href="/staff/suggestions/{s.id}?{fromHere(page.url)}" /></div>
 		</div>

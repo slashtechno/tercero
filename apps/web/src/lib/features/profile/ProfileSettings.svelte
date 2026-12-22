@@ -5,7 +5,7 @@ import { profilePatchSchema } from '@tercero/shared';
 import { api, unwrap } from '$lib/api/client.ts';
 import { me } from '$lib/auth/me.svelte.ts';
 import { createForm } from '$lib/forms/form.svelte.ts';
-import { Button, Field, Icon, Input, toasts } from '$ui';
+import { Button, Checkbox, Field, Icon, Input, toasts } from '$ui';
 
 // svelte-ignore state_referenced_locally
 const seed = me.user;
@@ -41,13 +41,13 @@ const form = createForm({
 			<Input bind:value={displayName} required maxlength={40} />
 		</Field>
 		<label class="flex items-start gap-3 text-sm">
-			<input type="checkbox" class="mt-0.5 size-5 accent-brand" bind:checked={publicCredit} />
+			<Checkbox bind:checked={publicCredit} />
 			<span><span class="font-medium">Credit me publicly</span><br /><span class="text-ink-muted">When off, your contributions still count but appear anonymously.</span></span>
 		</label>
 	</fieldset>
 
 	<label class="flex items-start gap-3 rounded-card border border-line bg-surface p-4 text-sm">
-		<input type="checkbox" class="mt-0.5 size-5 accent-brand" bind:checked={emailNotifications} />
+		<Checkbox bind:checked={emailNotifications} />
 		<span><span class="font-medium">Email me</span> when my suggestions or photos are reviewed{#if !me.user?.email} <span class="text-ink-muted">(no email on your account)</span>{/if}</span>
 	</label>
 

@@ -7,6 +7,7 @@ import PlaceMap from '$features/places/PlaceMap.svelte';
 import { api, unwrap } from '$lib/api/client.ts';
 import { Paged } from '$lib/api/paged.svelte.ts';
 import type { PlaceSummary } from '$lib/api/types.ts';
+import { plural } from '$lib/format/text.ts';
 import type { Viewport } from '$lib/map';
 import { currentPosition } from '$lib/platform';
 import Seo from '$lib/seo/Seo.svelte';
@@ -126,7 +127,7 @@ const href = (p: { slug: string }) => `/c/${data.community.slug}/p/${p.slug}`;
 
 		<div class={mapView ? 'hidden lg:block' : ''}>
 			<p class="mt-4 text-sm text-ink-muted" aria-live="polite">
-				{list.items.length}{list.hasMore ? '+' : ''} {list.items.length === 1 ? 'place' : 'places'}
+				{list.hasMore ? `${list.items.length}+ places` : plural(list.items.length, 'place')}
 			</p>
 
 			<div class="mt-3 transition-opacity {refreshing ? 'opacity-60' : ''}" aria-busy={refreshing}>

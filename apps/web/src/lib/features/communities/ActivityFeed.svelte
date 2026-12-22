@@ -3,8 +3,7 @@
 import { api, unwrap } from '$lib/api/client.ts';
 import { Paged } from '$lib/api/paged.svelte.ts';
 import type { ActivityItem } from '$lib/api/types.ts';
-import { timeAgo } from '$lib/format/time.ts';
-import { Icon, PagedList } from '$ui';
+import { Icon, PagedList, Time } from '$ui';
 
 let {
 	slug,
@@ -30,7 +29,7 @@ const feed = new Paged<ActivityItem>(
 			<p class="min-w-0">
 				<a class="font-medium" href="/c/{slug}/p/{e.place.slug}">{e.place.name}</a>
 				{[e.kind === 'CREATED' ? 'was added' : 'was updated', e.by && `by ${e.by}`].filter(Boolean).join(' ')}
-				<span class="text-ink-muted">· {timeAgo(e.createdAt)}</span>
+				<span class="text-ink-muted">· <Time at={e.createdAt} /></span>
 			</p>
 		</div>
 	{/snippet}

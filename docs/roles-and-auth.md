@@ -24,7 +24,8 @@ permissions.
 - **Settings:** public name, a switch to hide your name from credits, the email switch, a *Sign-in and security* button
   (only when the provider has an account screen), the *Display* choices (units and theme, saved per device), the
   communities you follow, and delete account.
-  Your first and last name are private. Others see only the public name, "First L." by default.
+  Your first and last name are private. Others see only the public name, "First L." by default. A name that reads as
+  a staff role ("Moderator") is refused. Staff screens show the role beside the name, and "you" for yourself.
 
 ## How sign-in works
 `AUTH_PROVIDER` selects the provider (`packages/auth/src/factory.ts`).

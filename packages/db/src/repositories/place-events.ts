@@ -30,6 +30,13 @@ export function placeEventsRepo(db: Db) {
 			});
 			return toDatePage(rows, q.limit);
 		},
+		/** What an approved suggestion changed on its place, with the values from before. Null for a new place. */
+		changeFrom(suggestionId: string) {
+			return db.placeEvent.findFirst({
+				where: { suggestionId, kind: 'UPDATED' },
+				select: { detail: true },
+			});
+		},
 		/** The last time a place's details changed. */
 		latestUpdate(placeId: string) {
 			return db.placeEvent.findFirst({

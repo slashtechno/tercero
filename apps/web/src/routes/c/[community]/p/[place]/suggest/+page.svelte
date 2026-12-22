@@ -6,6 +6,7 @@ import { toDetails } from '$features/places/details.ts';
 import PlaceForm from '$features/places/PlaceForm.svelte';
 import { api, unwrap } from '$lib/api/client.ts';
 import { SignInPrompt, session } from '$lib/auth';
+import { Busy } from '$lib/forms/busy.svelte.ts';
 import Seo from '$lib/seo/Seo.svelte';
 import { pageTitle } from '$lib/seo/site.ts';
 import { Button, Field, PageHeader, Tabs, Textarea, toasts } from '$ui';
@@ -16,7 +17,7 @@ const placeHref = $derived(`/c/${data.community.slug}/p/${place.slug}`);
 let tab = $state('update');
 let note = $state('');
 let reason = $state('');
-let busy = $state(false);
+const busy = new Busy();
 
 async function submitUpdate(_: PlaceDetails, payload: PlacePatch) {
 	await unwrap(
@@ -27,8 +28,7 @@ async function submitUpdate(_: PlaceDetails, payload: PlacePatch) {
 }
 async function submitClosed(e: SubmitEvent) {
 	e.preventDefault();
-	busy = true;
-	try {
+	await busy.run(async () => {
 		await unwrap(
 			api.me.suggestions.$post({
 				json: { type: 'REPORT_CLOSED', placeId: place.id, payload: { reason }, note: '' },
@@ -36,9 +36,7 @@ async function submitClosed(e: SubmitEvent) {
 		);
 		toasts.push('success', 'Report received. Thank you.');
 		await goto(placeHref);
-	} finally {
-		busy = false;
-	}
+	});
 }
 </script>
 
@@ -67,7 +65,7 @@ async function submitClosed(e: SubmitEvent) {
 	</div>
 	<form onsubmit={submitClosed} class="space-y-4" class:hidden={tab !== 'closed'}>
 		<Field label="What happened?"><Textarea bind:value={reason} required minlength={3} maxlength={500} placeholder="Permanently closed, moved, became a private space…" /></Field>
-		<Button type="submit" variant="danger" loading={busy} class="w-full">Report closed</Button>
+		<Button type="submit" variant="danger" loading={busy.now} class="w-full">Report closed</Button>
 	</form>
 	</Tabs>
 {/if}

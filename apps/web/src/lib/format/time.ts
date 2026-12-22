@@ -16,7 +16,20 @@ export function timeAgo(date: string | Date): string {
 	return 'just now';
 }
 
-export const formatDate = (date: string | Date) => new Date(date).toLocaleDateString();
+export const formatDate = (date: string | Date) =>
+	new Date(date).toLocaleDateString(undefined, { dateStyle: 'medium' });
+
+const exact = new Intl.DateTimeFormat(undefined, {
+	year: 'numeric',
+	month: 'short',
+	day: 'numeric',
+	hour: 'numeric',
+	minute: '2-digit',
+	timeZoneName: 'short',
+});
+
+/** "Dec 8, 2026, 4:12 PM EST", in the time zone of the person who reads it. */
+export const exactTime = (date: string | Date) => exact.format(new Date(date));
 
 export function daysSince(date: string | Date): number {
 	return (Date.now() - new Date(date).getTime()) / 86_400_000;

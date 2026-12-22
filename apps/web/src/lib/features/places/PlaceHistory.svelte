@@ -7,8 +7,7 @@ import PersonLink from '$features/staff/PersonLink.svelte';
 import SuggestionDiff from '$features/suggestions/SuggestionDiff.svelte';
 import type { Paged } from '$lib/api/paged.svelte.ts';
 import type { Category, PlaceHistoryEvent, Tag } from '$lib/api/types.ts';
-import { timeAgo } from '$lib/format/time.ts';
-import { Card, PagedList, TextLink } from '$ui';
+import { Card, PagedList, TextLink, Time } from '$ui';
 import { eventSummary } from './event-summary.ts';
 
 let {
@@ -26,7 +25,7 @@ type Changes = { before?: Record<string, unknown>; after?: Record<string, unknow
 		<Card padding="p-3" class="text-sm">
 			<p class="font-medium">{eventSummary(e)}</p>
 			<p class="text-xs text-ink-muted">
-				{timeAgo(e.createdAt)} · <PersonLink person={e.actor} none="system" />
+				<Time at={e.createdAt} /> · <PersonLink person={e.actor} none="system" />
 				{#if e.suggestion} · from <TextLink href="/staff/suggestions/{e.suggestion.id}?{fromHere(page.url)}">{suggestionTypeLabels[e.suggestion.type].toLowerCase()}</TextLink> by <PersonLink person={e.suggestion.submittedBy} />{/if}
 			</p>
 			{#if e.kind === 'UPDATED' && d.after}

@@ -19,7 +19,7 @@ import type {
 	UserPlace,
 } from '$lib/api/types.ts';
 import { urlTab } from '$lib/url/params.svelte.ts';
-import { Badge, Button, EmptyState, PagedList, Tabs, TextLink } from '$ui';
+import { Button, EmptyState, PagedList, StatusBadge, Tabs, TextLink } from '$ui';
 
 let { user }: { user: AdminUserDetail } = $props();
 // The parent recreates this component for another person, so the id never changes here.
@@ -78,7 +78,7 @@ async function removePhoto(photo: UserImage) {
 			<PagedList list={photos} class="grid gap-3 sm:grid-cols-2">
 				{#snippet row(p)}
 					<PhotoCard photo={p}>
-						{#snippet caption()}<TextLink href="/staff/places/{p.place.id}?{fromHere(page.url)}">{p.place.name}</TextLink> <Badge tone={p.status === 'APPROVED' ? 'brand' : 'warn'}>{p.status.toLowerCase()}</Badge>{/snippet}
+						{#snippet caption()}<TextLink href="/staff/places/{p.place.id}?{fromHere(page.url)}">{p.place.name}</TextLink> <StatusBadge status={p.status} />{/snippet}
 						{#snippet actions()}<Button size="sm" variant="ghost" onclick={() => removePhoto(p)}>Delete</Button>{/snippet}
 					</PhotoCard>
 				{/snippet}

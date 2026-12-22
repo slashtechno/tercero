@@ -115,6 +115,10 @@ async function remove(kind: 'categories' | 'tags', id: string, name: string) {
 
 <LoadedView of={taxonomy}>
 {#snippet children()}
+{#snippet item(x: { id: string; name: string; _count: { places: number } }, icon?: string)}
+	<button type="button" aria-expanded={editing?.id === x.id} class="flex min-h-12 w-full items-center gap-2 px-3 text-left text-sm hover:bg-canvas" onclick={() => edit(x)}>{#if icon}<Icon name={icon} />{/if}<span class="flex-1">{x.name} <span class="text-ink-muted">· {plural(x._count.places, 'place')}</span></span><span class="text-ink-muted">Edit</span></button>
+{/snippet}
+
 <div class="grid items-start gap-6 sm:grid-cols-2">
 	<section class="space-y-3">
 		<h2 class="font-medium">Categories</h2>
@@ -125,7 +129,7 @@ async function remove(kind: 'categories' | 'tags', id: string, name: string) {
 		<List>
 			{#each categories as c (c.id)}
 				<li>
-					<button type="button" aria-expanded={editing?.id === c.id} class="flex min-h-12 w-full items-center gap-2 px-3 text-left text-sm hover:bg-canvas" onclick={() => edit(c)}><Icon name={c.icon} /><span class="flex-1">{c.name} <span class="text-ink-muted">· {plural(c._count.places, 'place')}</span></span><span class="text-ink-muted">Edit</span></button>
+					{@render item(c, c.icon)}
 					{@render editor('categories', c, ({ name, icon }) => saveCategory({ slug: c.slug, name, icon, sortOrder: c.sortOrder }))}
 				</li>
 			{/each}
@@ -139,7 +143,7 @@ async function remove(kind: 'categories' | 'tags', id: string, name: string) {
 			<List>
 				{#each tags as t (t.id)}
 					<li>
-						<button type="button" aria-expanded={editing?.id === t.id} class="flex min-h-12 w-full items-center gap-2 px-3 text-left text-sm hover:bg-canvas" onclick={() => edit(t)}><span class="flex-1">{t.name} <span class="text-ink-muted">· {plural(t._count.places, 'place')}</span></span><span class="text-ink-muted">Edit</span></button>
+						{@render item(t)}
 						{@render editor('tags', t, ({ name }) => saveTag({ slug: t.slug, name }))}
 					</li>
 				{/each}

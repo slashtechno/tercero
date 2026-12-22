@@ -62,6 +62,10 @@ inputs. Add the row to the CRUD matrix in [api](api.md). On web, add a `Data<Api
 
 **Add a web list, form or filter.** Pick the helper that already exists:
 - A long list: `Paged` (`lib/api/paged.svelte.ts`) holds the pages and drops stale responses. `PagedList` (`$ui`) shows it with a spinner, an error with Retry, an empty state and `LoadMore`. For a search box, call `debouncedReload`.
+- A button that waits for a request: `Busy` (`lib/forms/busy.svelte.ts`). A form with fields uses `createForm`, which has it built in.
+- A row with a title and a line under it: `ListRow` (`$ui`). A review status: `StatusBadge`. A set-apart text or warning: `Note`.
+- A moment: `Time` (`$ui`) shows "2 weeks ago", and the exact time in the reader's time zone on hover or tap. In a plain string, call `timeAgo`.
+- A person on a staff screen: `PersonLink` (`lib/features/staff`), or `personName` in a plain string. They add the role, and say "you" for the reader.
 - One thing a page loads: `Loaded` (`lib/api/loaded.svelte.ts`), shown by `LoadedView` (`$ui`), with the same spinner, error and Retry.
 - A link to a staff page: add `fromHere(page.url)` (`features/staff/back.ts`), so Back on that page returns to the right tab.
 - A form: `createForm` (`lib/forms/form.svelte.ts`) validates with the shared zod schema and shows server errors next to the fields.

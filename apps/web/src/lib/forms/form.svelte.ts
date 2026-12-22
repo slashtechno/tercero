@@ -1,5 +1,6 @@
 import type { z } from 'zod';
 import { ApiRequestError } from '$lib/api/client.ts';
+import { Busy } from './busy.svelte.ts';
 import { errorsFromApi, type FieldErrors, validateForm } from './validate.ts';
 
 /**
@@ -14,7 +15,7 @@ export function createForm<T>(opts: {
 	onerrors?: () => Promise<void> | void;
 }) {
 	let errors = $state<FieldErrors>({});
-	let busy = $state(false);
+	const busy = new Busy();
 
 	async function fail(next: FieldErrors) {
 		errors = next;
@@ -26,18 +27,17 @@ export function createForm<T>(opts: {
 		const r = validateForm(opts.schema(), opts.values());
 		if (r.errors) return fail(r.errors);
 		errors = {};
-		busy = true;
-		try {
-			await opts.save(r.data);
-		} catch (err) {
-			if (!(err instanceof ApiRequestError)) throw err;
-			// Only errors that name a field show in the form. The rest (a conflict, a rate limit) go to the error toast.
-			const fields = errorsFromApi(err.details);
-			if (Object.keys(fields).length === 0) throw err;
-			await fail({ _: err.message, ...fields });
-		} finally {
-			busy = false;
-		}
+		await busy.run(async () => {
+			try {
+				await opts.save(r.data);
+			} catch (err) {
+				if (!(err instanceof ApiRequestError)) throw err;
+				// Only errors that name a field show in the form. The rest (a conflict, a rate limit) go to the error toast.
+				const fields = errorsFromApi(err.details);
+				if (Object.keys(fields).length === 0) throw err;
+				await fail({ _: err.message, ...fields });
+			}
+		});
 	}
 
 	return {
@@ -45,7 +45,7 @@ export function createForm<T>(opts: {
 			return errors;
 		},
 		get busy() {
-			return busy;
+			return busy.now;
 		},
 		submit,
 		fail,

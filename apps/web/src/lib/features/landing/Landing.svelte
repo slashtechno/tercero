@@ -2,11 +2,11 @@
 import { brand } from '@tercero/shared';
 import CommunityRow from '$features/communities/CommunityRow.svelte';
 import PlaceCard from '$features/places/PlaceCard.svelte';
+import BrandLink from '$features/shell/BrandLink.svelte';
 import type { Community, PlaceSummary } from '$lib/api/types.ts';
 import { session } from '$lib/auth';
-import { timeAgo } from '$lib/format/time.ts';
 import Seo from '$lib/seo/Seo.svelte';
-import { Button, Icon } from '$ui';
+import { Button, Icon, Time } from '$ui';
 
 const {
 	communities,
@@ -37,9 +37,7 @@ const lastConfirmed = $derived(
 	<section class="bg-forest text-white">
 		<div class="mx-auto max-w-5xl px-5 pb-12 pt-5 sm:pb-24">
 			<header class="flex items-center justify-between">
-				<a href="/welcome" class="flex items-center gap-2 text-lg font-semibold">
-					<img src="/favicon.svg" alt="" class="size-8" />{brand.name}
-				</a>
+				<BrandLink size="size-8" class="flex text-lg" />
 				<!-- Hidden (but still taking space) until we know who is here, so nothing flips or jumps. -->
 				<div class={ready ? '' : 'invisible'}>
 					{#if session.signedIn}
@@ -70,7 +68,7 @@ const lastConfirmed = $derived(
 								<li><PlaceCard place={p} href="/c/{featured.community.slug}/p/{p.slug}" /></li>
 							{/each}
 						</ul>
-						{#if lastConfirmed}<p class="px-2 pb-1 pt-2 text-sm text-ink-muted">Last confirmed {timeAgo(lastConfirmed)}.</p>{/if}
+						{#if lastConfirmed}<p class="px-2 pb-1 pt-2 text-sm text-ink-muted">Last confirmed <Time at={lastConfirmed} />.</p>{/if}
 					</div>
 				{:else}
 					<svg viewBox="0 0 320 320" class="mx-auto w-48 sm:w-full" aria-hidden="true">
