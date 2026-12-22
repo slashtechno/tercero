@@ -1,0 +1,121 @@
+import { getDb } from '@tercero/db';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+
+// The MCP address with the dev sign-in and a real database; skipped without DATABASE_URL.
+process.env.AUTH_PROVIDER = 'dev';
+process.env.NODE_ENV = 'test';
+
+describe.skipIf(!process.env.DATABASE_URL)('mcp', async () => {
+	const { app } = await import('./app.ts');
+	const { auth } = await import('./middleware/context.ts');
+	const db = getDb();
+	const stamp = Date.now();
+	const [member, moderator] = [`mcp-member-${stamp}`, `mcp-mod-${stamp}`];
+	let placeId = '';
+	let communityId = '';
+	let categoryId = '';
+
+	const post = (user: string | null, method: string, params: object = {}) =>
+		app.request('/staff/mcp', {
+			method: 'POST',
+			headers: {
+				'content-type': 'application/json',
+				accept: 'application/json, text/event-stream',
+				...(user && { 'x-dev-user': user }),
+			},
+			body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
+		});
+	async function call(method: string, params?: object) {
+		const text = await (await post(moderator, method, params)).text();
+		return JSON.parse(text.match(/^data: (.*)$/m)?.[1] ?? text).result;
+	}
+	const tool = (name: string, args: object) => call('tools/call', { name, arguments: args });
+
+	beforeAll(async () => {
+		for (const user of [member, moderator])
+			await app.request('/me', { headers: { 'x-dev-user': user } });
+		await db.user.updateMany({ where: { authSubject: moderator }, data: { role: 'MODERATOR' } });
+		const at = { lat: 10, lng: 10 };
+		const slug = `mcp-${stamp}`;
+		const community = await db.community.create({
+			data: { slug, name: slug, timezone: 'UTC', ...at },
+		});
+		const category = await db.category.create({ data: { slug, name: slug, icon: 'pin' } });
+		communityId = community.id;
+		categoryId = category.id;
+		const place = await db.place.create({
+			data: { slug, name: 'MCP Café', communityId, categoryId, ...at },
+		});
+		placeId = place.id;
+	});
+	afterAll(async () => {
+		await db.suggestion.deleteMany({ where: { communityId } });
+		await db.place.deleteMany({ where: { communityId } });
+		await db.community.delete({ where: { id: communityId } });
+		await db.category.delete({ where: { id: categoryId } });
+		await db.user.deleteMany({ where: { authSubject: { in: [member, moderator] } } });
+	});
+
+	it("takes an AI app's token at this address only", async () => {
+		const verify = vi.spyOn(auth, 'verifyRequest');
+		const via = async (path: string) => {
+			await app.request(path);
+			return verify.mock.lastCall?.[1];
+		};
+		expect(await via('/staff/mcp')).toMatch(/^http.*\/staff\/mcp$/);
+		for (const path of [
+			'/me',
+			'/staff/suggestions',
+			'/staff/mcp/x',
+			'/admin/users',
+			'/public/health',
+		])
+			expect(await via(path), path).toBeUndefined();
+		verify.mockRestore();
+	});
+
+	it('is for moderators, and tells an app where to sign in', async () => {
+		expect((await post(member, 'tools/list')).status).toBe(403);
+		const res = await post(null, 'tools/list');
+		expect(res.status).toBe(401);
+		const page = res.headers.get('www-authenticate')?.match(/resource_metadata="(.*)"/)?.[1] ?? '';
+		const info = await (await app.request(new URL(page).pathname)).json();
+		expect(info.resource).toMatch(/\/staff\/mcp$/);
+	});
+
+	it('offers no way to decide or publish', async () => {
+		const names = (await call('tools/list')).tools.map((t: { name: string }) => t.name);
+		expect(names.sort()).toEqual([
+			'find_places',
+			'get_place',
+			'list_cities',
+			'list_waiting_suggestions',
+			'report_closed',
+			'suggest_change',
+			'suggest_place',
+		]);
+	});
+
+	it('sends only what differs, with its source, and leaves the place alone', async () => {
+		const source = { url: 'https://example.com/visit', quote: 'Free Wi-Fi for guests' };
+		const change = { name: 'MCP Café', attributes: { wifi: true } };
+		const sent = await tool('suggest_change', { placeId, change, source });
+		const { suggestionId } = JSON.parse(sent.content[0].text);
+		const saved = await db.suggestion.findUniqueOrThrow({ where: { id: suggestionId } });
+		expect(saved).toMatchObject({ status: 'PENDING', payload: { attributes: { wifi: true } } });
+		expect(saved.note).toContain(source.url);
+		expect(JSON.parse((await tool('get_place', { placeId })).content[0].text).attributes).toEqual(
+			{},
+		);
+
+		const same = await tool('suggest_change', { placeId, change: { name: 'MCP Café' }, source });
+		expect(same).toMatchObject({
+			isError: true,
+			content: [{ text: 'The place already says this' }],
+		});
+
+		const waiting = await tool('list_waiting_suggestions', { cityId: communityId });
+		expect(waiting.content[0].text).toContain(suggestionId);
+		expect(waiting.content[0].text).not.toMatch(/submittedBy|"note"/);
+	});
+});

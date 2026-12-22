@@ -10,7 +10,7 @@
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
-		"@clerk/backend": "^3.0.0",
+		"@clerk/backend": "^3.35.0",
 		"@tercero/config": "workspace:*"
 	},
 	"devDependencies": {

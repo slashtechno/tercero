@@ -25,6 +25,7 @@ Try it locally with [Bun](https://bun.sh) and Postgres: `bun install`, copy `.en
 | You want to know | Read |
 |---|---|
 | What a place holds, how hours, search, freshness and merging work | [places](docs/places.md) |
+| How to check places with an AI app | [roles-and-auth](docs/roles-and-auth.md#ai-app) |
 | How a change gets into the catalogue; what moderators do | [suggestions-and-review](docs/suggestions-and-review.md) |
 | What the roles are, how sign-in works, how to become admin | [roles-and-auth](docs/roles-and-auth.md) |
 | How and when the app sends email | [email](docs/email.md) |

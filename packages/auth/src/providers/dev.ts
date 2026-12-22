@@ -7,6 +7,7 @@ import type { AuthProvider } from '../provider.ts';
 export function devAuthProvider(): AuthProvider {
 	return {
 		name: 'dev',
+		oauthIssuer: null,
 		async verifyRequest(req) {
 			const subject = req.headers.get('x-dev-user');
 			return subject ? { provider: 'dev', subject } : null;

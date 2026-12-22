@@ -212,3 +212,11 @@ disagree with the others. Now only the address decides, so a link, a reload and 
 One map of everything, with a list that followed it, was tried and dropped: the list kept changing under the reader, and
 an empty stretch of map gave an empty list. The cost of this rule is that a list never mixes two cities. Where two are close, the map shows
 the pins of both and the list links to the other one.
+
+## 0034 — AI checks run in the moderator's own AI app <a id="0034"></a>
+Checking a place means reading several pages and thinking, which takes from seconds to minutes. Doing that in the API needs a model
+key, a time limit, and for a slow or local model also a queue and a computer that is always on. A moderator's AI app has all of
+this already. So the API offers tools, and the app does the work with whichever model the moderator likes.
+
+The price is that nothing is checked until a moderator asks. The tools can only suggest: the app also reads websites, and a
+page could try to give it orders.

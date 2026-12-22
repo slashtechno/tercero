@@ -52,7 +52,6 @@ What to build next, and why people would use the app because of it. Not a change
 - A short privacy page (strictly necessary cookies only, no analytics).
 - Show errors, not empty lists, when a load fails on Me → Settings and the map (they read as "nothing here"). Lists built on `PagedList` already do.
 - Screen-reader labels: photo descriptions in the gallery and viewer, and a name and announced results for the location map.
-- AI research pipeline: check places and new suggestions against public sources (the place's website, OpenStreetMap). Flag facts that are clearly wrong and low-quality content (adverts, vague or made-up details), and send a correction with its sources to the review queue as a suggestion. It never edits or rejects by itself. The same pipeline could draft places for a new community, alongside *Bulk place import*.
 
 ## Not doing
 - Per-community roles. One global role is a deliberate limit ([decisions](docs/decisions.md)).

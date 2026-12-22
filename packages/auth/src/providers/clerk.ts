@@ -34,12 +34,17 @@ export function clerkAuthProvider(opts: Options): AuthProvider {
 	}
 	return {
 		name: 'clerk',
-		async verifyRequest(req) {
-			// Accepts either the __session cookie (web SSR) or `Authorization: Bearer` (SPA / Capacitor).
+		// A publishable key is `pk_live_` and then the address of the Clerk instance with a `$`, in base64.
+		oauthIssuer: `https://${atob(opts.publishableKey.split('_')[2] ?? '').replace(/\$$/, '')}`,
+		async verifyRequest(req, appAddress) {
+			// The website sends the __session cookie (web SSR) or `Authorization: Bearer` (SPA / Capacitor).
+			const tokenType = appAddress ? 'oauth_token' : 'session_token';
 			const state = await clerk
 				.authenticateRequest(req, {
-					acceptsToken: 'session_token',
-					authorizedParties: opts.authorizedParties,
+					acceptsToken: tokenType,
+					...(appAddress
+						? { audience: appAddress }
+						: { authorizedParties: opts.authorizedParties }),
 				})
 				.catch((err) => {
 					console.warn('clerk: could not check the token', err);
@@ -50,7 +55,7 @@ export function clerkAuthProvider(opts: Options): AuthProvider {
 				console.warn(`clerk: request refused (${state.reason}). ${state.message}`);
 			if (!state?.isAuthenticated) return null;
 			const auth = state.toAuth();
-			if (auth.tokenType !== 'session_token' || !auth.userId) return null;
+			if (auth.tokenType !== tokenType || !auth.userId) return null;
 			return { provider: 'clerk', subject: auth.userId };
 		},
 		fetchIdentity,

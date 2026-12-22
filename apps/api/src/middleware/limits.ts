@@ -1,6 +1,7 @@
 import { type RateLimitScope, rateLimitScopes, rateLimits } from '@tercero/shared';
 import type { Context } from 'hono';
 import { env } from '../env.ts';
+import { isMcp } from '../http/api-url.ts';
 import { clientIp, rateLimit } from './rate-limit.ts';
 
 /**
@@ -16,7 +17,9 @@ function accountKey(c: Context) {
 
 const keyBy = { ip: clientIp, account: accountKey };
 
-const isWrite = (c: Context) => !['GET', 'HEAD', 'OPTIONS'].includes(c.req.method);
+/** An AI app sends everything as a POST, also when it reads. What it can write is limited by the waiting suggestions. */
+const isWrite = (c: Context) =>
+	!['GET', 'HEAD', 'OPTIONS'].includes(c.req.method) && !isMcp(c.req.path);
 
 const appliesTo: Record<RateLimitScope, (c: Context) => boolean> = {
 	'signed-out': (c) => !c.get('subject'),

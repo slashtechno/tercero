@@ -17,8 +17,14 @@ export type ExternalIdentity = {
 
 export interface AuthProvider {
 	readonly name: string;
-	/** Returns who the request is from, or null if no/invalid credentials. Never throws for bad tokens. */
-	verifyRequest(req: Request): Promise<VerifiedSubject | null>;
+	/** The OAuth service where people let an AI app use their account. Null when there is none. */
+	readonly oauthIssuer: string | null;
+	/**
+	 * Returns who the request is from, or null if no/invalid credentials. Never throws for bad tokens.
+	 * Without `appAddress` it accepts a sign-in on our website or mobile app. With it, it accepts only the token of an AI
+	 * app that the person connected, made for that address. Each kind must be refused in place of the other.
+	 */
+	verifyRequest(req: Request, appAddress?: string): Promise<VerifiedSubject | null>;
 	/** Profile details, fetched lazily on first sight of a subject. */
 	fetchIdentity(subject: string): Promise<ExternalIdentity>;
 

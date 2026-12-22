@@ -15,6 +15,7 @@
 	},
 	"dependencies": {
 		"@hono/zod-validator": "^0.9.0",
+		"@modelcontextprotocol/server": "2.5.0",
 		"@tercero/auth": "workspace:*",
 		"@tercero/authz": "workspace:*",
 		"@tercero/config": "workspace:*",

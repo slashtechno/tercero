@@ -15,6 +15,7 @@ function fakeAuth() {
 	};
 	const auth: AuthProvider = {
 		name: 'test',
+		oauthIssuer: null,
 		verifyRequest: async () => null,
 		fetchIdentity: async () => {
 			calls.fetchIdentity++;
