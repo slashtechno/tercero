@@ -133,7 +133,7 @@
 /* Leaflet stacks its panes at z-index 400+. Without this they paint over the fixed bottom bar. */
 .leaflet-container {
 	/* Shows until the tiles load; Leaflet's own light grey glares in dark mode. */
-	background: var(--color-surface-muted);
+	background: var(--color-surface-muted) !important;
 	isolation: isolate;
 }
 

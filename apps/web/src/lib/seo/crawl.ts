@@ -6,7 +6,6 @@ import { absoluteUrl } from './site.ts';
  * browser, so a `noindex` tag cannot reach crawlers; robots.txt is what keeps them out.
  */
 export const privatePaths = [
-	'/app',
 	'/me',
 	'/saved',
 	'/staff',

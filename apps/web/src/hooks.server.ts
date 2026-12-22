@@ -15,11 +15,12 @@ export const handleFetch: HandleFetch = ({ event, request, fetch }) => {
 
 /** Security headers for every page. The API sets its own. */
 export const handle: Handle = async ({ event, resolve }) => {
-	// A returning visitor opens the map. New visitors and search engines get the landing page.
-	if (event.url.pathname === '/' && event.cookies.get(HOME_COOKIE))
+	// A returning visitor opens their city. New visitors and search engines get the landing page.
+	const city = event.url.pathname === '/' && event.cookies.get(HOME_COOKIE);
+	if (city)
 		return new Response(null, {
 			status: 303,
-			headers: { location: '/map', 'cache-control': 'private, no-store' },
+			headers: { location: `/c/${encodeURIComponent(city)}`, 'cache-control': 'private, no-store' },
 		});
 	const res = await resolve(event, {
 		transformPageChunk: ({ html }) => html.replace('%prefs-key%', PREFS_KEY),

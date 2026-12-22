@@ -77,7 +77,7 @@ const city = $derived(page.route.id === '/c/[community]/(city)');
 /** Every other page is one narrow column. */
 const wide = $derived(landing || city);
 const tabs = $derived([
-	{ href: '/map', label: 'Places', icon: 'map', active: landing || under('/map', '/c', '/add') },
+	{ href: '/', label: 'Places', icon: 'map', active: landing || under('/c', '/add') },
 	{ href: '/saved', label: 'Saved', icon: 'heart', active: under('/saved') },
 	{
 		href: '/me',

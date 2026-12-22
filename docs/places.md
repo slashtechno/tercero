@@ -14,17 +14,16 @@ place holds, what readers see, and what else changes when a place changes.
 - **Changing city** always opens another page: type the city's name in the search, follow a link, or use *Near me* on the landing page or
   *Show my location* on the map. The last two open the closest city that has places (`features/map/near-me.svelte.ts`) and then
   sort by distance. The exact position stays on the device; the API gets it rounded to about 100 m.
-- **`/map`** has no screen. It redirects to the last city this browser looked at, else to the landing page.
 - **Back from a place** keeps the list, how far it was scrolled, the map's view and the open card (SvelteKit `snapshot`).
 - **Pins** (`PlaceMap`): each place is a pin with its category's pictogram and colour (`MapPin`, `categoryColor`). Close pins merge into numbered clusters
   (`leaflet.markercluster`, inside the Leaflet provider only). Tapping a pin opens a preview card; the map moves only when
   the card would cover the pin (`MapView.reveal`). The close button, Escape or a tap on empty map closes it. The base map
   is inverted in dark mode (`app.css`). Touch screens hide Leaflet's zoom buttons.
 - **Opening the app:** the tabs are *Places*, *Saved*, *You* and, for staff, *Staff*. A browser that has looked at a city
-  has a cookie (`features/communities/home.ts`), and `/` then leads to `/map`: `hooks.server.ts` redirects a full page
-  load, `routes/+page.ts` does it inside the app.
+  has a cookie (`features/communities/home.ts`), and `/` then opens that city: `hooks.server.ts` redirects a full page
+  load, `routes/+page.ts` does it inside the app. The logo and the *Places* tab lead to `/`.
 - **Landing page** (`/` for new visitors, and `/welcome`): what the app is for, *Near me*, every city, and a few places with Wi-Fi from any of them. The app never guesses a
-  city, so `/map` and `/add` also lead here when none is known. If the API is down the page still opens, without the cities.
+  city, so `/add` also leads here when none is known. `/welcome` shows it to everyone; the footer links it as *About*. If the API is down the page still opens, without the cities.
 - **Add a place** (`/add`): needs only a location, a name and a category. Picking a search result fills in the address and
   the name. A listed place with a similar name near the pin shows as soon as both are known. Everything else is a row that
   opens to edit it. Changing a place uses the same form (`PlaceForm`). The pin decides the city, and with it the time zone of the hours. Outside every city the form says so and does not send.

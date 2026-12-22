@@ -1,6 +1,8 @@
 <script lang="ts">
+import { onMount } from 'svelte';
 import { invalidateAll } from '$app/navigation';
 import { page } from '$app/state';
+import { home } from '$features/communities/home.ts';
 import Seo from '$lib/seo/Seo.svelte';
 import { pageTitle } from '$lib/seo/site.ts';
 import { Button, EmptyState } from '$ui';
@@ -17,6 +19,12 @@ const body = $derived(
 			? 'This page doesn’t exist, or it has moved.'
 			: 'Please try again in a moment.',
 );
+
+// The last city was deleted. Forget it, or `/` would keep leading here.
+onMount(() => {
+	const city = page.route.id === '/c/[community]/(city)' && page.params.community;
+	if (notFound && city && city === home.get()) home.clear();
+});
 </script>
 
 <Seo title={pageTitle(title)} noindex />

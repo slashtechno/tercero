@@ -1,9 +1,8 @@
 import { localPath } from '$lib/url/local-path.ts';
 import type { GateReason } from './gate.svelte.ts';
 
-/** Where to go after signing in: the `?next=` path when it is on this site, else the map. */
-export const safeNext = (url: URL): string =>
-	localPath(url.searchParams.get('next'), url) ?? '/map';
+/** Where to go after signing in: the `?next=` path when it is on this site, else the start page. */
+export const safeNext = (url: URL): string => localPath(url.searchParams.get('next'), url) ?? '/';
 
 /** Sign-in link that says why, and brings the person back to `url` afterwards. */
 export function signInHref(url: URL, reason: GateReason): string {

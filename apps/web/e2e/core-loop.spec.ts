@@ -127,8 +127,8 @@ test('the address decides the city, and the map never changes the list', async (
 	context,
 }) => {
 	// Without a city the app asks, and never picks one.
-	await page.goto('/map');
-	await expect(page).toHaveURL('/welcome');
+	await page.goto('/');
+	await expect(page.getByRole('heading', { name: 'Where are you looking?' })).toBeVisible();
 	await page.goto('/add');
 	await expect(page).toHaveURL('/welcome');
 
@@ -150,9 +150,12 @@ test('the address decides the city, and the map never changes the list', async (
 	await expect(page).toHaveURL(/\/c\/demo\?q=dolores/);
 	await expect(page.getByText('1 place', { exact: true })).toBeVisible();
 
-	// The Places tab returns to the last city, and keeps a search.
-	await page.goto('/map?q=dolores');
-	await expect(page).toHaveURL(/\/c\/demo\?q=dolores/);
+	// Opening the app again, or the Places tab, returns to the last city.
+	await page.goto('/');
+	await expect(page).toHaveURL('/c/demo');
+	await page.goto('/saved');
+	await page.getByRole('link', { name: 'Places' }).click();
+	await expect(page).toHaveURL('/c/demo');
 	await expect(park).toBeVisible();
 
 	// "Near me" opens the closest city, also from outside it. The exact position never leaves the device.

@@ -16,7 +16,7 @@ export const GET = () =>
 			name: brand.name,
 			short_name: brand.name,
 			description: brand.description,
-			start_url: '/app',
+			start_url: '/',
 			scope: '/',
 			display: 'standalone',
 			background_color: '#f2f4f1',
