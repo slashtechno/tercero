@@ -1,4 +1,4 @@
-import { type Bounds, boundingBox, type LatLng, middleOf } from '@tercero/shared';
+import { type Bounds, boundingBox, distanceKm, type LatLng, middleOf } from '@tercero/shared';
 import type { Viewport } from '$lib/map';
 
 /** The middle of what a map shows. */
@@ -14,4 +14,19 @@ export function areaOf(city: LatLng & { radiusKm: number }, places: LatLng[] = [
 		north: Math.max(...lats),
 		east: Math.max(...lngs),
 	};
+}
+
+/** Farther than this is not "near": about an hour by car. */
+const NEAR_KM = 80;
+
+/**
+ * What the map shows for a person: them and the closest place, with any others up to twice as far. So the map is never
+ * empty while something is within reach. When nothing is, it shows only where they are.
+ */
+export function areaAround(person: LatLng, places: LatLng[]): Viewport | Bounds {
+	const nearest = Math.min(...places.map((p) => distanceKm(person, p)));
+	if (nearest > NEAR_KM) return { ...person, zoom: 12 };
+	const reach = Math.max(nearest * 2, 1);
+	const close = places.filter((p) => distanceKm(person, p) <= reach);
+	return areaOf({ ...person, radiusKm: reach }, [person, ...close]);
 }

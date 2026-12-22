@@ -2,16 +2,14 @@
 // The first page for a new visitor: what the app is for, one search to start with, and real places.
 import { brand } from '@tercero/shared';
 import { goto } from '$app/navigation';
-import { lastView } from '$features/map/last-view.ts';
 import { placeHref } from '$features/places/href.ts';
 import PlaceCard from '$features/places/PlaceCard.svelte';
 import BrandLink from '$features/shell/BrandLink.svelte';
 import type { Community, PlaceSummary } from '$lib/api/types.ts';
 import { session } from '$lib/auth';
 import { Busy } from '$lib/forms/busy.svelte.ts';
-import { currentPosition } from '$lib/platform';
 import Seo from '$lib/seo/Seo.svelte';
-import { Button, Icon, Input, List, TextLink, Time, toasts } from '$ui';
+import { Button, Icon, Input, List, TextLink, Time } from '$ui';
 
 const {
 	communities,
@@ -34,16 +32,7 @@ function search(e: SubmitEvent) {
 }
 
 const locating = new Busy();
-/** The position stays on this device: the map opens there, and nothing is put in the address. */
-const nearMe = () =>
-	locating.run(async () => {
-		try {
-			lastView.set({ ...(await currentPosition()), zoom: 14 });
-			await goto('/map');
-		} catch (err) {
-			toasts.fail(err, 'Location unavailable');
-		}
-	});
+const nearMe = () => locating.run(() => goto('/map?near=me'));
 
 /** The newest confirmation among the featured places: proof that people keep them current. */
 const lastConfirmed = $derived(

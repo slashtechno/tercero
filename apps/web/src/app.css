@@ -23,6 +23,8 @@
 	--banner-h: 0rem;
 	/* Height of the top bar that replaces the tab bar from `md` up (AppNav takes this height); 0 on phones. */
 	--topbar-h: 0rem;
+	/* The person's own position on the map: blue, as in other map apps, and unlike any pin or cluster. */
+	--color-you: #2563eb;
 	--color-open: #15803d;
 	--color-warn: #b45309;
 	--color-warn-soft: #fef3c7;
@@ -95,7 +97,7 @@
 	filter: saturate(0.5) contrast(0.92) brightness(1.04);
 }
 :root[data-theme='dark'] .leaflet-tile-pane {
-	filter: invert(1) hue-rotate(180deg) saturate(0.45) brightness(0.8) contrast(0.9);
+	filter: invert(1) hue-rotate(180deg) saturate(0.3) brightness(1.1) contrast(0.78);
 }
 
 /* Leaflet's own controls follow the theme. */

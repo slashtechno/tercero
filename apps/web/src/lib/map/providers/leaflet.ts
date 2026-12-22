@@ -157,7 +157,7 @@ export const leafletMap: MapProvider = async (el, options) => {
 				// Not interactive, and above the place markers, so a place under it stays tappable through the halo.
 				icon: L.divIcon({
 					className: '',
-					html: '<span class="block size-4 rounded-full border-2 border-white bg-ink shadow ring-8 ring-ink/20"></span>',
+					html: '<span class="block size-4 rounded-full border-2 border-white bg-you shadow ring-8 ring-you/25"></span>',
 					iconSize: [16, 16],
 				}),
 				interactive: false,

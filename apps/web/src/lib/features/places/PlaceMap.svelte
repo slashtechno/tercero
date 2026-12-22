@@ -7,8 +7,7 @@ import { type ComponentProps, mount, onMount, type Snippet, tick, unmount, untra
 import { api, unwrap } from '$lib/api/client.ts';
 import type { Pin } from '$lib/api/types.ts';
 import { type Bounds, createMap, type LatLng, type MapView, type Viewport } from '$lib/map';
-import { currentPosition } from '$lib/platform';
-import { Icon, IconButton, PlaceTile, toasts } from '$ui';
+import { Icon, IconButton, PlaceTile } from '$ui';
 import { placeHref } from './href.ts';
 import MapPin from './MapPin.svelte';
 import PlaceCard from './PlaceCard.svelte';
@@ -21,7 +20,9 @@ let {
 	highlightId = null,
 	bar,
 	onview,
+	you,
 	onlocate,
+	locating = false,
 	selectedId = $bindable(null),
 }: {
 	pins: Pin[];
@@ -37,30 +38,18 @@ let {
 	bar?: Snippet;
 	/** Where the map looks now, at once and after each move. `bounds` is null while the map is hidden. */
 	onview: (view: Viewport, bounds: Bounds | null) => void;
+	/** Where the person is, once known. */
+	you: LatLng | null;
 	/** The person asked where they are. */
-	onlocate: (at: LatLng) => void;
+	onlocate: () => void;
+	/** The answer is on its way. */
+	locating?: boolean;
 	selectedId?: string | null;
 } = $props();
 let el: HTMLDivElement;
 let view = $state<MapView | null>(null);
 let failed = $state(false);
-let locating = $state(false);
 const selectedPin = $derived(pins.find((p) => p.id === selectedId));
-
-/** Marks where the person is and centres the map there. */
-async function showMe() {
-	locating = true;
-	try {
-		const here = await currentPosition();
-		view?.setYou(here);
-		view?.setCenter(here, 15);
-		onlocate(here);
-	} catch (err) {
-		toasts.fail(err, 'Location unavailable');
-	} finally {
-		locating = false;
-	}
-}
 
 /** The last `focus` the map went to. */
 let shown: Viewport | Bounds | null = null;
@@ -90,6 +79,7 @@ onMount(() => {
 $effect(() => {
 	if (view && focus !== shown) look(view, true);
 });
+$effect(() => view?.setYou(you));
 
 /** How many pixels of the map's top edge the overlay covers (none when it sits beside the map, as on a wide screen). */
 function coveredTop() {
@@ -177,7 +167,7 @@ $effect(() => {
 	<div bind:this={el} class="absolute inset-0 max-lg:[&_.leaflet-control-zoom]:hidden"></div>
 	{#if truncated}<p class="absolute left-3 top-1/2 z-[500] max-w-[60%] rounded-control bg-surface px-3 py-1 text-xs text-ink-muted shadow-md">Too many places to show them all. Search or filter to see the rest.</p>{/if}
 	<div bind:this={bottom} class="pointer-events-none absolute inset-x-0 bottom-0 z-[500] flex flex-col gap-3 p-3 pb-5 *:pointer-events-auto">
-		{#if view}<IconButton class="self-end" icon="locate" label="Show my location" onclick={showMe} busy={locating} />{/if}
+		{#if view}<IconButton class="self-end" icon="locate" label="Show my location" onclick={onlocate} busy={locating} />{/if}
 		{@render bar?.()}
 		{#if selectedPin}
 			<div class="flex items-start overflow-hidden rounded-card border border-line bg-surface shadow-lg">

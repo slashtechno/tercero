@@ -6,8 +6,9 @@ place holds, what readers see, and what else changes when a place changes.
 ## What users see
 - **Map** (`/map`, the *Places* tab): every place in every city on one map, and a list of the ones the map shows
   (`features/map/MapScreen.svelte`). Moving the map changes the list; a filter never moves the map. When nothing matches
-  in view, the list offers the nearest matches. Typing the name of a city offers to move the
-  map there. *Show my location* moves it to the person, in any city, and the list is then ordered by distance from the person. On a phone the map fills the screen and `?view=list` swaps it
+  in view, the list offers the nearest matches, or without a filter the nearest cities. Typing the name of a city offers to move the
+  map there. *Near me* on the landing page (`/map?near=me`) and *Show my location* do the same thing: the map fits
+  the person and the closest places (`areaAround`), and the list is then ordered by distance from the person. On a phone the map fills the screen and `?view=list` swaps it
   for the list. From `lg` up both show side by side, and pointing at a row marks its pin. Filters offer only what would
   find something (`filterOptions`, `packages/core/src/places/filter-options.ts`).
 - **City** (`/c/:slug`): a page about one city: description, follow button, its places on a map and in a list, and a public feed of

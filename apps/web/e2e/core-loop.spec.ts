@@ -145,16 +145,22 @@ test('the list follows the map, and a filter leaves the map where it is', async 
 		localStorage.setItem(key, JSON.stringify({ lat: 0, lng: 0, zoom: 12 }));
 	});
 	await page.goto('/map?q=dolores');
-	await expect(page.getByText('Nearest places')).toBeVisible();
+	await expect(page.getByText('None here. The nearest:')).toBeVisible();
 	await expect(park).toBeVisible();
 
 	// The map is somewhere else, and "my location" shows what is around the person, whatever city that is.
 	await context.grantPermissions(['geolocation']);
 	await context.setGeolocation(PARK);
 	await page.goto('/map');
-	await expect(page.getByText('Nearest places')).toBeVisible();
+	await expect(page.getByText('No places here yet')).toBeVisible();
 	await page.getByRole('button', { name: 'Show my location' }).click();
-	await expect(page.getByText(/^\d+ places?/)).toBeVisible();
+	await expect(page.getByText('No places here yet')).toBeHidden();
+	await expect(park).toBeVisible();
+
+	// Outside every city, "near me" zooms out until the closest places show.
+	await context.setGeolocation({ ...PARK, latitude: PARK.latitude + 0.4 });
+	await page.goto('/map?near=me');
+	await expect(page).toHaveURL(/\/map$/);
 	await expect(park).toBeVisible();
 
 	// The list opened directly on a phone, where the map never had a size.

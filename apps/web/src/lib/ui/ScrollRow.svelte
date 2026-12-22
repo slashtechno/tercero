@@ -11,7 +11,7 @@ let {
 	class: className = '',
 }: {
 	children: Snippet;
-	/** Let the row run to the screen edges, past the page's 1rem side padding. */
+	/** Let the row run to the screen edges, past the page's 1rem side padding. Not from `lg` up, where a map can be beside it. */
 	bleed?: boolean;
 	/** Tailwind `from-*` colour of the edge fade: match the background behind the row. */
 	fade?: string;
@@ -43,8 +43,8 @@ const arrow =
 	'absolute top-1/2 z-10 hidden size-8 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-surface text-ink shadow pointer-fine:flex';
 </script>
 
-<div class="relative {bleed ? '-mx-4' : ''} {className}">
-	<div bind:this={scroller} onscroll={measure} class="no-scrollbar overflow-x-auto {bleed ? 'px-4' : ''}">
+<div class="relative {bleed ? 'max-lg:-mx-4' : ''} {className}">
+	<div bind:this={scroller} onscroll={measure} class="no-scrollbar overflow-x-auto {bleed ? 'max-lg:px-4' : ''}">
 		<div bind:this={inner} class="w-max min-w-full">{@render children()}</div>
 	</div>
 	{#if !atStart}
