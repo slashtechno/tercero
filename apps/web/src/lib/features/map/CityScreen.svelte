@@ -5,7 +5,9 @@ import { distanceKm, nearestCommunity } from '@tercero/shared';
 import { tick } from 'svelte';
 import { goto, preloadData } from '$app/navigation';
 import { navigating, page } from '$app/state';
+import CityChooser from '$features/communities/CityChooser.svelte';
 import CityLink from '$features/communities/CityLink.svelte';
+import { citiesNamed } from '$features/communities/named.ts';
 import { placeHref } from '$features/places/href.ts';
 import PlaceCard from '$features/places/PlaceCard.svelte';
 import PlaceFilters from '$features/places/PlaceFilters.svelte';
@@ -77,12 +79,7 @@ const others = $derived(
 		.slice(0, 5),
 );
 /** Typing the name of a city offers to go there. */
-const named = $derived.by(() => {
-	const typed = f.q.trim().toLowerCase();
-	return typed.length < 2
-		? []
-		: communities.filter((c) => c.name.toLowerCase().includes(typed)).slice(0, 3);
-});
+const named = $derived(f.q.trim().length < 2 ? [] : citiesNamed(communities, f.q).slice(0, 3));
 
 // Where we send the map. It starts on the whole city, and the person when they are in it.
 // svelte-ignore state_referenced_locally
@@ -232,5 +229,5 @@ let controls = $state<HTMLElement>();
 </div>
 
 <Sheet bind:open={choosing} title="Choose a city">
-	<List>{#each communities.filter((c) => c.id !== city.id) as c (c.id)}<li><CityLink city={c} places={matches.get(c.slug)?.length ?? 0} search={page.url.search} /></li>{/each}</List>
+	<CityChooser cities={communities.filter((c) => c.id !== city.id)} places={(c) => matches.get(c.slug)?.length ?? 0} search={page.url.search} />
 </Sheet>

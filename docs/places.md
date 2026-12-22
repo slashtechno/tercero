@@ -11,6 +11,7 @@ place holds, what readers see, and what else changes when a place changes.
   fills the screen and `?view=list` swaps it for the list. From `lg` up both show side by side, and pointing at a row marks
   its pin. *Filters*, beside the search, opens a sheet and shows how many are on. They offer only what some place in this city has (`filterOptions`, `packages/core/src/places/filter-options.ts`).
   When nothing matches, the screen names the closest city that has a match. *Add a place* is at the end of the list, and where nothing is found.
+- **Choosing a city** (`CityChooser`, on the landing page and behind the city's name): the cities with the most places. When there are more, a search box finds the rest.
 - **Changing city:** move the map there, press the city's name and choose one, type its name in the search, or use *Near me* on the landing page or
   *Show my location* on the map. The last two open the closest city that has places (`features/map/near-me.svelte.ts`) and then
   sort by distance. The exact position stays on the device; the API gets it rounded to about 100 m.
@@ -22,7 +23,7 @@ place holds, what readers see, and what else changes when a place changes.
 - **Opening the app:** the tabs are *Places*, *Saved*, *You* and, for staff, *Staff*. A browser that has looked at a city
   has a cookie (`features/communities/home.ts`), and `/` then opens that city: `hooks.server.ts` redirects a full page
   load, `routes/+page.ts` does it inside the app. The logo and the *Places* tab lead to `/`.
-- **Landing page** (`/` for new visitors, and `/welcome`): what the app is for, *Near me*, every city, and a few places with Wi-Fi from any of them. The app never guesses a
+- **Landing page** (`/` for new visitors, and `/welcome`): what the app is for, *Near me*, the cities, and the five places confirmed last, in any city. The app never guesses a
   city, so `/add` also leads here when none is known. `/welcome` shows it to everyone; the footer links it as *About*. If the API is down the page still opens, without the cities.
 - **Add a place** (`/add`): needs only a location, a name and a category. Picking a search result fills in the address and
   the name. A listed place with a similar name near the pin shows as soon as both are known. Everything else is a row that
@@ -61,11 +62,10 @@ place holds, what readers see, and what else changes when a place changes.
 - **List and pins.** The page loads both for the filters in the URL: this city's matches page by page, and every city's as light
   pins (`GET /public/places/pins`, up to `MAX_PINS`; past that the response says `truncated`).
 - **Search and lists** (`packages/core/src/places/list.ts`): *Open now* reads each place in its own city's time zone. `q` uses a generated Postgres `tsvector` column with
-  prefix matching and accent folding. Sort is name by default, relevance with `q`, distance with `near`. Pages use
+  prefix matching and accent folding. `listPlaces` says what the order is. Pages use
   keyset cursors, so inserts between pages never skip or repeat a row.
 - **Status.** `PUBLISHED`, `CLOSED`, `ARCHIVED`; staff move a place between them. Every change writes a `PlaceEvent`
-  (created, updated with before/after, status changed, merged). Staff see them under *Changes*, and the city page shows
-  the public ones.
+  (created, updated with before/after, status changed, merged). Staff see them under *Changes*.
 - **Merge.** Staff merge a duplicate into the place that stays. Photos, favorites, check-ins, suggestions and tags move
   over. The duplicate becomes `ARCHIVED` with `mergedIntoId` set, and its old URL redirects. A merged place is final:
   `assertNotMerged` blocks edits, status changes, further merges, suggestions and photos on it.

@@ -1,9 +1,9 @@
 <script lang="ts">
 // The first page for a new visitor, and for anyone whose city we do not know: what the app is for, which city to open,
-// and a few real places to show what is in it.
+// and the places that people confirmed last, to show what is in it.
 import { brand } from '@tercero/shared';
 import { invalidateAll } from '$app/navigation';
-import CityLink from '$features/communities/CityLink.svelte';
+import CityChooser from '$features/communities/CityChooser.svelte';
 import { nearMe } from '$features/map/near-me.svelte.ts';
 import { placeHref } from '$features/places/href.ts';
 import PlaceCard from '$features/places/PlaceCard.svelte';
@@ -22,7 +22,7 @@ const locate = () => locating.run(() => nearMe(communities ?? []));
 
 <Seo path="/" />
 
-<div class="grid items-start gap-10 py-6 md:grid-cols-2 md:gap-16 md:py-16">
+<div class="grid grid-cols-1 items-start gap-10 py-6 md:grid-cols-2 md:gap-16 md:py-16">
 	<div>
 		<!-- The bar at the bottom of a phone has no room for the name. -->
 		<BrandLink class="mb-8 flex md:hidden" />
@@ -38,7 +38,7 @@ const locate = () => locating.run(() => nearMe(communities ?? []));
 				<section class="space-y-3">
 					<h2 class="font-medium">Where are you looking?</h2>
 					<Button class="w-full" loading={locating.now} onclick={locate}><Icon name="locate" />Near me</Button>
-					<List>{#each communities as c (c.id)}<li><CityLink city={c} places={c._count.places} /></li>{/each}</List>
+					<CityChooser cities={communities} places={(c) => c._count.places} />
 				</section>
 			{/if}
 		</div>
@@ -46,7 +46,7 @@ const locate = () => locating.run(() => nearMe(communities ?? []));
 
 	{#if places.length}
 		<section class="space-y-3">
-			<h2 class="font-medium">Places with Wi-Fi</h2>
+			<h2 class="font-medium">Recently confirmed places</h2>
 			<List>{#each places as p (p.id)}<li><PlaceCard place={p} href={placeHref(p)} showCommunity /></li>{/each}</List>
 		</section>
 	{/if}
