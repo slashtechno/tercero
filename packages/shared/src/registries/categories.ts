@@ -1,6 +1,6 @@
 /**
  * Category registry — seed data for the Category table and the canonical list of slugs.
- * Categories live in the DB (admins can add more at runtime); this list is what `db:seed` upserts.
+ * Categories live in the DB (admins can add more at runtime); this list only fills an empty table.
  */
 export const categorySeeds = [
 	{ slug: 'cafe', name: 'Café', icon: 'coffee' },

@@ -10,7 +10,7 @@ import { usersMember } from '../features/users/member.routes.ts';
 import type { AuthedEnv } from '../http/context.ts';
 import { requireAuth } from '../middleware/authz.ts';
 
-/** Tier: any signed-in user. Ownership rules are checked inside handlers (assertCanRemovePending). */
+/** Tier: any signed-in user. Handlers only touch what belongs to the caller. */
 export const memberTier = new Hono<AuthedEnv>()
 	.use(requireAuth)
 	.route('/', usersMember)

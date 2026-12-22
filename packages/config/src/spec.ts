@@ -1,5 +1,5 @@
 /**
- * THE list of environment variables. `.env.example` and the table in docs/operations.md are generated
+ * THE list of environment variables. `.env.example` and the table in docs/configuration.md are generated
  * from it (`bun run docs:generate`); `bun run check` fails if they drift. Code reads values through
  * `config` / `requireVar` in index.ts, never `process.env` directly.
  */
@@ -59,7 +59,7 @@ export const configSpec = [
 		key: 'API_PUBLIC_URL',
 		group: 'API',
 		description:
-			'Public base URL of the API; used to build file URLs for the `local` storage provider (required in production when it is used).',
+			'Public base URL of the API; used for the links to `local` photos and for the address where AI apps sign in. Required in production, except on Vercel, where the API shares the address of the site.',
 		default: 'http://localhost:8787',
 		usedBy: ['api'],
 	},
@@ -113,14 +113,14 @@ export const configSpec = [
 		description:
 			'Where photos go. Unset or `none`: photos are off and the app still runs. `local`: disk, served by the API (local dev and Docker only). `s3`: any S3-compatible bucket (Garage, R2, B2, MinIO, AWS); use this on Vercel.',
 		example: 's3',
-		usedBy: ['api', 'tools'],
+		usedBy: ['api'],
 	},
 	{
 		key: 'STORAGE_LOCAL_DIR',
 		group: 'Storage',
 		description: 'Upload folder for the `local` provider.',
 		default: './data/uploads',
-		usedBy: ['api', 'tools'],
+		usedBy: ['api'],
 	},
 	{
 		key: 'S3_ENDPOINT',
@@ -129,14 +129,14 @@ export const configSpec = [
 			'S3-compatible endpoint, e.g. `https://<account>.r2.cloudflarestorage.com` or `http://localhost:9000`.',
 		required: 'STORAGE_PROVIDER=s3',
 		example: 'http://localhost:9000',
-		usedBy: ['api', 'tools'],
+		usedBy: ['api'],
 	},
 	{
 		key: 'S3_REGION',
 		group: 'Storage',
 		description: 'Region; use `auto` or `garage` or `us-east-1` as your service says.',
 		default: 'auto',
-		usedBy: ['api', 'tools'],
+		usedBy: ['api'],
 	},
 	{
 		key: 'S3_BUCKET',
@@ -144,7 +144,7 @@ export const configSpec = [
 		description: 'Bucket name.',
 		required: 'STORAGE_PROVIDER=s3',
 		example: 'tercero',
-		usedBy: ['api', 'tools'],
+		usedBy: ['api'],
 	},
 	{
 		key: 'S3_ACCESS_KEY_ID',
@@ -152,7 +152,7 @@ export const configSpec = [
 		description: 'Access key.',
 		required: 'STORAGE_PROVIDER=s3',
 		example: 'minio',
-		usedBy: ['api', 'tools'],
+		usedBy: ['api'],
 	},
 	{
 		key: 'S3_SECRET_ACCESS_KEY',
@@ -161,7 +161,7 @@ export const configSpec = [
 		required: 'STORAGE_PROVIDER=s3',
 		secret: true,
 		example: 'minio123',
-		usedBy: ['api', 'tools'],
+		usedBy: ['api'],
 	},
 	{
 		key: 'S3_PUBLIC_BASE_URL',
@@ -169,7 +169,7 @@ export const configSpec = [
 		description: 'Public URL prefix for objects (bucket public URL or CDN).',
 		required: 'STORAGE_PROVIDER=s3',
 		example: 'http://localhost:9000/tercero',
-		usedBy: ['api', 'tools'],
+		usedBy: ['api'],
 	},
 
 	// ── Email
@@ -179,7 +179,7 @@ export const configSpec = [
 		description:
 			'`log` (print to the API console) or `resend`. In-app notifications work either way; this only controls email.',
 		default: 'log',
-		usedBy: ['api', 'tools'],
+		usedBy: ['api'],
 	},
 	{
 		key: 'RESEND_API_KEY',
@@ -187,7 +187,7 @@ export const configSpec = [
 		description: 'Resend API key (resend.com → API Keys).',
 		required: 'EMAIL_PROVIDER=resend',
 		secret: true,
-		usedBy: ['api', 'tools'],
+		usedBy: ['api'],
 	},
 	{
 		key: 'EMAIL_FROM',
@@ -195,7 +195,7 @@ export const configSpec = [
 		description:
 			'Sender address; its domain must be verified in Resend (production refuses the localhost default).',
 		default: 'Tercero <no-reply@localhost>',
-		usedBy: ['api', 'tools'],
+		usedBy: ['api'],
 	},
 
 	// ── Web (PUBLIC_* is inlined into the browser bundle at build time)

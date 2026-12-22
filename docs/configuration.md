@@ -24,7 +24,7 @@ Docker, set the same names in the platform.
 |---|---|---|---|---|
 | `NODE_ENV` | no | — | api | Set by the platform / Dockerfile, never in `.env`. `production` refuses the dev auth provider and localhost URLs. |
 | `API_PORT` | no | `8787` | api | Port for the Bun/Docker server (`src/serve.ts`). Ignored on Vercel. |
-| `API_PUBLIC_URL` | no | `http://localhost:8787` | api | Public base URL of the API; used to build file URLs for the `local` storage provider (required in production when it is used). |
+| `API_PUBLIC_URL` | no | `http://localhost:8787` | api | Public base URL of the API; used for the links to `local` photos and for the address where AI apps sign in. Required in production, except on Vercel, where the API shares the address of the site. |
 | `API_CORS_ORIGINS` | no | `http://localhost:5173` | api | Comma-separated browser origins allowed to call the API. Capacitor origins are always allowed. Set automatically on Vercel (the same origin as the site). |
 
 ### Auth
@@ -40,22 +40,22 @@ Docker, set the same names in the platform.
 
 | Variable | Required | Default | Used by | Description |
 |---|---|---|---|---|
-| `STORAGE_PROVIDER` | no | — | api, tools | Where photos go. Unset or `none`: photos are off and the app still runs. `local`: disk, served by the API (local dev and Docker only). `s3`: any S3-compatible bucket (Garage, R2, B2, MinIO, AWS); use this on Vercel. |
-| `STORAGE_LOCAL_DIR` | no | `./data/uploads` | api, tools | Upload folder for the `local` provider. |
-| `S3_ENDPOINT` | when STORAGE_PROVIDER=s3 | — | api, tools | S3-compatible endpoint, e.g. `https://<account>.r2.cloudflarestorage.com` or `http://localhost:9000`. |
-| `S3_REGION` | no | `auto` | api, tools | Region; use `auto` or `garage` or `us-east-1` as your service says. |
-| `S3_BUCKET` | when STORAGE_PROVIDER=s3 | — | api, tools | Bucket name. |
-| `S3_ACCESS_KEY_ID` | when STORAGE_PROVIDER=s3 | — | api, tools | Access key. |
-| `S3_SECRET_ACCESS_KEY` | when STORAGE_PROVIDER=s3 | — (secret) | api, tools | Secret key. |
-| `S3_PUBLIC_BASE_URL` | when STORAGE_PROVIDER=s3 | — | api, tools | Public URL prefix for objects (bucket public URL or CDN). |
+| `STORAGE_PROVIDER` | no | — | api | Where photos go. Unset or `none`: photos are off and the app still runs. `local`: disk, served by the API (local dev and Docker only). `s3`: any S3-compatible bucket (Garage, R2, B2, MinIO, AWS); use this on Vercel. |
+| `STORAGE_LOCAL_DIR` | no | `./data/uploads` | api | Upload folder for the `local` provider. |
+| `S3_ENDPOINT` | when STORAGE_PROVIDER=s3 | — | api | S3-compatible endpoint, e.g. `https://<account>.r2.cloudflarestorage.com` or `http://localhost:9000`. |
+| `S3_REGION` | no | `auto` | api | Region; use `auto` or `garage` or `us-east-1` as your service says. |
+| `S3_BUCKET` | when STORAGE_PROVIDER=s3 | — | api | Bucket name. |
+| `S3_ACCESS_KEY_ID` | when STORAGE_PROVIDER=s3 | — | api | Access key. |
+| `S3_SECRET_ACCESS_KEY` | when STORAGE_PROVIDER=s3 | — (secret) | api | Secret key. |
+| `S3_PUBLIC_BASE_URL` | when STORAGE_PROVIDER=s3 | — | api | Public URL prefix for objects (bucket public URL or CDN). |
 
 ### Email
 
 | Variable | Required | Default | Used by | Description |
 |---|---|---|---|---|
-| `EMAIL_PROVIDER` | no | `log` | api, tools | `log` (print to the API console) or `resend`. In-app notifications work either way; this only controls email. |
-| `RESEND_API_KEY` | when EMAIL_PROVIDER=resend | — (secret) | api, tools | Resend API key (resend.com → API Keys). |
-| `EMAIL_FROM` | no | `Tercero <no-reply@localhost>` | api, tools | Sender address; its domain must be verified in Resend (production refuses the localhost default). |
+| `EMAIL_PROVIDER` | no | `log` | api | `log` (print to the API console) or `resend`. In-app notifications work either way; this only controls email. |
+| `RESEND_API_KEY` | when EMAIL_PROVIDER=resend | — (secret) | api | Resend API key (resend.com → API Keys). |
+| `EMAIL_FROM` | no | `Tercero <no-reply@localhost>` | api | Sender address; its domain must be verified in Resend (production refuses the localhost default). |
 
 ### Web
 

@@ -1,4 +1,4 @@
-import { canRemovePending, hasRole } from '@tercero/authz';
+import { hasRole } from '@tercero/authz';
 import { DomainError } from '@tercero/core';
 import type { Role } from '@tercero/shared';
 import { createMiddleware } from 'hono/factory';
@@ -19,9 +19,4 @@ export function requireRole(role: Role) {
 			throw new HTTPException(403, { message: 'Not allowed' });
 		await next();
 	});
-}
-
-/** Inline ownership check in /me handlers (delete a pending photo). */
-export function assertCanRemovePending(...args: Parameters<typeof canRemovePending>) {
-	if (!canRemovePending(...args)) throw new HTTPException(403, { message: 'Not allowed' });
 }

@@ -1,6 +1,6 @@
 /**
  * The one role axis. Communities (cities) carry no permissions: a MODERATOR moderates every community.
- * `roleInfo` is shown in the admin role picker and generated into docs/api.md.
+ * `roleInfo` is shown in the admin role picker and generated into docs/roles-and-auth.md.
  */
 export const roles = ['MEMBER', 'MODERATOR', 'ADMIN'] as const;
 export type Role = (typeof roles)[number];

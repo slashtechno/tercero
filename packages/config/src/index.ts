@@ -27,16 +27,6 @@ export function requireVar(key: ConfigKey, env: NodeJS.ProcessEnv = process.env)
 	return v;
 }
 
-/** Snapshot of every variable (defaults applied). Prefer readVar/requireVar in factories; this is for logging/tests. */
-export function readConfig(
-	env: NodeJS.ProcessEnv = process.env,
-): Record<ConfigKey, string | undefined> {
-	return Object.fromEntries(configSpec.map((v) => [v.key, readVar(v.key, env)])) as Record<
-		ConfigKey,
-		string | undefined
-	>;
-}
-
 /** Origins of the Capacitor webviews (iOS, Android); always allowed next to API_CORS_ORIGINS. */
 export const capacitorOrigins = [
 	'capacitor://localhost',

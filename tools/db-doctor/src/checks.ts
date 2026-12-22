@@ -21,12 +21,6 @@ export const checks: Check[] = [
 			db.suggestion.count({ where: { status: 'PENDING', createdAt: olderThan30Days() } }),
 	},
 	{
-		// Review claims the suggestion before applying it; a crash in between leaves this state.
-		name: 'approved new-place suggestions with no place',
-		count: (db) =>
-			db.suggestion.count({ where: { status: 'APPROVED', type: 'NEW_PLACE', placeId: null } }),
-	},
-	{
 		name: 'pending images older than 30 days',
 		count: (db) =>
 			db.placeImage.count({ where: { status: 'PENDING', createdAt: olderThan30Days() } }),

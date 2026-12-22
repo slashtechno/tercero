@@ -15,7 +15,8 @@ if (env.NODE_ENV === 'production') {
 	const stale: string[] = [];
 	if (isLocal('PUBLIC_WEB_ORIGIN')) stale.push('PUBLIC_WEB_ORIGIN');
 	if (isLocal('API_CORS_ORIGINS')) stale.push('API_CORS_ORIGINS');
-	if (env.STORAGE_PROVIDER === 'local' && isLocal('API_PUBLIC_URL')) stale.push('API_PUBLIC_URL');
+	// On Vercel the API shares the address of the site (http/api-url.ts).
+	if (!process.env.VERCEL && isLocal('API_PUBLIC_URL')) stale.push('API_PUBLIC_URL');
 	if (readVar('EMAIL_PROVIDER') !== 'log' && isLocal('EMAIL_FROM')) stale.push('EMAIL_FROM');
 	// Vercel's disk is read-only and temporary, so `local` storage cannot keep photos there.
 	if (env.STORAGE_PROVIDER === 'local' && process.env.VERCEL)
