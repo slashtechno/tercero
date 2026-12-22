@@ -78,9 +78,11 @@ describe.skipIf(!process.env.DATABASE_URL)('mcp', async () => {
 		expect((await post(member, 'tools/list')).status).toBe(403);
 		const res = await post(null, 'tools/list');
 		expect(res.status).toBe(401);
-		const page = res.headers.get('www-authenticate')?.match(/resource_metadata="(.*)"/)?.[1] ?? '';
+		const challenge = res.headers.get('www-authenticate') ?? '';
+		const page = challenge.match(/resource_metadata="([^"]*)"/)?.[1] ?? '';
 		const info = await (await app.request(new URL(page).pathname)).json();
 		expect(info.resource).toMatch(/\/staff\/mcp$/);
+		expect(challenge).toContain(`scope="${info.scopes_supported.join(' ')}"`);
 	});
 
 	it('offers no way to decide or publish', async () => {

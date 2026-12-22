@@ -30,8 +30,8 @@ What it finds about a waiting suggestion it tells you in the chat. You decide on
 ## How it works
 - **Tools:** `apps/api/src/features/mcp/tools.ts` lists every tool, and the instructions the app gets. Tools call the same
   functions in `packages/core` as the website, so the same rules apply. Each request stands alone; nothing is kept between them.
-- **Sign-in:** the first call has no token and answers 401. That answer names `/public/mcp-sign-in`, which tells the app where
-  to sign in (`apps/api/src/features/mcp/sign-in.ts`). It needs a sign-in provider with OAuth (`oauthIssuer`), which Clerk is.
+- **Sign-in:** the first call has no token and answers 401. That answer names the permissions to ask for
+  (name and email) and `/public/mcp-sign-in`, which tells the app where to sign in (`apps/api/src/features/mcp/sign-in.ts`). It needs a sign-in provider with OAuth (`oauthIssuer`), which Clerk is.
 - **The token works at this address only.** The rest of the API refuses it, so the app cannot act as you there
   (`apps/api/src/middleware/context.ts`).
 - **Limits:** an AI app sends every request as a POST, also to read, so only the limit on all requests counts for it ([api](api.md)).
