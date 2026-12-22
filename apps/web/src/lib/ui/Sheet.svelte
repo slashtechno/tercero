@@ -36,8 +36,8 @@ function onOpenAutoFocus(e: Event) {
 				<Dialog.Title class="font-semibold">{title}</Dialog.Title>
 				<Dialog.Close aria-label="Close" class="grid size-11 place-items-center rounded-control text-ink-muted hover:text-ink"><Icon name="x" class="size-5" /></Dialog.Close>
 			</div>
-			<div bind:this={body} class="min-h-0 flex-1 overflow-y-auto p-4 {footer ? '' : 'safe-bottom'}">{@render children()}</div>
-			{#if footer}<div class="safe-bottom flex gap-2 border-t border-line px-4 pt-3 md:pb-3">{@render footer()}</div>{/if}
+			<div bind:this={body} class="min-h-0 flex-1 overflow-y-auto p-4">{@render children()}</div>
+			{#if footer}<div class="safe-bottom flex gap-2 border-t border-line px-4 pt-3 md:pb-3">{@render footer()}</div>{:else}<div class="safe-bottom"></div>{/if}
 		</Dialog.Content>
 	</Dialog.Portal>
 </Dialog.Root>

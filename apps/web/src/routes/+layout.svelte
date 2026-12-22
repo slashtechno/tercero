@@ -11,6 +11,7 @@ import { waiting } from '$features/staff/waiting.svelte.ts';
 import { AuthProvider, session } from '$lib/auth';
 import { me } from '$lib/auth/me.svelte.ts';
 import { initNativeShell } from '$lib/platform';
+import '$lib/platform/install.svelte.ts'; // the browser offers its install dialog once, soon after the page loads
 import '$lib/preferences.svelte.ts'; // applies the saved theme on every page
 import { ConfirmDialog, NavProgress, OfflineBanner, Toaster, toasts } from '$ui';
 
