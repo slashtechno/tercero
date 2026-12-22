@@ -13,6 +13,6 @@ const set = (follow: boolean) => busy.run(() => setFollowing(communityId, follow
 const follow = gated('follow', () => set(true));
 </script>
 
-<Button size="sm" variant="secondary" loading={busy.now} disabled={session.status === 'loading'} class="disabled:opacity-100" onclick={() => (following ? set(false) : follow())}>
+<Button size="sm" variant="ghost" loading={busy.now} disabled={session.status === 'loading'} class="disabled:opacity-100" onclick={() => (following ? set(false) : follow())}>
 	{#if following}<Icon name="check" />Following{:else}<Icon name="plus" />Follow{/if}
 </Button>

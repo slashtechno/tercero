@@ -29,6 +29,7 @@ export const leafletMap: MapProvider = async (el, options) => {
 		[options.center.lat, options.center.lng],
 		options.zoom,
 	);
+	map.attributionControl.setPrefix(false);
 	L.tileLayer(tiles.url, { attribution: tiles.attribution }).addTo(map);
 	const markers = L.markerClusterGroup({
 		showCoverageOnHover: false,

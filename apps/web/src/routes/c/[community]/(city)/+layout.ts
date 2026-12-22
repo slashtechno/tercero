@@ -8,13 +8,13 @@ export async function load({ fetch, params }) {
 	const [communities, offer, activity] = await Promise.all([
 		loadCommunities(fetch),
 		// Filters are optional: without them the page still works.
-		unwrap(api.places.filters.$get()).catch(
+		unwrap(api.communities[':slug'].filters.$get({ param: { slug: params.community } })).catch(
 			(): FilterOptions => ({ categories: [], facts: [], hours: false }),
 		),
 		unwrap(
 			api.communities[':slug'].activity.$get({
 				param: { slug: params.community },
-				query: { limit: '5' },
+				query: { limit: '3' },
 			}),
 		),
 	]);

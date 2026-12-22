@@ -1,6 +1,6 @@
 <script lang="ts">
 // The filter row: Filters (everything), Open now, and the categories. `offer` holds only filters that match some
-// place, so no choice leads to an empty list by itself. The page keeps the state in the URL.
+// place in this city, so no choice leads to an empty list by itself. The page keeps the state in the URL.
 import { quickFacts } from '@tercero/shared';
 import type { FilterOptions } from '$lib/api/types.ts';
 import { plural } from '$lib/format/text.ts';
@@ -67,6 +67,7 @@ let open = $state(false);
 					{@render openChip()}
 					{#each facts as f (f.key)}<Chip active={has.includes(f.key)} onclick={() => toggle(f.key)}>{#if f.quick}<Icon name={f.quick} class="size-4" />{/if}{f.label}</Chip>{/each}
 				</div>
+				<p class="text-xs text-ink-muted">Shows only places known to have these.</p>
 			</section>
 		{/if}
 		{#if offer.categories.length > 1 || category}
@@ -75,10 +76,9 @@ let open = $state(false);
 				<div class="flex flex-wrap gap-2">{@render categoryChips()}</div>
 			</section>
 		{/if}
-		<p class="text-xs text-ink-muted">Places we don't have the answer for are left out.</p>
 	</div>
 	{#snippet footer()}
 		<Button variant="ghost" onclick={clear} disabled={count === 0}>Clear all</Button>
-		<Button class="flex-1" onclick={() => (open = false)}>Show {plural(matching, 'place')}</Button>
+		<Button class="flex-1" onclick={() => (open = false)}>{matching ? `Show ${plural(matching, 'place')}` : 'No places match'}</Button>
 	{/snippet}
 </Sheet>

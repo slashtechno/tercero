@@ -1,13 +1,16 @@
 import { isFact } from '@tercero/shared';
 import type { FilterOptions } from '$lib/api/types.ts';
 
-/** What the map screen keeps in the URL. */
+/** Which places to show. Kept in the URL. */
 export type MapFilters = {
 	q: string;
 	category: string;
 	/** Keys of the facts a place must have. */
 	has: string[];
 	openNow: boolean;
+};
+/** All that the city page keeps in the URL. */
+export type CityState = MapFilters & {
 	/** Phones show one at a time. */
 	view: 'map' | 'list';
 };
@@ -20,11 +23,16 @@ export function readFilters(url: URLSearchParams, offer: FilterOptions): MapFilt
 		category: offer.categories.some((c) => c.slug === category) ? category : '',
 		has: url.getAll('has').filter(isFact),
 		openNow: url.get('openNow') === 'true',
-		view: url.get('view') === 'list' ? 'list' : 'map',
 	};
 }
 
-export function writeFilters(f: MapFilters): URLSearchParams {
+/** Apart from `readFilters`, so switching between list and map does not load the places again. */
+export const readCityState = (url: URLSearchParams, offer: FilterOptions): CityState => ({
+	...readFilters(url, offer),
+	view: url.get('view') === 'list' ? 'list' : 'map',
+});
+
+export function writeCityState(f: CityState): URLSearchParams {
 	const url = new URLSearchParams();
 	if (f.q) url.set('q', f.q);
 	if (f.category) url.set('category', f.category);

@@ -1,9 +1,8 @@
 <script lang="ts">
 // The main screen: one city. Its places in a list, beside a map that also shows the pins of other cities. The city and the
 // filters are in the URL, and the page loads what matches. Moving the map changes nothing else.
-import { hasRole } from '@tercero/authz';
 import { distanceKm } from '@tercero/shared';
-import type { ComponentProps } from 'svelte';
+import { type ComponentProps, tick } from 'svelte';
 import { navigating, page } from '$app/state';
 import ActivityFeed from '$features/communities/ActivityFeed.svelte';
 import CityLink from '$features/communities/CityLink.svelte';
@@ -16,18 +15,18 @@ import AppFooter from '$features/shell/AppFooter.svelte';
 import { api, unwrap } from '$lib/api/client.ts';
 import { Paged } from '$lib/api/paged.svelte.ts';
 import type { Community, CommunityPage, FilterOptions, Pin, PlaceSummary } from '$lib/api/types.ts';
-import { me } from '$lib/auth/me.svelte.ts';
 import { plural } from '$lib/format/text.ts';
 import { Busy } from '$lib/forms/busy.svelte.ts';
 import type { Bounds, Viewport } from '$lib/map';
 import { urlState } from '$lib/url/params.svelte.ts';
 import { Button, EmptyState, Icon, Input, List, LoadMore } from '$ui';
 import { areaOf } from './area.ts';
-import { readFilters, writeFilters } from './filters.ts';
+import { readCityState, writeCityState } from './filters.ts';
 import { nearMe, you } from './near-me.svelte.ts';
 
 type PlacesQuery = Parameters<typeof api.public.places.$get>[0]['query'];
-type Saved = { view: Viewport | null; selectedId: string | null };
+type Page = { items: PlaceSummary[]; nextCursor: string | null };
+type Saved = { view: Viewport | null; selectedId: string | null; list: Page; scrollY: number };
 let {
 	community: city,
 	communities,
@@ -44,12 +43,12 @@ let {
 	/** What `places` was loaded with, to load more of the same. */
 	query: PlacesQuery;
 	/** The first page of this city's places that match the filters. */
-	places: { items: PlaceSummary[]; nextCursor: string | null };
+	places: Page;
 	/** Every place that matches the filters, in every city. */
 	map: { pins: Pin[]; truncated: boolean };
 } = $props();
 
-const f = urlState((url) => readFilters(url, offer), writeFilters);
+const f = urlState((url) => readCityState(url, offer), writeCityState);
 const mapView = $derived(f.view === 'map');
 const refreshing = $derived(navigating.to?.url.pathname === page.url.pathname);
 const filtered = $derived(!!(f.q || f.category || f.has.length || f.openNow));
@@ -81,15 +80,24 @@ const named = $derived.by(() => {
 		: communities.filter((c) => c.name.toLowerCase().includes(typed)).slice(0, 3);
 });
 
-// Where we send the map. It starts on the whole city.
+// Where we send the map. It starts on the whole city, and the person when they are in it.
 // svelte-ignore state_referenced_locally
-let focus = $state.raw<Viewport | Bounds>(areaOf(city, matches.get(city.slug) ?? []));
+let focus = $state.raw<Viewport | Bounds>(areaOf(city, matches.get(city.slug) ?? [], you.at));
 let view: Viewport | null = null;
 let selectedId = $state<string | null>(null);
-export const capture = (): Saved => ({ view, selectedId });
-export function restore(saved: Saved) {
+export const capture = (): Saved => ({
+	view,
+	selectedId,
+	list: { items: $state.snapshot(list.items) as PlaceSummary[], nextCursor: list.nextCursor },
+	scrollY,
+});
+export async function restore(saved: Saved) {
 	if (saved.view) focus = saved.view;
 	selectedId = saved.selectedId;
+	// The rows that "Show more" added come back too, so the page is long enough to scroll to where it was.
+	list.set(saved.list);
+	await tick();
+	scrollTo(0, saved.scrollY);
 }
 const locating = new Busy();
 const locate = () =>
@@ -102,30 +110,26 @@ let hovered = $state<string | null>(null);
 let controls = $state<HTMLElement>();
 </script>
 
-<!-- Phone: the map fills the screen under floating controls, or the list replaces it. From `lg` up both sit side by side. -->
-<div class="lg:grid lg:h-[calc(100dvh-7rem)] lg:grid-cols-[26rem_1fr] lg:gap-5">
-	<section class="flex min-h-0 flex-col">
-		<div bind:this={controls} class="space-y-1.5 {mapView ? 'fixed inset-x-0 top-safe z-20 px-4 lg:static lg:z-auto lg:px-0' : ''}">
-			<Input type="search" placeholder="Search {city.name} or go to a city" aria-label="Search {city.name} or go to a city" bind:value={f.q} class={mapView ? 'shadow-md lg:shadow-none' : ''} />
+<!-- Phone: the map fills the screen under floating controls, or the list replaces it. From `lg` up the page scrolls the list,
+     and the search and the map stay in place. -->
+<div class="lg:grid lg:grid-cols-[26rem_1fr] lg:items-start lg:gap-6">
+	<section class="min-w-0">
+		<div bind:this={controls} class="space-y-1.5 lg:sticky lg:top-bars lg:z-10 lg:-mt-4 lg:bg-canvas lg:pb-2 lg:pt-4 {mapView ? 'max-lg:fixed max-lg:inset-x-0 max-lg:top-safe max-lg:z-20 max-lg:px-4' : ''}">
+			<Input type="search" placeholder="Search places or cities" aria-label="Search places or cities" bind:value={f.q} class={mapView ? 'max-lg:shadow-md' : ''} />
 			{#if named.length}<List>{#each named as c (c.id)}<li><CityLink city={c} places={c._count.places} /></li>{/each}</List>{/if}
 			<PlaceFilters {offer} bind:category={f.category} bind:has={f.has} bind:openNow={f.openNow} matching={count} fade={mapView ? 'from-transparent lg:from-canvas' : 'from-canvas'} />
 		</div>
 
 		<!-- On a phone with the map open the list is hidden, not left out: search engines read it. -->
-		<div class="{mapView ? 'hidden lg:block' : ''} min-h-0 flex-1 space-y-6 pt-3 lg:overflow-y-auto">
+		<div class="{mapView ? 'max-lg:hidden' : ''} space-y-8 pt-2">
 			<div class="space-y-3">
-				<div class="flex items-start justify-between gap-2">
+				<div class="flex items-start justify-between gap-3">
 					<div class="min-w-0">
 						<h1 class="text-balance text-2xl font-semibold leading-tight tracking-tight">{city.name}</h1>
-						<p class="text-sm text-ink-muted" aria-live="polite">{plural(count, 'place')}{map.truncated ? ' or more' : ''}</p>
+						<p class="text-sm text-ink-muted"><span aria-live="polite">{plural(count, 'place')}{map.truncated ? ' or more' : ''}</span>{#if city.description}{' · '}{city.description}{/if}</p>
 					</div>
-					<div class="flex shrink-0 gap-2">
-						<FollowButton communityId={city.id} />
-						<Button size="sm" variant="secondary" href="/add?city={city.slug}"><Icon name="plus" />Add a place</Button>
-					</div>
+					<Button size="sm" variant="secondary" class="shrink-0" href="/add?city={city.slug}"><Icon name="plus" />Add a place</Button>
 				</div>
-				{#if city.description}<p class="text-sm leading-relaxed">{city.description}</p>{/if}
-				{#if hasRole(me.principal, 'MODERATOR')}<Button size="sm" variant="secondary" href="/staff?communityId={city.id}">Review queue</Button>{/if}
 				<div class="transition-opacity {refreshing ? 'opacity-60' : ''}" aria-busy={refreshing}>
 					{#if list.items.length}
 						<List>{#each list.items as p (p.id)}<li><PlaceCard place={p} href={placeHref(p)} onhover={(on) => (hovered = on ? p.id : null)} /></li>{/each}</List>
@@ -145,14 +149,17 @@ let controls = $state<HTMLElement>();
 				</section>
 			{/if}
 			<section>
-				<h2 class="mb-2 font-semibold">Recent changes</h2>
+				<div class="mb-2 flex items-center justify-between gap-2">
+					<h2 class="font-semibold">Recent changes</h2>
+					<FollowButton communityId={city.id} />
+				</div>
 				<ActivityFeed slug={city.slug} initial={activity} />
 			</section>
 			<AppFooter />
 		</div>
 	</section>
 
-	<div class="{mapView ? 'fixed inset-x-0 top-bars bottom-nav z-0' : 'hidden'} lg:static lg:block lg:h-auto">
+	<div class="{mapView ? 'fixed inset-x-0 top-bars bottom-nav z-0' : 'hidden'} lg:sticky lg:bottom-auto lg:top-[calc(var(--banner-h)+var(--topbar-h)+1rem)] lg:block lg:h-[calc(100dvh-var(--banner-h)-var(--topbar-h)-2rem)]">
 		<PlaceMap pins={map.pins} truncated={map.truncated} {focus} onview={(now) => (view = now)} you={you.at} onlocate={locate} locating={locating.now} overlay={controls} highlightId={hovered} bind:selectedId>
 			{#snippet bar()}
 				<!-- A phone hides the list, so the map says it when there is nothing in this city. -->

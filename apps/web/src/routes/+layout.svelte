@@ -121,7 +121,7 @@ const tabs = $derived([
 		<AppNav {tabs} />
 		<!-- The space at the bottom keeps the end of the page clear of the phone tab bar. -->
 		<div class="mx-auto flex w-full flex-1 flex-col px-4 pb-20 pt-4 md:pb-0 {wide ? 'max-w-6xl' : 'max-w-2xl'}">
-			<main class="flex-1 pb-8">{@render children()}</main>
+			<main class="flex-1 {wide ? 'pb-4' : 'pb-8'}">{@render children()}</main>
 			{#if !wide}<AppFooter />{/if}
 		</div>
 	</div>

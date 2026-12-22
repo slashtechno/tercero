@@ -1,7 +1,6 @@
 import {
 	communityBySlugOr404,
 	DomainError,
-	filterOptions,
 	findLikelyDuplicates,
 	listPins,
 	listPlaces,
@@ -30,8 +29,7 @@ export const placesPublic = new Hono<AppEnv>()
 	// Every match for the map, in one light list.
 	.get('/pins', validate('query', placePinsQuerySchema), async (c) =>
 		c.json(await listPins(c.get('ctx'), c.req.valid('query'))),
-	)
-	.get('/filters', async (c) => c.json(await filterOptions(c.get('ctx'))));
+	);
 
 /** Mounted at /public/communities/:communitySlug/similar-places: is the place someone is about to add already listed? */
 export const similarPlacesPublic = new Hono<AppEnv>().get(

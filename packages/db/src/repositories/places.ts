@@ -116,9 +116,9 @@ export function placesRepo(db: Db) {
 			});
 		},
 		/** What decides which filters are worth offering. */
-		filterable() {
+		filterable(communityId: string) {
 			return db.place.findMany({
-				where: { status: 'PUBLISHED' },
+				where: { communityId, status: 'PUBLISHED' },
 				select: { attributes: true, hours: true },
 			});
 		},
