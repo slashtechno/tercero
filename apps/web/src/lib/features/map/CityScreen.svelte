@@ -26,7 +26,13 @@ import { nearMe, you } from './near-me.svelte.ts';
 
 type PlacesQuery = Parameters<typeof api.public.places.$get>[0]['query'];
 type Page = { items: PlaceSummary[]; nextCursor: string | null };
-type Saved = { view: Viewport | null; selectedId: string | null; list: Page; scrollY: number };
+type Saved = {
+	view: Viewport | null;
+	selectedId: string | null;
+	/** What "Show more" added after the first page. */
+	more: Page;
+	scrollY: number;
+};
 let {
 	community: city,
 	communities,
@@ -88,14 +94,20 @@ let selectedId = $state<string | null>(null);
 export const capture = (): Saved => ({
 	view,
 	selectedId,
-	list: { items: $state.snapshot(list.items) as PlaceSummary[], nextCursor: list.nextCursor },
+	more: {
+		items: $state.snapshot(list.items).slice(places.items.length) as PlaceSummary[],
+		nextCursor: list.nextCursor,
+	},
 	scrollY,
 });
 export async function restore(saved: Saved) {
 	if (saved.view) focus = saved.view;
 	selectedId = saved.selectedId;
-	// The rows that "Show more" added come back too, so the page is long enough to scroll to where it was.
-	list.set(saved.list);
+	// The first page is freshly loaded. The rows after it come back too, so the page is long enough to scroll to where it was.
+	const fresh = new Set(places.items.map((p) => p.id));
+	const more = saved.more.items.filter((p) => !fresh.has(p.id));
+	if (more.length)
+		list.set({ items: [...places.items, ...more], nextCursor: saved.more.nextCursor });
 	await tick();
 	scrollTo(0, saved.scrollY);
 }

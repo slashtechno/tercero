@@ -42,7 +42,7 @@ async function update(id: string, input: CommunityInput) {
 async function remove({ id, name }: AdminCommunity) {
 	const yes = await confirmAction({
 		title: `Delete ${name}?`,
-		body: 'People who follow it lose it from their list.',
+		body: "Its old suggestions are deleted too, and followers lose it from their list. You can't undo it.",
 		action: 'Delete',
 		tone: 'danger',
 	});
