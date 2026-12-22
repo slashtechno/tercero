@@ -14,7 +14,8 @@ import { memberTier } from './tiers/member.ts';
 import { publicTier } from './tiers/public.ts';
 import { staffTier } from './tiers/staff.ts';
 
-const requestLog = logger();
+// Without the query: it can hold a search, or about where someone is.
+const requestLog = logger((line, ...rest) => console.log(line.replace(/\?\S*/, ''), ...rest));
 
 /**
  * The whole API is four tiers. A route that is not under one of these prefixes does not exist
