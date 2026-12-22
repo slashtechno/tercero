@@ -4,6 +4,7 @@ import { brand } from '@tercero/shared';
 import { goto } from '$app/navigation';
 import { placeHref } from '$features/places/href.ts';
 import PlaceCard from '$features/places/PlaceCard.svelte';
+import AppFooter from '$features/shell/AppFooter.svelte';
 import BrandLink from '$features/shell/BrandLink.svelte';
 import type { Community, PlaceSummary } from '$lib/api/types.ts';
 import { session } from '$lib/auth';
@@ -89,7 +90,7 @@ const lastConfirmed = $derived(
 		{/if}
 	</main>
 
-	<footer class="border-t border-line py-5 text-sm text-ink-muted">
+	<AppFooter about={false}>
 		{#if featured}Know a place that's missing? <TextLink href="/add">Add it to {brand.name}</TextLink>. It's free, and a moderator checks each one.{:else}{brand.name} is free to use.{/if}
-	</footer>
+	</AppFooter>
 </div>

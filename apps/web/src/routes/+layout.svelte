@@ -5,6 +5,7 @@ import { onMount, untrack } from 'svelte';
 import { afterNavigate, beforeNavigate, goto, onNavigate } from '$app/navigation';
 import { page, updated } from '$app/state';
 import { inbox } from '$features/notifications/inbox.svelte.ts';
+import AppFooter from '$features/shell/AppFooter.svelte';
 import AppNav from '$features/shell/AppNav.svelte';
 import { waiting } from '$features/staff/waiting.svelte.ts';
 import { isNetworkError } from '$lib/api/client.ts';
@@ -77,8 +78,9 @@ const onRejection = (e: PromiseRejectionEvent) => {
 
 // The landing page has its own header and footer, and no tab bar.
 const landing = $derived(page.url.pathname === '/' || page.url.pathname === '/welcome');
+const onMap = $derived(page.route.id === '/map');
 // The map and a city put a list and a map side by side on a wide screen. Every other page is one narrow column.
-const wide = $derived(page.route.id === '/map' || page.route.id === '/c/[community]');
+const wide = $derived(onMap || page.route.id === '/c/[community]');
 
 const path = $derived(page.url.pathname);
 const under = (...roots: string[]) => roots.some((r) => path === r || path.startsWith(`${r}/`));
@@ -118,7 +120,11 @@ const tabs = $derived([
 	{:else}
 	<div class="flex min-h-dvh flex-col">
 		<AppNav {tabs} />
-		<main class="mx-auto w-full flex-1 px-4 pb-24 pt-4 md:pb-8 {wide ? 'max-w-6xl' : 'max-w-2xl'}">{@render children()}</main>
+		<!-- The space at the bottom keeps the end of the page clear of the phone tab bar. -->
+		<div class="mx-auto flex w-full flex-1 flex-col px-4 pb-20 pt-4 md:pb-0 {wide ? 'max-w-6xl' : 'max-w-2xl'}">
+			<main class="flex-1 pb-8">{@render children()}</main>
+			{#if !onMap}<AppFooter />{/if}
+		</div>
 	</div>
 	{/if}
 	<ConfirmDialog />

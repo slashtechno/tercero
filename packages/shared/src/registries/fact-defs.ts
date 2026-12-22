@@ -18,8 +18,8 @@ export const topics: readonly Topic[] = [
 		facts: [
 			{ key: 'free', label: 'Free', quick: 'coins' },
 			{ key: 'priceLow', label: 'Low cost', opinion: true },
-			{ key: 'priceModerate', label: 'Moderate', opinion: true },
-			{ key: 'priceHigh', label: 'High', opinion: true },
+			{ key: 'priceModerate', label: 'Moderate cost', opinion: true },
+			{ key: 'priceHigh', label: 'High cost', opinion: true },
 			{ key: 'purchase', label: 'Purchase required', no: 'No purchase needed' },
 		],
 	},

@@ -58,7 +58,6 @@ list.set(data.places);
 		<section>
 			<h2 class="mb-3 text-lg font-semibold">Recent changes</h2>
 			<ActivityFeed slug={c.slug} initial={data.activity} />
-			<p class="mt-3 text-xs text-ink-muted">Members add the places and details, so some may be out of date.</p>
 		</section>
 	</div>
 </div>

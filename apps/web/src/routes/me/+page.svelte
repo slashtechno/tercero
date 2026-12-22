@@ -1,5 +1,5 @@
 <script lang="ts">
-import { brand, roleInfo } from '@tercero/shared';
+import { roleInfo } from '@tercero/shared';
 import { untrack } from 'svelte';
 import { setFollowing } from '$features/communities/follow.ts';
 import { inbox } from '$features/notifications/inbox.svelte.ts';
@@ -119,5 +119,3 @@ async function withdraw(id: string) {
 	{/if}
 	</Tabs>
 {/if}
-
-<p class="mt-8 text-center text-sm"><a href="/welcome" class="text-ink-muted hover:text-ink hover:underline">About {brand.name}</a></p>
