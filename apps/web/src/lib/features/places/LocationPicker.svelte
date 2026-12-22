@@ -11,12 +11,15 @@ import { Button, Icon, Input, toasts } from '$ui';
 let {
 	value = $bindable({ lat: 0, lng: 0 }),
 	address = $bindable(),
+	looking = $bindable(false),
 	radiusKm,
 	onchoose,
 }: {
 	value: LatLng;
 	/** The street address of the pin. Leave it out when only the point matters. */
 	address?: string;
+	/** True while the address of a new pin is on its way. A form waits for it, or it would save the old one. */
+	looking?: boolean;
 	radiusKm?: number;
 	/** Called with the search result that someone picks. */
 	onchoose?: (result: GeocodeResult) => void;
@@ -55,6 +58,7 @@ let changes = 0;
 
 function edit() {
 	changes++;
+	looking = false;
 	editing = true;
 }
 
@@ -65,8 +69,10 @@ async function pinTo(at: LatLng) {
 	if (address === undefined || (address && nudged)) return;
 	editing = false;
 	const change = ++changes;
+	looking = true;
 	const found = await addressAt(at).catch(() => null);
 	if (change !== changes) return;
+	looking = false;
 	if (found) {
 		address = found;
 		return;
@@ -85,6 +91,7 @@ function show() {
 /** A search result already knows its address, so there is nothing to look up. */
 function choose(r: GeocodeResult) {
 	changes++;
+	looking = false;
 	value = { lat: r.lat, lng: r.lng };
 	if (address !== undefined) address = r.address;
 	editing = false;
@@ -138,6 +145,7 @@ const useMyLocation = () =>
 		}}
 	/>
 	<Button variant="secondary" loading={busy === 'search'} disabled={!!busy} onclick={find}>Find</Button>
+	<Button variant="secondary" aria-label="Use my location" title="Use my location" loading={busy === 'locate'} disabled={!!busy} onclick={useMyLocation}>{#if busy !== 'locate'}<Icon name="locate" />{/if}</Button>
 </div>
 <!-- Even one match waits for a tap: it may be the shop with the same name in another city. -->
 {#if results.length}
@@ -148,16 +156,14 @@ const useMyLocation = () =>
 	</ul>
 {/if}
 <div bind:this={el} class="mt-2 h-64 w-full overflow-hidden rounded-control border border-line"></div>
-<!-- On a phone the address gets its own line above the buttons. -->
-<div class="mt-2 flex flex-wrap items-center justify-end gap-x-1">
+<div class="mt-2 flex items-center gap-x-1">
 	{#if address === undefined}
 		<p class="flex-1 text-xs text-ink-muted">{value.lat.toFixed(5)}, {value.lng.toFixed(5)}</p>
 	{:else if editing}
-		<Input bind:value={address} aria-label="Address" placeholder="Address at the pin" class="flex-1 basis-60" />
+		<Input bind:value={address} aria-label="Address" placeholder="Address at the pin" class="flex-1" />
 	{:else}
-		<p class="flex-1 basis-60 text-sm {address ? '' : 'text-ink-muted'}">{address || 'No address yet'}</p>
-		{#if !address}<Button size="sm" variant="ghost" onclick={() => pinTo(value)}>Look up</Button>{/if}
-		<Button size="sm" variant="ghost" onclick={edit}>Edit address</Button>
+		<p class="flex-1 text-sm {address ? '' : 'text-ink-muted'}">{looking ? 'Looking up the address…' : address || 'No address yet'}</p>
+		{#if !address && !looking}<Button size="sm" variant="ghost" onclick={() => pinTo(value)}>Look up</Button>{/if}
+		<Button size="sm" variant="ghost" aria-label="Edit address" onclick={edit}>Edit</Button>
 	{/if}
-	<Button size="sm" variant="ghost" loading={busy === 'locate'} disabled={!!busy} onclick={useMyLocation}><Icon name="locate" />Use my location</Button>
 </div>

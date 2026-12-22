@@ -18,7 +18,11 @@ type Info = Pick<
 let {
 	place,
 	suggestHref,
-}: { place: Info /** Where to add what is missing. */; suggestHref: string } = $props();
+}: {
+	place: Info;
+	/** Where to add what is missing. Leave it out when the place can no longer change. */
+	suggestHref?: string;
+} = $props();
 // Only http(s) links are rendered: a stored `javascript:` URL must never become a clickable href.
 const website = $derived(isWebUrl(place.website) ? place.website : '');
 const opening = $derived(openStatus(place.hours, new Date(), place.community.timezone));

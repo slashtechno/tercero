@@ -5,6 +5,7 @@ import { type ComponentProps, untrack } from 'svelte';
 import { goto } from '$app/navigation';
 import { page } from '$app/state';
 import ChangeList from '$features/changes/ChangeList.svelte';
+import { placeHref } from '$features/places/href.ts';
 import MergePanel from '$features/places/MergePanel.svelte';
 import PlaceEditor from '$features/places/PlaceEditor.svelte';
 import PlaceInfo from '$features/places/PlaceInfo.svelte';
@@ -36,12 +37,13 @@ const id = $derived(page.params.id ?? '');
 
 // It opens on what is known. Changing it is a button away, so a link to a place never lands in a form.
 const tabs = urlTab('details');
-/** This page without a tab, which keeps where the person came from. */
-const details = $derived.by(() => {
+/** This page on another tab. It keeps where the person came from. */
+const onTab = (tab?: 'edit' | 'merge') => {
 	const url = new URL(page.url);
 	url.searchParams.delete('tab');
+	if (tab) url.searchParams.set('tab', tab);
 	return url.pathname + url.search;
-});
+};
 const acting = $derived(tabs.active === 'edit' || tabs.active === 'merge');
 const loaded = new Loaded(async () => {
 	const [place, taxonomy] = await Promise.all([staffApi.place(id), loadTaxonomy()]);
@@ -72,7 +74,7 @@ const show = (changed: Partial<StaffPlace>) => {
 
 async function edited() {
 	await loaded.reload();
-	await goto(details, { replaceState: true });
+	await goto(onTab(), { replaceState: true });
 }
 async function setStatus(status: PlaceStatus) {
 	await busy.run(async () => {
@@ -116,19 +118,19 @@ const menu = $derived.by(() => {
 	if (live && place.status !== 'ARCHIVED')
 		items.push({ label: 'Archive (hide it)', onselect: () => setStatus('ARCHIVED') });
 	if (canMerge)
-		items.push({ label: 'Merge a duplicate…', onselect: () => (tabs.active = 'merge') });
+		items.push({ label: 'Merge into another place…', onselect: () => goto(onTab('merge')) });
 	if (hasRole(me.principal, 'ADMIN'))
 		items.push({ label: 'Delete…', onselect: remove, tone: 'danger' });
 	return items;
 });
 </script>
 
-<PageHeader title={acting && place ? `${tabs.active === 'edit' ? 'Edit' : 'Merge'} ${place.name}` : (place?.name ?? 'Place')} subtitle={place && !acting ? statusHelp[place.status] : undefined} back={acting ? details : staffBack(page.url, `/staff?tab=places&communityId=${place?.communityId ?? ''}`)}>
+<PageHeader title={acting && place ? `${tabs.active === 'edit' ? 'Edit' : 'Merge'} ${place.name}` : (place?.name ?? 'Place')} subtitle={place && !acting ? statusHelp[place.status] : undefined} back={acting ? onTab() : staffBack(page.url, `/staff?tab=places&communityId=${place?.communityId ?? ''}`)}>
 	{#snippet actions()}
 		{#if !acting}
-		{#if place && place.status !== 'ARCHIVED'}<Button size="sm" variant="ghost" href="/c/{place.community.slug}/p/{place.slug}">View page</Button>{/if}
+		{#if place && place.status !== 'ARCHIVED'}<Button size="sm" variant="ghost" href={placeHref(place)}>View page</Button>{/if}
 		{#if place && !place.mergedIntoId && place.status !== 'PUBLISHED'}<Button size="sm" disabled={busy.now} onclick={() => setStatus('PUBLISHED')}>Publish</Button>{/if}
-		{#if place && !place.mergedIntoId}<Button size="sm" variant="secondary" onclick={() => (tabs.active = 'edit')}><Icon name="wrench" />Edit</Button>{/if}
+		{#if place && !place.mergedIntoId}<Button size="sm" variant="secondary" href={onTab('edit')}><Icon name="pencil" />Edit</Button>{/if}
 		<Menu items={menu} disabled={busy.now} />
 		{/if}
 	{/snippet}
@@ -136,7 +138,7 @@ const menu = $derived.by(() => {
 
 <LoadedView of={loaded} errorTitle="Couldn't open this place" shape="form">
 	{#snippet children({ place, categories, tags })}
-	{#if place.mergedInto}<p class="mb-3 text-sm text-ink-muted">Merged into <TextLink href="/c/{place.community.slug}/p/{place.mergedInto.slug}">{place.mergedInto.slug}</TextLink>.</p>{/if}
+	{#if place.mergedInto}<p class="mb-3 text-sm text-ink-muted">Merged into <TextLink href={placeHref({ ...place.mergedInto, community: place.community })}>{place.mergedInto.slug}</TextLink>.</p>{/if}
 	{#if tabs.active === 'edit'}
 		<PlaceEditor {place} {categories} {tags} ondone={edited} />
 	{:else if tabs.active === 'merge'}
@@ -152,7 +154,7 @@ const menu = $derived.by(() => {
 			{:else}
 				<div class="space-y-5">
 					<p class="text-sm text-ink-muted">{place.category.name} in {place.community.name}{#if place.address}{' · '}{place.address}{:else}{' · '}<span class="text-warn">No address</span>{/if}. {#if place.verifiedAt}Last confirmed <Time at={place.verifiedAt} />.{:else}Not confirmed yet.{/if}</p>
-					<PlaceInfo {place} suggestHref="?tab=edit" />
+					<PlaceInfo {place} suggestHref={place.mergedIntoId ? undefined : onTab('edit')} />
 				</div>
 			{/if}
 		</Tabs>

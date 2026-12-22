@@ -1,35 +1,26 @@
 <script lang="ts">
 // The published photos of one place. The first one is the cover: lists and shared links show it.
 
+import { deletePhoto } from '$features/images/delete-photo.ts';
 import PhotoCard from '$features/images/PhotoCard.svelte';
 import type { StaffPlace } from '$lib/api/types.ts';
 import { Busy } from '$lib/forms/busy.svelte.ts';
-import { Badge, Button, confirmAction, EmptyState } from '$ui';
+import { Badge, Button, EmptyState } from '$ui';
 import { staffApi } from './api.ts';
 
 let { place, onchanged }: { place: StaffPlace; onchanged: () => Promise<void> } = $props();
 const busy = new Busy();
 
-async function run(work: () => Promise<unknown>) {
-	await busy.run(async () => {
-		await work();
+const makeCover = (id: string) =>
+	busy.run(async () => {
+		const others = place.images.map((i) => i.id).filter((other) => other !== id);
+		await staffApi.reorderImages(place.id, [id, ...others]);
 		await onchanged();
 	});
-}
-const makeCover = (id: string) =>
-	run(() => {
-		const others = place.images.map((i) => i.id).filter((other) => other !== id);
-		return staffApi.reorderImages(place.id, [id, ...others]);
+const remove = (id: string) =>
+	busy.run(async () => {
+		if (await deletePhoto(id, place.name)) await onchanged();
 	});
-async function remove(id: string) {
-	const yes = await confirmAction({
-		title: 'Delete photo?',
-		body: `It is removed from ${place.name} for good.`,
-		action: 'Delete',
-		tone: 'danger',
-	});
-	if (yes) await run(() => staffApi.deleteImage(id));
-}
 </script>
 
 {#if place.images.length === 0}

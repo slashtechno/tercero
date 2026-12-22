@@ -80,12 +80,14 @@ async function decide(decision: 'APPROVED' | 'REJECTED', payload?: Record<string
 		toasts.push('success', decision === 'APPROVED' ? approved : 'Rejected');
 		waiting.refresh();
 		await openNext();
-	});
+	}, decision);
 }
 const deciding = $derived(s?.status === 'PENDING' && !editing);
 /** A approves, R rejects, N skips to the next one. Not while typing, and not while a dialog is open. */
 function onkey(e: KeyboardEvent) {
 	const typing = (e.target as HTMLElement).closest('input, textarea, select, [role=dialog]');
+	// A held key repeats, and would decide the next suggestion too.
+	if (e.repeat) return;
 	if (!deciding || busy.now || rejecting || typing || e.metaKey || e.ctrlKey || e.altKey) return;
 	if (e.key === 'a') decide('APPROVED');
 	else if (e.key === 'r') rejecting = true;
@@ -148,7 +150,7 @@ function onkey(e: KeyboardEvent) {
 				<span class="flex-1"></span>
 				<Button variant="secondary" title="Reject (R)" disabled={busy.now} onclick={() => (rejecting = true)}>Reject</Button>
 				{#if s.type !== 'REPORT_CLOSED'}<Button variant="secondary" disabled={busy.now} onclick={() => (editing = true)}><span>Edit{' '}<span class="max-sm:sr-only">and approve</span></span></Button>{/if}
-				<Button title="Approve (A)" loading={busy.now} onclick={() => decide('APPROVED')}>{s.type === 'REPORT_CLOSED' ? 'Mark closed' : 'Approve'}</Button>
+				<Button title="Approve (A)" loading={busy.on('APPROVED')} disabled={busy.now} onclick={() => decide('APPROVED')}>{s.type === 'REPORT_CLOSED' ? 'Mark closed' : 'Approve'}</Button>
 			</div>
 		</div>
 		<RejectSheet bind:open={rejecting} bind:note busy={busy.now} onreject={() => decide('REJECTED')} />

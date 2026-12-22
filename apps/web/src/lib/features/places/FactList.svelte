@@ -3,7 +3,7 @@
 import { type Facts, topics } from '@tercero/shared';
 import { TextLink } from '$ui';
 
-let { facts, suggestHref }: { facts: Facts; suggestHref: string } = $props();
+let { facts, suggestHref }: { facts: Facts; suggestHref?: string } = $props();
 const rows = $derived(
 	topics
 		.map((t) => ({
@@ -17,7 +17,7 @@ const rows = $derived(
 </script>
 
 {#if rows.length === 0}
-	<p class="text-sm text-ink-muted">Nobody has added details yet. <TextLink href={suggestHref}>Add Wi-Fi, outlets, seating and more</TextLink></p>
+	<p class="text-sm text-ink-muted">Nobody has added details yet. {#if suggestHref}<TextLink href={suggestHref}>Add Wi-Fi, outlets, seating and more</TextLink>{/if}</p>
 {:else}
 	<dl class="divide-y divide-line border-y border-line text-sm">
 		{#each rows as r (r.topic.key)}

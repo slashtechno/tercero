@@ -12,9 +12,8 @@ type Props = {
 	placeId: string;
 	/** Stored as the photo's alt text; pass the place name. */
 	alt?: string;
-	onuploaded?: () => void;
 };
-let { placeId, alt = '', onuploaded }: Props = $props();
+let { placeId, alt = '' }: Props = $props();
 let input: HTMLInputElement;
 const busy = new Busy();
 
@@ -40,7 +39,6 @@ async function upload(file: File) {
 			throw new Error(body?.error?.message ?? `Upload failed (${res.status})`);
 		}
 		toasts.push('success', 'Photo submitted for review');
-		onuploaded?.();
 	});
 }
 </script>

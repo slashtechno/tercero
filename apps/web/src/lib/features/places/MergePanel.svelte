@@ -3,32 +3,25 @@
 
 import { goto } from '$app/navigation';
 import { staffApi } from '$features/staff/api.ts';
-import { debounced } from '$lib/api/debounce.ts';
+import { debouncedReload, Paged } from '$lib/api/paged.svelte.ts';
 import type { PlaceSummary } from '$lib/api/types.ts';
 import { Busy } from '$lib/forms/busy.svelte.ts';
-import { Button, confirmAction, Input, toasts } from '$ui';
+import { Button, confirmAction, Input, ListRow, PagedList, toasts } from '$ui';
 
 let { placeId, communityId, name }: { placeId: string; communityId: string; name: string } =
 	$props();
 let q = $state('');
-let results = $state<PlaceSummary[]>([]);
-
 const busy = new Busy();
-
-// Debounced search; archived places are not valid targets and older responses are dropped.
+// Archived places are not valid targets.
+const found = new Paged<PlaceSummary>(async (cursor) => {
+	const page = await staffApi.places({ communityId, q: q.trim() }, cursor);
+	const items = page.items.filter((p) => p.id !== placeId && p.status !== 'ARCHIVED');
+	return { ...page, items };
+});
+const typed = $derived(q.trim().length > 1);
 $effect(() => {
-	if (q.trim().length < 2) {
-		results = [];
-		return;
-	}
-	return debounced(
-		() => q.trim(),
-		async (query) => {
-			const p = await staffApi.places({ communityId, q: query });
-			if (query === q.trim())
-				results = p.items.filter((r) => r.id !== placeId && r.status !== 'ARCHIVED');
-		},
-	);
+	if (typed) return debouncedReload(found, () => q.trim());
+	found.reset();
 });
 
 async function merge(target: PlaceSummary) {
@@ -50,10 +43,13 @@ async function merge(target: PlaceSummary) {
 <div class="space-y-2">
 	<p class="text-sm text-ink-muted">Is this place listed twice? Find the one to keep.</p>
 	<Input type="search" placeholder="Search this city" aria-label="Search places to keep" bind:value={q} />
-	{#each results as r (r.id)}
-		<div class="flex items-center justify-between rounded-control border border-line bg-surface px-3 py-2 text-sm">
-			<span class="truncate">{r.name} <span class="text-ink-muted">· {r.address || r.category.name}</span></span>
-			<Button size="sm" variant="secondary" disabled={busy.now} onclick={() => merge(r)}>Merge into</Button>
-		</div>
-	{/each}
+	{#if typed}
+		<PagedList list={found} divided empty={{ title: 'No places match', body: 'Try another name.' }}>
+			{#snippet row(p)}
+				<ListRow title={p.name} detail={p.address || p.category.name}>
+					{#snippet end()}<Button size="sm" variant="secondary" disabled={busy.now} onclick={() => merge(p)}>Merge into</Button>{/snippet}
+				</ListRow>
+			{/snippet}
+		</PagedList>
+	{/if}
 </div>

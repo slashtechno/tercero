@@ -98,6 +98,8 @@ let address = $state(seed.address ?? '');
 let website = $state(seed.website ?? '');
 let phone = $state(seed.phone ?? '');
 let location = $state(seed.location);
+/** The address of the pin is on its way. */
+let looking = $state(false);
 $effect(() => onidentity?.(name, location));
 let attributes = $state<Facts>(seed.attributes ?? {});
 let hours = $state(seed.hours ?? null);
@@ -187,7 +189,7 @@ const otherErrors = $derived(
 {#snippet where()}
 	<div bind:this={locationEl} class={onLocation ? 'rounded-control ring-2 ring-brand ring-offset-4 ring-offset-canvas' : ''}>
 		<Field group label="Where is it?" hint="Search, tap the map or drag the pin." error={pinError ?? form.errors.address ?? form.errors['location.lat'] ?? form.errors['location.lng']}>
-			<LocationPicker bind:value={location} bind:address onchoose={useName} />
+			<LocationPicker bind:value={location} bind:address bind:looking onchoose={useName} />
 		</Field>
 	</div>
 {/snippet}
@@ -233,7 +235,7 @@ const otherErrors = $derived(
 		<ul class="space-y-1 text-sm text-danger-ink" role="alert">{#each otherErrors as msg, i (i)}<li>{msg}</li>{/each}</ul>
 	{/if}
 	<div class="space-y-2">
-		<Button type="submit" loading={form.busy && !suggest} disabled={form.busy || disabled} onclick={() => (suggest = false)} class="w-full">{submitLabel}</Button>
-		{#if onsuggest}<Button type="submit" variant="secondary" loading={form.busy && suggest} disabled={form.busy || disabled} onclick={() => (suggest = true)} class="w-full">Send as a suggestion</Button>{/if}
+		<Button type="submit" loading={form.busy && !suggest} disabled={form.busy || disabled || looking} onclick={() => (suggest = false)} class="w-full">{submitLabel}</Button>
+		{#if onsuggest}<Button type="submit" variant="secondary" loading={form.busy && suggest} disabled={form.busy || disabled || looking} onclick={() => (suggest = true)} class="w-full">Send as a suggestion</Button>{/if}
 	</div>
 </form>

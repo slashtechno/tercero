@@ -1,6 +1,7 @@
 <script lang="ts">
 // The places someone saved, in every city.
 import { untrack } from 'svelte';
+import { placeHref } from '$features/places/href.ts';
 import PlaceCard from '$features/places/PlaceCard.svelte';
 import { api, unwrap } from '$lib/api/client.ts';
 import { Paged } from '$lib/api/paged.svelte.ts';
@@ -32,7 +33,7 @@ $effect(() => {
 	<SignInGate reason="save" />
 {:else}
 	<PagedList list={favorites} divided key={(f) => f.place.id} errorTitle="Couldn't load your saved places" empty={{ title: 'Nothing saved yet', body: 'Tap Save on a place to keep it here.' }}>
-		{#snippet row(f)}<PlaceCard place={f.place} href="/c/{f.place.community.slug}/p/{f.place.slug}" showCommunity />{/snippet}
+		{#snippet row(f)}<PlaceCard place={f.place} href={placeHref(f.place)} showCommunity />{/snippet}
 		{#snippet emptyAction()}<Button href="/" variant="secondary">Find places</Button>{/snippet}
 	</PagedList>
 {/if}

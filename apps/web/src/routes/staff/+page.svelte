@@ -13,7 +13,6 @@ import { api, unwrap } from '$lib/api/client.ts';
 import { Loaded } from '$lib/api/loaded.svelte.ts';
 import { Paged } from '$lib/api/paged.svelte.ts';
 import type { PendingImage, QueueItem } from '$lib/api/types.ts';
-import { RequireRole } from '$lib/auth';
 import { me } from '$lib/auth/me.svelte.ts';
 import { listText, plural } from '$lib/format/text.ts';
 import { setUrlParam, urlTab } from '$lib/url/params.svelte.ts';
@@ -25,7 +24,6 @@ const communityId = $derived(page.url.searchParams.get('communityId') || undefin
 const tabs = urlTab('suggestions');
 
 const communities = new Loaded(() => unwrap(api.public.communities.$get()));
-const community = $derived(communities.value?.find((c) => c.id === communityId));
 $effect(() => {
 	communities.reload();
 });
@@ -38,16 +36,19 @@ const images = new Paged<PendingImage>((cursor) => staffApi.pendingImages(commun
 const queues = [suggestions, images];
 $effect(() => {
 	void communityId;
-	const allowed = hasRole(me.principal, 'MODERATOR');
 	// Clear the lists first: old rows must not stay on screen (and selectable) under a new filter.
 	untrack(() => {
 		for (const list of queues) {
 			list.reset();
-			if (allowed) list.reload();
+			list.reload();
 		}
 	});
 });
 const cities = $derived(communities.value ?? []);
+/** The city on screen: the chosen one, or the only one there is. */
+const community = $derived(
+	cities.length === 1 ? cities[0] : cities.find((c) => c.id === communityId),
+);
 const summary = $derived.by(() => {
 	const parts = [
 		waiting.suggestions && plural(waiting.suggestions, 'suggestion'),
@@ -63,7 +64,6 @@ const summary = $derived.by(() => {
 	{/snippet}
 </PageHeader>
 
-<RequireRole role="MODERATOR" denied={{ title: 'Moderators only', body: 'An admin can make you a moderator.' }}>
 	{#if communities.error}
 		<Note tone="warn">Couldn't load the cities. You can still review everything. <button type="button" class="underline" onclick={() => communities.reload()}>Try again</button> to filter by city.</Note>
 	{/if}
@@ -87,4 +87,3 @@ const summary = $derived.by(() => {
 	{:else if tabs.active === 'changes'}<ChangesTab {communityId} />
 	{:else}<SuggestionQueue list={suggestions} onchanged={() => { suggestions.reload(); waiting.refresh(); }} />{/if}
 	</Tabs>
-</RequireRole>

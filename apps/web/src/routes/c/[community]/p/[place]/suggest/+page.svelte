@@ -1,6 +1,7 @@
 <script lang="ts">
 import { hasRole } from '@tercero/authz';
 import { goto, invalidate } from '$app/navigation';
+import { placeHref } from '$features/places/href.ts';
 import PlaceEditor from '$features/places/PlaceEditor.svelte';
 import { sendSuggestion } from '$features/suggestions/send.ts';
 import { RequireRole } from '$lib/auth';
@@ -12,7 +13,7 @@ import { Button, Field, PageHeader, Tabs, Textarea } from '$ui';
 
 const { data } = $props();
 const place = $derived(data.place);
-const placeHref = $derived(`/c/${data.community.slug}/p/${place.slug}`);
+const path = $derived(placeHref({ ...place, community: data.community }));
 const title = $derived(hasRole(me.principal, 'MODERATOR') ? 'Edit' : 'Suggest a change');
 let tab = $state('update');
 let reason = $state('');
@@ -20,7 +21,7 @@ const busy = new Busy();
 
 async function done() {
 	await invalidate('app:place');
-	await goto(placeHref);
+	await goto(path);
 }
 async function submitClosed(e: SubmitEvent) {
 	e.preventDefault();
@@ -31,14 +32,14 @@ async function submitClosed(e: SubmitEvent) {
 			payload: { reason },
 			note: '',
 		});
-		await goto(placeHref);
+		await goto(path);
 	});
 }
 </script>
 
 <Seo title={pageTitle(title, place.name)} noindex />
 
-<PageHeader {title} subtitle={place.name} back={placeHref} />
+<PageHeader {title} subtitle={place.name} back={path} />
 
 <RequireRole role="MEMBER" reason="suggest">
 	<Tabs tabs={[{ key: 'update', label: 'Details' }, { key: 'closed', label: 'Report closed' }]} bind:active={tab}>

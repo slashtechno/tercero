@@ -2,6 +2,7 @@
 // Everything one person did, one tab per kind. A tab shows only when it has something in it.
 import { page } from '$app/state';
 import ChangeList from '$features/changes/ChangeList.svelte';
+import { deletePhoto } from '$features/images/delete-photo.ts';
 import PhotoCard from '$features/images/PhotoCard.svelte';
 import EventLine from '$features/places/EventLine.svelte';
 import PlaceCard from '$features/places/PlaceCard.svelte';
@@ -19,7 +20,7 @@ import type {
 	UserPlace,
 } from '$lib/api/types.ts';
 import { urlTab } from '$lib/url/params.svelte.ts';
-import { Button, confirmAction, EmptyState, PagedList, StatusBadge, Tabs, TextLink } from '$ui';
+import { Button, EmptyState, PagedList, StatusBadge, Tabs, TextLink } from '$ui';
 
 let { user }: { user: AdminUserDetail } = $props();
 // The parent recreates this component for another person, so the id never changes here.
@@ -58,15 +59,8 @@ $effect(() => {
 	list?.reload();
 });
 async function removePhoto(photo: UserImage) {
-	const yes = await confirmAction({
-		title: 'Delete photo?',
-		body: `It is removed from ${photo.place.name} for good.`,
-		action: 'Delete',
-		tone: 'danger',
-	});
-	if (!yes) return;
-	await staffApi.deleteImage(photo.id);
-	photos.items = photos.items.filter((p) => p.id !== photo.id);
+	if (await deletePhoto(photo.id, photo.place.name))
+		photos.items = photos.items.filter((p) => p.id !== photo.id);
 }
 </script>
 

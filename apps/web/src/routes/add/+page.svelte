@@ -93,7 +93,7 @@ async function suggest(details: PlaceDetails) {
 <RequireRole role="MEMBER" reason="suggest">
 	<PlaceForm categories={data.categories} tags={data.tags} defaultCenter={{ lat: start.lat, lng: start.lng }} timezone={city?.timezone ?? 'UTC'} onidentity={(text, at) => { name = text; pin = at; }} {pinError} submitLabel={canPublish ? 'Publish place' : 'Send for review'} onsubmit={canPublish ? publish : suggest} onsuggest={canPublish ? suggest : undefined}>
 		{#snippet notice()}
-			{#if listed && city}<Note>Already on the map, {distanceText(listed.distanceKm)} from your pin: <TextLink href={placeHref({ ...listed, community: city })}>{listed.name}</TextLink>. If yours is a different place, carry on.</Note>{/if}
+			{#if listed && city}<Note>Already on the map, {distanceText(listed.distanceKm)} from your pin: <TextLink href={placeHref({ ...listed, community: city })} target="_blank">{listed.name}</TextLink>. If yours is a different place, carry on.</Note>{/if}
 		{/snippet}
 		{#if !canPublish}<Field label="Note for moderators (optional)"><Textarea bind:value={note} maxlength={500} placeholder="How do you know this place?" /></Field>{/if}
 	</PlaceForm>

@@ -30,7 +30,10 @@ const zoneNames = new Set([...Intl.supportedValuesOf('timeZone'), seed.timezone 
 const zones = [...zoneNames].map((z) => ({ value: z, label: z }));
 let name = $state(seed.name ?? '');
 let description = $state(seed.description ?? '');
-let center = $state(seed.center ?? { lat: 40.7128, lng: -74.006 });
+/** Where the map opens for a new city. Nobody has said where it is yet. */
+const start = { lat: 40.7128, lng: -74.006 };
+let center = $state(seed.center ?? start);
+const placed = $derived(!!seed.center || center.lat !== start.lat || center.lng !== start.lng);
 // Typed in the person's units, stored in km.
 const shownRadius = String(Math.round(kmToUnit(seed.radiusKm ?? 25, prefs.units)));
 let radius = $state(shownRadius);
@@ -39,7 +42,7 @@ const radiusKm = $derived(
 	radius === shownRadius ? (seed.radiusKm ?? 25) : unitToKm(Number(radius), prefs.units),
 );
 let timezone = $state(seed.timezone ?? localZone);
-const form = createForm({
+const form = createForm<CommunityInput>({
 	schema: () => communityInputSchema,
 	values: () => ({
 		slug: seed.slug ?? slugify(name),
@@ -49,7 +52,8 @@ const form = createForm({
 		radiusKm: Math.round(radiusKm * 10) / 10,
 		timezone,
 	}),
-	save: (input) => onsubmit(input),
+	save: async (input): Promise<void> =>
+		placed ? onsubmit(input) : form.fail({ 'center.lat': 'Search for the city, or tap the map.' }),
 });
 </script>
 

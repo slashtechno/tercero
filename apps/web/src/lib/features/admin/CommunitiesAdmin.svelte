@@ -98,7 +98,7 @@ const toInput = (c: AdminCommunity): CommunityInput => ({
 					label="Edit"
 					items={[
 						{ label: 'Edit details', onselect: () => (editing = editing === c.id ? null : c.id) },
-						{ label: 'Open the public map', onselect: () => goto(`/c/${c.slug}`) },
+						{ label: 'View page', onselect: () => goto(`/c/${c.slug}`) },
 						...(c._count.places ? [] : [{ label: 'Delete…', onselect: () => remove(c), tone: 'danger' as const }]),
 					]}
 				/>

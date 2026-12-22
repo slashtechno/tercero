@@ -18,6 +18,8 @@ import { Paged } from '$lib/api/paged.svelte.ts';
 import type { Contribution } from '$lib/api/types.ts';
 import { SignInGate, session } from '$lib/auth';
 import { me } from '$lib/auth/me.svelte.ts';
+import Seo from '$lib/seo/Seo.svelte';
+import { pageTitle } from '$lib/seo/site.ts';
 import { urlTab } from '$lib/url/params.svelte.ts';
 import {
 	Avatar,
@@ -67,6 +69,8 @@ async function withdraw(id: string) {
 	}
 }
 </script>
+
+<Seo title={pageTitle('You')} noindex />
 
 <PageHeader title={name} subtitle={me.principal && me.principal.role !== 'MEMBER' ? roleInfo[me.principal.role].label : undefined}>
 	{#snippet lead()}{#if session.signedIn}<Avatar {name} class="size-14 text-xl" />{/if}{/snippet}

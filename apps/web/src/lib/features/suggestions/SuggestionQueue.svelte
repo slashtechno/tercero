@@ -43,7 +43,7 @@ async function bulk(decision: 'APPROVED' | 'REJECTED') {
 		);
 		selected = [];
 		onchanged();
-	});
+	}, decision);
 }
 </script>
 
@@ -51,8 +51,8 @@ async function bulk(decision: 'APPROVED' | 'REJECTED') {
 		<div class="sticky top-2 z-10 mb-3 flex items-center justify-between gap-2 rounded-card border border-line bg-surface p-2 shadow-md">
 			<span class="px-2 text-sm">{chosen.length} selected</span>
 			<div class="flex gap-2">
-				<Button size="sm" variant="danger" loading={busy.now} onclick={() => bulk('REJECTED')}>Reject</Button>
-				<Button size="sm" loading={busy.now} onclick={() => bulk('APPROVED')}>Approve</Button>
+				<Button size="sm" variant="danger" loading={busy.on('REJECTED')} disabled={busy.now} onclick={() => bulk('REJECTED')}>Reject</Button>
+				<Button size="sm" loading={busy.on('APPROVED')} disabled={busy.now} onclick={() => bulk('APPROVED')}>Approve</Button>
 			</div>
 		</div>
 	{/if}

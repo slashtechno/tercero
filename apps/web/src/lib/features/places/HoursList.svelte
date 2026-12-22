@@ -19,7 +19,7 @@ let {
 	hours: WeeklyHours | null;
 	timezone: string;
 	opening: OpenStatus | null;
-	suggestHref: string;
+	suggestHref?: string;
 } = $props();
 const today = $derived(localTime(new Date(), timezone).day);
 const exceptions = $derived(
@@ -34,7 +34,7 @@ const exceptions = $derived(
 		{#if opening}<span class="text-ink-muted"><OpeningText {opening} /></span>{/if}
 	</div>
 	{#if !hours}
-		<p class="text-ink-muted">Nobody has added these yet. <TextLink href={suggestHref}>Add hours</TextLink></p>
+		<p class="text-ink-muted">Nobody has added these yet. {#if suggestHref}<TextLink href={suggestHref}>Add hours</TextLink>{/if}</p>
 	{:else}
 		<dl class="grid grid-cols-[5.5rem_1fr] gap-y-0.5">
 			{#each groupHours(hours) as row (row.label)}

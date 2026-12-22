@@ -5,6 +5,7 @@ import { loadTaxonomy } from '$features/places/taxonomy.ts';
 import { api, unwrap } from '$lib/api/client.ts';
 import { Loaded } from '$lib/api/loaded.svelte.ts';
 import { plural } from '$lib/format/text.ts';
+import { Busy } from '$lib/forms/busy.svelte.ts';
 import {
 	Button,
 	confirmAction,
@@ -26,6 +27,8 @@ const tags = $derived(taxonomy.value?.tags ?? []);
 let newCategory = $state('');
 let newIcon = $state<IconName>('pin');
 let newTag = $state('');
+/** One change at a time: a second click must not send it twice. */
+const busy = new Busy();
 /** Which add form is open. The lists are what people come for, so both start closed. */
 let adding = $state<'category' | 'tag' | null>(null);
 /** The one entry that is open for editing. */
@@ -36,21 +39,18 @@ const edit = (x: { id: string; name: string; icon?: string }) =>
 		editing?.id === x.id ? null : { id: x.id, name: x.name, icon: (x.icon ?? 'pin') as IconName });
 
 // The API upserts by slug. The slug stays the same on a rename, so links and stored suggestions keep working.
-async function saveCategory(json: {
-	slug: string;
-	name: string;
-	icon: IconName;
-	sortOrder: number;
-}) {
-	await unwrap(api.admin.taxonomy.categories.$put({ json }));
-	editing = null;
-	await taxonomy.reload();
-}
-async function saveTag(json: { slug: string; name: string }) {
-	await unwrap(api.admin.taxonomy.tags.$put({ json }));
-	editing = null;
-	await taxonomy.reload();
-}
+const saveCategory = (json: { slug: string; name: string; icon: IconName; sortOrder: number }) =>
+	busy.run(async () => {
+		await unwrap(api.admin.taxonomy.categories.$put({ json }));
+		editing = null;
+		await taxonomy.reload();
+	});
+const saveTag = (json: { slug: string; name: string }) =>
+	busy.run(async () => {
+		await unwrap(api.admin.taxonomy.tags.$put({ json }));
+		editing = null;
+		await taxonomy.reload();
+	});
 /** Swaps a category with its neighbour, then stores each position that changed. */
 async function move(id: string, by: -1 | 1) {
 	const order = [...categories];
@@ -58,14 +58,16 @@ async function move(id: string, by: -1 | 1) {
 	const [moved] = order.splice(from, 1);
 	if (!moved) return;
 	order.splice(from + by, 0, moved);
-	for (const [sortOrder, { slug, name, icon, ...c }] of order.entries())
-		if (c.sortOrder !== sortOrder)
-			await unwrap(
-				api.admin.taxonomy.categories.$put({
-					json: { slug, name, icon: icon as IconName, sortOrder },
-				}),
-			);
-	await taxonomy.reload();
+	await busy.run(async () => {
+		for (const [sortOrder, { slug, name, icon, ...c }] of order.entries())
+			if (c.sortOrder !== sortOrder)
+				await unwrap(
+					api.admin.taxonomy.categories.$put({
+						json: { slug, name, icon: icon as IconName, sortOrder },
+					}),
+				);
+		await taxonomy.reload();
+	});
 }
 // An existing slug would silently overwrite that entry.
 function checkNew(name: string, existing: { slug: string }[]): string | null {
@@ -106,8 +108,10 @@ async function remove(kind: 'categories' | 'tags', id: string, name: string) {
 		tone: 'danger',
 	});
 	if (!yes) return;
-	await unwrap(api.admin.taxonomy[kind][':id'].$delete({ param: { id } }));
-	await taxonomy.reload();
+	await busy.run(async () => {
+		await unwrap(api.admin.taxonomy[kind][':id'].$delete({ param: { id } }));
+		await taxonomy.reload();
+	});
 }
 </script>
 
@@ -119,15 +123,15 @@ async function remove(kind: 'categories' | 'tags', id: string, name: string) {
 				{@const at = categories.findIndex((c) => c.id === entry.id)}
 				<IconPicker bind:value={editing.icon} />
 				<div class="flex gap-2">
-					<Button size="sm" variant="secondary" disabled={at === 0} onclick={() => move(entry.id, -1)}>Move up</Button>
-					<Button size="sm" variant="secondary" disabled={at === categories.length - 1} onclick={() => move(entry.id, 1)}>Move down</Button>
+					<Button size="sm" variant="secondary" disabled={busy.now || at === 0} onclick={() => move(entry.id, -1)}>Move up</Button>
+					<Button size="sm" variant="secondary" disabled={busy.now || at === categories.length - 1} onclick={() => move(entry.id, 1)}>Move down</Button>
 				</div>
 			{/if}
 			{#if entry._count.places}<p class="text-sm text-ink-muted">Used by <TextLink href="/staff?tab=places&{kind === 'categories' ? 'category' : 'tag'}={entry.slug}">{plural(entry._count.places, 'place')}</TextLink>, so it can't be deleted.</p>{/if}
 			<div class="flex gap-2">
-				<Button size="sm" type="submit">Save</Button>
+				<Button size="sm" type="submit" disabled={busy.now}>Save</Button>
 				<Button size="sm" variant="ghost" onclick={() => (editing = null)}>Cancel</Button>
-				{#if !entry._count.places}<Button size="sm" variant="danger" class="ml-auto" onclick={() => remove(kind, entry.id, entry.name)}>Delete</Button>{/if}
+				{#if !entry._count.places}<Button size="sm" variant="danger" class="ml-auto" disabled={busy.now} onclick={() => remove(kind, entry.id, entry.name)}>Delete</Button>{/if}
 			</div>
 		</form>
 	{/if}
@@ -151,7 +155,7 @@ async function remove(kind: 'categories' | 'tags', id: string, name: string) {
 		{@render heading('Categories', 'category')}
 		{#if adding === 'category'}
 			<form onsubmit={addCategory} class="space-y-2">
-				<div class="flex gap-2"><Input bind:value={newCategory} placeholder="Name" aria-label="New category" required maxlength={60} /><Button type="submit">Add</Button></div>
+				<div class="flex gap-2"><Input bind:value={newCategory} placeholder="Name" aria-label="New category" required maxlength={60} /><Button type="submit" disabled={busy.now}>Add</Button></div>
 				<IconPicker bind:value={newIcon} />
 			</form>
 		{/if}
@@ -166,7 +170,7 @@ async function remove(kind: 'categories' | 'tags', id: string, name: string) {
 	</section>
 	<section class="space-y-3">
 		{@render heading('Tags', 'tag')}
-		{#if adding === 'tag'}<form onsubmit={addTag} class="flex gap-2"><Input bind:value={newTag} placeholder="Name" aria-label="New tag" required maxlength={60} /><Button type="submit">Add</Button></form>{/if}
+		{#if adding === 'tag'}<form onsubmit={addTag} class="flex gap-2"><Input bind:value={newTag} placeholder="Name" aria-label="New tag" required maxlength={60} /><Button type="submit" disabled={busy.now}>Add</Button></form>{/if}
 		{#if tags.length === 0}<p class="text-sm text-ink-muted">No tags yet. Add one, and people can pick it for a place.</p>
 		{:else}
 			<List>

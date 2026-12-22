@@ -6,6 +6,7 @@ import ImageGallery from '$features/images/ImageGallery.svelte';
 import ImageUploader from '$features/images/ImageUploader.svelte';
 import FavoriteButton from '$features/places/FavoriteButton.svelte';
 import Freshness from '$features/places/Freshness.svelte';
+import { placeHref } from '$features/places/href.ts';
 import PlaceActions from '$features/places/PlaceActions.svelte';
 import PlaceInfo from '$features/places/PlaceInfo.svelte';
 import { session } from '$lib/auth';
@@ -18,7 +19,7 @@ import { Badge, Button, Icon, PageHeader, PlaceTile } from '$ui';
 const { data } = $props();
 const place = $derived(data.place);
 const base = $derived(`/c/${data.community.slug}`);
-const path = $derived(`${base}/p/${place.slug}`);
+const path = $derived(placeHref({ ...place, community: data.community }));
 // SSR and the first client fetch run before auth is known, so `favorited` is anonymous: refetch once auth settles.
 let authAtLoad = session.status;
 $effect(() => {
