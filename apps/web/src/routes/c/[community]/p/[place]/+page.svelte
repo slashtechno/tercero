@@ -11,7 +11,7 @@ import Freshness from '$features/places/Freshness.svelte';
 import HoursList from '$features/places/HoursList.svelte';
 import LocationMap from '$features/places/LocationMap.svelte';
 import PlaceActions from '$features/places/PlaceActions.svelte';
-import { SignInPrompt, session } from '$lib/auth';
+import { session } from '$lib/auth';
 import { me } from '$lib/auth/me.svelte.ts';
 import { placeJsonLd } from '$lib/seo/place-schema.ts';
 import Seo from '$lib/seo/Seo.svelte';
@@ -42,11 +42,11 @@ const summary = $derived(
 <Seo title={pageTitle(place.name, data.community.name)} description={summary} {path} image={place.images[0]?.url} schema={placeJsonLd(place, absoluteUrl(PUBLIC_WEB_ORIGIN, path))} />
 
 <PageHeader title={place.name} subtitle="{place.category.name}{place.address ? ` · ${place.address}` : ''}" back={base}>
-	{#snippet lead()}<PlaceTile category={place.category} size="lg" />{/snippet}
+	{#snippet lead()}<PlaceTile icon={place.category.icon} size="lg" />{/snippet}
 	{#snippet actions()}<FavoriteButton placeId={place.id} favorited={place.favorited} />{/snippet}
 </PageHeader>
 
-{#if place.status === 'CLOSED'}<div class="mb-3"><Badge tone="danger">Reported closed</Badge></div>{/if}
+{#if place.status === 'CLOSED'}<div class="mb-3"><Badge tone="danger">Closed for good</Badge></div>{/if}
 
 <ImageGallery images={place.images} />
 
@@ -61,11 +61,11 @@ const summary = $derived(
 		</div>
 	{/if}
 
-	<HoursList hours={place.hours} timezone={place.community.timezone} openNow={place.openNow} suggestHref="{path}/suggest" />
+	<HoursList hours={place.hours} timezone={place.community.timezone} opening={place.opening} suggestHref="{path}/suggest" />
 
 	<FactList facts={place.attributes} suggestHref="{path}/suggest" />
 
-	<LocationMap at={{ lat: place.lat, lng: place.lng }} category={place.category} label="Map of {place.name}" />
+	<LocationMap at={{ lat: place.lat, lng: place.lng }} icon={place.category.icon} label="Map of {place.name}" />
 
 	{#if website || place.phone}
 		<div class="flex flex-wrap gap-x-5 text-sm">
@@ -78,12 +78,8 @@ const summary = $derived(
 
 	<div class="flex flex-wrap gap-2 border-t border-line pt-4">
 		{#if hasRole(me.principal, 'MODERATOR')}<Button variant="secondary" size="sm" href="/staff/places/{place.id}"><Icon name="wrench" />Edit as staff</Button>{/if}
-		{#if session.signedIn}
-			<ImageUploader placeId={place.id} alt={place.name} />
-			<Button variant="secondary" size="sm" href="{path}/suggest"><Icon name="plus" />Suggest an update</Button>
-			<Button variant="ghost" size="sm" href="{path}/suggest?focus=location"><Icon name="flag" />Wrong location?</Button>
-		{:else}
-			<SignInPrompt action="add photos or updates" />
-		{/if}
+		<ImageUploader placeId={place.id} alt={place.name} />
+		<Button variant="secondary" size="sm" href="{path}/suggest"><Icon name="plus" />Suggest an update</Button>
+		<Button variant="ghost" size="sm" href="{path}/suggest?focus=location"><Icon name="flag" />Wrong location?</Button>
 	</div>
 </section>

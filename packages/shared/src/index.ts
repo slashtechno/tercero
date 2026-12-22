@@ -3,6 +3,7 @@
 
 export * from './brand.ts';
 export * from './cursor.ts';
+export * from './geo/compass.ts';
 export * from './geo/directions.ts';
 export * from './geo/distance.ts';
 export * from './geo/parse.ts';

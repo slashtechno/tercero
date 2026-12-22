@@ -8,7 +8,7 @@ import { Button, EmptyState } from '$ui';
 
 const offline = typeof navigator !== 'undefined' && !navigator.onLine;
 const notFound = $derived(page.status === 404);
-// A remembered community that no longer exists would send "Home" straight back here.
+// A remembered city that no longer exists would send "Home" straight back here.
 $effect(() => {
 	if (notFound && page.url.pathname === `/c/${home.get()}`) home.clear();
 });

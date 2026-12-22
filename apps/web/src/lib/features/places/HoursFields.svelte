@@ -85,7 +85,7 @@ const addException = () => {
 			<Segmented label="Opening hours" options={hoursChoices} value={value ? 'set' : ''} onchange={setKnown} />
 			{#if value}
 				{#each rows as row, i (i)}
-					<div class="space-y-2 rounded-xl border border-line p-2 text-sm">
+					<div class="space-y-2 rounded-control border border-line p-2 text-sm">
 						<div class="flex flex-wrap gap-1" role="group" aria-label="Days for this row">
 							{#each weekdays as d (d)}
 								<Chip active={row.days.includes(d)} onclick={() => { rows = toggleDay(rows, i, d); commit(); }}>{weekdayLabels[d]}</Chip>
@@ -105,7 +105,7 @@ const addException = () => {
 				<Section title="Special hours and holidays" status={value.exceptions.length ? plural(value.exceptions.length, 'date') : 'Optional'} open={value.exceptions.length > 0}>
 					<div class="space-y-2">
 						{#each value.exceptions as ex, i (i)}
-							<div class="space-y-2 rounded-xl border border-line p-2 text-sm">
+							<div class="space-y-2 rounded-control border border-line p-2 text-sm">
 								<div class="flex flex-wrap items-center gap-2">
 									<Input type="date" value={ex.from} min={todayYmd()} class="w-40 py-1.5" aria-label="First date of special hours" oninput={(e) => editException(i, { from: e.currentTarget.value, to: ex.to < e.currentTarget.value ? e.currentTarget.value : ex.to })} />
 									<span>–</span>

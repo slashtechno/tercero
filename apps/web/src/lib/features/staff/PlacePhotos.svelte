@@ -4,7 +4,7 @@
 import PhotoCard from '$features/images/PhotoCard.svelte';
 import type { StaffPlace } from '$lib/api/types.ts';
 import { Busy } from '$lib/forms/busy.svelte.ts';
-import { Badge, Button, EmptyState } from '$ui';
+import { Badge, Button, confirmAction, EmptyState } from '$ui';
 import { staffApi } from './api.ts';
 
 let { place, onchanged }: { place: StaffPlace; onchanged: () => Promise<void> } = $props();
@@ -21,14 +21,19 @@ const makeCover = (id: string) =>
 		const others = place.images.map((i) => i.id).filter((other) => other !== id);
 		return staffApi.reorderImages(place.id, [id, ...others]);
 	});
-function remove(id: string) {
-	if (confirm('Delete this photo? This cannot be undone.'))
-		return run(() => staffApi.deleteImage(id));
+async function remove(id: string) {
+	const yes = await confirmAction({
+		title: 'Delete photo?',
+		body: `It is removed from ${place.name} for good.`,
+		action: 'Delete',
+		tone: 'danger',
+	});
+	if (yes) await run(() => staffApi.deleteImage(id));
 }
 </script>
 
 {#if place.images.length === 0}
-	<EmptyState title="No photos" body="Members add photos from the public page. Waiting ones are in the review queue." />
+	<EmptyState title="No photos" body="Approved photos appear here." />
 {:else}
 	<ul class="grid gap-3 sm:grid-cols-2">
 		{#each place.images as photo, i (photo.id)}

@@ -74,6 +74,8 @@ How it behaves:
 - **Errors:** one global toast shows errors, including unhandled rejections. An error toast stays until dismissed.
 - **Offline:** a service worker caches the app shell per deploy, and viewed public API responses are kept in
   `localStorage` (`lib/api/offline-cache.ts`). A page that is not cached shows an inline offline page.
+- **New releases:** an open tab checks for a newer release every few minutes and when it comes back into view. Its next
+  page change is then a full page load, so nobody keeps running old screens against a newer API.
 - **Dependencies:** all web packages are `devDependencies`, so adapter-node bundles them and the Docker image runs
   without `node_modules`. Keep it that way.
 - **Security headers** for pages are set in `apps/web/src/hooks.server.ts`. On Vercel the same file sends `/api` calls

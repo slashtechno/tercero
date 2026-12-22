@@ -137,13 +137,13 @@ const useMyLocation = () =>
 </div>
 <!-- Even one match waits for a tap: it may be the shop with the same name in another city. -->
 {#if results.length}
-	<ul class="mt-2 divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface text-sm">
+	<ul class="mt-2 divide-y divide-line overflow-hidden rounded-control border border-line bg-surface text-sm">
 		{#each results as r, i (i)}
 			<li><button type="button" class="block min-h-11 w-full px-3 py-2 text-left hover:bg-canvas" onclick={() => choose(r)}>{r.label}</button></li>
 		{/each}
 	</ul>
 {/if}
-<div bind:this={el} class="mt-2 h-64 w-full overflow-hidden rounded-xl border border-line"></div>
+<div bind:this={el} class="mt-2 h-64 w-full overflow-hidden rounded-control border border-line"></div>
 <!-- On a phone the address gets its own line above the buttons. -->
 <div class="mt-2 flex flex-wrap items-center justify-end gap-x-1">
 	{#if address === undefined}

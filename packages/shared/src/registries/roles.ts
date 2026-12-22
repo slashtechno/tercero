@@ -10,14 +10,14 @@ export const roleRank: Record<Role, number> = { MEMBER: 0, MODERATOR: 1, ADMIN: 
 export const roleInfo: Record<Role, { label: string; can: string }> = {
 	MEMBER: {
 		label: 'Member',
-		can: 'Suggest places and updates, upload photos, check in, favorite, follow communities.',
+		can: 'Suggest places and changes, add photos, confirm places, and save them.',
 	},
 	MODERATOR: {
 		label: 'Moderator',
-		can: 'Everything a member can, in every community: review suggestions and photos, edit, close, archive and merge places, view history, export CSV. The only things a moderator cannot take back are a deleted or rejected photo and a merge.',
+		can: 'Review suggestions and photos, and add, edit, close, archive and merge places, in every city.',
 	},
 	ADMIN: {
 		label: 'Admin',
-		can: 'Everything a moderator can, plus create/edit/delete communities, manage categories and tags, set roles, and permanently delete places.',
+		can: 'Everything a moderator can, and manage cities, categories, tags, people and maintenance, and delete places for good.',
 	},
 };

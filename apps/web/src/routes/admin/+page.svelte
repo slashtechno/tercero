@@ -11,10 +11,10 @@ import { PageHeader, Tabs } from '$ui';
 const tabs = urlTab('communities');
 </script>
 
-<PageHeader title="Admin" subtitle="Communities, categories, people and upkeep" back="/staff" />
+<PageHeader title="Admin" back="/staff" />
 
-<RequireRole role="ADMIN" action="manage the app" denied={{ title: 'Admins only' }}>
-	<Tabs tabs={[{ key: 'communities', label: 'Communities' }, { key: 'taxonomy', label: 'Categories and tags' }, { key: 'users', label: 'Users' }, { key: 'maintenance', label: 'Maintenance' }]} bind:active={tabs.active}>
+<RequireRole role="ADMIN" denied={{ title: 'Admins only' }}>
+	<Tabs tabs={[{ key: 'communities', label: 'Cities' }, { key: 'taxonomy', label: 'Categories and tags' }, { key: 'users', label: 'People' }, { key: 'maintenance', label: 'Maintenance' }]} bind:active={tabs.active}>
 	{#if tabs.active === 'maintenance'}<MaintenanceAdmin />
 	{:else if tabs.active === 'users'}<UsersAdmin />
 	{:else if tabs.active === 'taxonomy'}<TaxonomyAdmin />

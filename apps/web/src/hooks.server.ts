@@ -1,11 +1,6 @@
 import type { Handle, HandleFetch } from '@sveltejs/kit';
 import { PUBLIC_API_BASE_URL } from '$env/static/public';
-import {
-	BOUNCE_COOKIE,
-	BOUNCE_SECONDS,
-	HOME_COOKIE,
-	homePath,
-} from '$features/communities/home.ts';
+import { HOME_COOKIE, homePath } from '$features/communities/home.ts';
 import { PREFS_KEY } from '$lib/prefs-key.ts';
 
 /**
@@ -20,17 +15,12 @@ export const handleFetch: HandleFetch = ({ event, request, fetch }) => {
 
 /** Security headers for every page. The API sets its own. */
 export const handle: Handle = async ({ event, resolve }) => {
-	// A signed-in person opens the app where they left off. Everyone else, and search engines, get the landing page.
+	// A returning visitor opens the city they last looked at. New visitors and search engines get the landing page.
 	const slug = event.url.pathname === '/' && event.cookies.get(HOME_COOKIE);
 	if (slug)
 		return new Response(null, {
 			status: 303,
-			headers: {
-				location: homePath(slug),
-				'cache-control': 'private, no-store',
-				// Lets the page undo this redirect if the cookie turns out to be stale (see home.ts).
-				'set-cookie': `${BOUNCE_COOKIE}=1; Path=/; Max-Age=${BOUNCE_SECONDS}; SameSite=Lax`,
-			},
+			headers: { location: homePath(slug), 'cache-control': 'private, no-store' },
 		});
 	const res = await resolve(event, {
 		transformPageChunk: ({ html }) => html.replace('%prefs-key%', PREFS_KEY),

@@ -6,14 +6,15 @@ permissions.
 <!-- gen:roles -->
 | Role | Can |
 |---|---|
-| `MEMBER` | Suggest places and updates, upload photos, check in, favorite, follow communities. |
-| `MODERATOR` | Everything a member can, in every community: review suggestions and photos, edit, close, archive and merge places, view history, export CSV. The only things a moderator cannot take back are a deleted or rejected photo and a merge. |
-| `ADMIN` | Everything a moderator can, plus create/edit/delete communities, manage categories and tags, set roles, and permanently delete places. |
+| `MEMBER` | Suggest places and changes, add photos, confirm places, and save them. |
+| `MODERATOR` | Review suggestions and photos, and add, edit, close, archive and merge places, in every city. |
+| `ADMIN` | Everything a moderator can, and manage cities, categories, tags, people and maintenance, and delete places for good. |
 <!-- /gen -->
 
 ## What users see
-- **Signed out:** can browse everything public. Adding, saving, checking in and uploading show a sign-in prompt.
-  After sign-in the app returns to the page you came from.
+- **Signed out:** can browse everything public, and set the theme and distance units under *You* (kept in this browser).
+  Saving, confirming, following, adding and uploading lead to one sign-in page that says why. After sign-in the app
+  returns to the page you came from, and a save, confirmation or follow is finished for you.
 - **Member:** the **Me** tab: *Saved*, *Suggested*, *Inbox*, *Settings*.
 - **Moderator:** also a **Staff** tab: the review queue (*Suggestions*, *Photos*, *Places*) and the place editor
   (*Edit*, *History*, *Merge*).
@@ -28,6 +29,10 @@ permissions.
   a staff role ("Moderator") is refused. Staff screens show the role beside the name, and "you" for yourself.
 
 ## How sign-in works
+**Asking for an account** has one gate, `apps/web/src/lib/auth/gate.svelte.ts`. A button wraps its action in `gated`, and a page
+shows `SignInGate`. Each reason and its words are one line in `gateReasons`. The unfinished action waits in the tab's session
+storage, not in the URL, so a shared link can never save or confirm something for the person who opens it.
+
 `AUTH_PROVIDER` selects the provider (`packages/auth/src/factory.ts`).
 
 | Provider | Use | How a request proves who it is |
@@ -50,7 +55,7 @@ Every route sits under one of four prefixes, and the prefix carries the check (`
 
 | Prefix | Needs | Used for |
 |---|---|---|
-| `/public` | nothing | browsing; signed-in callers get extras such as saved state and members-only fields |
+| `/public` | nothing | browsing; signed-in callers get extras such as saved state |
 | `/me` | signed in | own suggestions, photos, favorites, inbox, settings |
 | `/staff` | moderator or admin | review, edit, close, merge, history, CSV export |
 | `/admin` | admin | communities, categories, tags, roles, deletes, maintenance |

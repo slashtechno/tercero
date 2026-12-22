@@ -10,7 +10,17 @@ import {
 import { type Snippet, tick } from 'svelte';
 import type { Category, Tag } from '$lib/api/types.ts';
 import { createForm } from '$lib/forms/form.svelte.ts';
-import { Button, Chip, Field, Input, Section, Sections, Select, Textarea } from '$ui';
+import {
+	Button,
+	Chip,
+	confirmAction,
+	Field,
+	Input,
+	Section,
+	Sections,
+	Select,
+	Textarea,
+} from '$ui';
 import FactFields from './FactFields.svelte';
 import HoursFields from './HoursFields.svelte';
 import LocationPicker from './LocationPicker.svelte';
@@ -90,7 +100,9 @@ const form = createForm<PlaceDetails>({
 	}),
 	onerrors: async () => {
 		await tick();
-		formEl?.querySelector('.text-danger')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+		formEl
+			?.querySelector('.text-danger-ink')
+			?.scrollIntoView({ block: 'center', behavior: 'smooth' });
 	},
 	save: async (values): Promise<void> => {
 		const change = baseline ? diffPlace(baseline, values) : {};
@@ -102,9 +114,11 @@ const form = createForm<PlaceDetails>({
 		if (
 			!baseline &&
 			pinUntouched &&
-			!confirm(
-				"The map pin hasn't moved, so the place will sit at the default spot. Submit anyway?",
-			)
+			!(await confirmAction({
+				title: 'Is the pin in the right place?',
+				body: 'It is still in the middle of the city, where it started.',
+				action: 'Yes, keep it there',
+			}))
 		) {
 			locationEl?.scrollIntoView({ block: 'center', behavior: 'smooth' });
 			return;
@@ -135,7 +149,7 @@ const otherErrors = $derived(
 	<Field label="Category" error={form.errors.categorySlug}>
 		<Select bind:value={categorySlug} options={categories.map((c) => ({ value: c.slug, label: c.name }))} placeholder="Choose a category" />
 	</Field>
-	<div bind:this={locationEl} class={focus === 'location' ? 'rounded-xl ring-2 ring-brand ring-offset-4' : ''}>
+	<div bind:this={locationEl} class={focus === 'location' ? 'rounded-control ring-2 ring-brand ring-offset-4 ring-offset-canvas' : ''}>
 		<Field group label="Where is it?" hint="Search, tap the map or drag the pin. The address comes from the pin." error={form.errors.address ?? form.errors['location.lat'] ?? form.errors['location.lng']}>
 			<LocationPicker bind:value={location} bind:address />
 		</Field>
@@ -161,7 +175,7 @@ const otherErrors = $derived(
 	{/if}
 	{@render children?.()}
 	{#if otherErrors.length}
-		<ul class="space-y-1 text-sm text-danger" role="alert">{#each otherErrors as msg, i (i)}<li>{msg}</li>{/each}</ul>
+		<ul class="space-y-1 text-sm text-danger-ink" role="alert">{#each otherErrors as msg, i (i)}<li>{msg}</li>{/each}</ul>
 	{/if}
 	<Button type="submit" loading={form.busy} {disabled} class="w-full">{submitLabel}</Button>
 </form>

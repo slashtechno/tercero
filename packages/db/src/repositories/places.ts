@@ -116,6 +116,13 @@ export function placesRepo(db: Db) {
 				select: { id: true, lat: true, lng: true, hours: true },
 			});
 		},
+		/** What decides which filters a community offers. */
+		filterable(communityId: string) {
+			return db.place.findMany({
+				where: { communityId, status: 'PUBLISHED' },
+				select: { attributes: true, hours: true },
+			});
+		},
 		/** Every place matching the filters as a map pin: just enough to draw and name it. The caller filters by hours and caps the count. */
 		pins(communityId: string, q: PlaceFilters, opts: ListOptions = {}, take?: number) {
 			return db.place.findMany({
@@ -169,7 +176,8 @@ export function placesRepo(db: Db) {
 				.then(Boolean);
 		},
 		// Nested writes run in a transaction on one connection, where Prisma would load an `include` with parallel
-		// queries (pg deprecation warning). So write, then re-read on the pool.
+		// queries (pg deprecation warning). So write, then re-read. Inside a caller's own
+		// transaction (approving a suggestion) the re-read shares its connection, and the warning is harmless.
 		async create(communityId: string, row: PlaceRow, tagIds: string[], createdById: string | null) {
 			const { id } = await db.place.create({
 				data: {

@@ -15,20 +15,20 @@ Every operation is a row here. Add the row when you add the endpoint.
 
 | Entity | Create | Read | Update | Delete |
 |---|---|---|---|---|
-| Community | admin | public (with stats, `following`); admin `GET /admin/communities` (all places, followers, waiting suggestions) | admin (PATCH is partial) | admin; 409 while it has places |
+| Community | admin | public (with stats, `following`); admin `GET /admin/communities` (places, what they are missing, followers, waiting suggestions) | admin (PATCH is partial) | admin; 409 while it has places |
 | CommunityFollow | member `PUT /me/communities/:id/follow` | self (`GET /me`) | – | member `DELETE …/follow` |
-| Category / Tag | admin (upsert by slug; icon from the icon registry) | public; `GET /public/communities/:slug/categories` lists only categories with published places there, with counts | admin | admin; 409 while in use |
+| Category / Tag | admin (upsert by slug; icon from the icon registry) | public; `GET /public/communities/:slug/filters` lists the filters worth offering there: categories with published places (and counts), facts some place has, and whether any hours are known | admin | admin; 409 while in use |
 | Place | staff `POST /staff/places` (published at once); members via an approved NEW_PLACE suggestion | public (published); `GET /public/communities/:slug/places` is paged, and `GET …/pins` returns every match as a light map pin (same filters, no paging, `truncated` past `MAX_PINS`), and `GET …/similar-places` finds one that is already listed; staff (every status; `communityId` and `status` filter) | staff PATCH / status / merge | admin hard delete only (cascades; removes storage objects) |
-| PlaceEvent (history) | core place services only | staff `GET /staff/places/:id/history` (one place) and `GET /staff/places/events` (everywhere, or `?communityId=`); public feed `GET /public/communities/:slug/activity` | never | cascades with place |
-| CheckIn | member `POST /me/places/:id/check-ins` (once per ~day) | counts on the place | – | cascades |
+| PlaceEvent (history) | core place services only | staff `GET /staff/places/events` (`communityId`, `placeId`, `kind`); public feed `GET /public/communities/:slug/activity` | never | cascades with place |
 | PlaceImage | member → `PENDING` | public (approved) | staff approve/reject/reorder | uploader while pending; staff any; `GET /admin/maintenance/photos` lists records whose file is gone; `GET` / `DELETE /admin/maintenance/files` list and remove stored files no record points at |
 | Suggestion | member | own; staff `GET /staff/suggestions` (`status`, `communityId`, `placeId`, `submittedById`, `reviewedById`), `GET /staff/suggestions/:id` (with checks and the member's record) | staff review (single, with an optional corrected `payload`, or `review-batch`, ≤ 50; atomic: claim, then apply); member withdraw while pending | never (audit trail; cascades with place) |
 | Favorite | member | self | – | member |
 | Notification | core `notify()` only | self `GET /me/notifications` | self mark read | cascades with user |
-| User | on first authenticated request; vendor email/names refreshed at most daily | self; admin list (`q`, `role`) | self profile + email opt-out; admin public name (`PATCH /admin/users/:id`) and role | self `DELETE /me`; admin `GET /admin/users/:id` (counts and record) and its lists `/places`, `/images`, `/check-ins`, `/changes`; `DELETE /admin/users/:id` (409 for the last admin); scrubbed, not removed; deleting a scrubbed account again removes the row when nothing refers to it; `GET /admin/maintenance/accounts` lists accounts the sign-in provider no longer has |
+| User | on first authenticated request; vendor email/names refreshed at most daily | self; admin list (`q`, `role`; with each person's record and last contribution) | self profile + email opt-out; admin public name (`PATCH /admin/users/:id`) and role | self `DELETE /me`; admin `GET /admin/users/:id` (counts and record) and its lists `/places`, `/images`, `/check-ins`, `/changes`; `DELETE /admin/users/:id` (409 for the last admin); scrubbed, not removed; deleting a scrubbed account again removes the row when nothing refers to it; `GET /admin/maintenance/accounts` lists accounts the sign-in provider no longer has |
 | CheckIn | member `POST /me/places/:placeId/check-ins` | counts on the place; admin `GET /admin/users/:id/check-ins` | never | cascades with place or user |
 
-Also: `GET /staff/places/export.csv?communityId=` (catalog only, no user data; formula-safe cells).
+Also: `GET /staff/waiting` (how many suggestions and photos wait, in every city) and
+`GET /staff/places/export.csv?communityId=` (catalog only, no user data; formula-safe cells).
 
 Not exposed on purpose: raw queries, bulk deletes, what a member saved or follows (admins see counts only), and
 edits to a suggestion by the member after sending it (withdraw it and send a new one).

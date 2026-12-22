@@ -1,55 +1,49 @@
 # Places, communities and freshness
 
-A **community** is a city or region. A **place** belongs to one community and one category. This page covers what a
+A **community** is a city or region; on screen it is called a city. A **place** belongs to one community and one category. This page covers what a
 place holds, what readers see, and what else changes when a place changes.
 
 ## What users see
-- **Community page** (`/c/:slug`): a map and a list. On a phone the map fills the screen under floating controls (search,
-  Filters, a map/list switch, category chips); `?view=list` swaps it for the list. From `lg` up both show side by side.
-  Filters (open now, free, nearest first, quick facts such as Wi-Fi or outlets) sit in a sheet. The chip row lists
-  only categories that have a published place in the community, hides when there is just one, and its dots match the pin
-  colours. Filters and the view live in the URL.
-- **Map** (`PlaceMap`): each place is a pin in its category colour (`MapPin`). Close pins merge into numbered clusters
+- **City page** (`/c/:slug`): a map and a list. The name of the city at the top opens a list of the others
+  (`CitySwitcher`). On a phone the map fills the screen, with search and filters above it and *Add a place* and *List of N* below;
+  `?view=list` swaps it for the list. From `lg` up both show side by side, and pointing at a row marks its pin.
+  Filters offer only what would find something there (`filterOptions`, `packages/core/src/places/filter-options.ts`).
+  Filters and the view live in the URL.
+- **Map** (`PlaceMap`): each place is a pin with its category pictogram (`MapPin`). Close pins merge into numbered clusters
   (`leaflet.markercluster`, inside the Leaflet provider only). The map has its own data: `GET …/pins` returns every place
   matching the current filters as `{id, slug, name, lat, lng, category}`, up to `MAX_PINS` (`packages/core/src/places/list.ts`);
   past that the response says `truncated` and the map asks the person to narrow the search. The list is paged separately.
-  Tapping a pin opens a preview card (the full row loads on tap); tapping empty map or pressing Escape closes it. Going to
-  a place and back keeps the map's view and the open card (SvelteKit `snapshot` in the community page). Round buttons add
-  a place and mark the user's position (`MapView.setYou`). The base map is tinted to stay quiet, and inverted in dark
-  mode (`app.css`). Touch screens hide Leaflet's zoom buttons. Pin responses over 100 KB are not kept for offline use
+  Tapping a pin marks it and opens a preview card; the map moves only when the card would cover the pin
+  (`MapView.reveal`). The close button, Escape or a tap on empty map closes it. Going to
+  a place and back keeps the map's view and the open card (SvelteKit `snapshot` in the city page). The base map is
+  inverted in dark mode (`app.css`). Touch screens hide Leaflet's zoom buttons. Pin responses over 100 KB are not kept for offline use
   (`offline-cache.ts`).
-- **Opening the app:** signed-out visitors and search engines always get the landing page (`/`). A signed-in person goes
-  straight to the last community they opened, which is saved in a cookie (`HOME_COOKIE` in
-  `features/communities/home.ts`). `hooks.server.ts` redirects a full page load of `/` before any HTML is sent;
-  `routes/+page.ts` does the same for in-app navigation. Signing out clears the cookie (root layout). If the sign-in
-  ended while the app was closed, the cookie is stale and the server cannot know. The redirect therefore also sets a
-  30-second marker cookie. When the root layout finds the person signed out and sees the marker, it clears both
-  cookies and returns to `/` (`home.undoStaleBounce`). The landing page's button, and sign-in, go to `/explore`. With
-  exactly one community, `/explore` redirects to it from its `load`; with several it lists the followed ones first, then
-  the rest by number of places (`communities/load.ts`), with a search box once the list is long. The community page shows
-  *All communities*. The mobile app has no landing page and opens `/explore`.
-- **Landing page** (`/` and `/welcome`): the "Places in …" card shows the first four places of the community with the most
-  published places (`loadLanding`). Below it the largest communities are listed, with a link to all of them. The card has the newest `verifiedAt` among them as "Last confirmed". It is not a setting, so the city can change as data grows. Communities with no places
-  are still listed, as "No places yet", and their page invites the first suggestion: members fill communities, not staff. If the
-  API is down the page still renders, without the card.
-- **List row:** a coloured category tile, the name, open or closed now, up to three facts, and the distance.
+- **Opening the app:** the tabs are *Places*, *Saved*, *You* and, for staff, *Staff*. *Places* always opens
+  the last city the person looked at, signed in or not. It is saved in a cookie (`features/communities/home.ts`);
+  `hooks.server.ts` reads it to redirect a full page load of `/`, and `routes/+page.ts` does the same inside the app.
+  Without the cookie, `/` is the landing page and *Places* opens `/explore` (*Choose a city*). With exactly one city, `/explore` goes straight
+  to it. The mobile app has no landing page and opens `/explore`.
+- **Landing page** (`/` and `/welcome`): shows four well-documented places of the city with the most published places
+  (`loadLanding`), then the largest cities. It is not a setting, so the city can change as data grows. Cities with no
+  places are still listed, and their page invites the first one. If the API is down the page still renders, without the places.
+- **List row:** the category pictogram, the name, when it closes or opens next, up to three facts, and the distance.
 - **Place page:** what is known, one row per topic. It also has a still map with one pin, photos, hours,
-  directions, share, favorite, *Suggest a change* and *Report closed*. Hours show grouped ("Mon–Fri 08:00–18:00"), with
-  holiday exceptions. The Wi-Fi note (it may hold the password) shows only to signed-in users.
+  directions, share, favorite, *Suggest a change* and *Report closed*. Hours show grouped ("Mon–Fri 8 AM–6 PM"), with
+  holiday exceptions.
 - **Freshness:** "Verified 3 months ago" and "confirmed by N people recently". Past a year it warns that details may be
   out of date. *I was here, still accurate* is a one-tap check-in. It is limited to once per window per place.
-- **Community About page:** follow button, stats, and a public activity feed.
+- **City About page:** follow button, stats, and a public activity feed.
 - **Status badges:** a `CLOSED` place stays reachable with a badge but leaves lists. An `ARCHIVED` place is hidden.
 - **Staff** (*Staff → Places*): find a place by name, status, category or tag, then see its details, photos, suggestions
   and history, or merge it. Moderators also get *Edit as staff* on the public page. *CSV* exports the community.
-- **Admin → Communities** shows each one's places, followers and waiting suggestions, and links to them.
+- **Admin → Cities** lists the ones with work waiting first. Each shows its places and what they are missing: hours, an
+  address, or a confirmation in the last year.
 
 ## How it works
 - **Fields.** A place has fixed columns (name, address, location, hours, website, phone, tags) and an `attributes`
   object of **facts**. `packages/shared/src/registries/fact-defs.ts` lists them by topic, and drives validation, the edit
   form, the place page, the filters, the suggestion diff and the CSV columns. A fact is true, false or unknown. Each
-  topic also has one note, in people's own words ("2 hour limit"). Only facts can be filtered on. `membersNote` hides a
-  topic's note from signed-out callers (`serializePlace`).
+  topic also has one note, in people's own words ("2 hour limit"). Only facts can be filtered on.
 - **Categories** are database rows. A new database starts with the ones in `registries/categories.ts`; from then on admins manage them in *Admin → Categories and tags*. A rename keeps the slug, so links
   and stored suggestions keep working.
 - **Location.** The pin is the location, and the address describes it. In the form, one search (business name, address
@@ -72,7 +66,7 @@ place holds, what readers see, and what else changes when a place changes.
   `assertNotMerged` blocks edits, status changes, further merges, suggestions and photos on it.
 - **Check-in** (`packages/core/src/places/check-in.ts`): stores a row and sets `verifiedAt`. `CHECK_IN_WINDOW_HOURS`
   and `CHECK_IN_RECENT_DAYS` set the limits. Only `PUBLISHED` places accept one.
-- **Favorites and follows** are plain rows (`PUT`/`DELETE`), listed under *Me → Saved* and ordering the home page.
+- **Favorites and follows** are plain rows (`PUT`/`DELETE`), listed under *Saved* and ordering the home page.
 
 ## What it touches
 - A change to `fact-defs.ts` changes every screen above and the CSV. Removing an entry hides old stored values;

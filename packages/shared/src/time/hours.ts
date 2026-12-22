@@ -1,5 +1,5 @@
 import { TZDate } from '@date-fns/tz';
-import { format, getDay, getHours, getMinutes, parseISO, subDays } from 'date-fns';
+import { addDays, format, getDay, getHours, getMinutes, parseISO, subDays } from 'date-fns';
 import { z } from 'zod';
 
 /**
@@ -112,6 +112,58 @@ export function isOpenAt(hours: WeeklyHours | null, date: Date, timeZone: string
 	return today || spill;
 }
 
+/** A stored "HH:MM" as people read it: "9 AM", "9:30 PM". */
+export function formatTime(hhmm: string): string {
+	const [h = 0, m = 0] = hhmm.split(':').map(Number);
+	const minutes = m ? `:${String(m).padStart(2, '0')}` : '';
+	return `${h % 12 || 12}${minutes} ${h < 12 ? 'AM' : 'PM'}`;
+}
+
+/** Whether a place is open, and what comes next in words ("until 9 PM", "opens 8 AM tomorrow", or "" when nothing does). */
+export type OpenStatus = { open: boolean; next: string };
+
+/** When a place that is open now closes. Null when it is open around the clock. */
+function closingTime(hours: WeeklyHours, date: Date, timeZone: string): string | null {
+	const { date: today, day, minutes } = localTime(date, timeZone);
+	const overnight = (i: HoursInterval) => toMinutes(i.close) <= toMinutes(i.open);
+	const now =
+		intervalsOn(hours, today, day).find(
+			(i) => minutes >= toMinutes(i.open) && (overnight(i) || minutes < toMinutes(i.close)),
+		) ??
+		// Still open from yesterday.
+		intervalsOn(hours, previousDate(today), previousDay(day)).find(
+			(i) => overnight(i) && minutes < toMinutes(i.close),
+		);
+	return !now || (now.open === '00:00' && now.close === '00:00') ? null : now.close;
+}
+
+/** Null when the hours are unknown. */
+export function openStatus(
+	hours: WeeklyHours | null,
+	date: Date,
+	timeZone: string,
+): OpenStatus | null {
+	const open = isOpenAt(hours, date, timeZone);
+	if (!hours || open === null) return null;
+	const { date: today, day, minutes } = localTime(date, timeZone);
+	if (open) {
+		const closes = closingTime(hours, date, timeZone);
+		return { open, next: closes ? `until ${formatTime(closes)}` : '' };
+	}
+	for (let ahead = 0; ahead <= 7; ahead++) {
+		const ymd = format(addDays(parseISO(today), ahead), 'yyyy-MM-dd');
+		const weekday = weekdays[(weekdays.indexOf(day) + ahead) % 7] as Weekday;
+		const first = intervalsOn(hours, ymd, weekday)
+			.map((i) => i.open)
+			.filter((t) => ahead > 0 || toMinutes(t) > minutes)
+			.sort()[0];
+		if (!first) continue;
+		const when = ahead === 0 ? '' : ahead === 1 ? ' tomorrow' : ` ${weekdayLabels[weekday]}`;
+		return { open, next: `opens ${formatTime(first)}${when}` };
+	}
+	return { open, next: '' };
+}
+
 /** Exceptions that have not ended yet, soonest first. Past ones stay in the data and are ignored here. */
 export function upcomingExceptions(hours: WeeklyHours, today: string): HoursException[] {
 	return hours.exceptions.filter((e) => e.to >= today).sort((a, b) => a.from.localeCompare(b.from));
@@ -121,7 +173,9 @@ export function formatIntervals(intervals: HoursInterval[]): string {
 	if (intervals.length === 0) return 'Closed';
 	return intervals
 		.map((i) =>
-			i.open === '00:00' && i.close === '00:00' ? 'Open 24 hours' : `${i.open}–${i.close}`,
+			i.open === '00:00' && i.close === '00:00'
+				? 'Open 24 hours'
+				: `${formatTime(i.open)}–${formatTime(i.close)}`,
 		)
 		.join(', ');
 }
@@ -137,12 +191,13 @@ export function pruneExceptions(hours: WeeklyHours, now: Date = new Date()): Wee
 
 /** One exception as a line of text: the dates, the hours, and the note. */
 export function formatException(e: HoursException): string {
-	const dates = e.from === e.to ? e.from : `${e.from} to ${e.to}`;
+	const day = (ymd: string) => format(parseISO(ymd), 'MMM d, yyyy');
+	const dates = e.from === e.to ? day(e.from) : `${day(e.from)} to ${day(e.to)}`;
 	return [dates, formatIntervals(e.intervals), e.note].filter(Boolean).join(', ');
 }
 
 /**
- * The week as rows, with runs of days that share the same hours merged: "Mon–Fri 08:00–18:00", "Sat–Sun Closed".
+ * The week as rows, with runs of days that share the same hours merged: "Mon–Fri 8 AM–6 PM", "Sat–Sun Closed".
  * A run never wraps past Sunday, and a place open at the same hours every day becomes one row, "Every day".
  */
 export function groupHours(h: WeeklyHours): { label: string; text: string; days: Weekday[] }[] {

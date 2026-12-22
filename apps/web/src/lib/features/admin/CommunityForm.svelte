@@ -56,12 +56,12 @@ const form = createForm({
 <form onsubmit={form.submit} class="space-y-3">
 	<Field label="Name" error={form.errors.name ?? form.errors.slug}><Input bind:value={name} required /></Field>
 	<Field label="Description" error={form.errors.description}><Textarea bind:value={description} /></Field>
-	<Field group label="Center" hint="Search, tap the map, or drag the pin" error={form.errors['center.lat'] ?? form.errors['center.lng']}>
+	<Field group label="Center" hint="Search, tap the map or drag the pin. The circle is the area the city covers." error={form.errors['center.lat'] ?? form.errors['center.lng']}>
 		<LocationPicker bind:value={center} radiusKm={radiusKm || undefined} />
 	</Field>
 	<div class="grid grid-cols-2 gap-3">
 		<Field label="Radius ({longUnitName(prefs.units)})" error={form.errors.radiusKm}><Input bind:value={radius} type="number" min="1" max={Math.floor(kmToUnit(500, prefs.units))} step="any" /></Field>
-		<Field label="Timezone" error={form.errors.timezone}><Select bind:value={timezone} options={zones} /></Field>
+		<Field label="Time zone" error={form.errors.timezone}><Select bind:value={timezone} options={zones} /></Field>
 	</div>
 	<div class="flex gap-2">
 		<Button type="submit" size="sm" loading={form.busy}>{submitLabel}</Button>

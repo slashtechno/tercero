@@ -1,14 +1,13 @@
 <script lang="ts">
 // A few choices side by side; exactly one is selected (a radio group: the library handles arrow keys and focus).
 // An option with value '' is the "Unknown" choice and looks neutral.
-// `fill` (default) is a full-width bar. `pill` is a compact
-// toggle (list/map). `chips` is a scrolling row of pills (categories); an option's `dot` colour shows before its label.
+// `fill` (default) is a full-width bar. `chips` is a scrolling row of separate buttons.
 import { RadioGroup } from 'bits-ui';
 import Icon from './Icon.svelte';
 import ScrollRow from './ScrollRow.svelte';
 
-type Option = { value: string; label: string; icon?: string; dot?: string };
-type Variant = 'fill' | 'pill' | 'chips';
+type Option = { value: string; label: string; icon?: string };
+type Variant = 'fill' | 'chips';
 let {
 	value,
 	options,
@@ -31,23 +30,16 @@ const shapes: Record<
 	{ box: string; button: string; on: string; off: string; unknown: string }
 > = {
 	fill: {
-		box: 'flex min-w-0 gap-1 rounded-xl bg-surface-muted p-1',
-		button: 'min-h-9 flex-1 rounded-lg px-2 py-1 text-xs transition sm:text-sm',
-		on: 'bg-brand font-medium text-white',
-		off: 'text-ink hover:bg-surface',
-		unknown: 'bg-surface font-medium text-ink-muted shadow-sm',
-	},
-	pill: {
-		box: 'inline-flex rounded-lg border border-line bg-surface p-0.5',
-		button: 'inline-flex min-h-10 items-center gap-1.5 rounded-md px-3 text-sm',
-		on: 'bg-ink text-white',
-		off: 'text-ink-muted',
-		unknown: 'bg-ink text-white',
+		box: 'flex min-w-0 gap-1 rounded-control bg-surface-muted p-1',
+		button: 'min-h-9 flex-1 rounded px-2 pointer-fine:min-h-7 py-1 text-xs transition sm:text-sm',
+		on: 'bg-surface font-medium text-ink shadow-sm',
+		off: 'text-ink-muted hover:text-ink',
+		unknown: 'bg-surface font-medium text-ink shadow-sm',
 	},
 	chips: {
 		box: 'flex gap-2 py-1',
 		button:
-			'inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full border px-3.5 text-sm shadow-sm transition',
+			'inline-flex min-h-11 shrink-0 items-center gap-2 rounded-control border px-3 text-sm transition-colors pointer-fine:min-h-8',
 		on: 'border-ink bg-ink font-medium text-canvas',
 		off: 'border-line bg-surface text-ink hover:bg-surface-muted',
 		unknown: 'border-ink bg-ink font-medium text-canvas',
@@ -67,7 +59,7 @@ const fromItem = (v: string) => (v === NONE ? '' : v);
 		<RadioGroup.Item
 			value={toItem(o.value)}
 			class="{shape.button} {value === o.value ? (o.value === '' ? shape.unknown : shape.on) : shape.off}"
-		>{#if o.icon}<Icon name={o.icon} class="size-4" />{/if}{#if o.dot}<span class="size-2.5 rounded-full" style="background:{o.dot}"></span>{/if}{o.label}</RadioGroup.Item>
+		>{#if o.icon}<Icon name={o.icon} class="size-4" />{/if}{o.label}</RadioGroup.Item>
 	{/each}
 </RadioGroup.Root>
 {/snippet}

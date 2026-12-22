@@ -32,12 +32,14 @@ export const leafletMap: MapProvider = async (el, options) => {
 	L.tileLayer(tiles.url, { attribution: tiles.attribution }).addTo(map);
 	const markers = L.markerClusterGroup({
 		showCoverageOnHover: false,
-		maxClusterRadius: 45,
+		// A city has tens of places, so pins merge only when they would sit on each other.
+		maxClusterRadius: 28,
+		disableClusteringAtZoom: 16,
 		iconCreateFunction: (cluster) =>
 			L.divIcon({
 				className: '',
-				html: `<span class="flex size-10 items-center justify-center rounded-full border-2 border-white bg-ink text-sm font-semibold text-canvas shadow-md ring-4 ring-ink/20">${cluster.getChildCount()}</span>`,
-				iconSize: [40, 40],
+				html: `<span class="flex size-9 items-center justify-center rounded-full border-2 border-white bg-brand text-sm font-semibold text-white shadow-md">${cluster.getChildCount()}</span>`,
+				iconSize: [36, 36],
 			}),
 	}).addTo(map);
 	// A map that starts hidden (or whose box changes size) would draw grey tiles, so it re-measures itself.
@@ -150,6 +152,27 @@ export const leafletMap: MapProvider = async (el, options) => {
 		},
 		setCenter(p, zoom, animate = true) {
 			map.setView([p.lat, p.lng], zoom ?? map.getZoom(), { animate });
+		},
+		showMove(from, to) {
+			const [a, b]: [Leaflet.LatLngTuple, Leaflet.LatLngTuple] = [
+				[from.lat, from.lng],
+				[to.lat, to.lng],
+			];
+			L.polyline([a, b], { className: 'map-move', weight: 2, dashArray: '4 5' }).addTo(map);
+			L.circleMarker(a, {
+				radius: 7,
+				className: 'map-move',
+				weight: 2,
+				fillColor: '#fff',
+				fillOpacity: 1,
+			}).addTo(map);
+			map.fitBounds(L.latLngBounds(a, b), { padding: [36, 36], maxZoom: 17, animate: false });
+		},
+		reveal(p, cover) {
+			map.panInside([p.lat, p.lng], {
+				paddingTopLeft: [32, 32 + cover.top],
+				paddingBottomRight: [32, 32 + cover.bottom],
+			});
 		},
 		destroy() {
 			resize.disconnect();

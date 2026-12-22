@@ -67,6 +67,10 @@ export function suggestionsRepo(db: Db) {
 		countPending(userId: string) {
 			return db.suggestion.count({ where: { submittedById: userId, status: 'PENDING' } });
 		},
+		/** How many wait for review: everywhere, or about one place. */
+		countWaiting(placeId?: string) {
+			return db.suggestion.count({ where: { status: 'PENDING', ...(placeId && { placeId }) } });
+		},
 		async listForUser(userId: string, q: { cursor?: string; limit: number }) {
 			const rows = await db.suggestion.findMany({
 				...createdAtWindow<Prisma.SuggestionWhereInput>(q, 'desc', { submittedById: userId }),
@@ -87,13 +91,6 @@ export function suggestionsRepo(db: Db) {
 				data: { ...data, reviewedAt: new Date() },
 			});
 			return count === 1;
-		},
-		/** Undoes claimForReview when applying the suggestion failed, so it can be reviewed again. */
-		unclaim(id: string) {
-			return db.suggestion.update({
-				where: { id },
-				data: { status: 'PENDING', reviewedById: null, reviewNote: '', reviewedAt: null },
-			});
 		},
 		/** After an approval: the place it created or changed, and the moderator's version when they corrected it. */
 		recordApplied(

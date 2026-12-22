@@ -7,7 +7,7 @@ import {
 	recentCheckIns,
 } from '@tercero/core';
 import {
-	isOpenAt,
+	openStatus,
 	parseHours,
 	placeListQuerySchema,
 	placePinsQuerySchema,
@@ -50,7 +50,7 @@ export const placesPublic = new Hono<AppEnv>()
 		const page = await listPlaces(ctx, community, c.req.valid('query'));
 		return c.json({
 			...page,
-			items: page.items.map((p) => serializePlace(ctx, p, !!c.get('principal'))),
+			items: page.items.map((p) => serializePlace(ctx, p)),
 		});
 	})
 	.get('/:placeSlug', async (c) => {
@@ -67,9 +67,9 @@ export const placesPublic = new Hono<AppEnv>()
 			? await ctx.repos.favorites.isFavorite(principal.userId, place.id)
 			: false;
 		return c.json({
-			...serializePlace(ctx, place, !!principal),
+			...serializePlace(ctx, place),
 			favorited,
-			openNow: isOpenAt(parseHours(place.hours), new Date(), community.timezone),
+			opening: openStatus(parseHours(place.hours), new Date(), community.timezone),
 			recentCheckIns: await recentCheckIns(ctx, place.id),
 		});
 	});

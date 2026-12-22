@@ -15,6 +15,6 @@ let {
 <svelte:element this={group ? 'div' : 'label'} class="block">
 	<span class="mb-1 block text-sm font-medium text-ink">{label}</span>
 	{@render children()}
-	{#if error}<span class="mt-1 block text-xs text-danger">{error}</span>
+	{#if error}<span class="mt-1 block text-xs text-danger-ink">{error}</span>
 	{:else if hint}<span class="mt-1 block text-xs text-ink-muted">{hint}</span>{/if}
 </svelte:element>

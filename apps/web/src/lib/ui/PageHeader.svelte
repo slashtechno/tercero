@@ -23,11 +23,11 @@ let {
 <!-- Actions sit beside the title when they fit, and wrap below it when they would squeeze it. -->
 <header class="mb-4 flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
 	<div class="min-w-0 flex-1 basis-56">
-		{#if back}<a href={back} class="-ml-2 inline-flex min-h-11 items-center gap-1 px-2 text-sm text-ink-muted"><Icon name="arrow-left" />{backLabel}</a>{/if}
+		{#if back}<a href={back} class="-ml-2 inline-flex min-h-11 items-center gap-1 px-2 text-sm text-ink-muted hover:text-ink pointer-fine:min-h-8"><Icon name="arrow-left" />{backLabel}</a>{/if}
 		<div class="flex items-center gap-3">
 			{@render lead?.()}
 			<div class="min-w-0">
-				<h1 class="truncate text-2xl font-semibold tracking-tight">{title}</h1>
+				<h1 class="truncate text-xl font-semibold tracking-tight">{title}</h1>
 				{#if subtitle}<p class="mt-0.5 text-sm text-ink-muted">{subtitle}</p>{/if}
 			</div>
 		</div>

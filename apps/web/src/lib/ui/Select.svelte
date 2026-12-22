@@ -1,7 +1,7 @@
 <script lang="ts">
 import type { HTMLSelectAttributes } from 'svelte/elements';
 import { cn } from './cn.ts';
-import { fieldClass } from './fieldClass.ts';
+import { controlHeight, fieldClass } from './fieldClass.ts';
 
 type Option = { value: string; label: string };
 let {
@@ -19,7 +19,7 @@ let {
 
 <select
 	bind:value
-	class={cn('min-h-11', fieldClass, cls)}
+	class={cn(controlHeight, fieldClass, cls)}
 	{...rest}
 >
 	{#if placeholder}<option value="">{placeholder}</option>{/if}

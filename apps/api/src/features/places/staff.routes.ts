@@ -11,8 +11,8 @@ import {
 import {
 	idParam,
 	idSchema,
-	paginationSchema,
 	placeCreateSchema,
+	placeEventQuerySchema,
 	placeListQuerySchema,
 	placeMergeSchema,
 	placePatchSchema,
@@ -45,19 +45,17 @@ export const placesStaff = new Hono<AuthedEnv>()
 			const { communityId } = c.req.valid('query');
 			// Opening hours are in each community's timezone, so "open now" needs one community.
 			if (!communityId && c.req.valid('query').openNow === 'true')
-				throw new DomainError('INVALID', 'Pick a community to filter by open now');
+				throw new DomainError('INVALID', 'Pick a city to filter by open now');
 			const community = communityId ? await communityOr404(ctx, communityId) : null;
 			const page = await listPlaces(ctx, community, c.req.valid('query'), {
 				status: c.req.valid('query').status,
 			});
-			return c.json(jsonPage(page, (p) => serializePlace(ctx, p, true)));
+			return c.json(jsonPage(page, (p) => serializePlace(ctx, p)));
 		},
 	)
 	// The two fixed paths come before '/:id', so they are not read as an id.
-	.get(
-		'/events',
-		validate('query', paginationSchema.extend(communityQuery.partial().shape)),
-		async (c) => c.json(await c.get('ctx').repos.placeEvents.list(c.req.valid('query'))),
+	.get('/events', validate('query', placeEventQuerySchema), async (c) =>
+		c.json(await c.get('ctx').repos.placeEvents.list(c.req.valid('query'))),
 	)
 	.get('/export.csv', validate('query', communityQuery), async (c) => {
 		const ctx = c.get('ctx');
@@ -73,29 +71,19 @@ export const placesStaff = new Hono<AuthedEnv>()
 		const { userId } = c.get('principal');
 		const { communityId, place } = c.req.valid('json');
 		const created = await createPlace(ctx, communityId, place, userId, { userId });
-		return c.json(serializePlace(ctx, created, true), 201);
+		return c.json(serializePlace(ctx, created), 201);
 	})
-	.get('/:id', validate('param', idParam), async (c) =>
-		c.json(
-			serializePlace(c.get('ctx'), await placeOr404(c.get('ctx'), c.req.valid('param').id), true),
-		),
-	)
-	.get(
-		'/:id/history',
-		validate('param', idParam),
-		validate('query', paginationSchema),
-		async (c) => {
-			const page = await c
-				.get('ctx')
-				.repos.placeEvents.listForPlace(c.req.valid('param').id, c.req.valid('query'));
-			return c.json(page);
-		},
-	)
+	.get('/:id', validate('param', idParam), async (c) => {
+		const ctx = c.get('ctx');
+		const place = await placeOr404(ctx, c.req.valid('param').id);
+		const waitingSuggestions = await ctx.repos.suggestions.countWaiting(place.id);
+		return c.json({ ...serializePlace(ctx, place), waitingSuggestions });
+	})
 	.patch('/:id', validate('param', idParam), validate('json', placePatchSchema), async (c) => {
 		const ctx = c.get('ctx');
 		const actor = { userId: c.get('principal').userId };
 		const place = await patchPlace(ctx, c.req.valid('param').id, c.req.valid('json'), actor);
-		return c.json(serializePlace(ctx, place, true));
+		return c.json(serializePlace(ctx, place));
 	})
 	.post(
 		'/:id/status',
@@ -117,5 +105,5 @@ export const placesStaff = new Hono<AuthedEnv>()
 			c.req.valid('json').intoPlaceId,
 			actor,
 		);
-		return c.json(serializePlace(ctx, merged, true));
+		return c.json(serializePlace(ctx, merged));
 	});

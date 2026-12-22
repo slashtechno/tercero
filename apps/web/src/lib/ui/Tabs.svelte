@@ -14,14 +14,14 @@ let {
 </script>
 
 <Tabs.Root bind:value={active}>
-	<ScrollRow fade="from-surface-muted" class="mb-4 overflow-hidden rounded-full bg-surface-muted">
-	<Tabs.List class="flex gap-1 p-1">
+	<ScrollRow class="mb-4 border-b border-line">
+	<Tabs.List class="flex gap-5">
 		{#each tabs as t (t.key)}
 			<Tabs.Trigger
 				value={t.key}
-				class="min-h-11 flex-1 shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-sm text-ink-muted transition data-[state=active]:bg-surface data-[state=active]:font-medium data-[state=active]:text-ink data-[state=active]:shadow-sm"
+				class="min-h-11 shrink-0 whitespace-nowrap border-b-2 border-transparent text-sm text-ink-muted transition-colors hover:text-ink data-[state=active]:border-ink data-[state=active]:font-medium data-[state=active]:text-ink pointer-fine:min-h-10"
 			>
-				{t.label}{#if t.count !== undefined}<span class="ml-1 text-xs text-ink-muted">{t.count}</span>{/if}
+				{t.label}{#if t.count !== undefined}<span class="ml-1.5 rounded bg-surface-muted px-1.5 py-0.5 text-xs tabular-nums text-ink-muted">{t.count}</span>{/if}
 			</Tabs.Trigger>
 		{/each}
 	</Tabs.List>

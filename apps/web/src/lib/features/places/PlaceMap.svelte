@@ -1,13 +1,13 @@
 <script lang="ts">
-// The community map. Each place is a pin in its category colour; close pins merge into numbered clusters. Tapping a pin
+// The map of one city. Each place is a pin; pins that would overlap merge into a numbered one. Tapping a pin
 // opens a preview card at the bottom (as in Google Maps); tapping empty map, or pressing Escape, closes it. The card
 // links to the place page. The parent can keep `viewport` and `selectedId` across navigation (see the page's snapshot).
-import { type ComponentProps, mount, onMount, unmount, untrack } from 'svelte';
+import { type ComponentProps, mount, onMount, type Snippet, tick, unmount, untrack } from 'svelte';
 import { api, unwrap } from '$lib/api/client.ts';
 import type { Pin } from '$lib/api/types.ts';
 import { createMap, type MapView, type Viewport } from '$lib/map';
 import { currentPosition } from '$lib/platform';
-import { IconButton, PlaceTile, toasts } from '$ui';
+import { Icon, IconButton, PlaceTile, toasts } from '$ui';
 import MapPin from './MapPin.svelte';
 import PlaceCard from './PlaceCard.svelte';
 
@@ -17,8 +17,9 @@ let {
 	communitySlug,
 	center,
 	hrefFor,
-	addHref,
 	overlay,
+	highlightId = null,
+	bar,
 	viewport = $bindable(null),
 	selectedId = $bindable(null),
 }: {
@@ -28,10 +29,12 @@ let {
 	communitySlug: string;
 	center: { lat: number; lng: number };
 	hrefFor: (p: { slug: string }) => string;
-	/** Where the "add a place" button leads. */
-	addHref: string;
 	/** Controls floating over the map (the page's search box). Fitted pins stay clear of them. */
 	overlay?: HTMLElement;
+	/** A pin to mark without opening its card: the list row under the mouse. */
+	highlightId?: string | null;
+	/** Buttons along the bottom edge. They move up when a card opens. */
+	bar?: Snippet;
 	/** Where the map is looking. Set it from outside to move the map; it is not an echo of the map's own moves. */
 	viewport?: Viewport | null;
 	selectedId?: string | null;
@@ -104,7 +107,7 @@ $effect(() => {
 	states.clear();
 	view.setMarkers(
 		pins.map((p) => {
-			const props = $state({ category: p.category, selected: p.id === open });
+			const props = $state({ icon: p.category.icon, selected: p.id === open });
 			const element = document.createElement('div');
 			mounted.push(mount(MapPin, { target: element, props }));
 			states.set(p.id, props);
@@ -115,7 +118,6 @@ $effect(() => {
 				size: 40,
 				onSelect: () => {
 					selectedId = p.id;
-					view?.setCenter({ lat: p.lat, lng: p.lng });
 				},
 			};
 		}),
@@ -127,7 +129,17 @@ $effect(() => {
 });
 
 $effect(() => {
-	for (const [id, props] of states) props.selected = id === selectedId;
+	// Read here, not in the loop: before the first draw `states` is empty, and the effect would depend on nothing.
+	const marked = [selectedId, highlightId];
+	for (const [id, props] of states) props.selected = marked.includes(id);
+});
+// The map stays still when a pin is tapped, unless its card or the search box would cover the pin.
+let bottom = $state<HTMLElement>();
+$effect(() => {
+	const pin = selectedPin;
+	if (!view || !pin) return;
+	const map = view;
+	tick().then(() => map.reveal(pin, { top: coveredTop(), bottom: bottom?.offsetHeight ?? 0 }));
 });
 
 // The preview card shows the pin's name at once, then the full row once it arrives.
@@ -160,24 +172,25 @@ $effect(() => {
 >
 	<!-- Below `lg` the map is full screen and the search controls float over the zoom buttons, so they hide. -->
 	<div bind:this={el} class="absolute inset-0 max-lg:[&_.leaflet-control-zoom]:hidden"></div>
-	{#if view}
-		<div class="absolute right-3 z-[500] flex flex-col gap-3 transition-[bottom] {selectedPin ? 'bottom-32' : 'bottom-6'}">
-			<IconButton class="lg:hidden" icon="plus" label="Add a place" href={addHref} />
-			<IconButton icon="locate" label="Show my location" onclick={showMe} busy={locating} />
-		</div>
-		{#if truncated}<p class="absolute bottom-8 left-3 z-[500] max-w-[60%] rounded-full bg-surface px-3 py-1 text-xs text-ink-muted shadow-md">Too many places to show them all. Search or filter to narrow it down.</p>{/if}
-	{/if}
-	{#if selectedPin}
-		<div class="absolute inset-x-3 bottom-3 z-[500] overflow-hidden rounded-card border border-line bg-surface shadow-lg">
-			{#if preview}
-				<PlaceCard place={preview} href={hrefFor(preview)} />
-			{:else}
-				<a href={hrefFor(selectedPin)} class="flex min-h-16 items-center gap-3 px-4 py-3">
-					<PlaceTile category={selectedPin.category} />
-					<span class="truncate font-semibold">{selectedPin.name}</span>
-				</a>
-			{/if}
-		</div>
-	{/if}
+	{#if truncated}<p class="absolute left-3 top-1/2 z-[500] max-w-[60%] rounded-control bg-surface px-3 py-1 text-xs text-ink-muted shadow-md">Too many places to show them all. Search or filter to see the rest.</p>{/if}
+	<div bind:this={bottom} class="pointer-events-none absolute inset-x-0 bottom-0 z-[500] flex flex-col gap-3 p-3 pb-5 *:pointer-events-auto">
+		{#if view}<IconButton class="self-end" icon="locate" label="Show my location" onclick={showMe} busy={locating} />{/if}
+		{@render bar?.()}
+		{#if selectedPin}
+			<div class="flex items-start overflow-hidden rounded-card border border-line bg-surface shadow-lg">
+				<div class="min-w-0 flex-1">
+					{#if preview}
+						<PlaceCard place={preview} href={hrefFor(preview)} />
+					{:else}
+						<a href={hrefFor(selectedPin)} class="flex min-h-16 items-center gap-3 px-3 py-2.5">
+							<PlaceTile icon={selectedPin.category.icon} />
+							<span class="truncate font-medium">{selectedPin.name}</span>
+						</a>
+					{/if}
+				</div>
+				<button type="button" aria-label="Close" onclick={() => (selectedId = null)} class="grid size-11 shrink-0 place-items-center text-ink-muted hover:text-ink"><Icon name="x" class="size-5" /></button>
+			</div>
+		{/if}
+	</div>
 	{#if failed}<p class="absolute inset-0 flex items-center justify-center p-6 text-center text-sm text-ink-muted">The map could not load. Use the list instead.</p>{/if}
 </div>

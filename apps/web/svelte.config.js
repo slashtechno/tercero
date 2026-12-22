@@ -32,6 +32,8 @@ export default {
 		adapter: adapters[target](),
 		alias: { $features: 'src/lib/features', $ui: 'src/lib/ui' },
 		env: { dir: '../../' }, // one .env at the repo root
+		// An open tab asks this often whether a newer release is live (routes/+layout.svelte then loads it).
+		version: { pollInterval: 5 * 60_000 },
 		// The PWA service worker is for the website; the native app already has its files on the device.
 		serviceWorker: { register: target !== 'capacitor' },
 	},

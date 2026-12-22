@@ -5,12 +5,12 @@ import { goto } from '$app/navigation';
 import PlaceForm from '$features/places/PlaceForm.svelte';
 import { staffApi } from '$features/staff/api.ts';
 import { api, unwrap } from '$lib/api/client.ts';
-import { SignInPrompt, session } from '$lib/auth';
+import { SignInGate, session } from '$lib/auth';
 import { me } from '$lib/auth/me.svelte.ts';
 import { distanceText } from '$lib/format/distance.ts';
 import Seo from '$lib/seo/Seo.svelte';
 import { pageTitle } from '$lib/seo/site.ts';
-import { Field, Loading, PageHeader, Textarea, toasts } from '$ui';
+import { confirmAction, Field, Loading, PageHeader, Textarea, toasts } from '$ui';
 
 const { data } = $props();
 let note = $state('');
@@ -28,9 +28,11 @@ async function isNew(details: PlaceDetails) {
 	).catch(() => []);
 	const [closest] = similar;
 	if (!closest) return true;
-	return confirm(
-		`“${closest.name}” is already listed ${distanceText(closest.distanceKm)} from this pin. Is yours a different place?`,
-	);
+	return confirmAction({
+		title: `Is this ${closest.name}?`,
+		body: `${closest.name} is already on the map, ${distanceText(closest.distanceKm)} from your pin.`,
+		action: 'No, add mine',
+	});
 }
 
 async function submit(details: PlaceDetails) {
@@ -51,21 +53,21 @@ async function submit(details: PlaceDetails) {
 			},
 		}),
 	);
-	toasts.push('success', 'Thanks! A moderator will review your suggestion.');
+	toasts.push('success', "Sent. You'll hear in your inbox when a moderator has checked it.");
 	await goto(`/c/${data.community.slug}`);
 }
 </script>
 
 <Seo title={pageTitle('Suggest a place', data.community.name)} noindex />
 
-<PageHeader title={publishNow ? "Add a place" : "Suggest a place"} subtitle="in {data.community.name}" back="/c/{data.community.slug}" />
+<PageHeader title="Add a place" subtitle={publishNow ? `In ${data.community.name}. It goes public at once.` : `In ${data.community.name}. A moderator checks it before it goes public.`} back="/c/{data.community.slug}" />
 
 {#if session.status === 'loading' || me.loading}
 	<Loading shape="form" />
 {:else if !session.signedIn}
-	<SignInPrompt action="suggest a place" />
+	<SignInGate reason="suggest" />
 {:else}
-	<PlaceForm categories={data.categories} tags={data.tags} defaultCenter={{ lat: data.community.lat, lng: data.community.lng }} timezone={data.community.timezone} submitLabel={publishNow ? "Publish place" : "Submit for review"} onsubmit={submit}>
+	<PlaceForm categories={data.categories} tags={data.tags} defaultCenter={{ lat: data.community.lat, lng: data.community.lng }} timezone={data.community.timezone} submitLabel={publishNow ? "Publish place" : "Send for review"} onsubmit={submit}>
 		{#if !publishNow}<Field label="Note for moderators (optional)"><Textarea bind:value={note} maxlength={500} placeholder="How do you know this place?" /></Field>{/if}
 	</PlaceForm>
 {/if}

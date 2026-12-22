@@ -1,9 +1,7 @@
 <script lang="ts">
 // "Last verified" + the one-tap check-in that refreshes it. Old data is called out, not hidden.
-
-import { page } from '$app/state';
 import { ApiRequestError, api, errorMessage, unwrap } from '$lib/api/client.ts';
-import { session, signInHref } from '$lib/auth';
+import { gated, session } from '$lib/auth';
 import { plural } from '$lib/format/text.ts';
 import { daysSince } from '$lib/format/time.ts';
 import { Busy } from '$lib/forms/busy.svelte.ts';
@@ -22,8 +20,8 @@ let fresh = $state({ verifiedAt, recentCheckIns, done: false });
 const busy = new Busy();
 const stale = $derived(!fresh.verifiedAt || daysSince(fresh.verifiedAt) > STALE_DAYS);
 
-async function confirm() {
-	await busy.run(async () => {
+const confirm = gated('confirm', () =>
+	busy.run(async () => {
 		try {
 			const r = await unwrap(api.me.places[':placeId']['check-ins'].$post({ param: { placeId } }));
 			fresh = { verifiedAt: String(r.verifiedAt), recentCheckIns: r.recentCheckIns, done: true };
@@ -33,8 +31,8 @@ async function confirm() {
 			if (already) fresh.done = true;
 			toasts.push(already ? 'info' : 'error', errorMessage(err, 'Failed'));
 		}
-	});
-}
+	}),
+);
 </script>
 
 <section class="flex flex-wrap items-center justify-between gap-2 rounded-card p-3 text-sm {stale ? 'bg-warn-soft text-warn' : 'bg-surface-muted'}">
@@ -44,10 +42,6 @@ async function confirm() {
 		{#if fresh.recentCheckIns}<span class="text-ink-muted"> · confirmed by {plural(fresh.recentCheckIns, 'person', 'people')} recently</span>{/if}
 	</p>
 	{#if !fresh.done}
-		{#if session.signedIn}
-			<Button size="sm" variant="secondary" loading={busy.now} onclick={confirm}>I was here, still accurate</Button>
-		{:else}
-			<Button size="sm" variant="secondary" href={signInHref(page.url)}>Sign in to confirm</Button>
-		{/if}
+		<Button size="sm" variant="secondary" loading={busy.now} disabled={session.status === 'loading'} class="disabled:opacity-100" onclick={confirm}>I was here, still accurate</Button>
 	{/if}
 </section>

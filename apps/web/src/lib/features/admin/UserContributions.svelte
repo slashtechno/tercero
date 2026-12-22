@@ -1,9 +1,9 @@
 <script lang="ts">
 // Everything one person did, one tab per kind. A tab shows only when it has something in it.
 import { page } from '$app/state';
+import ChangeList from '$features/changes/ChangeList.svelte';
 import PhotoCard from '$features/images/PhotoCard.svelte';
 import EventLine from '$features/places/EventLine.svelte';
-import { eventSummary } from '$features/places/event-summary.ts';
 import PlaceCard from '$features/places/PlaceCard.svelte';
 import { staffApi } from '$features/staff/api.ts';
 import { fromHere } from '$features/staff/back.ts';
@@ -12,14 +12,14 @@ import { api, unwrap } from '$lib/api/client.ts';
 import { Paged } from '$lib/api/paged.svelte.ts';
 import type {
 	AdminUserDetail,
+	PlaceChange,
 	QueueItem,
-	UserChange,
 	UserCheckIn,
 	UserImage,
 	UserPlace,
 } from '$lib/api/types.ts';
 import { urlTab } from '$lib/url/params.svelte.ts';
-import { Button, EmptyState, PagedList, StatusBadge, Tabs, TextLink } from '$ui';
+import { Button, confirmAction, EmptyState, PagedList, StatusBadge, Tabs, TextLink } from '$ui';
 
 let { user }: { user: AdminUserDetail } = $props();
 // The parent recreates this component for another person, so the id never changes here.
@@ -37,15 +37,15 @@ const reviews = new Paged<QueueItem>((cursor) =>
 const places = new Paged<UserPlace>((cursor) => unwrap(of.places.$get(request(cursor))));
 const photos = new Paged<UserImage>((cursor) => unwrap(of.images.$get(request(cursor))));
 const checkIns = new Paged<UserCheckIn>((cursor) => unwrap(of['check-ins'].$get(request(cursor))));
-const changes = new Paged<UserChange>((cursor) => unwrap(of.changes.$get(request(cursor))));
+const changes = new Paged<PlaceChange>((cursor) => unwrap(of.changes.$get(request(cursor))));
 
 const n = $derived(user._count);
 const all = $derived([
 	{ key: 'suggestions', label: 'Suggestions', count: n.suggestions, list: suggestions },
 	{ key: 'places', label: 'Places added', count: n.createdPlaces, list: places },
 	{ key: 'photos', label: 'Photos', count: n.images, list: photos },
-	{ key: 'check-ins', label: 'Check-ins', count: n.checkIns, list: checkIns },
-	{ key: 'reviews', label: 'Reviews', count: n.reviewedSuggestions, list: reviews },
+	{ key: 'check-ins', label: 'Confirmed', count: n.checkIns, list: checkIns },
+	{ key: 'reviews', label: 'Reviewed', count: n.reviewedSuggestions, list: reviews },
 	{ key: 'changes', label: 'Changes made', count: n.placeEvents, list: changes },
 ]);
 const tabs = $derived(all.filter((t) => t.count > 0));
@@ -58,16 +58,22 @@ $effect(() => {
 	list?.reload();
 });
 async function removePhoto(photo: UserImage) {
-	if (!confirm(`Delete this photo of ${photo.place.name}? This cannot be undone.`)) return;
+	const yes = await confirmAction({
+		title: 'Delete photo?',
+		body: `It is removed from ${photo.place.name} for good.`,
+		action: 'Delete',
+		tone: 'danger',
+	});
+	if (!yes) return;
 	await staffApi.deleteImage(photo.id);
 	photos.items = photos.items.filter((p) => p.id !== photo.id);
 }
 </script>
 
-{#snippet suggestionRow(s: QueueItem)}<SuggestionCard suggestion={s} showStatus href="/staff/suggestions/{s.id}?{fromHere(page.url)}" />{/snippet}
+{#snippet suggestionRow(s: QueueItem)}<SuggestionCard suggestion={s} href="/staff/suggestions/{s.id}?{fromHere(page.url)}" />{/snippet}
 
 {#if !active}
-	<EmptyState title="No contributions yet" body="Suggestions, places, photos and check-ins show up here." />
+	<EmptyState title="This person hasn't added anything" />
 {:else}
 	<Tabs {tabs} bind:active={() => active.key, (tab) => (inUrl.active = tab)}>
 		{#if active.key === 'suggestions'}<PagedList list={suggestions} divided row={suggestionRow} />
@@ -86,7 +92,7 @@ async function removePhoto(photo: UserImage) {
 		{:else if active.key === 'check-ins'}
 			<PagedList list={checkIns} divided>{#snippet row(c)}<EventLine place={c.place} what="confirmed" at={c.createdAt} />{/snippet}</PagedList>
 		{:else}
-			<PagedList list={changes} divided>{#snippet row(e)}<EventLine place={e.place} what={eventSummary(e)} at={e.createdAt} />{/snippet}</PagedList>
+			<ChangeList list={changes} />
 		{/if}
 	</Tabs>
 {/if}

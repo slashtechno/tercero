@@ -12,7 +12,7 @@ const block = 'rounded bg-surface-muted';
 	{#if shape === 'list'}
 		{#each { length: rows } as _, i (i)}
 			<div class="flex items-center gap-3 rounded-card border border-line bg-surface p-3">
-				<div class="size-12 shrink-0 rounded-lg bg-surface-muted"></div>
+				<div class="size-10 shrink-0 rounded-control bg-surface-muted"></div>
 				<div class="min-w-0 flex-1 space-y-2">
 					<div class="h-4 w-2/3 {block}"></div>
 					<div class="h-3 w-1/2 {block}"></div>
@@ -23,7 +23,7 @@ const block = 'rounded bg-surface-muted';
 		{#each { length: rows } as _, i (i)}
 			<div class="space-y-2">
 				<div class="h-3 w-24 {block}"></div>
-				<div class="h-11 rounded-xl bg-surface-muted"></div>
+				<div class="h-9 rounded-control bg-surface-muted"></div>
 			</div>
 		{/each}
 	{:else}

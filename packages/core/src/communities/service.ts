@@ -3,13 +3,13 @@ import { DomainError } from '../errors.ts';
 
 export async function communityOr404(ctx: Ctx, id: string) {
 	const community = await ctx.repos.communities.findById(id);
-	if (!community) throw new DomainError('NOT_FOUND', 'Community not found');
+	if (!community) throw new DomainError('NOT_FOUND', 'City not found');
 	return community;
 }
 
 export async function communityBySlugOr404(ctx: Ctx, slug: string) {
 	const community = await ctx.repos.communities.findBySlug(slug);
-	if (!community) throw new DomainError('NOT_FOUND', 'Community not found');
+	if (!community) throw new DomainError('NOT_FOUND', 'City not found');
 	return community;
 }
 

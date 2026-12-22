@@ -25,8 +25,7 @@ export const topics: readonly Topic[] = [
 	{
 		key: 'work',
 		label: 'Wi-Fi and power',
-		hint: 'password, outlets by the wall',
-		membersNote: true,
+		hint: 'Password is coffee123, outlets by the wall',
 		facts: [
 			{ key: 'wifi', label: 'Wi-Fi', quick: 'wifi' },
 			{ key: 'outlets', label: 'Power outlets', quick: 'plug' },

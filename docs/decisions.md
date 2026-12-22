@@ -89,8 +89,7 @@ that page through the records, one outside request per page of 100, and list wha
 then deletes each through the normal single-record delete. No automatic polling, no bulk-delete endpoint.
 
 ## 0016 — Amenity fields depend on each other, and some are for members only <a id="0016"></a>
-Replaced by [0027](#0027). The members-only rule stays: the server removes the Wi-Fi note for signed-out callers, because
-a hidden form field still travels in the JSON.
+Replaced by [0027](#0027), and the members-only rule by [0032](#0032).
 
 ## 0017 — Holiday and special hours are date ranges inside the hours JSON <a id="0017"></a>
 `Place.hours` has an `exceptions` list. Each item has `from`, `to` (local dates), `intervals` (empty = closed), and
@@ -179,3 +178,26 @@ also needed someone to run it. Now code states facts at the moment of review and
 member's record is counted from their suggestions, so it can fall and can be opened. It informs the reviewer and unlocks
 nothing. A decision model that hinted at adverts and vague reports was tried and dropped: a reviewer sees both at a
 glance. The problem worth a model is wrong information, which needs research with sources (see *Later* in the roadmap).
+
+## 0029 — Every change to a place is in one log, whoever made it <a id="0029"></a>
+*All suggestions* left out places that staff added, so it looked complete and was not. Staff changes are not suggestions
+(nobody reviews them), so the list is now called *Changes* and reads the event log ([0010](#0010)), which has both. The
+person who suggested and the person who approved are both named.
+
+## 0030 — A tab opens the same thing every time (replaces part of 0019) <a id="0030"></a>
+The logo, *Explore* and sign-in each opened a different page depending on hidden state, and a stale cookie needed a
+second one to undo it. *Places* now opens the last city, for everyone. The city is switched from its own name, where
+people look for it. *Saved* is a tab because it is the reason to come back. Buttons on the map have words, because an
+icon alone had to be tried to be understood. Filters that would find nothing are not offered, so an empty result is rare.
+
+## 0031 — Neutral surfaces, one accent <a id="0031"></a>
+Category colours, large corners and tinted cards competed with the map and with each other. Colour now means
+something: green for the main action, red and green for removed and added, amber for what needs attention. Categories are told
+apart by pictogram, which also works for people who do not see colour differences. A browser `confirm()` box could not say
+what a button does, so a question now names the action on its button.
+
+## 0032 — Reading needs no account, and one gate asks for one <a id="0032"></a>
+The Wi-Fi note was hidden from signed-out people. A café tells its password to anyone who asks, so hiding it only made the
+app less useful, and it needed special handling in the API, the form and the filters. Notes are now all public.
+Saving on the device without an account was considered and left out: it needs a second store and a merge at sign-in, and
+people lose it with their browser data. A tap on *Save* leads to sign-in and then finishes, which costs one step once.

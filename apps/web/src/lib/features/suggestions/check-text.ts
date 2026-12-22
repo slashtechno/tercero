@@ -10,20 +10,20 @@ export function checkText(c: Check): Line {
 	switch (c.kind) {
 		case 'listed':
 			return {
-				text: `Looks like a place that is already listed, ${distanceText(c.distanceKm)} from this pin.`,
+				text: `Possible duplicate, ${distanceText(c.distanceKm)} away:`,
 				link: { href: `/staff/places/${c.placeId}`, label: c.name },
 			};
 		case 'also_suggested':
 			return {
-				text: 'Another suggestion about the same place is waiting.',
+				text: 'Another waiting suggestion is about the same thing.',
 				link: { href: `/staff/suggestions/${c.suggestionId}`, label: 'Compare' },
 			};
 		case 'no_address':
-			return { text: 'No address. Choose “Edit first” to look it up from the pin.' };
+			return { text: 'No address. “Edit and approve” can look it up from the pin.' };
 		case 'link_in_description':
-			return { text: 'The description contains a link.' };
+			return { text: 'The description has a link in it. Is it an advert?' };
 		case 'changed_since':
-			return { text: `The place was edited ${timeAgo(c.at)}, after this was sent.` };
+			return { text: `Someone changed the same thing ${timeAgo(c.at)}, after this was sent.` };
 		case 'moved_far':
 			return { text: `Moves the pin ${distanceText(c.distanceKm)}. Is it still the same place?` };
 		case 'already_closed':

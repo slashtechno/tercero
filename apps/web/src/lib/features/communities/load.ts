@@ -1,4 +1,5 @@
 import { createApi, unwrap } from '$lib/api/client.ts';
+import type { PlaceSummary } from '$lib/api/types.ts';
 
 /**
  * The public community list, most published places first (then by name, as the API sends it), so the places worth
@@ -9,7 +10,7 @@ export async function loadCommunities(fetch: typeof globalThis.fetch) {
 	return communities.sort((a, b) => b._count.places - a._count.places);
 }
 
-/** Data for the landing page: the communities, plus a few real places from the biggest one. Places are optional. */
+/** Data for the landing page: the communities, plus the best-documented places of the biggest one. Places are optional. */
 export async function loadLanding(fetch: typeof globalThis.fetch) {
 	// The landing page must still render when the API is down, so a failed list becomes an empty one.
 	const communities = await loadCommunities(fetch).catch(() => []);
@@ -19,10 +20,14 @@ export async function loadLanding(fetch: typeof globalThis.fetch) {
 		const page = await unwrap(
 			createApi(fetch).public.communities[':communitySlug'].places.$get({
 				param: { communitySlug: biggest.slug },
-				query: { limit: '4' },
+				query: { limit: '50' },
 			}),
 		);
-		return { communities, featured: { community: biggest, places: page.items } };
+		// The places people know most about say best what the app is for.
+		const known = (p: PlaceSummary) =>
+			Object.keys(p.attributes).length + (p.hours ? 3 : 0) + (p.images.length ? 5 : 0);
+		const places = page.items.toSorted((a, b) => known(b) - known(a)).slice(0, 4);
+		return { communities, featured: { community: biggest, places } };
 	} catch {
 		return { communities, featured: null };
 	}

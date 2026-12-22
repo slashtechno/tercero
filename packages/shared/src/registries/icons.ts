@@ -43,7 +43,9 @@ export const iconNames = [
 	...pictogramNames,
 	// Interface symbols.
 	'filter',
+	'chevron-down',
 	'list',
+	'pencil',
 	'plus',
 	'user',
 	'shield',

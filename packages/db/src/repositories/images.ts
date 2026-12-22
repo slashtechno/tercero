@@ -52,6 +52,9 @@ export function imagesRepo(db: Db) {
 		countPendingByUploader(userId: string) {
 			return db.placeImage.count({ where: { uploadedById: userId, status: 'PENDING' } });
 		},
+		countWaiting() {
+			return db.placeImage.count({ where: { status: 'PENDING' } });
+		},
 		/** Oldest first; `communityId` narrows it (a filter, not a permission). */
 		async listPending(q: { communityId?: string; cursor?: string; limit: number }) {
 			const rows = await db.placeImage.findMany({

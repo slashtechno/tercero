@@ -35,6 +35,10 @@ export interface MapView {
 	/** Called when the person taps empty map (not a marker). */
 	onTap(callback: () => void): void;
 	setCenter(at: LatLng, zoom?: number, animate?: boolean): void;
+	/** Slide the map just enough to show this point, if it is off screen or under controls. `cover` is their height in pixels. */
+	reveal(at: LatLng, cover: { top: number; bottom: number }): void;
+	/** Draw where a pin was, with a line to where it is now, and zoom to show both. */
+	showMove(from: LatLng, to: LatLng): void;
 	/** Show the person's own position ("you are here"), or remove it with null. Looks different from a place marker. */
 	setYou(at: LatLng | null): void;
 	/** Draw a circle of this radius (km) around the pin, or remove it with null. Shows what an area covers. */

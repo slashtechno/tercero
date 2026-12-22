@@ -28,7 +28,7 @@ describe.skipIf(!hasDb)('place services', () => {
 			staff(),
 		);
 		await patchPlace(f.ctx, p.id, { name: 'Oak Library', phone: '555' }, staff());
-		const { items: events } = await f.ctx.repos.placeEvents.listForPlace(p.id, { limit: 30 });
+		const { items: events } = await f.ctx.repos.placeEvents.list({ placeId: p.id, limit: 30 });
 		expect(events.map((e) => e.kind)).toEqual(['UPDATED', 'CREATED']);
 		expect(events[0]?.detail).toEqual({ before: { phone: '' }, after: { phone: '555' } });
 	});
@@ -135,7 +135,7 @@ describe.skipIf(!hasDb)('place services', () => {
 		]);
 		// Staff can list and search every community at once. Open-now is unknown there.
 		const all = await listPlaces(f.ctx, null, q({ q: 'alway din' }), { status: 'ALL' });
-		expect(all.items.map((p) => [p.name, p.openNow])).toEqual([['Always Open Diner', null]]);
+		expect(all.items.map((p) => [p.name, p.opening])).toEqual([['Always Open Diner', null]]);
 	});
 
 	it('bulk review reports per-item results and notifies the submitter', async () => {

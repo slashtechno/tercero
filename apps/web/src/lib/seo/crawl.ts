@@ -5,6 +5,7 @@ import { SitemapStream, streamToPromise } from 'sitemap';
 export const privatePaths = [
 	'/app',
 	'/me',
+	'/saved',
 	'/staff',
 	'/admin',
 	'/sign-in',

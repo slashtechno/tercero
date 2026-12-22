@@ -1,6 +1,6 @@
 <script lang="ts">
 // A round icon-only button, for controls that float over a map or sit beside a search box. Renders a link when given `href`.
-// `label` is required: it is the accessible name and the hover tip. `badge` shows a count (for example active filters).
+// `label` is required: it is the accessible name and the hover tip.
 import Icon from './Icon.svelte';
 
 let {
@@ -8,7 +8,6 @@ let {
 	label,
 	onclick,
 	href,
-	badge = 0,
 	busy = false,
 	class: cls = '',
 }: {
@@ -16,7 +15,6 @@ let {
 	label: string;
 	onclick?: () => void;
 	href?: string;
-	badge?: number;
 	busy?: boolean;
 	class?: string;
 } = $props();
@@ -27,7 +25,6 @@ const base =
 
 {#snippet face()}
 	<Icon name={busy ? 'spinner' : icon} class="size-5 {busy ? 'animate-spin' : ''}" />
-	{#if badge}<span class="absolute -right-1 -top-1 grid min-w-5 place-items-center rounded-full bg-brand px-1 text-xs font-medium text-white">{badge}</span>{/if}
 {/snippet}
 
 {#if href}

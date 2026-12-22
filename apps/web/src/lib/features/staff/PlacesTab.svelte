@@ -35,29 +35,29 @@ const names = (list?: { slug: string; name: string }[]) =>
 const selects = $derived([
 	{
 		key: 'status',
-		any: 'Status',
+		any: 'Any status',
 		options: [
 			{ value: 'PUBLISHED', label: 'Published' },
 			{ value: 'CLOSED', label: 'Closed' },
 			{ value: 'ARCHIVED', label: 'Archived' },
 		],
 	},
-	{ key: 'category', any: 'Category', options: names(taxonomy.value?.categories) },
-	{ key: 'tag', any: 'Tag', options: names(taxonomy.value?.tags) },
+	{ key: 'category', any: 'Any category', options: names(taxonomy.value?.categories) },
+	{ key: 'tag', any: 'Any tag', options: names(taxonomy.value?.tags) },
 ]);
 </script>
 
 <div class="space-y-3">
 	<div class="flex gap-2">
-		<Input type="search" placeholder="Find a place to edit" aria-label="Find a place" bind:value={q} />
-		{#if community}<Button variant="secondary" onclick={() => staffApi.exportCsv(community.id, `${community.slug}-places.csv`)}><Icon name="download" />CSV</Button>{/if}
+		<Input type="search" placeholder="Find a place" aria-label="Find a place" bind:value={q} />
+		{#if community}<Button variant="secondary" onclick={() => staffApi.exportCsv(community.id, `${community.slug}-places.csv`)}><Icon name="download" />Export CSV</Button>{/if}
 	</div>
 	<div class="grid grid-cols-3 gap-2">
 		{#each selects as s (s.key)}
 			<Select bind:value={() => param(s.key) ?? '', (v) => setUrlParam(s.key, v)} options={s.options} placeholder={s.any} aria-label={s.any} />
 		{/each}
 	</div>
-	<PagedList list={places} empty={{ title: 'No matching places' }} errorTitle="Couldn't load places">
+	<PagedList list={places} divided empty={{ title: 'No places match', body: 'Try another name, or clear the filters.' }} errorTitle="Couldn't load places">
 		{#snippet row(p)}<PlaceCard place={p} href="/staff/places/{p.id}?{fromHere(page.url)}" showCommunity={!communityId} />{/snippet}
 	</PagedList>
 </div>

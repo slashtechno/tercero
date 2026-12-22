@@ -5,6 +5,7 @@ import {
 	isOpenAt,
 	isValidTimeZone,
 	localTime,
+	openStatus,
 	parseHours,
 	previousDate,
 	pruneExceptions,
@@ -101,7 +102,7 @@ describe('exception housekeeping', () => {
 	});
 	it('puts exceptions in the review text, so a reviewer sees a holiday closure', () => {
 		expect(formatHours(hours)).toContain('Special: ');
-		expect(formatHours(hours)).toContain('2026-12-24 to 2026-12-25, Closed, Christmas');
+		expect(formatHours(hours)).toContain('Dec 24, 2026 to Dec 25, 2026, Closed, Christmas');
 	});
 });
 
@@ -111,7 +112,7 @@ describe('groupHours', () => {
 		const h = weeklyHoursSchema.parse(
 			Object.fromEntries(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].map((d) => [d, open])),
 		);
-		expect(groupHours(h).map((r) => [r.label, r.text])).toEqual([['Every day', '06:00–22:00']]);
+		expect(groupHours(h).map((r) => [r.label, r.text])).toEqual([['Every day', '6 AM–10 PM']]);
 	});
 	it('merges runs of days and keeps a different day apart', () => {
 		const h = weeklyHoursSchema.parse({
@@ -146,5 +147,29 @@ describe('overlapping exceptions', () => {
 		});
 		// Tuesday 2026-09-29, 12:00 in New York.
 		expect(isOpenAt(hours, new Date('2026-09-29T16:00:00Z'), 'America/New_York')).toBe(true);
+	});
+});
+
+describe('openStatus', () => {
+	const hours = weeklyHoursSchema.parse({
+		mon: [{ open: '08:00', close: '18:00' }],
+		tue: [{ open: '09:30', close: '02:00' }],
+		sat: [{ open: '00:00', close: '00:00' }],
+	});
+	const at = (iso: string) => openStatus(hours, new Date(iso), 'UTC');
+
+	// 2026-06-01 is a Monday.
+	it.each([
+		['2026-06-01T10:00Z', true, 'until 6 PM'],
+		['2026-06-01T07:00Z', false, 'opens 8 AM'],
+		['2026-06-01T19:00Z', false, 'opens 9:30 AM tomorrow'],
+		['2026-06-03T01:00Z', true, 'until 2 AM'],
+		['2026-06-03T12:00Z', false, 'opens 12 AM Sat'],
+		['2026-06-06T12:00Z', true, ''],
+	])('%s', (iso, open, next) => {
+		expect(at(iso)).toEqual({ open, next });
+	});
+	it('is unknown without hours', () => {
+		expect(openStatus(null, new Date(), 'UTC')).toBeNull();
 	});
 });

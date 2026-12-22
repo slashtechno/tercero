@@ -6,4 +6,4 @@ let { tone = 'neutral', children }: { tone?: 'neutral' | 'warn'; children: Snipp
 const tones = { neutral: 'bg-surface-muted', warn: 'bg-warn-soft text-warn' };
 </script>
 
-<div class="rounded-xl p-3 text-sm {tones[tone]}">{@render children()}</div>
+<div class="rounded-control p-3 text-sm {tones[tone]}">{@render children()}</div>

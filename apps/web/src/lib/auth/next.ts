@@ -1,12 +1,12 @@
-/** Where to go after signing in: the `?next=` path if it is same-origin ("/…", not "//…"), else the explore page. */
-export function safeNext(url: URL): string {
-	const next = url.searchParams.get('next');
-	return next?.startsWith('/') && !next.startsWith('//') && !next.startsWith('/\\')
-		? next
-		: '/explore';
-}
+import { home, homePath } from '$features/communities/home.ts';
+import { localPath } from '$lib/url/local-path.ts';
+import type { GateReason } from './gate.svelte.ts';
 
-/** Sign-in link that brings the user back to `url` afterwards. */
-export function signInHref(url: URL): string {
-	return `/sign-in?next=${encodeURIComponent(url.pathname + url.search)}`;
+/** Where to go after signing in: the `?next=` path when it is on this site, else the last city. */
+export const safeNext = (url: URL): string =>
+	localPath(url.searchParams.get('next'), url) ?? homePath(home.get());
+
+/** Sign-in link that says why, and brings the person back to `url` afterwards. */
+export function signInHref(url: URL, reason: GateReason): string {
+	return `/sign-in?for=${reason}&next=${encodeURIComponent(url.pathname + url.search)}`;
 }

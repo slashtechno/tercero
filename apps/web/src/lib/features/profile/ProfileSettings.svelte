@@ -37,7 +37,7 @@ const form = createForm({
 
 	<fieldset class="space-y-3 rounded-card border border-brand/40 bg-brand-soft/40 p-4">
 		<legend class="px-1 text-sm font-medium"><Icon name="users" class="inline size-4" /> Public name <span class="font-normal text-ink-muted">· visible to everyone</span></legend>
-		<Field label="Shown in community activity" error={form.errors.displayName} hint="Tip: a first name and initial, like “Ana R.”">
+		<Field label="Public name" error={form.errors.displayName} hint="Tip: a first name and initial, like “Ana R.”">
 			<Input bind:value={displayName} required maxlength={40} />
 		</Field>
 		<label class="flex items-start gap-3 text-sm">

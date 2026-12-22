@@ -1,7 +1,7 @@
 <script lang="ts">
 import type { HTMLInputAttributes } from 'svelte/elements';
 import { cn } from './cn.ts';
-import { fieldClass } from './fieldClass.ts';
+import { controlHeight, fieldClass } from './fieldClass.ts';
 
 let {
 	value = $bindable(''),
@@ -12,6 +12,6 @@ let {
 
 <input
 	bind:value
-	class={cn('min-h-11', fieldClass, cls)}
+	class={cn(controlHeight, fieldClass, cls)}
 	{...rest}
 />

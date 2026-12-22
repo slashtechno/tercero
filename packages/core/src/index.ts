@@ -10,6 +10,7 @@ export * from './notifications/service.ts';
 export * from './places/check-in.ts';
 export * from './places/details.ts';
 export * from './places/events.ts';
+export * from './places/filter-options.ts';
 export * from './places/list.ts';
 export * from './places/service.ts';
 export * from './suggestions/checks.ts';

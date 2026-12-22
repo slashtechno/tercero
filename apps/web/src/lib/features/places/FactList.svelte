@@ -17,7 +17,7 @@ const rows = $derived(
 </script>
 
 {#if rows.length === 0}
-	<p class="text-sm text-ink-muted">No details yet. Know this place? <TextLink href={suggestHref}>Suggest an update</TextLink>.</p>
+	<p class="text-sm text-ink-muted">Nobody has added details yet. <TextLink href={suggestHref}>Add Wi-Fi, outlets, seating and more</TextLink></p>
 {:else}
 	<dl class="divide-y divide-line border-y border-line text-sm">
 		{#each rows as r (r.topic.key)}

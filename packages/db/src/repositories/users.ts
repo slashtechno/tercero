@@ -12,6 +12,40 @@ type Identity = {
 	avatarUrl?: string;
 };
 
+/**
+ * What each of these people did: how their suggestions were decided, and the last time they contributed anything. Counted
+ * from the contributions themselves, in one query per kind for the whole page.
+ */
+async function activityOf(db: Db, ids: string[]) {
+	const last = { _max: { createdAt: true } } as const;
+	const [suggestions, photos, checkIns, changes] = await Promise.all([
+		db.suggestion.groupBy({
+			by: ['submittedById', 'status'],
+			where: { submittedById: { in: ids } },
+			_count: true,
+			...last,
+		}),
+		db.placeImage.groupBy({ by: ['uploadedById'], where: { uploadedById: { in: ids } }, ...last }),
+		db.checkIn.groupBy({ by: ['userId'], where: { userId: { in: ids } }, ...last }),
+		db.placeEvent.groupBy({ by: ['actorId'], where: { actorId: { in: ids } }, ...last }),
+	]);
+	return (id: string) => {
+		const sent = suggestions.filter((s) => s.submittedById === id);
+		const count = (status: string) => sent.find((s) => s.status === status)?._count ?? 0;
+		const times = [
+			...sent,
+			...photos.filter((p) => p.uploadedById === id),
+			...checkIns.filter((c) => c.userId === id),
+			...changes.filter((c) => c.actorId === id),
+		].map((row) => row._max.createdAt?.getTime() ?? 0);
+		return {
+			record: { approved: count('APPROVED'), rejected: count('REJECTED') },
+			waiting: count('PENDING'),
+			lastContributedAt: times.length ? new Date(Math.max(...times)) : null,
+		};
+	};
+}
+
 export function usersRepo(db: Db) {
 	return {
 		findByIdentity(provider: string, subject: string) {
@@ -175,9 +209,13 @@ export function usersRepo(db: Db) {
 						],
 					}),
 				}),
-				include: { _count: { select: { suggestions: true, images: true, createdPlaces: true } } },
 			});
-			return toDatePage(rows, args.limit);
+			const page = toDatePage(rows, args.limit);
+			const activity = await activityOf(
+				db,
+				page.items.map((u) => u.id),
+			);
+			return { ...page, items: page.items.map((u) => ({ ...u, ...activity(u.id) })) };
 		},
 	};
 }

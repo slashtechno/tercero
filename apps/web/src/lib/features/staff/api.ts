@@ -1,4 +1,4 @@
-import type { PlaceDetails, PlacePatch, PlaceStatus } from '@tercero/shared';
+import type { PlaceDetails, PlaceEventKind, PlacePatch, PlaceStatus } from '@tercero/shared';
 import type { InferRequestType } from 'hono/client';
 import { PUBLIC_API_BASE_URL } from '$env/static/public';
 import { api, unwrap } from '$lib/api/client.ts';
@@ -34,16 +34,17 @@ export const staffApi = {
 		},
 		cursor?: string,
 	) => unwrap(s.places.$get({ query: { ...filter, cursor, limit: '50' } })),
-	events: (communityId: string | undefined, cursor?: string) =>
-		unwrap(s.places.events.$get({ query: { communityId, cursor } })),
+	/** Changes to places: everywhere, in one community, or of one place. */
+	changes: (
+		filter: { communityId?: string; placeId?: string; kind?: PlaceEventKind },
+		cursor?: string,
+	) => unwrap(s.places.events.$get({ query: { ...filter, cursor } })),
 	createPlace: (communityId: string, place: PlaceDetails) =>
 		unwrap(s.places.$post({ json: { communityId, place } })),
 	deleteImage: (id: string) => unwrap(s.images[':id'].$delete({ param: { id } })),
 	reorderImages: (placeId: string, orderedIds: string[]) =>
 		unwrap(s.images.reorder.$post({ json: { placeId, orderedIds } })),
 	place: (id: string) => unwrap(s.places[':id'].$get({ param: { id } })),
-	history: (id: string, cursor?: string) =>
-		unwrap(s.places[':id'].history.$get({ param: { id }, query: { cursor } })),
 	patchPlace: (id: string, json: PlacePatch) =>
 		unwrap(s.places[':id'].$patch({ param: { id }, json })),
 	deletePlace: (id: string) => unwrap(api.admin.places[':id'].$delete({ param: { id } })),

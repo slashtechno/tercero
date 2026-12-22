@@ -17,7 +17,7 @@ bun run db:migrate && bun run db:seed
 bun run dev                      # web on http://localhost:5173, api on :8787
 ```
 
-Open http://localhost:5173 and sign in on the **Me** tab with any name. To try the review side, run
+Open http://localhost:5173 and sign in on the **You** tab with any name. To try the review side, run
 `bun run db:grant-admin <name>` and reload. A **Staff** tab appears. Add a place from a community page. As staff it
 publishes at once; a member's suggestion waits under Staff.
 

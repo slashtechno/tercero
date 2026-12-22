@@ -40,7 +40,7 @@ export const usersAdmin = new Hono<AuthedEnv>()
 			c.req.valid('param').id,
 			c.req.valid('query'),
 		);
-		return c.json(jsonPage(rows, (p) => serializePlace(ctx, p, true)));
+		return c.json(jsonPage(rows, (p) => serializePlace(ctx, p)));
 	})
 	.get('/:id/images', validate('param', idParam), page, async (c) => {
 		const ctx = c.get('ctx');

@@ -19,17 +19,6 @@ export function placeEventsRepo(db: Db) {
 		}) {
 			return db.placeEvent.create({ data });
 		},
-		/** Staff history: newest first, with the suggestion it came from when there is one. */
-		async listForPlace(placeId: string, q: { cursor?: string; limit: number }) {
-			const rows = await db.placeEvent.findMany({
-				...createdAtWindow<Prisma.PlaceEventWhereInput>(q, 'desc', { placeId }),
-				include: {
-					actor: person,
-					suggestion: { select: { id: true, type: true, note: true, submittedBy: person } },
-				},
-			});
-			return toDatePage(rows, q.limit);
-		},
 		/** What an approved suggestion changed on its place, with the values from before. Null for a new place. */
 		changeFrom(suggestionId: string) {
 			return db.placeEvent.findFirst({
@@ -37,19 +26,31 @@ export function placeEventsRepo(db: Db) {
 				select: { detail: true },
 			});
 		},
-		/** The last time a place's details changed. */
-		latestUpdate(placeId: string) {
-			return db.placeEvent.findFirst({
-				where: { placeId, kind: 'UPDATED' },
+		/** Edits to a place's details after `since`, newest first. */
+		updatesSince(placeId: string, since: Date) {
+			return db.placeEvent.findMany({
+				where: { placeId, kind: 'UPDATED', createdAt: { gt: since } },
 				orderBy: { createdAt: 'desc' },
-				select: { createdAt: true },
+				select: { createdAt: true, detail: true },
 			});
 		},
-		/** Staff view of what happened to places, newest first: everywhere, in one community, or by one person. */
-		async list(q: { communityId?: string; actorId?: string; cursor?: string; limit: number }) {
+		/**
+		 * Every change to places, newest first, whoever made it: staff directly, or a member through an approved suggestion
+		 * (then `suggestion` says who sent it, and `actor` who approved it). Each filter narrows the list.
+		 */
+		async list(q: {
+			communityId?: string;
+			placeId?: string;
+			actorId?: string;
+			kind?: PlaceEventKind;
+			cursor?: string;
+			limit: number;
+		}) {
 			const rows = await db.placeEvent.findMany({
 				...createdAtWindow<Prisma.PlaceEventWhereInput>(q, 'desc', {
+					...(q.placeId && { placeId: q.placeId }),
 					...(q.actorId && { actorId: q.actorId }),
+					...(q.kind && { kind: q.kind }),
 					...(q.communityId && { place: { communityId: q.communityId } }),
 				}),
 				select: {
@@ -58,6 +59,7 @@ export function placeEventsRepo(db: Db) {
 					detail: true,
 					createdAt: true,
 					actor: person,
+					suggestion: { select: { id: true, type: true, note: true, submittedBy: person } },
 					place: { select: { id: true, name: true, community: { select: { name: true } } } },
 				},
 			});
@@ -75,6 +77,7 @@ export function placeEventsRepo(db: Db) {
 					kind: true,
 					createdAt: true,
 					place: { select: { name: true, slug: true, category: { select: { icon: true } } } },
+					actor: credit,
 					suggestion: { select: { submittedBy: credit } },
 				},
 			});

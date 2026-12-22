@@ -7,9 +7,9 @@ import Icon from './Icon.svelte';
 let { value = $bindable<IconName>('pin') }: { value?: IconName } = $props();
 </script>
 
-<RadioGroup.Root bind:value aria-label="Icon" orientation="horizontal" class="grid max-h-48 grid-cols-6 gap-1 overflow-y-auto rounded-xl border border-line bg-surface p-2 sm:grid-cols-8">
+<RadioGroup.Root bind:value aria-label="Icon" orientation="horizontal" class="grid max-h-48 grid-cols-6 gap-1 overflow-y-auto rounded-control border border-line bg-surface p-2 sm:grid-cols-8">
 	{#each pictogramNames as name (name)}
-		<RadioGroup.Item value={name} title={name} class="flex aspect-square items-center justify-center rounded-lg {value === name ? 'bg-brand text-white' : 'text-ink-muted hover:bg-surface-muted'}">
+		<RadioGroup.Item value={name} title={name} class="flex aspect-square items-center justify-center rounded-control {value === name ? 'bg-brand text-white' : 'text-ink-muted hover:bg-surface-muted'}">
 			<Icon {name} class="size-5" />
 		</RadioGroup.Item>
 	{/each}

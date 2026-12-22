@@ -1,12 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-	applyFactsPatch,
-	diffFacts,
-	factKeys,
-	factsSchema,
-	hideMemberNotes,
-	parseFacts,
-} from './facts.ts';
+import { applyFactsPatch, diffFacts, factKeys, factsSchema, isFact, parseFacts } from './facts.ts';
 
 describe('facts', () => {
 	it('has a unique key for every fact and topic', () => {
@@ -26,10 +19,7 @@ describe('facts', () => {
 		expect(next).toEqual({ wifi: true, food: 'Until 3', quiet: false });
 		expect(diffFacts(now, next)).toEqual({ meals: null, quiet: false });
 	});
-	it('hides the Wi-Fi note from people who are not signed in', () => {
-		expect(hideMemberNotes({ wifi: true, work: 'secret', food: 'Until 3' })).toEqual({
-			wifi: true,
-			food: 'Until 3',
-		});
+	it('filters on facts, never on a note', () => {
+		expect([isFact('wifi'), isFact('work'), isFact('nosuchfact')]).toEqual([true, false, false]);
 	});
 });

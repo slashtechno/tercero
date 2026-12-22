@@ -9,6 +9,12 @@ import { requireAuth, requireRole } from '../middleware/authz.ts';
 export const staffTier = new Hono<AuthedEnv>()
 	.use(requireAuth)
 	.use(requireRole('MODERATOR'))
+	/** How much waits for review. The app shows it on the Staff tab. */
+	.get('/waiting', async (c) => {
+		const { suggestions, images } = c.get('ctx').repos;
+		const [sent, photos] = await Promise.all([suggestions.countWaiting(), images.countWaiting()]);
+		return c.json({ suggestions: sent, photos });
+	})
 	.route('/places', placesStaff)
 	.route('/suggestions', suggestionsStaff)
 	.route('/images', imagesStaff);

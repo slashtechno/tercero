@@ -1,4 +1,6 @@
+import type { PlacePatch } from '@tercero/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createPlace, patchPlace } from '../places/service.ts';
 import { fixture, hasDb, placeInput } from '../test-db.ts';
 import { suggestionChecks } from './checks.ts';
 import {
@@ -113,6 +115,55 @@ describe.skipIf(!hasDb)('suggestions service', () => {
 		expect(results.map((r) => r.ok)).toEqual([false, true]);
 		expect((await f.ctx.repos.suggestions.findById(again.id))?.status).toBe('PENDING');
 		await withdrawSuggestion(f.ctx, again.id, f.user.id);
+	});
+
+	it('warns only about changes to the same field', async () => {
+		const place = await createPlace(
+			f.ctx,
+			f.community.id,
+			placeInput('Overlap Hall', f.category.slug, { location: { lat: 8, lng: 8 } }),
+			f.staff.id,
+			{ userId: f.staff.id },
+		);
+		const send = (payload: PlacePatch) =>
+			submitSuggestion(
+				f.ctx,
+				{ type: 'UPDATE_PLACE', placeId: place.id, payload, note: '' },
+				f.user.id,
+			);
+		const phone = await send({ phone: '1' });
+		const wifi = await send({ attributes: { wifi: true } });
+		const kinds = async (id: string) => {
+			const s = await f.ctx.repos.suggestions.findById(id);
+			return s && (await suggestionChecks(f.ctx, s)).map((c) => c.kind);
+		};
+		await patchPlace(f.ctx, place.id, { phone: '2' }, { userId: f.staff.id });
+		expect(await kinds(phone.id)).toEqual(['changed_since']);
+		expect(await kinds(wifi.id)).toEqual([]);
+		const wifiToo = await send({ attributes: { wifi: false } });
+		expect(await kinds(wifi.id)).toEqual(['also_suggested']);
+		for (const s of [phone, wifi, wifiToo]) await withdrawSuggestion(f.ctx, s.id, f.user.id);
+	});
+
+	it('leaves a suggestion waiting when applying it fails', async () => {
+		const s = await submitSuggestion(
+			f.ctx,
+			{
+				type: 'NEW_PLACE',
+				communityId: f.community.id,
+				note: '',
+				payload: placeInput('No Such Category', 'gone', { location: { lat: 9, lng: 9 } }),
+			},
+			f.user.id,
+		);
+		await expect(
+			reviewSuggestion(f.ctx, s.id, { decision: 'APPROVED', note: '', reviewedById: f.staff.id }),
+		).rejects.toThrow('Unknown category');
+		expect(await f.ctx.repos.suggestions.findById(s.id)).toMatchObject({
+			status: 'PENDING',
+			reviewedById: null,
+		});
+		await withdrawSuggestion(f.ctx, s.id, f.user.id);
 	});
 
 	it('withdraw only works while pending', async () => {

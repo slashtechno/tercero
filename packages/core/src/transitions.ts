@@ -12,11 +12,11 @@ export const moves = {
 		CLOSED: ['PUBLISHED', 'ARCHIVED'],
 		ARCHIVED: ['PUBLISHED'],
 	},
-	/** The decision is claimed in one conditional write (PENDING → decision). A failed apply rolls back to PENDING. */
+	/** A decision is final. It is claimed in one conditional write, in one transaction with what it changes. */
 	suggestion: {
 		PENDING: ['APPROVED', 'REJECTED', 'WITHDRAWN'],
-		APPROVED: ['PENDING'],
-		REJECTED: ['PENDING'],
+		APPROVED: [],
+		REJECTED: [],
 		WITHDRAWN: [],
 	},
 	/** A decision on a photo is made once. A published photo can still be taken down. */

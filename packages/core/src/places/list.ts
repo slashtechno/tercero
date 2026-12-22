@@ -3,6 +3,8 @@ import {
 	distanceKm,
 	encodeCursor,
 	isOpenAt,
+	type OpenStatus,
+	openStatus,
 	type PlaceListQuery,
 	type PlacePinsQuery,
 	type PlaceStatus,
@@ -24,7 +26,7 @@ const MAX_NAME_SCANS = 10;
  * - `sort=relevance` (default with `q`) / `sort=distance` (needs `near`): the matching places are ranked in
  *   memory (id, position and hours only) and the cursor is (rank or distance, id). Cost grows with the number of
  *   places matching one request, which is fine for a community catalog; revisit at tens of thousands.
- * - `community` null lists every community (staff only); `openNow` is then unknown.
+ * - `community` null lists every community (staff only); `opening` is then unknown.
  * - `openNow=true` keeps only places whose known hours say they are open (hours are JSON in the community timezone).
  */
 export async function listPlaces(
@@ -43,10 +45,11 @@ export async function listPlaces(
 	const enrich = <T extends { lat: number; lng: number; hours: unknown }>(p: T) => ({
 		...p,
 		distanceKm: near ? distanceKm(near, p) : null,
-		// Hours are in each community's timezone, so a list across communities leaves open-now unknown.
-		openNow: community ? isOpenAt(parseHours(p.hours), now, community.timezone) : null,
+		// Hours are in each community's timezone, so a list across communities leaves this unknown.
+		opening: community ? openStatus(parseHours(p.hours), now, community.timezone) : null,
 	});
-	const keep = (p: { openNow: boolean | null }) => q.openNow !== 'true' || p.openNow === true;
+	const keep = (p: { opening: OpenStatus | null }) =>
+		q.openNow !== 'true' || p.opening?.open === true;
 
 	if (sort === 'name') {
 		const fetchPage = (cursor: string | undefined) =>

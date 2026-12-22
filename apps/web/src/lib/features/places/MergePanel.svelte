@@ -6,7 +6,7 @@ import { staffApi } from '$features/staff/api.ts';
 import { debounced } from '$lib/api/debounce.ts';
 import type { PlaceSummary } from '$lib/api/types.ts';
 import { Busy } from '$lib/forms/busy.svelte.ts';
-import { Button, Input, toasts } from '$ui';
+import { Button, confirmAction, Input, toasts } from '$ui';
 
 let { placeId, communityId, name }: { placeId: string; communityId: string; name: string } =
 	$props();
@@ -32,12 +32,13 @@ $effect(() => {
 });
 
 async function merge(target: PlaceSummary) {
-	if (
-		!confirm(
-			`Merge “${name}” into “${target.name}”? Photos, favorites and history move over; “${name}” is archived and its link redirects.`,
-		)
-	)
-		return;
+	const yes = await confirmAction({
+		title: `Merge ${name} into ${target.name}?`,
+		body: `${target.name} keeps the photos and saves of both. ${name} is archived and its link opens ${target.name}. You can't undo this.`,
+		action: 'Merge',
+		tone: 'danger',
+	});
+	if (!yes) return;
 	await busy.run(async () => {
 		await staffApi.merge(placeId, target.id);
 		toasts.push('success', 'Merged');
@@ -47,10 +48,10 @@ async function merge(target: PlaceSummary) {
 </script>
 
 <div class="space-y-2">
-	<p class="text-sm text-ink-muted">Is this a duplicate? Find the place to keep.</p>
-	<Input type="search" placeholder="Search this community" aria-label="Search places to keep" bind:value={q} />
+	<p class="text-sm text-ink-muted">Is this place listed twice? Find the one to keep.</p>
+	<Input type="search" placeholder="Search this city" aria-label="Search places to keep" bind:value={q} />
 	{#each results as r (r.id)}
-		<div class="flex items-center justify-between rounded-xl border border-line bg-surface px-3 py-2 text-sm">
+		<div class="flex items-center justify-between rounded-control border border-line bg-surface px-3 py-2 text-sm">
 			<span class="truncate">{r.name} <span class="text-ink-muted">· {r.address || r.category.name}</span></span>
 			<Button size="sm" variant="secondary" disabled={busy.now} onclick={() => merge(r)}>Merge into</Button>
 		</div>

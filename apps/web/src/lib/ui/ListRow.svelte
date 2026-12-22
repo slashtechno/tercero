@@ -27,12 +27,12 @@ let {
 
 {#snippet text(value: string | Snippet)}{#if typeof value === 'string'}{value}{:else}{@render value()}{/if}{/snippet}
 
-<svelte:element this={href ? 'a' : 'div'} {href} class={cn('flex min-h-16 min-w-0 items-center gap-3 p-3', href && 'hover:bg-canvas', cls)}>
+<svelte:element this={href ? 'a' : 'div'} {href} class={cn('flex min-h-12 min-w-0 items-center gap-3 px-3 py-2', href && 'hover:bg-surface-muted', cls)}>
 	{@render lead?.()}
 	<span class="min-w-0 flex-1">
-		<span class="block truncate font-medium">{@render text(title)}</span>
+		<span class="block truncate text-sm font-medium">{@render text(title)}</span>
 		<span class="block truncate text-sm text-ink-muted">{@render text(detail)}</span>
 	</span>
 	{@render end?.()}
-	{#if arrow}<Icon name="chevron-right" class="size-5 shrink-0 text-ink-muted" />{/if}
+	{#if arrow}<Icon name="chevron-right" class="size-4 shrink-0 text-ink-muted" />{/if}
 </svelte:element>

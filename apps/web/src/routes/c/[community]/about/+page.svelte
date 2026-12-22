@@ -17,7 +17,7 @@ const c = $derived(data.community);
 <PageHeader title={c.name} subtitle="{plural(c.stats.places, 'place')} · {plural(c.stats.followers, 'follower')}" back="/c/{c.slug}" backLabel="Map" />
 <Card class="mb-6">
 	{#if c.description}<p class="mb-3 text-[15px] leading-relaxed">{c.description}</p>{/if}
-	<p class="text-xs text-ink-muted">Places and details come from community members and may be out of date.</p>
+	<p class="text-xs text-ink-muted">Members add the places and details, so some may be out of date.</p>
 	<div class="mt-4 flex flex-wrap gap-2">
 		<FollowButton communityId={c.id} />
 		{#if hasRole(me.principal, 'MODERATOR')}<Button size="sm" variant="secondary" href="/staff?communityId={c.id}">Review queue</Button>{/if}

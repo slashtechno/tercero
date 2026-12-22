@@ -1,11 +1,21 @@
 <script lang="ts">
-// Admin → Categories and tags. A new one is added at the top; an existing one opens to rename, change its icon or delete.
+// Admin → Categories and tags. An existing one opens to rename, change its icon or delete.
 import { type IconName, slugify } from '@tercero/shared';
 import { loadTaxonomy } from '$features/places/taxonomy.ts';
 import { api, unwrap } from '$lib/api/client.ts';
 import { Loaded } from '$lib/api/loaded.svelte.ts';
 import { plural } from '$lib/format/text.ts';
-import { Button, Icon, IconPicker, Input, List, LoadedView, TextLink, toasts } from '$ui';
+import {
+	Button,
+	confirmAction,
+	Icon,
+	IconPicker,
+	Input,
+	List,
+	LoadedView,
+	TextLink,
+	toasts,
+} from '$ui';
 
 const taxonomy = new Loaded(loadTaxonomy);
 $effect(() => {
@@ -16,6 +26,8 @@ const tags = $derived(taxonomy.value?.tags ?? []);
 let newCategory = $state('');
 let newIcon = $state<IconName>('pin');
 let newTag = $state('');
+/** Which add form is open. The lists are what people come for, so both start closed. */
+let adding = $state<'category' | 'tag' | null>(null);
 /** The one entry that is open for editing. */
 let editing = $state<{ id: string; name: string; icon: IconName } | null>(null);
 
@@ -76,6 +88,7 @@ async function addCategory(e: SubmitEvent) {
 	await saveCategory({ slug, name: newCategory, icon: newIcon, sortOrder });
 	newCategory = '';
 	newIcon = 'pin';
+	adding = null;
 }
 async function addTag(e: SubmitEvent) {
 	e.preventDefault();
@@ -83,9 +96,16 @@ async function addTag(e: SubmitEvent) {
 	if (!slug) return;
 	await saveTag({ slug, name: newTag });
 	newTag = '';
+	adding = null;
 }
 async function remove(kind: 'categories' | 'tags', id: string, name: string) {
-	if (!confirm(`Delete “${name}”? Only possible while no place uses it.`)) return;
+	const yes = await confirmAction({
+		title: `Delete ${name}?`,
+		body: 'No place uses it.',
+		action: 'Delete',
+		tone: 'danger',
+	});
+	if (!yes) return;
 	await unwrap(api.admin.taxonomy[kind][':id'].$delete({ param: { id } }));
 	await taxonomy.reload();
 }
@@ -103,11 +123,11 @@ async function remove(kind: 'categories' | 'tags', id: string, name: string) {
 					<Button size="sm" variant="secondary" disabled={at === categories.length - 1} onclick={() => move(entry.id, 1)}>Move down</Button>
 				</div>
 			{/if}
-			{#if entry._count.places}<p class="text-sm"><TextLink href="/staff?tab=places&{kind === 'categories' ? 'category' : 'tag'}={entry.slug}">See {plural(entry._count.places, 'place')}</TextLink></p>{/if}
+			{#if entry._count.places}<p class="text-sm text-ink-muted">Used by <TextLink href="/staff?tab=places&{kind === 'categories' ? 'category' : 'tag'}={entry.slug}">{plural(entry._count.places, 'place')}</TextLink>, so it can't be deleted.</p>{/if}
 			<div class="flex gap-2">
 				<Button size="sm" type="submit">Save</Button>
 				<Button size="sm" variant="ghost" onclick={() => (editing = null)}>Cancel</Button>
-				<Button size="sm" variant="danger" class="ml-auto" onclick={() => remove(kind, entry.id, entry.name)}>Delete</Button>
+				{#if !entry._count.places}<Button size="sm" variant="danger" class="ml-auto" onclick={() => remove(kind, entry.id, entry.name)}>Delete</Button>{/if}
 			</div>
 		</form>
 	{/if}
@@ -116,16 +136,25 @@ async function remove(kind: 'categories' | 'tags', id: string, name: string) {
 <LoadedView of={taxonomy}>
 {#snippet children()}
 {#snippet item(x: { id: string; name: string; _count: { places: number } }, icon?: string)}
-	<button type="button" aria-expanded={editing?.id === x.id} class="flex min-h-12 w-full items-center gap-2 px-3 text-left text-sm hover:bg-canvas" onclick={() => edit(x)}>{#if icon}<Icon name={icon} />{/if}<span class="flex-1">{x.name} <span class="text-ink-muted">· {plural(x._count.places, 'place')}</span></span><span class="text-ink-muted">Edit</span></button>
+	<button type="button" aria-expanded={editing?.id === x.id} class="flex min-h-11 w-full items-center gap-2 px-3 text-left text-sm hover:bg-surface-muted" onclick={() => edit(x)}>{#if icon}<Icon name={icon} />{/if}<span class="flex-1">{x.name}</span><span class="tabular-nums text-ink-muted">{x._count.places ? plural(x._count.places, 'place') : 'Not used'}</span><Icon name="chevron-down" class="size-4 text-ink-muted" /></button>
+{/snippet}
+
+{#snippet heading(title: string, kind: 'category' | 'tag')}
+	<div class="flex items-center justify-between gap-2">
+		<h2 class="font-medium">{title}</h2>
+		<Button size="sm" variant="secondary" aria-expanded={adding === kind} onclick={() => (adding = adding === kind ? null : kind)}>{#if adding === kind}Cancel{:else}<Icon name="plus" />Add{/if}</Button>
+	</div>
 {/snippet}
 
 <div class="grid items-start gap-6 sm:grid-cols-2">
 	<section class="space-y-3">
-		<h2 class="font-medium">Categories</h2>
-		<form onsubmit={addCategory} class="space-y-2">
-			<div class="flex gap-2"><Input bind:value={newCategory} placeholder="New category" aria-label="New category" required maxlength={60} /><Button type="submit">Add</Button></div>
-			{#if newCategory.trim()}<IconPicker bind:value={newIcon} />{/if}
-		</form>
+		{@render heading('Categories', 'category')}
+		{#if adding === 'category'}
+			<form onsubmit={addCategory} class="space-y-2">
+				<div class="flex gap-2"><Input bind:value={newCategory} placeholder="Name" aria-label="New category" required maxlength={60} /><Button type="submit">Add</Button></div>
+				<IconPicker bind:value={newIcon} />
+			</form>
+		{/if}
 		<List>
 			{#each categories as c (c.id)}
 				<li>
@@ -136,9 +165,9 @@ async function remove(kind: 'categories' | 'tags', id: string, name: string) {
 		</List>
 	</section>
 	<section class="space-y-3">
-		<h2 class="font-medium">Tags</h2>
-		<form onsubmit={addTag} class="flex gap-2"><Input bind:value={newTag} placeholder="New tag" aria-label="New tag" required maxlength={60} /><Button type="submit">Add</Button></form>
-		{#if tags.length === 0}<p class="text-sm text-ink-muted">No tags yet. Members can pick any tag you add here for a place.</p>
+		{@render heading('Tags', 'tag')}
+		{#if adding === 'tag'}<form onsubmit={addTag} class="flex gap-2"><Input bind:value={newTag} placeholder="Name" aria-label="New tag" required maxlength={60} /><Button type="submit">Add</Button></form>{/if}
+		{#if tags.length === 0}<p class="text-sm text-ink-muted">No tags yet. Add one, and people can pick it for a place.</p>
 		{:else}
 			<List>
 				{#each tags as t (t.id)}

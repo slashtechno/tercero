@@ -6,12 +6,12 @@
  * Components reference these via Tailwind utilities (bg-surface, text-ink, …).
  */
 @theme {
-	--color-canvas: #f2f4f1;
+	--color-canvas: #f7f7f5;
 	--color-surface: #ffffff;
-	--color-surface-muted: #e7ece7;
-	--color-ink: #12261f;
-	--color-ink-muted: #55655e;
-	--color-line: #d5dcd6;
+	--color-surface-muted: #eeeeeb;
+	--color-ink: #1a1c1b;
+	--color-ink-muted: #5a605c;
+	--color-line: #dfe0dc;
 	--color-brand: #2f6f5e;
 	--color-brand-strong: #1f4d40;
 	--color-brand-soft: #dcebe5;
@@ -27,10 +27,16 @@
 	--color-warn: #b45309;
 	--color-warn-soft: #fef3c7;
 	--color-danger: #b91c1c;
+	/* Like `brand-ink`: the danger colour for text and icons. */
+	--color-danger-ink: #b91c1c;
 	--color-danger-soft: #fee2e2;
-	--color-forest: #1f4d40;
-	--color-glow: #f2c14e;
-	--radius-card: 0.75rem;
+	/* New text in a change; removed text uses the danger colours. */
+	--color-added-ink: #166534;
+	--color-added-soft: #dcfce7;
+	/* Two radii: `rounded-control` for buttons, fields and tiles, `rounded-card` for boxes. Only avatars, map controls and
+	   dots are round. */
+	--radius-control: 0.375rem;
+	--radius-card: 0.5rem;
 	--font-sans: 'Atkinson Hyperlegible Next Variable', ui-sans-serif, system-ui, sans-serif;
 }
 
@@ -47,12 +53,12 @@
 	}
 }
 :root[data-theme='dark'] {
-	--color-canvas: #0f1714;
-	--color-surface: #17211d;
-	--color-surface-muted: #202c27;
-	--color-ink: #e6eee9;
-	--color-ink-muted: #9db0a7;
-	--color-line: #2c3a34;
+	--color-canvas: #111312;
+	--color-surface: #1a1c1b;
+	--color-surface-muted: #262927;
+	--color-ink: #ececea;
+	--color-ink-muted: #a3a9a5;
+	--color-line: #323634;
 	--color-brand: #2a7a66;
 	--color-brand-strong: #236857;
 	--color-brand-soft: #173329;
@@ -61,7 +67,10 @@
 	--color-warn: #fbbf24;
 	--color-warn-soft: #3a2c0b;
 	--color-danger: #dc2626;
+	--color-danger-ink: #f87171;
 	--color-danger-soft: #3d1717;
+	--color-added-ink: #86efac;
+	--color-added-soft: #14321f;
 	color-scheme: dark;
 }
 
@@ -112,6 +121,8 @@
 
 /* Leaflet stacks its panes at z-index 400+. Without this they paint over the fixed bottom bar. */
 .leaflet-container {
+	/* Shows until the tiles load; Leaflet's own light grey glares in dark mode. */
+	background: var(--color-surface-muted);
 	isolation: isolate;
 }
 
@@ -135,18 +146,6 @@
 	a {
 		@apply underline-offset-2;
 	}
-	/* Buttons give under the finger: a small press-down, so a tap always shows it was received. */
-	button {
-		transition: transform 90ms ease-out;
-	}
-	button:not(:disabled):active {
-		transform: scale(0.96);
-	}
-	@media (prefers-reduced-motion: reduce) {
-		button:not(:disabled):active {
-			transform: none;
-		}
-	}
 	/* Controls are not text: no selection handles or long-press callout on them. Content stays selectable. */
 	button,
 	nav,
@@ -163,6 +162,29 @@
 	&::-webkit-scrollbar {
 		display: none;
 	}
+}
+
+/* The line from where a pin was to where it is now (MapView.showMove). */
+.map-move {
+	stroke: var(--color-ink);
+}
+
+/* Old and new in a change (features/changes). Colour is not the only sign: old text is struck out. */
+@utility diff-del {
+	border-radius: 0.1875rem;
+	background: var(--color-danger-soft);
+	color: var(--color-danger-ink);
+	padding: 0 0.25rem;
+	text-decoration: line-through;
+	box-decoration-break: clone;
+}
+@utility diff-ins {
+	border-radius: 0.1875rem;
+	background: var(--color-added-soft);
+	color: var(--color-added-ink);
+	padding: 0 0.25rem;
+	text-decoration: none;
+	box-decoration-break: clone;
 }
 
 @utility safe-bottom {

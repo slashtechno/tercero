@@ -1,6 +1,13 @@
 import type { Suggestion } from '@tercero/db';
-import { distanceKm, type LatLng, type PlaceDetails, type PlacePatch } from '@tercero/shared';
+import {
+	distanceKm,
+	type LatLng,
+	type PlaceDetails,
+	type PlacePatch,
+	patchKeys,
+} from '@tercero/shared';
 import type { Ctx } from '../context.ts';
+import type { PlaceEventDetail } from '../places/events.ts';
 
 /**
  * Something a reviewer should know before deciding, and could not see in the suggestion itself. Checks never decide:
@@ -67,19 +74,29 @@ async function newPlaceChecks(ctx: Ctx, s: Suggestion): Promise<SuggestionCheck[
 	return checks;
 }
 
+/** True when both changes set the same field or fact. Changes to different things do not get in each other's way. */
+function overlaps(a: PlacePatch, b: PlacePatch) {
+	const keys = new Set(patchKeys(a));
+	return patchKeys(b).some((key) => keys.has(key));
+}
+
 async function updateChecks(ctx: Ctx, s: Suggestion, placeId: string): Promise<SuggestionCheck[]> {
 	const patch = s.payload as PlacePatch;
-	const [place, lastUpdate, waiting] = await Promise.all([
+	const [place, edits, waiting] = await Promise.all([
 		ctx.repos.places.findById(placeId),
-		ctx.repos.placeEvents.latestUpdate(placeId),
+		ctx.repos.placeEvents.updatesSince(placeId, s.createdAt),
 		ctx.repos.suggestions.listOtherPending(s),
 	]);
 	const checks: SuggestionCheck[] = [];
 	const km = place && patch.location ? distanceKm(place, patch.location) : 0;
 	if (km > FAR_KM) checks.push({ kind: 'moved_far', distanceKm: km });
-	if (lastUpdate && lastUpdate.createdAt > s.createdAt)
-		checks.push({ kind: 'changed_since', at: lastUpdate.createdAt });
-	for (const other of waiting) checks.push({ kind: 'also_suggested', suggestionId: other.id });
+	const edit = edits.find((e) =>
+		overlaps(patch, (e.detail as PlaceEventDetail['UPDATED']).after ?? {}),
+	);
+	if (edit) checks.push({ kind: 'changed_since', at: edit.createdAt });
+	for (const other of waiting)
+		if (overlaps(patch, other.payload as PlacePatch))
+			checks.push({ kind: 'also_suggested', suggestionId: other.id });
 	if (hasLink(patch.description)) checks.push({ kind: 'link_in_description' });
 	return checks;
 }

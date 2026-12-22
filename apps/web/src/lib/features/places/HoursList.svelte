@@ -3,20 +3,22 @@ import {
 	formatException,
 	groupHours,
 	localTime,
+	type OpenStatus,
 	upcomingExceptions,
 	type WeeklyHours,
 } from '@tercero/shared';
-import { Badge, Card, Icon, TextLink } from '$ui';
+import { Card, Icon, TextLink } from '$ui';
+import OpeningText from './OpeningText.svelte';
 
 let {
 	hours,
 	timezone,
-	openNow,
+	opening,
 	suggestHref,
 }: {
 	hours: WeeklyHours | null;
 	timezone: string;
-	openNow: boolean | null;
+	opening: OpenStatus | null;
 	suggestHref: string;
 } = $props();
 const today = $derived(localTime(new Date(), timezone).day);
@@ -29,10 +31,10 @@ const exceptions = $derived(
 	<div class="mb-2 flex items-center gap-2">
 		<Icon name="clock" />
 		<span class="font-medium">Hours</span>
-		{#if openNow === true}<Badge tone="brand">Open now</Badge>{:else if openNow === false}<Badge>Closed now</Badge>{/if}
+		{#if opening}<span class="text-ink-muted"><OpeningText {opening} /></span>{/if}
 	</div>
 	{#if !hours}
-		<p class="text-ink-muted">Unknown. Know them? <TextLink href={suggestHref}>Suggest an update</TextLink>.</p>
+		<p class="text-ink-muted">Nobody has added these yet. <TextLink href={suggestHref}>Add hours</TextLink></p>
 	{:else}
 		<dl class="grid grid-cols-[5.5rem_1fr] gap-y-0.5">
 			{#each groupHours(hours) as row (row.label)}

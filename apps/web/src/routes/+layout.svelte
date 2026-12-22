@@ -2,19 +2,27 @@
 import '../app.css';
 import { hasRole } from '@tercero/authz';
 import { onMount, untrack } from 'svelte';
-import { goto, onNavigate } from '$app/navigation';
-import { page } from '$app/state';
-import { home } from '$features/communities/home.ts';
+import { afterNavigate, beforeNavigate, goto, onNavigate } from '$app/navigation';
+import { page, updated } from '$app/state';
+import { home, homePath } from '$features/communities/home.ts';
 import { inbox } from '$features/notifications/inbox.svelte.ts';
 import AppNav from '$features/shell/AppNav.svelte';
+import { waiting } from '$features/staff/waiting.svelte.ts';
 import { isNetworkError } from '$lib/api/client.ts';
 import { AuthProvider, session } from '$lib/auth';
 import { me } from '$lib/auth/me.svelte.ts';
 import { initNativeShell } from '$lib/platform';
 import '$lib/preferences.svelte.ts'; // applies the saved theme on every page
-import { NavProgress, OfflineBanner, Toaster, toasts } from '$ui';
+import { ConfirmDialog, NavProgress, OfflineBanner, Toaster, toasts } from '$ui';
 
 const { children } = $props();
+
+// A tab or installed app that stayed open through a release still runs the old code. Its next page change is a full load,
+// which brings in the new release. Changes on the same page (typing in the search box) never reload it.
+beforeNavigate(({ willUnload, from, to }) => {
+	if (!updated.current || willUnload || !to || to.url.pathname === from?.url.pathname) return;
+	location.href = to.url.href;
+});
 
 // Pages crossfade (the browser's View Transitions API; browsers without it just switch). Changes on the same page,
 // like typing in the search box, do not, and neither does anyone who asked for less motion.
@@ -40,18 +48,23 @@ $effect(() => {
 	const status = session.status;
 	if (status === 'loading') return;
 	untrack(() => {
-		// Signed out (or the sign-in expired): `/` shows the landing page again. A stale cookie may just have
-		// redirected this visit away from it, so go back.
-		if (status === 'signed-out' && home.undoStaleBounce()) goto('/', { replaceState: true });
-		if (status === 'signed-in') home.clearBounce();
 		me.refresh();
 		if (status === 'signed-in') inbox.refreshCount();
 		else inbox.reset();
 	});
 });
+// The dot on the Staff tab, once the role is known.
+const staff = $derived(hasRole(me.principal, 'MODERATOR'));
+$effect(() => {
+	if (staff) waiting.refresh();
+});
 // Cheap substitute for push: re-check the unread count when the app comes back to the foreground.
 const onVisible = () => {
-	if (document.visibilityState === 'visible' && session.signedIn) inbox.refreshCount();
+	if (document.visibilityState !== 'visible') return;
+	if (session.signedIn) inbox.refreshCount();
+	if (staff) waiting.refresh();
+	// Timers sleep in the background, so ask at once. Offline: the next check will do.
+	updated.check().catch(() => {});
 };
 // The one error surface for actions that fail without their own handling.
 const onRejection = (e: PromiseRejectionEvent) => {
@@ -63,28 +76,41 @@ const onRejection = (e: PromiseRejectionEvent) => {
 	toasts.push('error', message);
 };
 
-const community = $derived(page.params.community);
 // The landing page has its own header and footer, and no tab bar.
 const landing = $derived(page.url.pathname === '/' || page.url.pathname === '/welcome');
-// The community map and list sit side by side on a wide screen. Every other page is one narrow column.
+// The map and list sit side by side on a wide screen. Every other page is one narrow column.
 const wide = $derived(page.route.id === '/c/[community]');
+
+/** Where Places leads: the last city, read after each page change because only the browser knows it. */
+let places = $state('/explore');
+afterNavigate(() => {
+	places = homePath(home.get());
+});
+const path = $derived(page.url.pathname);
+const under = (...roots: string[]) => roots.some((r) => path === r || path.startsWith(`${r}/`));
 const tabs = $derived([
+	{ href: places, label: 'Places', icon: 'map', active: under('/c', '/explore') },
+	{ href: '/saved', label: 'Saved', icon: 'heart', active: under('/saved') },
 	{
-		href: community ? `/c/${community}` : '/explore',
-		label: 'Explore',
-		icon: 'map',
+		href: '/me',
+		label: 'You',
+		icon: 'user',
+		badge: inbox.unread,
+		active: under('/me', '/sign-in', '/sign-up'),
 	},
-	{ href: '/me', label: 'Me', icon: 'user', badge: inbox.unread },
-	...(hasRole(me.principal, 'MODERATOR')
-		? [{ href: '/staff', label: 'Staff', icon: 'shield' }]
+	...(staff
+		? // Admin is reached from Staff and has no tab of its own.
+			[
+				{
+					href: '/staff',
+					label: 'Staff',
+					icon: 'shield',
+					badge: waiting.total,
+					active: under('/staff', '/admin'),
+				},
+			]
 		: []),
 ]);
-const isActive = (href: string) =>
-	href === '/explore' || href.startsWith('/c/')
-		? page.url.pathname === '/explore' || page.url.pathname.startsWith('/c/')
-		: page.url.pathname.startsWith(href) ||
-			// Admin is reached from Staff and has no tab of its own.
-			(href === '/staff' && page.url.pathname.startsWith('/admin'));
 </script>
 
 <svelte:document onvisibilitychange={onVisible} />
@@ -97,9 +123,10 @@ const isActive = (href: string) =>
 		{@render children()}
 	{:else}
 	<div class="flex min-h-dvh flex-col">
-		<AppNav {tabs} {isActive} />
+		<AppNav {tabs} />
 		<main class="mx-auto w-full flex-1 px-4 pb-24 pt-4 md:pb-8 {wide ? 'max-w-6xl' : 'max-w-2xl'}">{@render children()}</main>
 	</div>
 	{/if}
+	<ConfirmDialog />
 	<Toaster />
 </AuthProvider>

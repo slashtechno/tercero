@@ -81,6 +81,14 @@ export function applyPlacePatch(current: PlaceDetails, patch: PlacePatch): Place
 	};
 }
 
+/** The names of what a patch sets, one per field and one per fact: `phone`, `attributes.wifi`. */
+export function patchKeys({ attributes, ...fields }: PlacePatch): string[] {
+	return [
+		...Object.keys(fields),
+		...Object.keys(attributes ?? {}).map((fact) => `attributes.${fact}`),
+	];
+}
+
 /** Only what differs between two versions of a place; `{}` when nothing does. The opposite of `applyPlacePatch`. */
 export function diffPlace(before: PlaceDetails, after: PlaceDetails): PlacePatch {
 	const comparable = (v: unknown, key: string) =>
@@ -132,6 +140,15 @@ export const similarPlacesQuerySchema = z.object({
 	name: z.string().trim().min(1).max(120),
 	lat: z.coerce.number().min(-90).max(90),
 	lng: z.coerce.number().min(-180).max(180),
+});
+
+export const placeEventKinds = ['CREATED', 'UPDATED', 'STATUS_CHANGED', 'MERGED'] as const;
+export type PlaceEventKind = (typeof placeEventKinds)[number];
+/** The log of changes to places. Every filter is optional. */
+export const placeEventQuerySchema = paginationSchema.extend({
+	communityId: idSchema.optional(),
+	placeId: idSchema.optional(),
+	kind: z.enum(placeEventKinds).optional(),
 });
 
 export const placeIdParam = z.object({ placeId: idSchema });

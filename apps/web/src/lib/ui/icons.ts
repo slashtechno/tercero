@@ -15,6 +15,7 @@ import Bus from '@lucide/svelte/icons/bus';
 import Camera from '@lucide/svelte/icons/camera';
 import Car from '@lucide/svelte/icons/car';
 import Check from '@lucide/svelte/icons/check';
+import ChevronDown from '@lucide/svelte/icons/chevron-down';
 import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 import ChevronRight from '@lucide/svelte/icons/chevron-right';
 import CircleCheck from '@lucide/svelte/icons/circle-check';
@@ -40,6 +41,7 @@ import MapPin from '@lucide/svelte/icons/map-pin';
 import Mountain from '@lucide/svelte/icons/mountain';
 import Music from '@lucide/svelte/icons/music';
 import Navigation from '@lucide/svelte/icons/navigation';
+import Pencil from '@lucide/svelte/icons/pencil';
 import Plug from '@lucide/svelte/icons/plug';
 import Plus from '@lucide/svelte/icons/plus';
 import Settings from '@lucide/svelte/icons/settings';
@@ -83,6 +85,7 @@ export const icons: Record<IconName, Component<{ class?: string }>> = {
 	heart: Heart,
 	map: MapIcon,
 	list: List,
+	pencil: Pencil,
 	plus: Plus,
 	user: User,
 	shield: Shield,
@@ -103,6 +106,7 @@ export const icons: Record<IconName, Component<{ class?: string }>> = {
 	activity: Activity,
 	'wifi-off': WifiOff,
 	external: ExternalLink,
+	'chevron-down': ChevronDown,
 	'chevron-left': ChevronLeft,
 	'chevron-right': ChevronRight,
 	settings: Settings,

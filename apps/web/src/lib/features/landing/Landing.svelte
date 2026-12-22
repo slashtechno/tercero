@@ -1,12 +1,14 @@
 <script lang="ts">
+// The first page for a new visitor. Its one job is choosing a city, so the cities are the buttons.
 import { brand } from '@tercero/shared';
-import CommunityRow from '$features/communities/CommunityRow.svelte';
+import NearMeButton from '$features/communities/NearMeButton.svelte';
 import PlaceCard from '$features/places/PlaceCard.svelte';
 import BrandLink from '$features/shell/BrandLink.svelte';
 import type { Community, PlaceSummary } from '$lib/api/types.ts';
 import { session } from '$lib/auth';
+import { plural } from '$lib/format/text.ts';
 import Seo from '$lib/seo/Seo.svelte';
-import { Button, Icon, Time } from '$ui';
+import { Button, Icon, List, TextLink, Time } from '$ui';
 
 const {
 	communities,
@@ -16,12 +18,10 @@ const {
 	featured: { community: Community; places: PlaceSummary[] } | null;
 } = $props();
 
-/** The landing page shows the biggest communities. The full list, with a search, is on /explore. */
-const SHOWN = 6;
+/** The biggest cities. The full list, with a search, is on /explore. */
+const SHOWN = 5;
 
-/** False while the sign-in provider is still loading. */
-const ready = $derived(session.status !== 'loading');
-/** The newest confirmation among the featured places, shown under the card as proof that people keep them current. */
+/** The newest confirmation among the featured places: proof that people keep them current. */
 const lastConfirmed = $derived(
 	featured?.places
 		.map((p) => p.verifiedAt)
@@ -33,78 +33,47 @@ const lastConfirmed = $derived(
 
 <Seo path="/" />
 
-<div class="min-h-dvh bg-canvas">
-	<section class="bg-forest text-white">
-		<div class="mx-auto max-w-5xl px-5 pb-12 pt-5 sm:pb-24">
-			<header class="flex items-center justify-between">
-				<BrandLink size="size-8" class="flex text-lg" />
-				<!-- Hidden (but still taking space) until we know who is here, so nothing flips or jumps. -->
-				<div class={ready ? '' : 'invisible'}>
-					{#if session.signedIn}
-						<Button href="/explore" variant="secondary" size="sm">Open the app</Button>
-					{:else}
-						<a href="/sign-in" class="rounded-full px-3 py-2 text-sm font-medium text-white/90 hover:bg-white/10">Sign in</a>
-					{/if}
-				</div>
-			</header>
-
-			<div class="mt-8 grid items-center gap-6 sm:mt-20 sm:gap-10 sm:grid-cols-[1.2fr_1fr]">
-				<div>
-					<h1 class="text-3xl font-semibold leading-[1.1] tracking-tight sm:text-6xl sm:leading-[1.05]">
-						Places to spend time, kept up by your neighbours.
-					</h1>
-					<p class="mt-4 max-w-prose text-base text-white/80 sm:mt-5 sm:text-lg">
-						Cafés, libraries and parks where you can stay a while. Neighbours add the places and confirm the hours, <span class="whitespace-nowrap">Wi-Fi</span> and outlets.
-					</p>
-					<a href="/explore" class="mt-6 inline-flex min-h-12 items-center gap-2 rounded-full bg-glow px-6 py-3 font-semibold text-forest hover:brightness-95 sm:mt-8">
-						<Icon name="map" class="size-5" />Find a place
-					</a>
-				</div>
-				{#if featured}
-					<div class="rounded-card bg-surface p-3 text-ink shadow-2xl shadow-black/30">
-						<p class="px-2 pb-2 pt-1 text-sm font-medium text-ink-muted">Places in {featured.community.name}</p>
-						<ul class="divide-y divide-line">
-							{#each featured.places as p (p.id)}
-								<li><PlaceCard place={p} href="/c/{featured.community.slug}/p/{p.slug}" /></li>
-							{/each}
-						</ul>
-						{#if lastConfirmed}<p class="px-2 pb-1 pt-2 text-sm text-ink-muted">Last confirmed <Time at={lastConfirmed} />.</p>{/if}
-					</div>
-				{:else}
-					<svg viewBox="0 0 320 320" class="mx-auto w-48 sm:w-full" aria-hidden="true">
-						<circle cx="160" cy="180" r="130" fill="#f2c14e" opacity="0.16" />
-						<circle cx="160" cy="180" r="84" fill="#f2c14e" opacity="0.18" />
-						<g transform="translate(40 40) scale(0.234)">
-							<path d="M332 792V472a180 180 0 0 1 360 0v320" fill="none" stroke="#fff" stroke-width="84" stroke-linecap="round" stroke-linejoin="round" />
-							<circle cx="512" cy="560" r="62" fill="#f2c14e" />
-							<path d="M252 792h520" stroke="#fff" stroke-width="84" stroke-linecap="round" />
-						</g>
-					</svg>
-				{/if}
-			</div>
+<div class="mx-auto flex min-h-dvh max-w-5xl flex-col px-5">
+	<header class="flex h-16 items-center justify-between">
+		<BrandLink />
+		<!-- Hidden (but still taking space) until we know who is here, so nothing flips or jumps. -->
+		<div class={session.status === 'loading' ? 'invisible' : ''}>
+			{#if session.signedIn}<Button href="/me" variant="ghost" size="sm">You</Button>{:else}<Button href="/sign-in" variant="ghost" size="sm">Sign in</Button>{/if}
 		</div>
-	</section>
+	</header>
 
-	{#if communities.length}
-		<section class="mx-auto max-w-5xl px-5 py-14">
-			<h2 class="text-2xl font-semibold tracking-tight">Communities</h2>
-			<ul class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
-				{#each communities.slice(0, SHOWN) as c (c.id)}
-					<li class="min-w-0"><CommunityRow community={c} variant="card" /></li>
-				{/each}
-			</ul>
-			{#if communities.length > SHOWN}<Button href="/explore" variant="secondary" class="mt-6">See all {communities.length} communities</Button>{/if}
-		</section>
-	{/if}
+	<main class="grid flex-1 content-center items-start gap-10 py-8 md:grid-cols-[1.1fr_1fr] md:gap-16 md:py-16">
+		<div>
+			<h1 class="text-balance text-3xl font-semibold leading-tight tracking-tight sm:text-5xl">Find a place to work, read or meet</h1>
+			<p class="mt-4 max-w-prose text-ink-muted sm:text-lg">Cafés, libraries and parks where you can stay a while, with the hours, Wi-Fi and outlets. The people who go there keep it up to date.</p>
 
-	<section class="bg-surface-muted">
-		<div class="mx-auto max-w-5xl px-5 py-12 sm:flex sm:items-center sm:justify-between sm:gap-8">
-			<div>
-				<h2 class="text-2xl font-semibold tracking-tight">Know a place that belongs here?</h2>
-				<p class="mt-1 text-ink-muted">Add it in a minute. A moderator checks it before it goes on the map.</p>
-			</div>
-			<Button href={session.signedIn ? '/explore' : '/sign-up'} class="mt-5 shrink-0 sm:mt-0 {ready ? '' : 'invisible'}">{session.signedIn ? 'Open the map' : 'Join and add a place'}</Button>
+			{#if communities.length}
+				<h2 class="mb-3 mt-8 font-medium">Choose your city</h2>
+				<ul class="flex flex-wrap gap-2">
+					{#each communities.slice(0, SHOWN) as c, i (c.id)}
+						<li><Button href="/c/{c.slug}" variant={i === 0 ? 'primary' : 'secondary'}>{c.name}{#if c._count.places}<span class="font-normal opacity-75">{plural(c._count.places, 'place')}</span>{/if}</Button></li>
+					{/each}
+					{#if communities.length > SHOWN}<li><Button href="/explore" variant="secondary">All {communities.length} cities<Icon name="chevron-right" /></Button></li>{/if}
+					{#if communities.length > 1}<li><NearMeButton {communities} /></li>{/if}
+				</ul>
+			{/if}
 		</div>
-	</section>
 
+		{#if featured}
+			<section>
+				<div class="mb-2 flex items-baseline justify-between gap-3">
+					<h2 class="font-medium">In {featured.community.name}</h2>
+					<TextLink class="text-sm" href="/c/{featured.community.slug}">See all on the map</TextLink>
+				</div>
+				<List>
+					{#each featured.places as p (p.id)}<li><PlaceCard place={p} href="/c/{featured.community.slug}/p/{p.slug}" /></li>{/each}
+				</List>
+				{#if lastConfirmed}<p class="mt-2 text-sm text-ink-muted">Last confirmed <Time at={lastConfirmed} />.</p>{/if}
+			</section>
+		{/if}
+	</main>
+
+	<footer class="border-t border-line py-5 text-sm text-ink-muted">
+		{#if featured}Know a place that's missing? <TextLink href="/c/{featured.community.slug}/suggest">Add it to {brand.name}</TextLink>. It's free, and a moderator checks each one.{:else}{brand.name} is free to use.{/if}
+	</footer>
 </div>

@@ -1,6 +1,7 @@
 <script lang="ts">
 import { isFact } from '@tercero/shared';
 import { navigating, page } from '$app/state';
+import CitySwitcher from '$features/communities/CitySwitcher.svelte';
 import PlaceCard from '$features/places/PlaceCard.svelte';
 import PlaceFilters from '$features/places/PlaceFilters.svelte';
 import PlaceMap from '$features/places/PlaceMap.svelte';
@@ -13,7 +14,7 @@ import { currentPosition } from '$lib/platform';
 import Seo from '$lib/seo/Seo.svelte';
 import { pageTitle } from '$lib/seo/site.ts';
 import { urlState } from '$lib/url/params.svelte.ts';
-import { Button, EmptyState, Icon, IconButton, List, LoadMore, PageHeader, toasts } from '$ui';
+import { Button, EmptyState, Icon, Input, List, LoadMore, toasts } from '$ui';
 
 const { data } = $props();
 
@@ -73,12 +74,19 @@ async function toggleNearest() {
 	}
 }
 
-// Selected category first-class even when this community has no place in it (a link or an old bookmark).
-const categories = $derived(
-	f.category && !data.communityCategories.some((c) => c.slug === f.category)
-		? [...data.communityCategories, ...data.categories.filter((c) => c.slug === f.category)]
-		: data.communityCategories,
+// An old link can name a category with no places here. Its chip still shows, so it can be turned off.
+const offer = $derived.by(() => {
+	const chosen = data.categories.find((c) => c.slug === f.category);
+	const listed = data.filters.categories.some((c) => c.slug === f.category);
+	if (!chosen || listed) return data.filters;
+	return { ...data.filters, categories: [...data.filters.categories, { ...chosen, count: 0 }] };
+});
+const matching = $derived(data.pins.length || list.items.length);
+const counted = $derived(
+	data.pinsTruncated ? `${data.pins.length}+ places` : plural(matching, 'place'),
 );
+/** The list row under the mouse, so the map can mark its pin. */
+let hovered = $state<string | null>(null);
 // Back from a place page, the map keeps its view and the open preview (SvelteKit stores this with the history entry).
 let controls = $state<HTMLElement>();
 let viewport = $state.raw<Viewport | null>(null);
@@ -92,61 +100,71 @@ export const snapshot = {
 };
 const mapView = $derived(f.view === 'map');
 const filtered = $derived(!!(f.q || f.category || f.has.length || f.openNow || f.near));
+function clear() {
+	Object.assign(f, { q: '', category: '', has: [], openNow: false, near: '' });
+}
+const addHref = $derived(`/c/${data.community.slug}/suggest`);
 const href = (p: { slug: string }) => `/c/${data.community.slug}/p/${p.slug}`;
 </script>
 
-<Seo title={pageTitle(data.community.name)} description={data.community.description || `Cafés, libraries and parks in ${data.community.name}, with hours and amenities.`} path="/c/{data.community.slug}" />
+<Seo title={pageTitle(data.community.name)} description={data.community.description || `Cafés, libraries and parks in ${data.community.name}, with hours, Wi-Fi and outlets.`} path="/c/{data.community.slug}" />
 
-<!-- Phone: the map fills the screen under floating controls, or the list replaces it. From `lg` up both sit side by side and the switch is hidden. -->
-<div class="lg:grid lg:h-[calc(100dvh-7rem)] lg:grid-cols-[28rem_1fr] lg:gap-6">
-	<section class="flex min-h-0 flex-col lg:overflow-y-auto lg:pr-1">
-		<div class={mapView ? 'hidden lg:block' : ''}>
-			<PageHeader title={data.community.name} back={data.hasOtherCommunities ? '/explore' : undefined} backLabel="All communities">
-				{#snippet actions()}
-					<Button size="sm" variant="secondary" href="/c/{data.community.slug}/suggest"><Icon name="plus" />Add a place</Button>
-				{/snippet}
-			</PageHeader>
-		</div>
-
-		<div bind:this={controls} class={mapView ? 'fixed inset-x-0 top-safe z-20 px-4 lg:static lg:z-auto lg:px-0' : ''}>
+<h1 class="sr-only">Places in {data.community.name}</h1>
+<!-- Phone: the map fills the screen under floating controls, or the list replaces it. From `lg` up both sit side by side. -->
+<div class="lg:grid lg:h-[calc(100dvh-7rem)] lg:grid-cols-[26rem_1fr] lg:gap-5">
+	<section class="flex min-h-0 flex-col">
+		<div bind:this={controls} class="space-y-1.5 {mapView ? 'fixed inset-x-0 top-safe z-20 px-4 lg:static lg:z-auto lg:px-0' : ''}">
+			<div class="flex rounded-control border border-line bg-surface {mapView ? 'shadow-md lg:shadow-none' : ''}">
+				<CitySwitcher community={data.community} communities={data.communities} class="max-w-[45%] shrink-0 border-r border-line px-3" />
+				<Input type="search" placeholder="Search places" aria-label="Search places in {data.community.name}" bind:value={f.q} class="min-w-0 flex-1 border-0 bg-transparent focus:ring-inset" />
+			</div>
 			<PlaceFilters
-				categories={categories}
-				bind:q={f.q}
+				{offer}
 				bind:category={f.category}
 				bind:has={f.has}
 				bind:openNow={f.openNow}
 				nearest={!!f.near}
 				{locating}
 				onnearest={toggleNearest}
-			>
-				{#snippet trailing()}
-					<IconButton class="lg:hidden" icon={mapView ? 'list' : 'map'} label={mapView ? 'Show list' : 'Show map'} onclick={() => (f.view = mapView ? 'list' : 'map')} />
-				{/snippet}
-			</PlaceFilters>
+				{matching}
+				fade={mapView ? 'from-transparent lg:from-canvas' : 'from-canvas'}
+			/>
 		</div>
 
-		<div class={mapView ? 'hidden lg:block' : ''}>
-			<p class="mt-4 text-sm text-ink-muted" aria-live="polite">
-				{list.hasMore ? `${list.items.length}+ places` : plural(list.items.length, 'place')}
-			</p>
-
-			<div class="mt-3 transition-opacity {refreshing ? 'opacity-60' : ''}" aria-busy={refreshing}>
+		<div class="{mapView ? 'hidden lg:flex' : 'flex'} min-h-0 flex-1 flex-col">
+			<div class="flex items-center justify-between gap-2 py-2">
+				<p class="text-sm text-ink-muted" aria-live="polite">{matching ? counted : ''}</p>
+				<Button size="sm" variant="secondary" href={addHref}><Icon name="plus" />Add a place</Button>
+			</div>
+			<div class="min-h-0 transition-opacity lg:overflow-y-auto {refreshing ? 'opacity-60' : ''}" aria-busy={refreshing}>
 				{#if list.items.length === 0}
-					<EmptyState title={filtered ? 'No places match' : 'No places yet'} body={filtered ? 'Remove a filter, or add the place you have in mind.' : 'Be the first to add one. A moderator checks it before it appears.'}>
-						<Button href="/c/{data.community.slug}/suggest">Add a place</Button>
+					<EmptyState title={filtered ? 'No places match' : 'No places yet'} body={filtered ? 'Try fewer filters, or add the place you have in mind.' : 'Know one? A moderator checks it before it appears.'}>
+						<div class="flex justify-center gap-2">
+							{#if filtered}<Button variant="secondary" onclick={clear}>Clear filters</Button>{/if}
+							<Button href={addHref}>Add a place</Button>
+						</div>
 					</EmptyState>
 				{:else}
-					<List>{#each list.items as p (p.id)}<li><PlaceCard place={p} href={href(p)} /></li>{/each}</List>
+					<List>{#each list.items as p (p.id)}<li><PlaceCard place={p} href={href(p)} onhover={(on) => (hovered = on ? p.id : null)} /></li>{/each}</List>
 				{/if}
 				<LoadMore hasMore={list.hasMore} busy={list.busy} onclick={() => list.more()} />
-				<p class="mt-6 text-center text-sm">
-					<a class="inline-flex min-h-11 items-center text-ink-muted underline" href="/c/{data.community.slug}/about">About {data.community.name}</a>
-				</p>
 			</div>
 		</div>
 	</section>
 
 	<div class="{mapView ? 'fixed inset-x-0 top-bars bottom-nav z-0' : 'hidden'} lg:static lg:block lg:h-auto">
-		<PlaceMap pins={data.pins} truncated={data.pinsTruncated} communitySlug={data.community.slug} center={{ lat: data.community.lat, lng: data.community.lng }} hrefFor={href} addHref="/c/{data.community.slug}/suggest" overlay={controls} bind:viewport bind:selectedId />
+		<PlaceMap pins={data.pins} truncated={data.pinsTruncated} communitySlug={data.community.slug} center={{ lat: data.community.lat, lng: data.community.lng }} hrefFor={href} overlay={controls} highlightId={hovered} bind:viewport bind:selectedId>
+			{#snippet bar()}
+				<div class="flex justify-between gap-2 lg:hidden">
+					<Button variant="secondary" class="shadow-md" href={addHref}><Icon name="plus" />Add a place</Button>
+					<Button variant="secondary" class="shadow-md" onclick={() => (f.view = 'list')}><Icon name="list" />List{#if matching}{' '}of {matching}{/if}</Button>
+				</div>
+			{/snippet}
+		</PlaceMap>
 	</div>
+	{#if !mapView}
+		<div class="pointer-events-none fixed inset-x-0 bottom-nav z-20 flex justify-center pb-2 lg:hidden">
+			<Button class="pointer-events-auto shadow-lg" onclick={() => (f.view = 'map')}><Icon name="map" />Map</Button>
+		</div>
+	{/if}
 </div>

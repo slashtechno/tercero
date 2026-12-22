@@ -25,11 +25,6 @@ What to build next, and why people would use the app because of it. Not a change
 - **Why:** stale data is why people stop trusting a directory. A prompt gets far more confirmations than a button nobody notices.
 - **Touches:** place page, `lib/platform` location, `packages/core` check-ins.
 
-### Show staff that work is waiting
-- **What:** a dot on the *Staff* tab while suggestions or photos wait. Today a moderator must open the queue to find out.
-- **Why:** members stop contributing when a suggestion sits unread.
-- **Touches:** a small `/staff` count route, `AppNav.svelte` (it already takes a `badge`).
-
 ### Data checks in Admin
 - **What:** *Admin → Maintenance* shows the failing `db:doctor` checks, each with a link to the places or people it is about.
 - **Why:** they need a terminal and the production database URL today, and an admin should need neither.
@@ -57,8 +52,7 @@ What to build next, and why people would use the app because of it. Not a change
 - A short privacy page (strictly necessary cookies only, no analytics).
 - Show errors, not empty lists, when a load fails on Me → Settings and the map (they read as "nothing here"). Lists built on `PagedList` already do.
 - Screen-reader labels: photo descriptions in the gallery and viewer, and a name and announced results for the location map.
-- A Follow button on the community map page (today it is only on the About page, and signed-out visitors see none).
-- Dark theme contrast: separate text colours for links and danger so small text passes 4.5:1 (one brand colour cannot be both a button fill and link text).
+- A Follow button on the community map page (today it is only on the About page).
 - AI research pipeline: check places and new suggestions against public sources (the place's website, OpenStreetMap). Flag facts that are clearly wrong and low-quality content (adverts, vague or made-up details), and send a correction with its sources to the review queue as a suggestion. It never edits or rejects by itself. The same pipeline could draft places for a new community, alongside *Bulk place import*.
 
 ## Not doing

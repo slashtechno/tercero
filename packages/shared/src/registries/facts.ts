@@ -14,8 +14,6 @@ export type Topic = {
 	facts: readonly Fact[];
 	/** An example of a useful note. */
 	hint: string;
-	/** Only signed-in people get the note (the Wi-Fi password). */
-	membersNote?: true;
 };
 
 /**
@@ -67,13 +65,7 @@ export const diffFacts = (before: Facts, after: Facts): FactsPatch =>
 			.map(({ key }) => [key, after[key] ?? null]),
 	);
 
-/** Removes the members-only notes. The API calls this for every caller who is not signed in. */
-export function hideMemberNotes(facts: Facts): Facts {
-	const hidden = topics.filter((t) => t.membersNote).map((t) => t.key);
-	return Object.fromEntries(Object.entries(facts).filter(([key]) => !hidden.includes(key)));
-}
-
-/** Whether lists can be filtered on this key. Only facts: filtering on a note could reveal a hidden one. */
+/** Whether lists can be filtered on this key. Only facts: a note is free text. */
 export const isFact = (key: string) => topics.some((t) => t.facts.some((f) => f.key === key));
 
 /** One value in words: "Yes", "No", the note, or nothing when unknown. */

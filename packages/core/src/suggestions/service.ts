@@ -6,7 +6,7 @@ import {
 	suggestionInputSchema,
 } from '@tercero/shared';
 import { communityOr404 } from '../communities/service.ts';
-import type { Ctx } from '../context.ts';
+import { type Ctx, scopedCtx } from '../context.ts';
 import { DomainError } from '../errors.ts';
 import { assertUnderQuota, withUserLock } from '../guards.ts';
 import { notify } from '../notifications/service.ts';
@@ -143,36 +143,30 @@ export async function reviewSuggestion(ctx: Ctx, suggestionId: string, review: R
 	const s = await suggestionOr404(ctx, suggestionId);
 	assertMove('suggestion', s.status, review.decision);
 	const corrected = await correctedPayload(ctx, s, review);
-	// Claim first (PENDING → decision in one conditional write) so a double click or a concurrent bulk review
-	// cannot apply the same suggestion twice.
-	const claimed = await ctx.repos.suggestions.claimForReview(suggestionId, {
-		status: review.decision,
-		reviewedById: review.reviewedById,
-		reviewNote: review.note,
-	});
-	if (!claimed) {
-		const now = await ctx.repos.suggestions.findById(suggestionId);
-		throw new DomainError('CONFLICT', `Suggestion is already ${now?.status ?? 'reviewed'}`);
-	}
-
-	let placeId = s.placeId;
-	if (review.decision === 'APPROVED') {
-		try {
-			placeId = await applyPayload(
-				ctx,
-				{ ...s, payload: corrected ?? s.payload },
-				{ userId: review.reviewedById, suggestionId: s.id },
-			);
-		} catch (err) {
-			await ctx.repos.suggestions.unclaim(suggestionId);
-			throw err;
-		}
-		if (placeId !== s.placeId || corrected)
-			await ctx.repos.suggestions.recordApplied(suggestionId, {
-				placeId,
+	// One transaction: the decision and what it changes are saved together or not at all.
+	const placeId = await ctx.db.$transaction(async (tx) => {
+		const scoped = scopedCtx(ctx, tx);
+		// Claim first (PENDING → decision in one conditional write) so a double click or a concurrent bulk review
+		// cannot apply the same suggestion twice.
+		const claimed = await scoped.repos.suggestions.claimForReview(suggestionId, {
+			status: review.decision,
+			reviewedById: review.reviewedById,
+			reviewNote: review.note,
+		});
+		if (!claimed) throw new DomainError('CONFLICT', 'Someone already reviewed this suggestion');
+		if (review.decision === 'REJECTED') return s.placeId;
+		const applied = await applyPayload(
+			scoped,
+			{ ...s, payload: corrected ?? s.payload },
+			{ userId: review.reviewedById, suggestionId: s.id },
+		);
+		if (applied !== s.placeId || corrected)
+			await scoped.repos.suggestions.recordApplied(suggestionId, {
+				placeId: applied,
 				appliedPayload: corrected,
 			});
-	}
+		return applied;
+	});
 	await notifySubmitter(ctx, s, review, placeId, corrected !== undefined);
 	return (await ctx.repos.suggestions.findById(suggestionId)) as StoredSuggestion;
 }

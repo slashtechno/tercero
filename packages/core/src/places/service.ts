@@ -91,7 +91,7 @@ export async function createPlace(
 		createdById,
 	);
 	await ctx.repos.places.markVerified(place.id);
-	await recordEvent(ctx, place.id, 'CREATED', {}, actor);
+	await recordEvent(ctx, place.id, 'CREATED', { after: details }, actor);
 	return place;
 }
 
@@ -160,7 +160,7 @@ export async function mergePlaces(ctx: Ctx, sourceId: string, targetId: string, 
 		placeOr404(ctx, targetId),
 	]);
 	if (source.communityId !== target.communityId)
-		throw new DomainError('INVALID', 'Places are in different communities');
+		throw new DomainError('INVALID', 'These places are in different cities');
 	if (source.mergedIntoId) throw new DomainError('CONFLICT', 'Place was already merged');
 	// A merged place cannot be a target: two merged places could point at each other and links would loop.
 	assertNotMerged(target);

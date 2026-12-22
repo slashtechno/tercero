@@ -1,5 +1,5 @@
 import type { PlaceEventKind, Prisma } from '@tercero/db';
-import type { PlaceStatus } from '@tercero/shared';
+import type { PlaceDetails, PlaceStatus } from '@tercero/shared';
 import type { Ctx } from '../context.ts';
 
 /** Who caused a change: the acting user (reviewer or staff) and, if any, the approved suggestion. */
@@ -7,7 +7,8 @@ export type Actor = { userId: string | null; suggestionId?: string };
 
 /** `PlaceEvent.detail` per kind. Old rows may lack fields; readers must tolerate that. */
 export type PlaceEventDetail = {
-	CREATED: Record<string, never>;
+	/** The place as it was first entered. */
+	CREATED: { after: PlaceDetails };
 	/** Changed fields only, in placePatchSchema shape (one fact at a time, null = unknown). */
 	UPDATED: { before: Record<string, unknown>; after: Record<string, unknown> };
 	STATUS_CHANGED: { from: PlaceStatus; to: PlaceStatus };

@@ -1,5 +1,6 @@
 <script lang="ts">
 import { hasRole } from '@tercero/authz';
+import { roleInfo } from '@tercero/shared';
 import { untrack } from 'svelte';
 import { page } from '$app/state';
 import { fullName } from '$features/admin/full-name.ts';
@@ -29,23 +30,24 @@ $effect(() => {
 const facts = $derived(
 	user &&
 		[
+			user.deletedAt ? 'Account deleted' : roleInfo[user.role].label,
 			user.email,
 			`joined ${formatDate(user.createdAt)}`,
 			user._count.suggestions && recordText(user.record),
 			user._count.favorites && `${plural(user._count.favorites, 'place')} saved`,
-			user._count.follows && `follows ${plural(user._count.follows, 'community', 'communities')}`,
+			user._count.follows && `follows ${plural(user._count.follows, 'city', 'cities')}`,
 		].filter(Boolean),
 );
 </script>
 
-<PageHeader title={user ? fullName(user) : 'Person'} subtitle={user ? `Public name: ${user.displayName}${user.publicCredit ? '' : ' (chose not to be credited)'}` : undefined} back="/admin?tab=users" backLabel="Users" />
+<PageHeader title={user ? fullName(user) : 'Person'} subtitle={user ? `Public name: ${user.displayName}${user.publicCredit ? '' : ' (chose not to be credited)'}` : undefined} back="/admin?tab=users" backLabel="People" />
 
-<RequireRole role="ADMIN" action="manage the app" denied={{ title: 'Admins only' }}>
+<RequireRole role="ADMIN" denied={{ title: 'Admins only' }}>
 	<LoadedView of={loaded} errorTitle="Couldn't open this person" shape="detail">
 		{#snippet children(user)}
 		<p class="mb-4 text-sm text-ink-muted">{facts?.join(' · ')}</p>
-		{#key user}<UserAccount {user} onchanged={() => loaded.reload()} />{/key}
-		<div class="mt-6">{#key user.id}<UserContributions {user} />{/key}</div>
+		{#key user.id}<UserContributions {user} />{/key}
+		<div class="mt-8">{#key user}<UserAccount {user} onchanged={() => loaded.reload()} />{/key}</div>
 		{/snippet}
 	</LoadedView>
 </RequireRole>
