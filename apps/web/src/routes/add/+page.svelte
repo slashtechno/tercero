@@ -15,7 +15,7 @@ import { distanceText } from '$lib/format/distance.ts';
 import { listText } from '$lib/format/text.ts';
 import Seo from '$lib/seo/Seo.svelte';
 import { pageTitle } from '$lib/seo/site.ts';
-import { confirmAction, Field, Loading, PageHeader, Textarea, toasts } from '$ui';
+import { confirmAction, Field, Loading, Note, PageHeader, Textarea, TextLink, toasts } from '$ui';
 
 const { data } = $props();
 let note = $state('');
@@ -39,17 +39,38 @@ const pinError = $derived(
 // Moderators and admins publish at once. Everyone else sends a suggestion.
 const publishNow = $derived(hasRole(me.principal, 'MODERATOR'));
 
-/** Asks before adding a place that looks listed already. The check is a courtesy, so it never blocks when it fails. */
-async function isNew(slug: string, details: PlaceDetails) {
-	const { lat, lng } = details.location;
-	const similar = await unwrap(
+type Similar = { id: string; name: string; slug: string; distanceKm: number };
+/** Places near the pin with a similar name. The check is a courtesy, so a failure counts as none. */
+const findSimilar = (slug: string, name: string, { lat, lng }: LatLng): Promise<Similar[]> =>
+	unwrap(
 		api.public.communities[':communitySlug']['similar-places'].$get({
 			param: { communitySlug: slug },
-			query: { name: details.name, lat: String(lat), lng: String(lng) },
+			query: { name, lat: String(lat), lng: String(lng) },
 		}),
 	).catch(() => []);
-	const [closest] = similar;
-	if (!closest) return true;
+
+let name = $state('');
+/** The listed place that this one may be. Looked up while the form is filled in, before more work goes into it. */
+let listed = $state.raw<Similar>();
+$effect(() => {
+	const [slug, text, at] = [city?.slug, name.trim(), pin];
+	listed = undefined;
+	if (!slug || text.length < 2) return;
+	let stale = false;
+	const timer = setTimeout(async () => {
+		const [closest] = await findSimilar(slug, text, at);
+		if (!stale) listed = closest;
+	}, 500);
+	return () => {
+		stale = true;
+		clearTimeout(timer);
+	};
+});
+
+/** Asks before adding a place that looks listed already, unless the form has said so. */
+async function isNew(slug: string, details: PlaceDetails) {
+	const [closest] = await findSimilar(slug, details.name, details.location);
+	if (!closest || closest.id === listed?.id) return true;
 	return confirmAction({
 		title: `Is this ${closest.name}?`,
 		body: `${closest.name} is already on the map, ${distanceText(closest.distanceKm)} from your pin.`,
@@ -89,7 +110,10 @@ async function submit(details: PlaceDetails) {
 {:else if !session.signedIn}
 	<SignInGate reason="suggest" />
 {:else}
-	<PlaceForm categories={data.categories} tags={data.tags} defaultCenter={{ lat: start.lat, lng: start.lng }} timezone={city?.timezone ?? 'UTC'} onpin={(at) => (pin = at)} {pinError} submitLabel={publishNow ? "Publish place" : "Send for review"} onsubmit={submit}>
+	<PlaceForm categories={data.categories} tags={data.tags} defaultCenter={{ lat: start.lat, lng: start.lng }} timezone={city?.timezone ?? 'UTC'} onidentity={(text, at) => { name = text; pin = at; }} {pinError} submitLabel={publishNow ? "Publish place" : "Send for review"} onsubmit={submit}>
+		{#snippet notice()}
+			{#if listed && city}<Note>Already on the map, {distanceText(listed.distanceKm)} from your pin: <TextLink href={placeHref({ ...listed, community: city })}>{listed.name}</TextLink>. If yours is a different place, carry on.</Note>{/if}
+		{/snippet}
 		{#if !publishNow}<Field label="Note for moderators (optional)"><Textarea bind:value={note} maxlength={500} placeholder="How do you know this place?" /></Field>{/if}
 	</PlaceForm>
 {/if}

@@ -7,7 +7,17 @@ const base = optionalPublic('PUBLIC_GEOCODER_URL') ?? 'https://nominatim.openstr
 type Address = Partial<
 	Record<'house_number' | 'road' | 'city' | 'town' | 'village' | 'hamlet' | 'suburb', string>
 >;
-type Row = { display_name: string; lat: string; lon: string; address?: Address };
+type Row = {
+	name?: string;
+	category?: string;
+	display_name: string;
+	lat: string;
+	lon: string;
+	address?: Address;
+};
+
+/** Kinds of match whose name is a street, a house or an area, not a place to visit. */
+const unnamed = ['highway', 'place', 'boundary'];
 
 async function get<T>(path: string, query: Record<string, string>): Promise<T> {
 	const params = new URLSearchParams({ format: 'jsonv2', addressdetails: '1', ...query });
@@ -32,6 +42,7 @@ export const nominatim: Geocoder = {
 		const local = box ? await find({ viewbox: box, bounded: '1' }) : [];
 		const rows = local.length ? local : await find();
 		return rows.map((r) => ({
+			name: unnamed.includes(r.category ?? '') ? '' : (r.name ?? ''),
 			label: r.display_name,
 			address: shortAddress(r.address) ?? '',
 			lat: Number(r.lat),

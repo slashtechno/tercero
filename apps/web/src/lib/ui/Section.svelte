@@ -19,9 +19,9 @@ onMount(() => {
 </script>
 
 <details bind:this={el} class="group">
-	<summary class="flex min-h-12 cursor-pointer list-none items-center justify-between font-semibold">
-		{title}
-		<span class="flex items-center gap-1 text-sm font-normal text-ink-muted">{status}<Icon name="chevron-right" class="size-4 transition-transform group-open:rotate-90" /></span>
+	<summary class="flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 font-semibold">
+		<span class="shrink-0">{title}</span>
+		<span class="flex min-w-0 items-center gap-1 text-sm font-normal text-ink-muted"><span class="truncate">{status}</span><Icon name="chevron-right" class="size-4 shrink-0 transition-transform group-open:rotate-90" /></span>
 	</summary>
 	<div class="pb-3">{@render children()}</div>
 </details>

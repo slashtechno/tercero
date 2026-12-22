@@ -26,7 +26,9 @@ place holds, what readers see, and what else changes when a place changes.
 - **Landing page** (`/` for new visitors, and `/welcome`): what the app is for, one search, and four well-documented places
   of the city with the most published places (`loadLanding`). It is not a setting, so the city can change as data grows. If
   the API is down the page still renders, without the places.
-- **Add a place** (`/add`): the pin decides the city, and with it the time zone of the hours. Outside every city the form says so and does not send.
+- **Add a place** (`/add`): needs only a location, a name and a category. Picking a search result fills in the address and
+  the name. A listed place with a similar name near the pin shows as soon as both are known. Everything else is a row that
+  opens to edit it. Changing a place uses the same form (`PlaceForm`). The pin decides the city, and with it the time zone of the hours. Outside every city the form says so and does not send.
 - **List row:** the category pictogram, the name, when it closes or opens next, up to three facts, and the distance.
 - **Place page:** what is known, one row per topic. It also has a still map with one pin, photos, hours,
   directions, share, favorite, *Suggest a change* and *Report closed*. Hours show grouped ("Mon–Fri 8 AM–6 PM"), with

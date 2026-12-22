@@ -3,6 +3,8 @@
  * To change the service, add a file in `providers/` that exports a `Geocoder`, then change `index.ts`.
  */
 export type GeocodeResult = {
+	/** The name of the business or building. Empty for a street, a plain address or a whole city. */
+	name: string;
 	/** The full text, to tell similar results apart. */
 	label: string;
 	/** Short, as people write it: "14 Witherspoon Street, Princeton". Empty for a match without a street (a whole city). */

@@ -18,8 +18,7 @@ function set(key: string, v: boolean | string | undefined) {
 }
 </script>
 
-<fieldset class="space-y-5">
-	<legend class="font-medium">What is it like?</legend>
+<div class="space-y-5">
 	<p class="text-xs text-ink-muted">Tap what's true. Tap again where it can say no, such as “No Wi-Fi”. If it depends, say how in a note. Leave out what you don't know.</p>
 	{#each topics as t (t.key)}
 		<div class="space-y-2" role="group" aria-label={t.label}>
@@ -34,4 +33,4 @@ function set(key: string, v: boolean | string | undefined) {
 			{/if}
 		</div>
 	{/each}
-</fieldset>
+</div>

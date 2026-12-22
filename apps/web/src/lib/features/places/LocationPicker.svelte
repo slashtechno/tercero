@@ -12,11 +12,14 @@ let {
 	value = $bindable({ lat: 0, lng: 0 }),
 	address = $bindable(),
 	radiusKm,
+	onchoose,
 }: {
 	value: LatLng;
 	/** The street address of the pin. Leave it out when only the point matters. */
 	address?: string;
 	radiusKm?: number;
+	/** Called with the search result that someone picks. */
+	onchoose?: (result: GeocodeResult) => void;
 } = $props();
 let el: HTMLDivElement;
 let view = $state<MapView>();
@@ -86,6 +89,7 @@ function choose(r: GeocodeResult) {
 	if (address !== undefined) address = r.address;
 	editing = false;
 	show();
+	onchoose?.(r);
 }
 
 async function run(kind: 'search' | 'locate', failed: string, work: () => Promise<void>) {

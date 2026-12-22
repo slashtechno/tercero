@@ -31,6 +31,7 @@ test('suggest → correct and approve → published', async ({ browser }) => {
 	await member.goto('/add?city=demo');
 	await member.getByRole('textbox', { name: 'Name' }).fill(placeName);
 	await member.getByLabel('Category').selectOption({ label: 'Café' });
+	await member.getByText('What is it like?').click();
 	await member.getByRole('button', { name: 'Wi-Fi: unknown' }).click();
 	// Weekly hours are rows of days; a day in no row is closed.
 	await member.getByText('Opening hours').click();

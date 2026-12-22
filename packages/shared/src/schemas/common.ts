@@ -1,4 +1,14 @@
 import { z } from 'zod';
+
+// Plain words for the limits that people run into, in every form and API answer. A message on the rule itself wins.
+z.config({
+	customError: (issue) => {
+		if (issue.origin !== 'string') return undefined;
+		if (issue.code === 'too_big') return `Use at most ${issue.maximum} characters`;
+		if (issue.code === 'too_small') return `Use at least ${issue.minimum} characters`;
+	},
+});
+
 import { decodeCursor } from '../cursor.ts';
 
 export const idSchema = z.string().uuid();
