@@ -21,8 +21,8 @@ export const notificationSchema = z.discriminatedUnion('kind', [
 			type: z.enum(suggestionTypes),
 			decision,
 			reviewNote: z.string(),
-			/** A moderator corrected it before approving. Rows from before this existed have no value. */
-			edited: z.boolean().default(false),
+			/** A moderator corrected it before approving. */
+			edited: z.boolean(),
 		}),
 	}),
 	z.object({

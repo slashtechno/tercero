@@ -1,8 +1,8 @@
 import { z } from 'zod';
 import { idSchema } from './common.ts';
 
-export const imageStatuses = ['PENDING', 'APPROVED', 'REJECTED'] as const;
-export type ImageStatus = (typeof imageStatuses)[number];
+/** There is no "rejected": rejecting a photo deletes it. */
+export type ImageStatus = 'PENDING' | 'APPROVED';
 
 /** Enforced on both client (pre-upload) and server. */
 export const imageLimits = {

@@ -211,7 +211,6 @@ model PlaceTag {
 enum ImageStatus {
   PENDING
   APPROVED
-  REJECTED
 }
 
 model PlaceImage {

@@ -19,11 +19,10 @@ export const moves = {
 		REJECTED: [],
 		WITHDRAWN: [],
 	},
-	/** A decision on a photo is made once. A published photo can still be taken down. */
+	/** A photo that is turned down or taken down is deleted, so it has no status for that. */
 	image: {
-		PENDING: ['APPROVED', 'REJECTED'],
-		APPROVED: ['REJECTED'],
-		REJECTED: [],
+		PENDING: ['APPROVED'],
+		APPROVED: [],
 	},
 } as const;
 

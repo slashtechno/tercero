@@ -26,14 +26,6 @@ export const checks: Check[] = [
 			db.placeImage.count({ where: { status: 'PENDING', createdAt: olderThan30Days() } }),
 	},
 	{
-		// Rejecting a photo now deletes it. These are from before that. Their files then show up in Admin → Maintenance.
-		name: 'rejected images (rejecting now deletes them)',
-		count: (db) => db.placeImage.count({ where: { status: 'REJECTED' } }),
-		fix: async (db) => {
-			await db.placeImage.deleteMany({ where: { status: 'REJECTED' } });
-		},
-	},
-	{
 		name: 'favorites of soft-deleted users',
 		count: (db) => db.favorite.count({ where: ofDeletedUser }),
 		fix: async (db) => {

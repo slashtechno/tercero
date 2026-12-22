@@ -107,10 +107,12 @@ export async function moderateImage(
 	moderatorId: string,
 ) {
 	const img = await imageOr404(ctx, imageId);
-	assertMove('image', img.status, status, 'photo');
 	// A rejected photo is deleted, file and record, so nothing keeps serving it. Only approved ones stay.
 	if (status === 'REJECTED') await deleteImage(ctx, imageId);
-	else await ctx.repos.images.approve(imageId, img.placeId);
+	else {
+		assertMove('image', img.status, status, 'photo');
+		await ctx.repos.images.approve(imageId, img.placeId);
+	}
 	if (img.uploadedById && img.uploadedById !== moderatorId) {
 		const place = await ctx.repos.places.findById(img.placeId);
 		if (place)

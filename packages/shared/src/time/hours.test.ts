@@ -77,7 +77,7 @@ describe('hours exceptions', () => {
 	it('keeps normal hours on other dates', () => {
 		expect(isOpenAt(hours, at('2026-10-06T16:00:00Z'), tz)).toBe(true); // next Tue 12:00
 	});
-	it('accepts old data without exceptions and lists only upcoming ones', () => {
+	it('needs no exceptions, and lists only upcoming ones', () => {
 		expect(weeklyHoursSchema.parse({}).exceptions).toEqual([]);
 		expect(upcomingExceptions(hours, '2026-10-01').map((e) => e.from)).toEqual(['2026-12-24']);
 	});
