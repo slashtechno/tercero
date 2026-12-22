@@ -10,15 +10,15 @@ $$;
 
 CREATE FUNCTION pg_temp.to_facts(a JSONB) RETURNS JSONB LANGUAGE sql AS $$
   SELECT jsonb_strip_nulls(jsonb_build_object(
-    'free', a ->> 'price' = 'free',
+    'free', CASE WHEN a ->> 'price' = 'free' THEN true END,
     'purchase', a -> 'purchaseRequired',
-    'priceLow', a ->> 'price' = 'low',
-    'priceModerate', a ->> 'price' = 'moderate',
-    'priceHigh', a ->> 'price' = 'high',
+    'priceLow', CASE WHEN a ->> 'price' = 'low' THEN true END,
+    'priceModerate', CASE WHEN a ->> 'price' = 'moderate' THEN true END,
+    'priceHigh', CASE WHEN a ->> 'price' = 'high' THEN true END,
     'localOwned', a -> 'localOwned',
     'wifi', a -> 'wifi',
     'outlets', a -> 'outlets',
-    'work', left(a ->> 'wifiPassword', 200),
+    'work', left('Wi-Fi password: ' || (a ->> 'wifiPassword'), 200),
     'restroom', a -> 'restroom',
     'restroomSeveral', a ->> 'restroomCount' = 'several',
     'restroomNeutral', a -> 'restroomNeutral',
@@ -53,11 +53,7 @@ CREATE FUNCTION pg_temp.to_facts(a JSONB) RETURNS JSONB LANGUAGE sql AS $$
   ))
 $$;
 
--- A change must say which price levels no longer hold. A place only needs the one it has.
-UPDATE "Place" SET "attributes" = (
-  SELECT coalesce(jsonb_object_agg(key, value), '{}') FROM jsonb_each(pg_temp.to_facts("attributes"))
-  WHERE NOT (key IN ('priceLow', 'priceModerate', 'priceHigh') AND value = 'false')
-);
+UPDATE "Place" SET "attributes" = pg_temp.to_facts("attributes");
 
 UPDATE "Suggestion" SET "payload" = jsonb_set("payload", '{attributes}', pg_temp.to_facts("payload" -> 'attributes'))
 WHERE jsonb_typeof("payload" -> 'attributes') = 'object';

@@ -35,15 +35,15 @@ const names = (list?: { slug: string; name: string }[]) =>
 const selects = $derived([
 	{
 		key: 'status',
-		any: 'Any status',
+		any: 'Status',
 		options: [
 			{ value: 'PUBLISHED', label: 'Published' },
 			{ value: 'CLOSED', label: 'Closed' },
 			{ value: 'ARCHIVED', label: 'Archived' },
 		],
 	},
-	{ key: 'category', any: 'Any category', options: names(taxonomy.value?.categories) },
-	{ key: 'tag', any: 'Any tag', options: names(taxonomy.value?.tags) },
+	{ key: 'category', any: 'Category', options: names(taxonomy.value?.categories) },
+	{ key: 'tag', any: 'Tag', options: names(taxonomy.value?.tags) },
 ]);
 </script>
 

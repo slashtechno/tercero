@@ -28,7 +28,7 @@ async function bulk(decision: 'APPROVED' | 'REJECTED') {
 		toasts.push(
 			failed.length ? 'error' : 'success',
 			failed.length
-				? `${results.length - failed.length} done, ${failed.length} still waiting. ${failed[0]?.error}`
+				? `${results.length - failed.length} done, ${failed.length} still waiting. ${[...new Set(failed.map((r) => r.error))].join(' ')}`
 				: `${results.length} done`,
 		);
 		selected = [];

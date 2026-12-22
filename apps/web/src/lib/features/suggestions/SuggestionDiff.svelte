@@ -40,6 +40,8 @@ const labels: Record<string, string> = {
 	hours: 'Hours',
 };
 const NONE = 'not set';
+/** A fact nobody has answered. Taking an answer back is a real change, so it always shows. */
+const UNKNOWN = 'unknown';
 
 const nameOf = (list: { slug: string; name: string }[], slug: unknown) =>
 	list.find((x) => x.slug === slug)?.name ?? String(slug);
@@ -84,22 +86,22 @@ const rows = $derived.by((): Row[] => {
 	});
 	for (const { key, label } of factKeys) {
 		if (!(key in next)) continue;
-		const before = current ? factText(now[key]) || NONE : undefined;
-		all.push({ key, label, before, after: factText(next[key]) || NONE });
+		const before = current ? factText(now[key]) || UNKNOWN : undefined;
+		all.push({ key, label, before, after: factText(next[key]) || UNKNOWN });
 	}
 	return all.filter((r) => (r.before === undefined ? r.after !== NONE : r.before !== r.after));
 });
 </script>
 
 {#if rows.length === 0}
-	<p class="text-sm text-ink-muted">Nothing here differs from the place as it is now.</p>
+	<p class="text-sm text-ink-muted">No visible changes.</p>
 {:else}
 	<dl class="divide-y divide-line rounded-card border border-line bg-surface text-sm">
 		{#each rows as r (r.key)}
 			<div class="grid grid-cols-3 gap-2 px-3 py-2">
 				<dt class="text-ink-muted">{r.label}</dt>
 				<dd class="col-span-2 min-w-0 break-words">
-					{#if r.before !== undefined}<span class="text-ink-muted {r.before === NONE ? '' : 'line-through'}">{r.before}</span> <Icon name="arrow-right" class="inline size-3.5 text-ink-muted" /> {/if}
+					{#if r.before !== undefined}<span class="text-ink-muted {r.before === NONE || r.before === UNKNOWN ? '' : 'line-through'}">{r.before}</span> <Icon name="arrow-right" class="inline size-3.5 text-ink-muted" /> {/if}
 					<span class="font-medium">{r.after}</span>
 				</dd>
 			</div>

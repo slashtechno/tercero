@@ -2,7 +2,7 @@
 // Where something is: search for it, tap the map, drag the pin, or use the device location. All of them move the pin.
 // With `address`, the picker keeps the address of the pin too, so a place has one location and not two answers to keep
 // in step. With `radiusKm` it draws the area around the pin (a community's center).
-import { type LatLng, parseLatLng } from '@tercero/shared';
+import { distanceKm, type LatLng, parseLatLng } from '@tercero/shared';
 import { onMount } from 'svelte';
 import { addressAt, createMap, type GeocodeResult, type MapView, searchAddress } from '$lib/map';
 import { currentPosition } from '$lib/platform';
@@ -45,23 +45,32 @@ $effect(() => {
 	view?.setCircle(radiusKm ?? null);
 });
 
-/** Counts moves, so an address that arrives after another move is dropped. */
-let moves = 0;
+/** A smaller move only puts the pin on the right door: the address stays. */
+const NUDGE_KM = 0.05;
+/** Counts changes, so an address that arrives after a newer move or an edit is dropped. */
+let changes = 0;
+
+function edit() {
+	changes++;
+	editing = true;
+}
 
 /** Moves the pin and reads the address there. */
 async function pinTo(at: LatLng) {
+	const nudged = distanceKm(value, at) < NUDGE_KM;
 	value = { lat: at.lat, lng: at.lng };
-	const move = ++moves;
-	if (address === undefined) return;
+	if (address === undefined || (address && nudged)) return;
 	editing = false;
-	try {
-		const found = await addressAt(at);
-		if (move === moves) address = found ?? '';
-	} catch {
-		if (move !== moves) return;
-		editing = true;
-		toasts.push('info', 'Could not look up the address. Check that it is still right.');
+	const change = ++changes;
+	const found = await addressAt(at).catch(() => null);
+	if (change !== changes) return;
+	if (found) {
+		address = found;
+		return;
 	}
+	// Nothing found there (a park), or the service is down. Never blank what is known; let the person decide.
+	edit();
+	toasts.push('info', 'No address found at the pin. Check the address, or type one.');
 }
 
 function show() {
@@ -72,7 +81,7 @@ function show() {
 
 /** A search result already knows its address, so there is nothing to look up. */
 function choose(r: GeocodeResult) {
-	moves++;
+	changes++;
 	value = { lat: r.lat, lng: r.lng };
 	if (address !== undefined) address = r.address;
 	editing = false;
@@ -144,7 +153,7 @@ const useMyLocation = () =>
 	{:else}
 		<p class="flex-1 basis-60 text-sm {address ? '' : 'text-ink-muted'}">{address || 'No address yet'}</p>
 		{#if !address}<Button size="sm" variant="ghost" onclick={() => pinTo(value)}>Look up</Button>{/if}
-		<Button size="sm" variant="ghost" onclick={() => (editing = true)}>Edit address</Button>
+		<Button size="sm" variant="ghost" onclick={edit}>Edit address</Button>
 	{/if}
 	<Button size="sm" variant="ghost" loading={busy === 'locate'} disabled={!!busy} onclick={useMyLocation}><Icon name="locate" />Use my location</Button>
 </div>

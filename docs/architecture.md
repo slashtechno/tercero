@@ -33,7 +33,7 @@ flowchart LR
 | `packages/core` | Business rules: what approve, merge, upload and delete do. Called by the API and tools. |
 | `packages/db` | schema.prisma, migrations, seed and the repositories. The only place Prisma is called. |
 | `packages/notify` | Email seam: log and Resend providers. |
-| `packages/shared` | Zod schemas, registries (amenities, categories, roles) and pure helpers such as hours. |
+| `packages/shared` | Zod schemas, registries (facts, categories, roles) and pure helpers such as hours. |
 | `packages/storage` | Photo storage seam: local disk and S3-compatible providers. |
 | `tools/db-doctor` | Consistency report for the database, with safe repairs. |
 | `tools/docs-gen` | Writes the parts of the docs that code declares and checks doc paths. |

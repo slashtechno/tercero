@@ -54,7 +54,8 @@ place holds, what readers see, and what else changes when a place changes.
   and stored suggestions keep working.
 - **Location.** The pin is the location, and the address describes it. In the form, one search (business name, address
   or city) or a tap on the map moves the pin, and the address is looked up from there (`LocationPicker`, `lib/map`).
-  *Edit address* corrects it, for example to add a floor; moving the pin looks it up again. The address is stored, so
+  *Edit address* corrects it, for example to add a floor; moving the pin more than a few steps looks it up again. When nothing is
+  found, the old text stays and opens for editing. The address is stored, so
   pages, search and the CSV need no lookup. `bun run db:doctor` counts published places without one.
 - **Hours** are weekly intervals read in the community's time zone, plus `exceptions` (date ranges that replace the
   weekly hours; empty means closed). `null` means unknown, which "open now" treats as not open. Logic:

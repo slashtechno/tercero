@@ -1,9 +1,13 @@
 <script lang="ts">
 // Editable facts, drawn from the registry.
 import { type Facts, NOTE_MAX, topics } from '@tercero/shared';
+import { SvelteSet } from 'svelte/reactivity';
 import { FactChip, Input } from '$ui';
 
 let { value = $bindable<Facts>({}) }: { value?: Facts } = $props();
+
+/** Topics whose note was typed in: the box stays while someone clears it to start again. */
+const noted = new SvelteSet<string>();
 
 function set(key: string, v: boolean | string | undefined) {
 	const { [key]: _, ...others } = value;
@@ -21,8 +25,8 @@ function set(key: string, v: boolean | string | undefined) {
 				{#each t.facts as f (f.key)}<FactChip label={f.label} value={value[f.key] as boolean | undefined} onchange={(v) => set(f.key, v)} />{/each}
 			</div>
 			<!-- The note appears once there is something to add to, so an empty form stays short. -->
-			{#if value[t.key] || t.facts.some((f) => f.key in value)}
-				<Input value={(value[t.key] as string | undefined) ?? ''} maxlength={NOTE_MAX} aria-label="{t.label}: note" placeholder="Note, for example: {t.hint}" oninput={(e) => set(t.key, e.currentTarget.value)} />
+			{#if noted.has(t.key) || value[t.key] || t.facts.some((f) => f.key in value)}
+				<Input value={(value[t.key] as string | undefined) ?? ''} maxlength={NOTE_MAX} aria-label="{t.label}: note" placeholder="Note, for example: {t.hint}" oninput={(e) => { noted.add(t.key); set(t.key, e.currentTarget.value); }} />
 				{#if t.membersNote}<p class="text-xs text-ink-muted">Only signed-in members see this note.</p>{/if}
 			{/if}
 		</div>

@@ -41,7 +41,7 @@ informs; a person always decides.
 | `UPDATE_PLACE` | patches only the fields the member changed |
 | `REPORT_CLOSED` | sets the place to `CLOSED` |
 
-`PENDING` becomes `APPROVED`, `REJECTED` (the member withdrew it: `WITHDRAWN`). Nothing leaves a final state (the table is `packages/core/src/transitions.ts`). A member
+`PENDING` becomes `APPROVED`, `REJECTED` (the member withdrew it: `WITHDRAWN`). A decision is final, except that it goes back to `PENDING` when applying it fails (the table is `packages/core/src/transitions.ts`). A member
 cannot edit a suggestion after sending it: they withdraw it and send a new one.
 
 ## How it works
