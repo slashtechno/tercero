@@ -11,9 +11,11 @@ flowchart LR
   subgraph clients
     W[SvelteKit web<br/>SSR public pages]
     M[Capacitor app<br/>static SPA build]
+    I[AI app of a moderator]
   end
   W -- Hono RPC (typed fetch) --> A[Hono API<br/>Bun or Node]
   M -- Hono RPC --> A
+  I -- MCP (/staff/mcp) --> A
   A --> C[packages/core<br/>domain services]
   C --> D[(Postgres via Prisma)]
   C --> S[StorageProvider<br/>none / local / S3]
@@ -50,7 +52,7 @@ flowchart LR
 - **The API has four prefixes and no others.** See [roles-and-auth](roles-and-auth.md#how-access-is-enforced).
 
 ## Request flow (API)
-`logger → cors → secureHeaders → bodyLimit → attachContext (ctx + principal) → tier router (requireAuth / requireRole) →
+`logger → cors → secureHeaders → bodyLimit → verifyToken → limits → attachContext (ctx + principal) → tier router (requireAuth / requireRole) →
 validate(zod) → handler → core service → repo`.
 
 Errors: core throws `DomainError`. One map in `apps/api/src/http/errors.ts` turns every error into
@@ -99,7 +101,7 @@ Each term names one thing.
 | place | One third place (café, library, park, trail). Has a category, facts, hours, photos and a status. |
 | fact | One statement about a place that is true, false or unknown (Wi-Fi, street parking). Defined once in `registries/fact-defs.ts`. |
 | registry | A typed list in `packages/shared/src/registries` that other code derives from (facts, categories, roles, notification kinds). |
-| suggestion | A member's proposed change: a new place, an update, or a closed report. Applied only when a moderator approves. |
+| suggestion | A proposed change, from a member, a moderator who wants a second look, or an AI app: a new place, an update, or a closed report. Applied only when a moderator approves. |
 | review | A moderator's decision on a suggestion or a photo. |
 | check | Something a reviewer should know before deciding. See [suggestions-and-review](suggestions-and-review.md#before-you-decide). |
 | check-in | A member's "still accurate" confirmation of a place. Refreshes `verifiedAt`. |

@@ -29,8 +29,8 @@ erDiagram
 ## What happens on delete
 | Delete this | Effect |
 |---|---|
-| a place | Its images, tags, favorites, suggestions, check-ins and history go with it. `core.deletePlace` removes the stored files first. Places merged into it lose their redirect (their `mergedIntoId` becomes null, so old links 404). |
-| a community | Refused (409, with a count) while it has places or suggestions. |
+| a place | Its images, tags, favorites, suggestions, check-ins and history go with it. `core.deletePlace` then removes the stored files. Places merged into it lose their redirect (their `mergedIntoId` becomes null, so old links 404). |
+| a community | Refused (409, with a count) while it has places or waiting suggestions. Suggestions that were decided go with it. |
 | a category | Refused while any place uses it. Re-categorize first. |
 | a user | Not removed. `core.deleteAccount` scrubs the row and deletes follows, favorites, check-ins and notifications. Content they made stays, shown under "Former member". |
 | a suggestion | Place history rows keep their data and lose the link. |
@@ -50,7 +50,7 @@ erDiagram
   code (`isOpenAt`), not in SQL.
 - **Search.** `Place.searchVector` is a generated Postgres column. Prisma cannot declare one, so the migration is
   hand-edited. Do not change it without reading the migration.
-- **`verifiedAt`** is set by approved changes, staff edits and check-ins.
+- **`verifiedAt`** is set by approved new places and changes, staff edits and check-ins.
 - **`RateLimitHit`** has no relations. It holds request counters and is written only by `rateLimitsRepo`. Rows are
   safe to delete.
 

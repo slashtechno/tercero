@@ -4,8 +4,8 @@ From nothing to a live site on the free tier. About an hour, most of it account 
 the build applies migrations and category data. For Docker, see the end. Every setting is in
 [configuration](configuration.md).
 
-The Vercel Services setup (one project, web and API on one domain) has never run on a real deploy. Expect to fix
-something on the first try. If Services fails, [decision 0024](decisions.md#0024) lists the two-project fallback.
+The web app and the API are two Vercel Services in one project, on one domain. Vercel calls Services a beta. If it fails,
+[decision 0024](decisions.md#0024) lists the two-project fallback.
 
 ## 1. Accounts
 | Account | For | Free tier |
@@ -59,8 +59,8 @@ applies migrations and adds the categories to a new database. Preview deploys sk
 
 ## 6. First run
 1. Open the site, then sign up and sign in with the address in `ADMIN_EMAILS`. The **Staff** and **Admin** tabs appear.
-2. *Admin → Communities*: create your first community (name, map centre, radius, time zone).
-3. Add a place from the community page. As admin it publishes at once and appears on the map.
+2. *Admin → Cities*: add your first city (name, map centre, radius, time zone).
+3. *Add a place* on the city page. *Publish place* puts it on the map at once.
 4. With a bucket: upload a photo, then approve it. The image loads from the bucket.
 
 ## 7. Check it works

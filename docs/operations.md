@@ -9,7 +9,7 @@ Backups are optional but worth the ten minutes. Neon keeps only a short restore 
 
 1. Create a **private** bucket for backups. A dump holds emails, so never use the public photo bucket.
 2. In the repository, open *Settings → Secrets and variables → Actions*. Add `DATABASE_URL` and the *Backups* rows
-   of [configuration](configuration.md#backups) as secrets.
+   of [configuration](configuration.md#backups) as secrets. Use the **direct** connection string: `pg_dump` can fail through Neon's pooler.
 3. Open *Actions → backup → Run workflow* once. Check that a file appears in the bucket.
 
 The job deletes dumps older than `KEEP_DAYS` days. Any S3 service works (Garage, R2, Backblaze B2, AWS).
@@ -31,7 +31,7 @@ The app can disagree with the outside world: an account deleted in the Clerk das
 bucket, or a file with no photo record. Run *Admin → Maintenance* now and then, and after editing either dashboard by
 hand. Each check is read-only and lists what it found. Delete the items one at a time. There is no bulk delete.
 
-`bun run db:doctor` reports data problems in the database (aging review queues, communities with no admin, and others).
+`bun run db:doctor` reports data problems in the database (aging review queues, no admin at all, and others).
 `bun run db:doctor --fix` applies the safe repairs. To add a check, edit `tools/db-doctor/src/checks.ts`.
 
 ## Routine

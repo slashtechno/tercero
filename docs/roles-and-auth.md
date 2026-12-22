@@ -15,12 +15,12 @@ permissions.
 - **Signed out:** can browse everything public, and set the theme and distance units under *You* (kept in this browser).
   Saving, confirming, following, adding and uploading lead to one sign-in page that says why. After sign-in the app
   returns to the page you came from, and a save, confirmation or follow is finished for you.
-- **Member:** the **Me** tab: *Saved*, *Contributions*, *Inbox*, *Settings*.
-- **Moderator:** also a **Staff** tab: the review queue (*Suggestions*, *Photos*, *Places*) and the place editor
-  (*Changes*, *Edit*, *Merge a duplicate*).
-- **Admin:** also **Admin** (button on Staff): *Communities*, *Categories and tags*, *Users*, *Maintenance*.
-  A person's page (*Users*, or their name on any staff screen) shows everything they did, one tab per kind: suggestions,
-  places, photos, check-ins, reviews and changes, each linked to where you can act on it. *Manage account* there changes
+- **Member:** a **Saved** tab, and *Contributions*, *Inbox* and *Settings* under **You**.
+- **Moderator:** also a **Staff** tab: *Suggestions*, *Photos*, *Places* and *Changes*. A place there opens
+  to read, with *Edit* and *More* (close, archive, merge).
+- **Admin:** also **Admin** (button on Staff): *Cities*, *Categories and tags*, *People*, *Maintenance*.
+  A person's page (*People*, or their name on any staff screen) shows everything they did, one tab per kind: suggestions,
+  places, photos, check-ins, reviews and changes, each linked to where you can act on it. *Role, name and account* there changes
   the role or the public name, or deletes the account. What someone saved or follows shows only as a count.
 - **Settings:** public name, a switch to hide your name from credits, the email switch, a *Sign-in and security* button
   (only when the provider has an account screen), the *Display* choices (units and theme, saved per device), the
@@ -47,7 +47,7 @@ only choose between providers that are already written, and must match (the buil
 the web build. Another provider is code, not a setting: see *Add or swap a provider* below.
 
 On the first request from a new person the API creates a `User` row, keyed by `(authProvider, authSubject)`. About
-once a day it copies the email and names from the provider. If the provider is slow or down, the request uses the
+once a day it copies the email from the provider. The names are copied only once, because people can change them in Settings. If the provider is slow or down, the request uses the
 stored copy. Web code reaches the provider only through `apps/web/src/lib/auth/providers/`.
 
 ## How access is enforced
@@ -60,7 +60,7 @@ Every route sits under one of four prefixes, and the prefix carries the check (`
 | `/staff` | moderator or admin | review, edit, close, merge, history, CSV export |
 | `/admin` | admin | communities, categories, tags, roles, deletes, maintenance |
 
-Each tier router applies its own gate in `apps/api/src/tiers`: `requireAuth`, plus `requireRole('MODERATOR')` or `requireRole('ADMIN')`. Inside `/me`, handlers check ownership (`assertCanRemovePending`; a withdraw must come from the submitter). No sign-in answers 401. A role that is too low answers 403. `tiers.test.ts` fails if a route is outside the four.
+Each tier router applies its own gate in `apps/api/src/tiers`: `requireAuth`, plus `requireRole('MODERATOR')` or `requireRole('ADMIN')`. Inside `/me`, handlers only touch what belongs to the caller. No sign-in answers 401. A role that is too low answers 403. `tiers.test.ts` fails if a route is outside the four.
 Handlers never check roles. The web uses `hasRole` to hide buttons, but the API check is the real one.
 
 ## Connect an AI app <a id="ai-app"></a>
@@ -81,10 +81,10 @@ It needs a sign-in provider with OAuth (`oauthIssuer`): Clerk, with the settings
 ## Become admin
 Set `ADMIN_EMAILS` to your email and sign in with that address. The sign-in provider must report it as verified.
 The dev provider never does, so locally run `bun run db:grant-admin <name>`. Admins change roles in
-*Admin → Users*. The last admin cannot be demoted or deleted (409).
+*Admin → People*. The last admin cannot be demoted or deleted (409).
 
 ## Delete an account
-*Me → Settings → Delete account*, or an admin in *Users*. The row stays, scrubbed: name becomes "Former member",
+*You → Settings → Delete account*, or an admin in *People*. The row stays, scrubbed: name becomes "Former member",
 email and names are cleared, and favorites, follows, notifications and check-ins are removed. Pending suggestions are
 withdrawn. Approved content stays. The account is then deleted at the sign-in provider. If that call fails, the next
 request answers 401 `ACCOUNT_DELETED` and the app retries it, then signs the user out.
@@ -96,11 +96,11 @@ In the Clerk dashboard (names may change; the reasons hold):
 |---|---|---|
 | Email address | required, verified (code or link) | Admin bootstrap trusts only a verified primary email |
 | Password | off. Sign in with an email code; passkeys are fine | The app never sees credentials, so any method works. Passwordless means nothing to leak or reset, and a code also proves the email, which admin bootstrap needs. Sign-in then depends on Clerk's email delivery |
-| First and last name | off | Optional. Without them the public name is the username, else "Member". Members pick their own in *Me → Settings* |
+| First and last name | off | Optional. Without them the public name is the username, else "Member". Members pick their own in *You → Settings* |
 | Username | off, or on if you want a nicer default public name | Not used for anything else |
 | Phone number | off | The app never reads it |
 | Social logins | fine | They return verified emails |
-| Users can delete their own account | off | Deleting in Clerk skips our scrub. Use *Me → Settings → Delete account*, which deletes both. *Admin → Maintenance* finds accounts deleted behind our back |
+| Users can delete their own account | off | Deleting in Clerk skips our scrub. Use *You → Settings → Delete account*, which deletes both. *Admin → Maintenance* finds accounts deleted behind our back |
 | Restricted sign-up (allowlist) | off | The site is public |
 | Agents → MCP servers | add `https://<your site>/api/staff/mcp` and allow public clients to connect, only to [connect an AI app](#ai-app) | Lets an AI app introduce itself, and puts our address in its token. We refuse a token without it |
 | Bot protection | on | Free, and the API has no other sign-up defence |
@@ -116,7 +116,7 @@ Four edits, and the compiler lists what is missing:
 2. **API:** one `case` in `packages/auth/src/factory.ts`, plus its variables in `packages/config/src/spec.ts`
    (then `bun run docs:generate`).
 3. **Web:** a `Root` and a `Form` component in `apps/web/src/lib/auth/providers/`, one branch in that folder's
-   `index.ts`, and the name in `WebAuthProvider` (`apps/web/src/lib/auth/config.ts`). `Root` pushes state into `session`. If the vendor has an account screen, also set `session.manageAccount`; Me → Settings then shows a *Manage* button for it.
+   `index.ts`, and the name in `WebAuthProvider` (`apps/web/src/lib/auth/config.ts`). `Root` pushes state into `session`. If the vendor has an account screen, also set `session.manageAccount`; *You → Settings* then shows a *Manage* button for it.
 4. **Existing users:** accounts are keyed by `(User.authProvider, User.authSubject)`. A new vendor issues new
    subjects, so match old rows by email and update both columns before you switch, or everyone becomes a new member.
    Admins keep access if the same address is in `ADMIN_EMAILS`.

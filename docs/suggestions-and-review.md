@@ -1,13 +1,13 @@
 # Suggestions and review
 
-Members never edit the catalogue directly. They send a suggestion, a moderator reviews it, and approval applies the change.
+Members never edit a place directly. They send a suggestion, a moderator reviews it, and approval applies the change.
 
 ## What users see
 **Member**
-- On a city page, *Add a place* opens a form for a new place. On a place page, *Suggest a change* edits its
-  details and *Report closed* sends a reason. *Wrong location?* (next to *Suggest a change*) opens the update form on the map. Each form has an
+- On a city page, *Add a place* opens a form for a new place. On a place page, *Suggest a change* opens the
+  same form filled in, with a *Report closed* tab that asks for the reason. *Wrong location?* opens the form on the map. The place form has an
   optional note for moderators. Signed-out visitors are asked to sign in first ([roles-and-auth](roles-and-auth.md)).
-- *Me → Contributions* lists their suggestions, and what they changed directly as staff, with a status. A pending one has *Withdraw*.
+- *You → Contributions* lists their suggestions, and what they changed directly as staff, with a status. A pending one has *Withdraw*.
 - The inbox tells them the outcome ([email](email.md)).
 
 **Moderator** (*Staff* tab; a dot shows while anything waits, from `GET /staff/waiting`)
@@ -68,7 +68,7 @@ cannot edit a suggestion after sending it: they withdraw it and send a new one.
 
 ## What it touches
 - A new place appears in lists, search and the map immediately on approval.
-- Approval sets `verifiedAt` on the place, which resets its freshness.
+- Approving a new place or a change sets `verifiedAt`, which resets the freshness. Approving a closed report does not.
 - Withdraw is allowed for the submitter only, and only while pending.
 
 ## Change it

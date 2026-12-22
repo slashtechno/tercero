@@ -148,8 +148,7 @@ them itself and return 404. The security headers moved into the same file, so th
 Services is in beta. Known risks: both services deploy and roll back together; framework detection and workspace
 output paths have open bugs; server rendering calls the public URL, so a preview protected by Vercel login can block
 it. If Services breaks, the fallback is two Vercel projects (api with Root Directory `apps/api`, web with
-`apps/web`, `PUBLIC_API_BASE_URL` set to the api origin, `API_CORS_ORIGINS` set to the web origin). The config
-has not run on a real deploy yet.
+`apps/web`, `PUBLIC_API_BASE_URL` set to the api origin, `API_CORS_ORIGINS` set to the web origin).
 
 ## 0025 — Docs are organised by the reader's question <a id="0025"></a>
 The first docs followed the code: one page per module, with "Paged lists" as the first feature. A reader who asked "how do

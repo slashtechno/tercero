@@ -18,8 +18,8 @@ bun run dev                      # web on http://localhost:5173, api on :8787
 ```
 
 Open http://localhost:5173 and sign in on the **You** tab with any name. To try the review side, run
-`bun run db:grant-admin <name>` and reload. A **Staff** tab appears. Add a place from a community page. As staff it
-publishes at once; a member's suggestion waits under Staff.
+`bun run db:grant-admin <name>` and reload. A **Staff** tab appears. Add a place from a city page. Staff can
+publish it at once or send it for review; a member's suggestion waits under Staff.
 
 The Docker database uses port **5433**, so it does not clash with a Postgres already on 5432. Dev sign-in starts only when every `API_CORS_ORIGINS`
 entry is localhost or a private-network address, so you can test on a phone over the LAN. Photos are off until `STORAGE_PROVIDER=local` is set in `.env` (the sample `.env.example` leaves it commented out). To try the `s3` photo
@@ -33,7 +33,7 @@ provider locally, start the optional MinIO container (`--profile s3`).
 | `bun run db:migrate --name <x>` | create and apply a migration after you change `schema.prisma` |
 | `bun run db:deploy` | apply pending migrations only (CI, production) |
 | `bun run db:seed` | add a demo community and sample places |
-| `bun run db:bootstrap` | apply migrations, then upsert reference data (what production runs) |
+| `bun run db:bootstrap` | apply migrations, then add the categories to a new database (what production runs) |
 | `bun run db:grant-admin <name>` | make a user an admin by name |
 | `bun run db:studio` | browse the data in a web UI |
 | `bun run db:doctor` | report data problems; `--fix` applies the safe repairs |
@@ -62,16 +62,17 @@ inputs. Add the row to the CRUD matrix in [api](api.md). On web, add a `Data<Api
 
 **Add a web list, form or filter.** Pick the helper that already exists:
 - A long list: `Paged` (`lib/api/paged.svelte.ts`) holds the pages and drops stale responses. `PagedList` (`$ui`) shows it with a spinner, an error with Retry, an empty state and `LoadMore`. For a search box, call `debouncedReload`.
-- A button that waits for a request: `Busy` (`lib/forms/busy.svelte.ts`). A form with fields uses `createForm`, which has it built in.
+- A button that waits for a request: `Busy` (`lib/forms/busy.svelte.ts`). Buttons that share one name their action, so only the pressed one spins. A form with fields uses `createForm`, which has it built in.
 - A row with a title and a line under it: `ListRow` (`$ui`). A review status: `StatusBadge`. A set-apart text or warning: `Note`.
 - A moment: `Time` (`$ui`) shows "2 weeks ago", and the exact time in the reader's time zone on hover or tap. In a plain string, call `timeAgo`.
 - A person on a staff screen: `PersonLink` (`lib/features/staff`), or `personName` in a plain string. They add the role, and say "you" for the reader.
 - One thing a page loads: `Loaded` (`lib/api/loaded.svelte.ts`), shown by `LoadedView` (`$ui`), with the same spinner, error and Retry.
 - A link to a staff page: add `fromHere(page.url)` (`features/staff/back.ts`), so Back on that page returns to the right tab.
 - A form: `createForm` (`lib/forms/form.svelte.ts`) validates with the shared zod schema and shows server errors next to the fields.
-- Filters that belong in the address bar: `urlState` (`lib/url/params.svelte.ts`). `setUrlParam` sets one value. `urlTab` keeps the open tab there.
+- Filters that belong in the address bar: `urlState` (`lib/url/params.svelte.ts`). `setUrlParam` sets one value. `urlTab` keeps the open tab there, and `urlText` the text of a search box.
+- A link to a place: `placeHref`. Changing a listed place: `PlaceEditor`, which saves or sends it for review by role.
 - A form for a place: `PlaceForm`. Give it `baseline` to edit an existing place; `onsubmit` then gets only what changed.
-- A page for one role: wrap it in `RequireRole` (`lib/auth`).
+- A page that needs an account: wrap it in `RequireRole` (`lib/auth`) with `role="MEMBER"`. Pages under `/staff` and `/admin` have the gate in their layout.
 
 **Add a suggestion type.** Edit `registries/suggestion-types.ts` and add the variant to `schemas/suggestion.ts`. Add
 the `case` to `applyPayload` in `packages/core/src/suggestions/service.ts`. Copy
@@ -82,7 +83,7 @@ the seam's factory. Add its variables to `packages/config/src/spec.ts`. Callers 
 
 ## Before you commit
 Run `bun run check` (generated docs, typecheck including the web app, lint, tests). If you changed the suggest or
-review flow, or the web shell, also run `bun run e2e`. CI runs `check` and the node build.
+review flow, or the web shell, also run `bun run e2e`. CI runs both, and the node build.
 
 | You changed | Also update |
 |---|---|

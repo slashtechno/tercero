@@ -8,7 +8,7 @@
 ## How it works
 - `apps/web/src/lib/seo/Seo.svelte` writes every tag through `svelte-meta-tags`: title, description, canonical URL, Open Graph, Twitter card and robots. Each public page renders it once and passes its own title, description, `path` and image.
 - `placeJsonLd` (`lib/seo/place-schema.ts`) builds the schema.org `LocalBusiness` data for a place page. It is typed by `schema-dts` and leaves out fields the place does not have.
-- `GET /robots.txt` and `GET /sitemap.xml` are routes in `apps/web/src/routes`, built by `lib/seo/crawl.ts`. The sitemap lists the home page, Explore, every community and every published place, read from the public API. It is cached for an hour and capped at 50,000 URLs.
+- `GET /robots.txt` and `GET /sitemap.xml` are routes in `apps/web/src/routes`, built by `lib/seo/crawl.ts`. The sitemap lists the home page, every city and every published place, read from the public API. It is cached for an hour and capped at 50,000 URLs.
 - Public pages are server-rendered on the web builds, so crawlers get the tags without running JavaScript. The Capacitor build has no server, so it has no robots or sitemap route.
 - Every URL starts with `PUBLIC_WEB_ORIGIN`. If it is wrong, canonical links and the sitemap point at the wrong site.
 

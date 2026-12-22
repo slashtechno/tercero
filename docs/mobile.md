@@ -41,8 +41,7 @@ Changed the logo? `bun run pwa:icons` regenerates the website's PWA icons (`@vit
 Every `mobile:prepare` regenerates the native icons.
 
 **PWA / offline.** The website is installable. The manifest is a route (`routes/manifest.webmanifest`, built from
-`brand.ts`), and `/app` is its start URL: it opens the signed-in person's last community, else the community list, and
-never the landing page. *Me → Settings → Install the app* shows the install steps for the browser (`@khmyznikov/pwa-install`).
+`brand.ts`), and `/app` is its start URL: it opens the last city this browser looked at, else the landing page, which asks for one. *You → Settings → Install the app* shows the install steps for the browser (`@khmyznikov/pwa-install`).
 The page itself cannot be pinch-zoomed, so it feels like an app (the viewport tag and a `gesturestart` script in `app.html`, plus `touch-action` in `app.css`); the map still pinches, and system zoom still works. The app also
 registers SvelteKit's service worker (`apps/web/src/service-worker.ts`) for the app shell. The native build skips
 the service worker; its files are on the device. The app keeps viewed public API responses in localStorage

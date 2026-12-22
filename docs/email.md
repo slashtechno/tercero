@@ -4,10 +4,10 @@ The app sends two kinds of email, both when a moderator reviews something you su
 the in-app inbox.
 
 ## What users see
-- **Inbox:** *Me → Inbox* lists the notifications. A dot on the **Me** tab shows unread ones. It refreshes at sign-in
+- **Inbox:** *You → Inbox* lists the notifications. A dot on the **You** tab shows unread ones. It refreshes at sign-in
   and when the app regains focus. There is no polling.
 - **Email:** the same text, plain, with a link to the place and a line on how to turn emails off.
-- **Opt-out:** *Me → Settings* has an email switch. It is on by default. Off stops email only. The inbox still fills.
+- **Opt-out:** *You → Settings* has an email switch. It is on by default. Off stops email only. The inbox still fills.
 
 | Event | Who gets it | Text |
 |---|---|---|
@@ -37,7 +37,7 @@ Set `PUBLIC_WEB_ORIGIN` on the API as well as the web app, or email links point 
 listed in [configuration](configuration.md). A production start with the localhost sender fails ([production checks](configuration.md#production-checks)).
 
 ## What it touches
-- Reviews never wait on email, and a Resend outage cannot block moderation.
+- A Resend outage cannot block moderation: a review waits for the email a few seconds at most, then goes on without it.
 - Deleting an account stops its email. Admin and moderator actions that are not reviews send nothing.
 - Stored rows with a kind the code no longer knows are skipped when the inbox loads.
 

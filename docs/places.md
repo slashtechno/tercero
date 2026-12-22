@@ -6,16 +6,16 @@ place holds, what readers see, and what else changes when a place changes.
 ## What users see
 - **City** (`/c/:slug`, the *Places* tab): the main screen (`features/map/CityScreen.svelte`). It lists the city's places beside a
   map, with the description, recent changes and a follow button. The address holds the city and the filters. The list is
-  always this city's; moving the map changes nothing. The map also shows the pins of other cities, and *In other cities* links the
+  always this city's; moving the map changes nothing. The page scrolls the list, and the search and the map stay in place. The map also shows the pins of other cities, and *In other cities* links the
   closest ones with a match. The server sends the places in the HTML, for search engines. On a phone the map
   fills the screen and `?view=list` swaps it for the list. From `lg` up both show side by side, and pointing at a row marks
-  its pin. Filters offer only what would find something (`filterOptions`, `packages/core/src/places/filter-options.ts`).
+  its pin. Filters offer only what some place in this city has (`filterOptions`, `packages/core/src/places/filter-options.ts`).
   When nothing matches, the screen names the closest city that has a match.
 - **Changing city** always opens another page: type the city's name in the search, follow a link, or use *Near me* on the landing page or
   *Show my location* on the map. The last two open the closest city that has places (`features/map/near-me.svelte.ts`) and then
   sort by distance. The exact position stays on the device; the API gets it rounded to about 100 m.
 - **`/map`** has no screen. It redirects to the last city this browser looked at, else to the landing page.
-- **Back from a place** keeps the map's view and the open card (SvelteKit `snapshot`).
+- **Back from a place** keeps the list, how far it was scrolled, the map's view and the open card (SvelteKit `snapshot`).
 - **Pins** (`PlaceMap`): each place is a pin with its category's pictogram and colour (`MapPin`, `categoryColor`). Close pins merge into numbered clusters
   (`leaflet.markercluster`, inside the Leaflet provider only). Tapping a pin opens a preview card; the map moves only when
   the card would cover the pin (`MapView.reveal`). The close button, Escape or a tap on empty map closes it. The base map
@@ -30,14 +30,14 @@ place holds, what readers see, and what else changes when a place changes.
   opens to edit it. Changing a place uses the same form (`PlaceForm`). The pin decides the city, and with it the time zone of the hours. Outside every city the form says so and does not send.
 - **List row:** a photo, or a tile in the category's colour with its pictogram, the name, when it closes or opens next, up to three facts, and the distance.
 - **Place page:** what is known, one row per topic. Moderators get *Edit* where everyone else gets *Suggest a change*. It also has a still map with one pin, photos, hours,
-  directions, share, favorite, *Suggest a change* and *Report closed*. Hours show grouped ("Mon–Fri 8 AM–6 PM"), with
+  directions, share, *Save*, *Add photo* and *Wrong location?*. Hours show grouped ("Mon–Fri 8 AM–6 PM"), with
   holiday exceptions.
 - **Footer** (`AppFooter`): every page says where the information comes from.
 - **Freshness:** "Last confirmed 3 months ago" and "by N people recently". Past a year it warns that details may be
   out of date. *I was here, still accurate* is a one-tap check-in. It is limited to once per window per place.
 - **Status badges:** a `CLOSED` place stays reachable with a badge but leaves lists. An `ARCHIVED` place is hidden.
 - **Staff** (*Staff → Places*): find a place by name, status, category or tag, then read its details, changes, suggestions
-  and photos. The page opens for reading; *Edit* is a button, and closing, archiving and merging are in its menu. *CSV* exports the community.
+  and photos. The page opens for reading; *Edit* is a button, and closing, archiving and merging are under *More*. *Export CSV* saves the city on screen.
 - **Admin → Cities** lists the ones with work waiting first. Each shows its places and what they are missing: hours, an
   address, or a confirmation in the last year.
 
@@ -72,12 +72,12 @@ place holds, what readers see, and what else changes when a place changes.
   `assertNotMerged` blocks edits, status changes, further merges, suggestions and photos on it.
 - **Check-in** (`packages/core/src/places/check-in.ts`): stores a row and sets `verifiedAt`. `CHECK_IN_WINDOW_HOURS`
   and `CHECK_IN_RECENT_DAYS` set the limits. Only `PUBLISHED` places accept one.
-- **Favorites and follows** are plain rows (`PUT`/`DELETE`), listed under *Saved* and ordering the home page.
+- **Favorites and follows** are plain rows (`PUT`/`DELETE`), listed under *Saved* and in *You → Settings*.
 
 ## What it touches
 - A change to `fact-defs.ts` changes every screen above and the CSV. Removing an entry hides old stored values;
   nothing is deleted.
-- Deleting a community is refused while it has places. Deleting a place (admin only) removes its photos, history,
+- Deleting a community is refused while it has places or waiting suggestions. Deleting a place (admin only) removes its photos, history,
   check-ins and favorites.
 - Approved suggestions create and edit places ([suggestions-and-review](suggestions-and-review.md)).
 - `verifiedAt` changes on approved edits, staff edits and check-ins, and drives the freshness label.
@@ -87,4 +87,4 @@ place holds, what readers see, and what else changes when a place changes.
 - **Add a real column:** `schema.prisma` + migration, then `placeDetailsSchema`, `toDetails` in
   `packages/core/src/places/details.ts` (so history sees it), `serializePlace`, and the CSV in
   `apps/api/src/features/places/export.ts`.
-- **Change the list or filters:** `places/list.ts` (server), `features/map/filters.ts` and `PlaceFilters.svelte` (web).
+- **Change the list or filters:** `places/list.ts` (server), `features/map/filters.ts` and `PlaceFilters.svelte` (web); what is worth offering, `places/filter-options.ts`.

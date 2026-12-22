@@ -35,6 +35,8 @@ you touch the place name or description columns.
 The API build runs `scripts/migrate-on-deploy.sh`, which runs `bun run db:bootstrap`: apply pending migrations, then
 add the categories to a new database. Preview builds skip it. A production build with no `DATABASE_URL` fails. CI runs
 `bun run db:deploy` against a service container. A migration that already ran is not undone by a rollback: write a new one.
+The migration runs a minute or so before the new code serves. When it drops a column, the old code fails on that table until then,
+so drop a column that is read often in a later deploy than the code that stops using it.
 
 The commands are in the table in [development](development.md#commands).
 
@@ -43,7 +45,7 @@ The default `neondb` database and `neondb_owner` role are fine. The app and the 
 Prisma needs a role that can create tables. A second, limited role gains little here.
 
 ## Running SQL by hand
-You should not need to. *Admin → Users* shows everything one person did, *Staff → Activity* shows what changed anywhere, *Staff → All suggestions* holds past decisions, a place's
+You should not need to. *Admin → People* shows everything one person did, *Staff → Changes* shows what changed anywhere and holds past decisions, a place's
 *Changes* tab holds its changes, and `bun run db:doctor` finds common data problems. If a question about your data still
 needs SQL, a screen is missing. For emergencies:
 - **Where:** the Neon console's SQL editor, or `psql "<direct connection string>"`. `bun run db:studio` browses and edits rows.
@@ -53,10 +55,10 @@ needs SQL, a screen is missing. For emergencies:
 
 | Task | How |
 |---|---|
-| Make someone admin | Sign in once, then *Admin → Users*. If you cannot reach that screen: `UPDATE "User" SET role = 'ADMIN' WHERE email = 'you@example.com';` |
+| Make someone admin | Sign in once, then *Admin → People*. If you cannot reach that screen: `UPDATE "User" SET role = 'ADMIN' WHERE email = 'you@example.com';` |
 | Find a user's sign-in subject | `SELECT id, email, "authSubject", role FROM "User" WHERE email = '…';` |
 | Count places per community | `SELECT c.name, count(*) FROM "Place" p JOIN "Community" c ON c.id = p."communityId" GROUP BY c.name;` |
-| Delete a place or user | Use the app (*Staff → Places*, *Me → Delete account*). It removes stored files and related rows. Raw `DELETE` leaves files behind. |
+| Delete a place or user | Use the app (*Staff → Places*, *You → Settings → Delete account*). It removes stored files and related rows. Raw `DELETE` leaves files behind. |
 | Reset everything | Delete the Neon branch or database, create a new one, redeploy. The build migrates and seeds categories. |
 
 ## When something is wrong

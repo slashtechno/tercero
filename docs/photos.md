@@ -5,9 +5,9 @@ A member uploads a photo. A moderator approves it. It then shows on the place pa
 ## What users see
 - **Place page:** a swipeable row of photos. Tap one for a full-screen view (swipe, arrow keys, Esc). The first photo is
   also the share preview image. With no photo, or a photo that fails to load, the page shows the category tile.
-- **Upload:** *Add a photo* on a place page. The browser shrinks the image first. The photo stays hidden until review,
+- **Upload:** *Add photo* on a place page. The browser shrinks the image first. The photo stays hidden until review,
   and the uploader gets an inbox notice with the result.
-- **Moderator:** *Staff → Photos* shows the queue with *Approve* and *Reject*. Reject deletes the file and the record, so nothing keeps serving it. Published photos are under *Photos* on the place's staff page: delete one, or make it the cover.
+- **Moderator:** *Staff → Photos* shows the queue with *Approve* and *Reject*. An approved photo goes after the ones already there. Reject deletes the file and the record, so nothing keeps serving it. Published photos are under *Photos* on the place's staff page: delete one, or make it the cover.
 - **Errors:** too many pending photos, a full gallery, a wrong file type, or "Photo storage is not available. Try again
   later."
 
@@ -53,8 +53,8 @@ API on purpose: its disk is temporary.
 
 ## What it touches
 - Deleting a place removes its photo rows, then the files.
-- Merging places moves photos to the surviving place.
-- Members can delete their own photo while pending. Staff can delete any.
+- Merging places moves the photos to the surviving place, after its own.
+- Only staff can delete a photo.
 
 ## Change it
 - **New storage vendor:** a file in `packages/storage/src/providers/`, a `case` in `factory.ts`, and its variables in
