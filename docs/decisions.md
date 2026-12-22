@@ -210,8 +210,8 @@ disagree with the others. Now only the address decides, so a link, a reload and 
 Moving the map into another city changes the address, so the rule holds.
 
 One map of everything, with a list that followed it, was tried and dropped: the list kept changing under the reader, and
-an empty stretch of map gave an empty list. The list now changes only from one whole city to another. The cost of this rule is that a list never mixes two cities. Where two are close, the map shows
-the pins of both and the list links to the other one.
+an empty stretch of map gave an empty list. The list now changes only from one whole city to another. The cost of this
+rule is that a list never mixes two cities. Where two are close, the map shows the pins of both.
 
 ## 0034 — AI checks run in the moderator's own AI app <a id="0034"></a>
 Checking a place means reading several pages and thinking, which takes from seconds to minutes. Doing that in the API needs a model

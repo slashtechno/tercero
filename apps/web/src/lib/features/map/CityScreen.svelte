@@ -3,7 +3,7 @@
 // filters are in the URL, and the page loads what matches. Moving the map into another city opens that city, in place.
 import { distanceKm, nearestCommunity } from '@tercero/shared';
 import { type ComponentProps, tick } from 'svelte';
-import { goto } from '$app/navigation';
+import { goto, preloadData } from '$app/navigation';
 import { navigating, page } from '$app/state';
 import ActivityFeed from '$features/communities/ActivityFeed.svelte';
 import CityLink from '$features/communities/CityLink.svelte';
@@ -96,13 +96,24 @@ let choosing = $state(false);
 
 /** The city the person moved the map into. The map is there already, so opening it must not move the map again. */
 let movedTo: string | null = null;
-function onview(now: Viewport, byPerson: boolean) {
+const cityAt = (at: Viewport) => {
+	const nearest = nearestCommunity(communities, at);
+	return nearest?.inside ? nearest.community : null;
+};
+async function onview(now: Viewport, byPerson: boolean) {
 	view = now;
-	const there = byPerson ? nearestCommunity(communities, now) : null;
-	if (!there?.inside || there.community.id === city.id) return;
-	movedTo = there.community.id;
+	const next = byPerson ? cityAt(now) : null;
+	if (!next || next.id === city.id) return;
+	const from = page.url.href;
+	const href = `/c/${next.slug}${page.url.search}`;
+	// Load it first: when that fails, or they have moved on by then, this city stays.
+	// A failed load answers with the data of the page that is open, so look at whose data came back.
+	const loaded = await preloadData(href).catch(() => null);
+	if (loaded?.type !== 'loaded' || loaded.data.community?.id !== next.id) return;
+	if (navigating.to || page.url.href !== from || cityAt(view)?.id !== next.id) return;
+	movedTo = next.id;
 	// Moving the map is not a step to go Back from.
-	goto(`/c/${there.community.slug}${page.url.search}`, { replaceState: true, keepFocus: true });
+	goto(href, { replaceState: true, keepFocus: true });
 }
 // The same screen shows the next city: by a link, the city's name, or the map.
 // svelte-ignore state_referenced_locally

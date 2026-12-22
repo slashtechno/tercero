@@ -19,23 +19,22 @@ import { ConfirmDialog, NavProgress, OfflineBanner, Toaster, toasts } from '$ui'
 const { children } = $props();
 const CITY = '/c/[community]/(city)';
 
-// A tab or installed app that stayed open through a release still runs the old code. Its next page change is a full load,
-// which brings in the new release. Changes on the same page (typing in the search box) never reload it.
-beforeNavigate(({ willUnload, from, to }) => {
-	if (!updated.current || willUnload || !to || to.url.pathname === from?.url.pathname) return;
-	location.href = to.url.href;
-});
-
 // From one city to another the screen stays, and only its map and list change.
-const cityToCity = ({ from, to }: Pick<Navigation, 'from' | 'to'>) =>
-	from?.route.id === CITY && to?.route.id === CITY;
+const sameScreen = ({ from, to }: Pick<Navigation, 'from' | 'to'>) =>
+	from?.url.pathname === to?.url.pathname || (from?.route.id === CITY && to?.route.id === CITY);
+
+// A tab or installed app that stayed open through a release still runs the old code. Its next page change is a full load,
+// which brings in the new release. Changes on the same screen (typing in the search box, moving the map) never reload it.
+beforeNavigate((nav) => {
+	if (!updated.current || nav.willUnload || !nav.to || sameScreen(nav)) return;
+	location.href = nav.to.url.href;
+});
 
 // Pages crossfade (the browser's View Transitions API; browsers without it just switch). Changes on the same page,
 // like typing in the search box, do not, and neither does anyone who asked for less motion.
 onNavigate((nav) => {
-	const same = nav.from?.url.pathname === nav.to?.url.pathname || cityToCity(nav);
 	const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-	if (!document.startViewTransition || same || calm) return;
+	if (!document.startViewTransition || sameScreen(nav) || calm) return;
 	return new Promise((resolve) => {
 		document.startViewTransition(async () => {
 			resolve();
