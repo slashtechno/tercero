@@ -1,6 +1,7 @@
 <script lang="ts">
 // The main screen: one city. Its places in a list, beside a map that also shows the pins of other cities. The city and the
-// filters are in the URL, and the page loads what matches. Moving the map changes nothing else.
+// filters are in the URL, and the page loads what matches. Moving the map never changes the list; over another city, the map
+// offers to open that one.
 import { distanceKm } from '@tercero/shared';
 import { type ComponentProps, tick } from 'svelte';
 import { navigating, page } from '$app/state';
@@ -88,7 +89,18 @@ const named = $derived.by(() => {
 // Where we send the map. It starts on the whole city, and the person when they are in it.
 // svelte-ignore state_referenced_locally
 let focus = $state.raw<Viewport | Bounds>(areaOf(city, matches.get(city.slug) ?? [], you.at));
-let view: Viewport | null = null;
+let view = $state.raw<Viewport | null>(null);
+/** The other city the map was moved to: the one whose place is closest to the middle. */
+const lookingAt = $derived.by(() => {
+	if (!view) return null;
+	const middle = view;
+	let closest: { slug: string; km: number } | null = null;
+	for (const pin of map.pins) {
+		const km = distanceKm(middle, pin);
+		if (!closest || km < closest.km) closest = { slug: pin.community.slug, km };
+	}
+	return communities.find((c) => c.slug === closest?.slug && c.id !== city.id) ?? null;
+});
 let selectedId = $state<string | null>(null);
 export const capture = (): Saved => ({
 	view,
@@ -170,11 +182,11 @@ let controls = $state<HTMLElement>();
 	<div class="{mapView ? 'fixed inset-x-0 top-bars bottom-nav z-0' : 'hidden'} lg:sticky lg:bottom-auto lg:top-[calc(var(--banner-h)+var(--topbar-h)+1rem)] lg:block lg:h-[calc(100dvh-var(--banner-h)-var(--topbar-h)-2rem)]">
 		<PlaceMap pins={map.pins} truncated={map.truncated} {focus} onview={(now) => (view = now)} you={you.at} onlocate={locate} locating={locating.now} overlay={controls} highlightId={hovered} bind:selectedId>
 			{#snippet bar()}
+				{#if lookingAt}<Button class="max-w-full self-center shadow-md" href="/c/{lookingAt.slug}{page.url.search}"><span class="truncate">See {plural(matches.get(lookingAt.slug)?.length ?? 0, 'place')} in {lookingAt.name}</span></Button>{/if}
 				<!-- A phone hides the list, so the map says it when there is nothing in this city. -->
 				{#if count === 0}
 					<div class="flex flex-wrap items-center justify-center gap-2 rounded-lg bg-surface p-3 text-sm shadow-md lg:hidden">
 						<p class="font-medium">{filtered ? `No places match in ${city.name}` : `No places in ${city.name} yet`}</p>
-						{#if others[0]}{@const c = others[0]}<Button size="sm" href="/c/{c.slug}{page.url.search}">{plural(matches.get(c.slug)?.length ?? 0, 'place')} in {c.name}</Button>{/if}
 						{#if filtered}<Button size="sm" variant="secondary" onclick={clear}>Clear filters</Button>{/if}
 					</div>
 				{/if}

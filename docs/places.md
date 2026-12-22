@@ -6,7 +6,7 @@ place holds, what readers see, and what else changes when a place changes.
 ## What users see
 - **City** (`/c/:slug`, the *Places* tab): the main screen (`features/map/CityScreen.svelte`). It lists the city's places beside a
   map, with the description and recent changes. The address holds the city and the filters. The list is
-  always this city's; moving the map changes nothing. The page scrolls the list, and the search and the map stay in place. The map also shows the pins of other cities, and *In other cities* links the
+  always this city's, wherever the map is moved. Over another city, a button on the map opens that one (`lookingAt`). The page scrolls the list, and the search and the map stay in place. The map also shows the pins of other cities, and *In other cities* links the
   closest ones with a match. The server sends the places in the HTML, for search engines. On a phone the map
   fills the screen and `?view=list` swaps it for the list. From `lg` up both show side by side, and pointing at a row marks
   its pin. Filters offer only what some place in this city has (`filterOptions`, `packages/core/src/places/filter-options.ts`).
