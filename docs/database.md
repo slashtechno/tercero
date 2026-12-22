@@ -44,7 +44,7 @@ Prisma needs a role that can create tables. A second, limited role gains little 
 
 ## Running SQL by hand
 You should not need to. *Admin → Users* shows everything one person did, *Staff → Activity* shows what changed anywhere, *Staff → All suggestions* holds past decisions, a place's
-*History* tab holds its changes, and `bun run db:doctor` finds common data problems. If a question about your data still
+*Changes* tab holds its changes, and `bun run db:doctor` finds common data problems. If a question about your data still
 needs SQL, a screen is missing. For emergencies:
 - **Where:** the Neon console's SQL editor, or `psql "<direct connection string>"`. `bun run db:studio` browses and edits rows.
 - **Before a risky change:** create a Neon branch (instant, free). Test there, or keep it as a restore point.

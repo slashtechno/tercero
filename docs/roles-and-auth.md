@@ -17,7 +17,7 @@ permissions.
   returns to the page you came from, and a save, confirmation or follow is finished for you.
 - **Member:** the **Me** tab: *Saved*, *Suggested*, *Inbox*, *Settings*.
 - **Moderator:** also a **Staff** tab: the review queue (*Suggestions*, *Photos*, *Places*) and the place editor
-  (*Edit*, *History*, *Merge*).
+  (*Changes*, *Edit*, *Merge a duplicate*).
 - **Admin:** also **Admin** (button on Staff): *Communities*, *Categories and tags*, *Users*, *Maintenance*.
   A person's page (*Users*, or their name on any staff screen) shows everything they did, one tab per kind: suggestions,
   places, photos, check-ins, reviews and changes, each linked to where you can act on it. *Manage account* there changes

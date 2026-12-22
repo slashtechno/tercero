@@ -1,4 +1,4 @@
-import { factKeys, type PlacePatch } from '@tercero/shared';
+import { factAnswer, factKeys, type PlacePatch } from '@tercero/shared';
 
 /** What each field of a place is called on screen, in reading order. Facts carry their own labels (`factKeys`). */
 export const fieldLabels: Record<string, string> = {
@@ -17,6 +17,8 @@ export const fieldLabels: Record<string, string> = {
 export function changedLabels({ attributes, ...fields }: PlacePatch): string[] {
 	return [
 		...Object.entries(fieldLabels).flatMap(([key, label]) => (key in fields ? [label] : [])),
-		...factKeys.filter((f) => attributes && f.key in attributes).map((f) => f.label),
+		...factKeys
+			.filter((f) => attributes && factAnswer(f.key, attributes[f.key]) !== undefined)
+			.map((f) => f.label),
 	];
 }

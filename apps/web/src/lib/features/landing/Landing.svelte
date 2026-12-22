@@ -26,11 +26,11 @@ const SHOWN = 5;
 
 let q = $state('');
 const typed = $derived(q.trim().toLowerCase());
-/** The name of a city opens that city. Anything else is a search for a place. Without JavaScript the form does the latter. */
+/** The name of a city opens the map there. Anything else is a search for a place. Without JavaScript the form does the latter. */
 function search(e: SubmitEvent) {
 	e.preventDefault();
 	const city = communities.find((c) => c.name.toLowerCase() === typed);
-	goto(city ? `/c/${city.slug}` : typed ? `/map?q=${encodeURIComponent(q.trim())}` : '/map');
+	goto(city ? `/map?city=${city.slug}` : typed ? `/map?q=${encodeURIComponent(q.trim())}` : '/map');
 }
 
 const locating = new Busy();
@@ -90,7 +90,7 @@ const lastConfirmed = $derived(
 			<section>
 				<div class="mb-2 flex items-baseline justify-between gap-3">
 					<h2 class="font-medium">In {featured.community.name}</h2>
-					<TextLink class="text-sm" href="/c/{featured.community.slug}">See all on the map</TextLink>
+					<TextLink class="text-sm" href="/c/{featured.community.slug}">See all</TextLink>
 				</div>
 				<List>
 					{#each featured.places as p (p.id)}<li><PlaceCard place={p} href={placeHref(p)} /></li>{/each}

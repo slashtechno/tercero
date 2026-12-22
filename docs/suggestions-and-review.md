@@ -64,7 +64,7 @@ cannot edit a suggestion after sending it: they withdraw it and send a new one.
 - **Duplicates** (`findLikelyDuplicates`): listed places in the same community with the same name nearby, or at
   practically the same spot.
 - **Staff edits** (*Staff → Places*, merge) are not suggestions. Every change, theirs and approved ones, is a
-  `PlaceEvent` ([places](places.md)), and *Changes*, a place's *History* and a person's page all read that one log.
+  `PlaceEvent` ([places](places.md)), and *Changes*, a place's *Changes* tab and a person's page all read that one log.
 
 ## What it touches
 - A new place appears in lists, search and the map immediately on approval.

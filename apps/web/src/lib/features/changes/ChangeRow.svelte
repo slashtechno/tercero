@@ -1,5 +1,5 @@
 <script lang="ts">
-// One change to a place: what happened, who is behind it, and when. Opens to show old → new. Staff changes and approved
+// One change to a place: what happened, who is behind it, and when. Shows old → new. Staff changes and approved
 // suggestions look the same, because both changed the place.
 import { page } from '$app/state';
 import { fromHere } from '$features/staff/back.ts';
@@ -41,8 +41,9 @@ const from = $derived(fromHere(page.url));
 		· <Time at={c.createdAt} />
 	</p>
 	{#if detail.after}
-		<details class="mt-1">
-			<summary class="inline-flex min-h-8 cursor-pointer items-center text-ink-muted hover:text-ink">{c.kind === 'CREATED' ? 'Show what was entered' : 'Show the change'}</summary>
+		<!-- An edit shows its old and new values at once: that is what a reader of this list wants to know. -->
+		<details class="mt-1" open={c.kind === 'UPDATED'}>
+			<summary class="inline-flex min-h-8 cursor-pointer items-center text-ink-muted hover:text-ink">{c.kind === 'CREATED' ? 'What was entered' : 'What changed'}</summary>
 			<div class="mt-1"><PlaceDiff after={detail.after} before={detail.before} {categories} {tags} /></div>
 		</details>
 	{/if}

@@ -6,12 +6,13 @@ place holds, what readers see, and what else changes when a place changes.
 ## What users see
 - **Map** (`/map`, the *Places* tab): every place in every city on one map, and a list of the ones the map shows
   (`features/map/MapScreen.svelte`). Moving the map changes the list; a filter never moves the map. When nothing matches
-  in view, the list offers the nearest matches. Typing the name of a city offers to go there. After *Show my
-  location* the list is ordered by distance from the person. On a phone the map fills the screen and `?view=list` swaps it
+  in view, the list offers the nearest matches. Typing the name of a city offers to move the
+  map there. *Show my location* moves it to the person, in any city, and the list is then ordered by distance from the person. On a phone the map fills the screen and `?view=list` swaps it
   for the list. From `lg` up both show side by side, and pointing at a row marks its pin. Filters offer only what would
   find something (`filterOptions`, `packages/core/src/places/filter-options.ts`).
-- **City** (`/c/:slug`): the same screen, opened on the places of that city. This is the page people share and search engines
-  list, so the server sends its list in the HTML.
+- **City** (`/c/:slug`): a page about one city: description, follow button, its places as a list, and a public feed of recent
+  changes. *Open on the map* sends the map there. This is the page people share and search engines list, so the server sends
+  the places in the HTML. There is no current city: a city is something to read about, not a mode the app is in.
 - **Where the map opens:** `/map` opens where this browser last looked (`features/map/last-view.ts`), else on the last
   city, else on the city with the most places. Going to a place and back keeps the view and the open card (SvelteKit
   `snapshot`).
@@ -32,10 +33,9 @@ place holds, what readers see, and what else changes when a place changes.
   holiday exceptions.
 - **Freshness:** "Last confirmed 3 months ago" and "by N people recently". Past a year it warns that details may be
   out of date. *I was here, still accurate* is a one-tap check-in. It is limited to once per window per place.
-- **City About page:** follow button, stats, and a public activity feed.
 - **Status badges:** a `CLOSED` place stays reachable with a badge but leaves lists. An `ARCHIVED` place is hidden.
-- **Staff** (*Staff → Places*): find a place by name, status, category or tag, then see its details, photos, suggestions
-  and history, or merge it. Moderators also get *Edit as staff* on the public page. *CSV* exports the community.
+- **Staff** (*Staff → Places*): find a place by name, status, category or tag, then read its details, changes, suggestions
+  and photos. The page opens for reading; *Edit* is a button, and closing, archiving and merging are in its menu. Moderators also get *Edit as staff* on the public page. *CSV* exports the community.
 - **Admin → Cities** lists the ones with work waiting first. Each shows its places and what they are missing: hours, an
   address, or a confirmation in the last year.
 
@@ -65,7 +65,7 @@ place holds, what readers see, and what else changes when a place changes.
   prefix matching and accent folding. Sort is name by default, relevance with `q`, distance with `near`. Pages use
   keyset cursors, so inserts between pages never skip or repeat a row.
 - **Status.** `PUBLISHED`, `CLOSED`, `ARCHIVED`; staff move a place between them. Every change writes a `PlaceEvent`
-  (created, updated with before/after, status changed, merged). Staff see them under *History*, and the About page shows
+  (created, updated with before/after, status changed, merged). Staff see them under *Changes*, and the city page shows
   the public ones.
 - **Merge.** Staff merge a duplicate into the place that stays. Photos, favorites, check-ins, suggestions and tags move
   over. The duplicate becomes `ARCHIVED` with `mergedIntoId` set, and its old URL redirects. A merged place is final:

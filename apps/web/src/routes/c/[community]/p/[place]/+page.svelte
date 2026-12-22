@@ -1,16 +1,13 @@
 <script lang="ts">
 import { hasRole } from '@tercero/authz';
-import { isWebUrl } from '@tercero/shared';
 import { invalidate } from '$app/navigation';
 import { PUBLIC_WEB_ORIGIN } from '$env/static/public';
 import ImageGallery from '$features/images/ImageGallery.svelte';
 import ImageUploader from '$features/images/ImageUploader.svelte';
-import FactList from '$features/places/FactList.svelte';
 import FavoriteButton from '$features/places/FavoriteButton.svelte';
 import Freshness from '$features/places/Freshness.svelte';
-import HoursList from '$features/places/HoursList.svelte';
-import LocationMap from '$features/places/LocationMap.svelte';
 import PlaceActions from '$features/places/PlaceActions.svelte';
+import PlaceInfo from '$features/places/PlaceInfo.svelte';
 import { session } from '$lib/auth';
 import { me } from '$lib/auth/me.svelte.ts';
 import { placeJsonLd } from '$lib/seo/place-schema.ts';
@@ -22,8 +19,6 @@ const { data } = $props();
 const place = $derived(data.place);
 const base = $derived(`/c/${data.community.slug}`);
 const path = $derived(`${base}/p/${place.slug}`);
-// Only http(s) links are rendered: a stored `javascript:` URL must never become a clickable href.
-const website = $derived(isWebUrl(place.website) ? place.website : '');
 // SSR and the first client fetch run before auth is known, so `favorited` is anonymous: refetch once auth settles.
 let authAtLoad = session.status;
 $effect(() => {
@@ -41,7 +36,7 @@ const summary = $derived(
 
 <Seo title={pageTitle(place.name, data.community.name)} description={summary} {path} image={place.images[0]?.url} schema={placeJsonLd(place, absoluteUrl(PUBLIC_WEB_ORIGIN, path))} />
 
-<PageHeader title={place.name} subtitle="{place.category.name}{place.address ? ` · ${place.address}` : ''}" back={base}>
+<PageHeader title={place.name} subtitle="{place.category.name}{place.address ? ` · ${place.address}` : ''}" back="/map" backLabel="Map">
 	{#snippet lead()}<PlaceTile icon={place.category.icon} size="lg" />{/snippet}
 	{#snippet actions()}<FavoriteButton placeId={place.id} favorited={place.favorited} />{/snippet}
 </PageHeader>
@@ -53,31 +48,14 @@ const summary = $derived(
 <section class="mt-5 space-y-5">
 	<PlaceActions {place} {path} />
 
-	{#if place.description}<p class="text-[15px] leading-relaxed">{place.description}</p>{/if}
+	<PlaceInfo {place} suggestHref="{path}/suggest" />
 
-	{#if place.tags.length}
-		<div class="flex flex-wrap gap-2">
-			{#each place.tags as t (t.slug)}<Badge tone="brand">{t.name}</Badge>{/each}
-		</div>
-	{/if}
-
-	<HoursList hours={place.hours} timezone={place.community.timezone} opening={place.opening} suggestHref="{path}/suggest" />
-
-	<FactList facts={place.attributes} suggestHref="{path}/suggest" />
-
-	<LocationMap at={{ lat: place.lat, lng: place.lng }} icon={place.category.icon} label="Map of {place.name}" />
-
-	{#if website || place.phone}
-		<div class="flex flex-wrap gap-x-5 text-sm">
-			{#if website}<TextLink class="inline-flex min-h-11 items-center" href={website} rel="noopener noreferrer" target="_blank">Website</TextLink>{/if}
-			{#if place.phone}<TextLink class="inline-flex min-h-11 items-center" href="tel:{place.phone}">{place.phone}</TextLink>{/if}
-		</div>
-	{/if}
+	<p class="text-sm"><TextLink href={base}>More places in {data.community.name}</TextLink></p>
 
 	<Freshness placeId={place.id} verifiedAt={place.verifiedAt} recentCheckIns={place.recentCheckIns} />
 
 	<div class="flex flex-wrap gap-2 border-t border-line pt-4">
-		{#if hasRole(me.principal, 'MODERATOR')}<Button variant="secondary" size="sm" href="/staff/places/{place.id}"><Icon name="wrench" />Edit as staff</Button>{/if}
+		{#if hasRole(me.principal, 'MODERATOR')}<Button variant="secondary" size="sm" href="/staff/places/{place.id}?tab=edit"><Icon name="wrench" />Edit as staff</Button>{/if}
 		<ImageUploader placeId={place.id} alt={place.name} />
 		<Button variant="secondary" size="sm" href="{path}/suggest"><Icon name="plus" />Suggest an update</Button>
 		<Button variant="ghost" size="sm" href="{path}/suggest?focus=location"><Icon name="flag" />Wrong location?</Button>

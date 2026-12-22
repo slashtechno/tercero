@@ -1,5 +1,4 @@
 import { error } from '@sveltejs/kit';
-import { loadMapSetup } from '$features/map/load.ts';
 import { loadTaxonomy } from '$features/places/taxonomy.ts';
 import { ApiRequestError, createApi, unwrap } from '$lib/api/client.ts';
 
@@ -7,15 +6,13 @@ import { ApiRequestError, createApi, unwrap } from '$lib/api/client.ts';
 export async function load({ fetch, params }) {
 	const api = createApi(fetch);
 	try {
-		const [community, taxonomy, setup] = await Promise.all([
+		const [community, taxonomy] = await Promise.all([
 			unwrap(api.public.communities[':slug'].$get({ param: { slug: params.community } })),
 			loadTaxonomy(api),
-			loadMapSetup(fetch),
 		]);
 		return {
 			community,
 			...taxonomy,
-			...setup,
 		};
 	} catch (e) {
 		if (e instanceof ApiRequestError && e.status === 404) error(404, 'City not found');

@@ -1,11 +1,16 @@
-import { loadPins } from '$features/map/load.ts';
 import { createApi, unwrap } from '$lib/api/client.ts';
 
-export async function load({ fetch, url, parent }) {
-	const { community, offer } = await parent();
-	const map = await loadPins(fetch, url, offer);
-	const seed = await unwrap(
-		createApi(fetch).public.places.$get({ query: { ...map.query, communityId: community.id } }),
-	);
-	return { ...map, seed };
+export async function load({ fetch, params, parent }) {
+	const { community } = await parent();
+	const api = createApi(fetch).public;
+	const [places, activity] = await Promise.all([
+		unwrap(api.places.$get({ query: { communityId: community.id } })),
+		unwrap(
+			api.communities[':slug'].activity.$get({
+				param: { slug: params.community },
+				query: { limit: '5' },
+			}),
+		),
+	]);
+	return { places, activity };
 }

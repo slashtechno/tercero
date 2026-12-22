@@ -3,6 +3,7 @@ import { hasRole } from '@tercero/authz';
 import { type LatLng, nearestCommunity, type PlaceDetails } from '@tercero/shared';
 import { untrack } from 'svelte';
 import { goto } from '$app/navigation';
+import { centreOf } from '$features/map/area.ts';
 import { lastView } from '$features/map/last-view.ts';
 import { placeHref } from '$features/places/href.ts';
 import PlaceForm from '$features/places/PlaceForm.svelte';
@@ -20,10 +21,10 @@ const { data } = $props();
 let note = $state('');
 
 // The pin starts where the person was looking on the map, or in the middle of the city that a link names.
-const start: LatLng = untrack(() => data.city ?? lastView.get() ?? data.communities[0]) ?? {
-	lat: 0,
-	lng: 0,
-};
+const start: LatLng = untrack(() => {
+	const last = lastView.get();
+	return data.city ?? (last ? centreOf(last) : data.communities[0]) ?? { lat: 0, lng: 0 };
+});
 let pin = $state.raw(start);
 /** The pin decides the city. Null when it is outside all of them. */
 const city = $derived.by(() => {
@@ -75,7 +76,7 @@ async function submit(details: PlaceDetails) {
 		}),
 	);
 	toasts.push('success', "Sent. You'll hear in your inbox when a moderator has checked it.");
-	await goto(`/c/${city.slug}`);
+	await goto('/map');
 }
 </script>
 

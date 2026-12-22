@@ -1,19 +1,24 @@
 import { brand } from '@tercero/shared/brand';
-import type { Viewport } from '$lib/map';
+import type { Bounds, Viewport } from '$lib/map';
 
 const KEY = `${brand.slug}:map-view`;
 
-/** Where this browser last looked on the map, so it opens there again. Stays on the device. */
+/**
+ * Where the map opens: where this browser last looked. To open the map on a position, set this and go to /map. It stays on
+ * the device, so a person's position is never in an address. For a city, link to /map?city=slug.
+ */
 export const lastView = {
-	get(): Viewport | null {
+	get(): Viewport | Bounds | null {
 		try {
 			const v = JSON.parse(localStorage.getItem(KEY) ?? 'null');
-			return [v?.lat, v?.lng, v?.zoom].every(Number.isFinite) ? v : null;
+			const complete = (...keys: string[]) => keys.every((k) => Number.isFinite(v?.[k]));
+			const usable = complete('lat', 'lng', 'zoom') || complete('south', 'west', 'north', 'east');
+			return usable ? v : null;
 		} catch {
 			return null; // storage is off, or on the server
 		}
 	},
-	set(v: Viewport) {
+	set(v: Viewport | Bounds) {
 		try {
 			localStorage.setItem(KEY, JSON.stringify(v));
 		} catch {
