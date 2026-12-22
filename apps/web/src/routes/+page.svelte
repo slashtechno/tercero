@@ -4,4 +4,4 @@ import Landing from '$features/landing/Landing.svelte';
 const { data } = $props();
 </script>
 
-<Landing communities={data.communities} />
+<Landing {...data} />

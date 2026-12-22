@@ -69,15 +69,15 @@ const onVisible = () => {
 // The one error surface for actions that fail without their own handling.
 const onRejection = (e: PromiseRejectionEvent) => toasts.fail(e.reason, 'Something went wrong.');
 
-// The landing page has its own header and footer, and no tab bar.
-const landing = $derived(page.url.pathname === '/' || page.url.pathname === '/welcome');
-// A city puts a list and a map side by side, and has the footer in its list. Every other page is one narrow column.
-const wide = $derived(page.route.id === '/c/[community]/(city)');
-
 const path = $derived(page.url.pathname);
 const under = (...roots: string[]) => roots.some((r) => path === r || path.startsWith(`${r}/`));
+const landing = $derived(path === '/' || path === '/welcome');
+// A city puts a list and a map side by side, and has the footer in its list.
+const city = $derived(page.route.id === '/c/[community]/(city)');
+/** Every other page is one narrow column. */
+const wide = $derived(landing || city);
 const tabs = $derived([
-	{ href: '/map', label: 'Places', icon: 'map', active: under('/map', '/c', '/add') },
+	{ href: '/map', label: 'Places', icon: 'map', active: landing || under('/map', '/c', '/add') },
 	{ href: '/saved', label: 'Saved', icon: 'heart', active: under('/saved') },
 	{
 		href: '/me',
@@ -107,18 +107,14 @@ const tabs = $derived([
 <AuthProvider>
 	<NavProgress />
 	<OfflineBanner />
-	{#if landing}
-		{@render children()}
-	{:else}
 	<div class="flex min-h-dvh flex-col">
 		<AppNav {tabs} />
 		<!-- The space at the bottom keeps the end of the page clear of the phone tab bar. -->
 		<div class="mx-auto flex w-full flex-1 flex-col px-4 pb-20 pt-4 md:pb-0 {wide ? 'max-w-6xl' : 'max-w-2xl'}">
 			<main class="flex-1 {wide ? 'pb-4' : 'pb-8'}">{@render children()}</main>
-			{#if !wide}<AppFooter />{/if}
+			{#if !city}<AppFooter about={!landing} />{/if}
 		</div>
 	</div>
-	{/if}
 	<ConfirmDialog />
 	<Toaster />
 </AuthProvider>

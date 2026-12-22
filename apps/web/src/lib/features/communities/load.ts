@@ -4,7 +4,18 @@ import { createApi, unwrap } from '$lib/api/client.ts';
 export const loadCommunities = (fetch: typeof globalThis.fetch) =>
 	unwrap(createApi(fetch).public.communities.$get());
 
-/** The landing page still opens when the API is down. `communities` is null then, and the page offers a retry. */
-export const loadLanding = async (fetch: typeof globalThis.fetch) => ({
-	communities: await loadCommunities(fetch).catch(() => null),
-});
+/** How many places the landing page shows. */
+const EXAMPLES = 5;
+
+/**
+ * Every city, and a few real places with Wi-Fi, whichever city they are in. The landing page still opens when the API is
+ * down: `communities` is null then, and the page offers a retry.
+ */
+export async function loadLanding(fetch: typeof globalThis.fetch) {
+	const query = { has: 'wifi', limit: String(EXAMPLES) };
+	const [communities, places] = await Promise.all([
+		loadCommunities(fetch).catch(() => null),
+		unwrap(createApi(fetch).public.places.$get({ query })).catch(() => null),
+	]);
+	return { communities, places: places?.items ?? [] };
+}
