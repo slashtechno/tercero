@@ -63,10 +63,6 @@ export function suggestionsRepo(db: Db) {
 			});
 			return toDatePage(rows, q.limit);
 		},
-		/** Quota check: a member's suggestions still waiting for review. */
-		countPending(userId: string) {
-			return db.suggestion.count({ where: { submittedById: userId, status: 'PENDING' } });
-		},
 		/** How many wait for review: everywhere, or about one place. */
 		countWaiting(placeId?: string) {
 			return db.suggestion.count({ where: { status: 'PENDING', ...(placeId && { placeId }) } });

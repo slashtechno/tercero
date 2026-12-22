@@ -8,16 +8,12 @@ import {
 import { communityOr404 } from '../communities/service.ts';
 import { type Ctx, scopedCtx } from '../context.ts';
 import { DomainError } from '../errors.ts';
-import { assertUnderQuota, withUserLock } from '../guards.ts';
 import { notify } from '../notifications/service.ts';
 import { toDetails } from '../places/details.ts';
 import type { Actor } from '../places/events.ts';
 import { createPlace, patchPlace, placeForContent, setPlaceStatus } from '../places/service.ts';
 import { assertMove } from '../transitions.ts';
 import { suggestionChecks } from './checks.ts';
-
-/** Most suggestions a member may have waiting for review at once (cheap abuse limit; no in-memory rate limiter). */
-export const MAX_PENDING_SUGGESTIONS = 20;
 
 export async function submitSuggestion(ctx: Ctx, input: SuggestionInput, submittedById: string) {
 	let communityId: string;
@@ -29,20 +25,13 @@ export async function submitSuggestion(ctx: Ctx, input: SuggestionInput, submitt
 		communityId = place.communityId;
 		placeId = place.id;
 	}
-	return withUserLock(ctx, submittedById, async (locked) => {
-		assertUnderQuota(
-			await locked.repos.suggestions.countPending(submittedById),
-			MAX_PENDING_SUGGESTIONS,
-			'suggestions',
-		);
-		return locked.repos.suggestions.create({
-			communityId,
-			placeId,
-			type: input.type,
-			payload: input.payload,
-			note: input.note,
-			submittedById,
-		});
+	return ctx.repos.suggestions.create({
+		communityId,
+		placeId,
+		type: input.type,
+		payload: input.payload,
+		note: input.note,
+		submittedById,
 	});
 }
 

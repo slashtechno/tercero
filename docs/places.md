@@ -14,7 +14,7 @@ place holds, what readers see, and what else changes when a place changes.
 - **Changing city** always opens another page: type the city's name in the search, follow a link, or use *Near me* on the landing page or
   *Show my location* on the map. The last two open the closest city that has places (`features/map/near-me.svelte.ts`) and then
   sort by distance. The exact position stays on the device; the API gets it rounded to about 100 m.
-- **`/map`** has no screen. It redirects to the last city this browser looked at, else to the one with the most places.
+- **`/map`** has no screen. It redirects to the last city this browser looked at, else to the landing page.
 - **Back from a place** keeps the map's view and the open card (SvelteKit `snapshot`).
 - **Pins** (`PlaceMap`): each place is a pin with its category's pictogram and colour (`MapPin`, `categoryColor`). Close pins merge into numbered clusters
   (`leaflet.markercluster`, inside the Leaflet provider only). Tapping a pin opens a preview card; the map moves only when
@@ -23,14 +23,13 @@ place holds, what readers see, and what else changes when a place changes.
 - **Opening the app:** the tabs are *Places*, *Saved*, *You* and, for staff, *Staff*. A browser that has looked at a city
   has a cookie (`features/communities/home.ts`), and `/` then leads to `/map`: `hooks.server.ts` redirects a full page
   load, `routes/+page.ts` does it inside the app. The mobile app has no landing page.
-- **Landing page** (`/` for new visitors, and `/welcome`): what the app is for, one search, and four well-documented places
-  of the city with the most published places (`loadLanding`). It is not a setting, so the city can change as data grows. If
-  the API is down the page still renders, without the places.
+- **Landing page** (`/` for new visitors, and `/welcome`): what the app is for, *Near me*, and every city. The app never guesses a
+  city, so `/map` and `/add` also lead here when none is known. If the API is down the page still opens, without the cities.
 - **Add a place** (`/add`): needs only a location, a name and a category. Picking a search result fills in the address and
   the name. A listed place with a similar name near the pin shows as soon as both are known. Everything else is a row that
   opens to edit it. Changing a place uses the same form (`PlaceForm`). The pin decides the city, and with it the time zone of the hours. Outside every city the form says so and does not send.
 - **List row:** a photo, or a tile in the category's colour with its pictogram, the name, when it closes or opens next, up to three facts, and the distance.
-- **Place page:** what is known, one row per topic. It also has a still map with one pin, photos, hours,
+- **Place page:** what is known, one row per topic. Moderators get *Edit* where everyone else gets *Suggest a change*. It also has a still map with one pin, photos, hours,
   directions, share, favorite, *Suggest a change* and *Report closed*. Hours show grouped ("Mon–Fri 8 AM–6 PM"), with
   holiday exceptions.
 - **Footer** (`AppFooter`): every page says where the information comes from.
@@ -38,7 +37,7 @@ place holds, what readers see, and what else changes when a place changes.
   out of date. *I was here, still accurate* is a one-tap check-in. It is limited to once per window per place.
 - **Status badges:** a `CLOSED` place stays reachable with a badge but leaves lists. An `ARCHIVED` place is hidden.
 - **Staff** (*Staff → Places*): find a place by name, status, category or tag, then read its details, changes, suggestions
-  and photos. The page opens for reading; *Edit* is a button, and closing, archiving and merging are in its menu. Moderators also get *Edit as staff* on the public page. *CSV* exports the community.
+  and photos. The page opens for reading; *Edit* is a button, and closing, archiving and merging are in its menu. *CSV* exports the community.
 - **Admin → Cities** lists the ones with work waiting first. Each shows its places and what they are missing: hours, an
   address, or a confirmation in the last year.
 

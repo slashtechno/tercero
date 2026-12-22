@@ -69,8 +69,7 @@ Moderators and admins can let an AI app (Claude, or any app that speaks MCP) che
 in Princeton against each place's website". The app brings its own model and web search; Tercero only answers its questions.
 
 - **What it can do** is the list of tools in `apps/api/src/features/mcp/tools.ts`: read places and waiting suggestions, and send
-  suggestions with a source. They land in the review queue under your name, and count toward the limit of waiting
-  suggestions (`MAX_PENDING_SUGGESTIONS`). It cannot approve, edit or publish.
+  suggestions with a source. They land in the review queue under your name. It cannot approve, edit or publish.
 - **What it finds about a waiting suggestion** it tells you in the chat. You decide on the Staff page.
 - **What it does not see:** who sent a suggestion, and their note.
 - **Its token works at this address only** (`verifyToken`). The rest of the API refuses it, so the app cannot act as you there.
@@ -103,8 +102,7 @@ In the Clerk dashboard (names may change; the reasons hold):
 | Social logins | fine | They return verified emails |
 | Users can delete their own account | off | Deleting in Clerk skips our scrub. Use *Me → Settings → Delete account*, which deletes both. *Admin → Maintenance* finds accounts deleted behind our back |
 | Restricted sign-up (allowlist) | off | The site is public |
-| OAuth applications → Settings: *Publish CIMD support* and *Include Audience* | on, only to [connect an AI app](#ai-app) | The first lets an AI app introduce itself. The second puts our address in its token, and we refuse a token without it. If an app cannot connect, it may need *Publish DCR support* too |
-| OAuth applications → Settings: default scopes | `profile`, `email` | Some AI apps do not ask for any |
+| Agents → MCP servers | add `https://<your site>/api/staff/mcp` and allow public clients to connect, only to [connect an AI app](#ai-app) | Lets an AI app introduce itself, and puts our address in its token. We refuse a token without it |
 | Bot protection | on | Free, and the API has no other sign-up defence |
 
 Nothing else is needed: the app uses no webhooks and reads the profile on first sign-in, then about once a day.

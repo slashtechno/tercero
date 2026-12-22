@@ -32,6 +32,10 @@ const summary = $derived(
 	place.description ||
 		`${place.name}, a ${place.category.name.toLowerCase()} in ${data.community.name}`,
 );
+/** Where to change this place: moderators edit it, everyone else suggests. */
+const canEdit = $derived(hasRole(me.principal, 'MODERATOR'));
+const changeHref = $derived(canEdit ? `/staff/places/${place.id}?tab=edit` : `${path}/suggest`);
+const locationHref = $derived(`${changeHref}${canEdit ? '&' : '?'}focus=location`);
 </script>
 
 <Seo title={pageTitle(place.name, data.community.name)} description={summary} {path} image={place.images[0]?.url} schema={placeJsonLd(place, absoluteUrl(PUBLIC_WEB_ORIGIN, path))} />
@@ -48,14 +52,13 @@ const summary = $derived(
 <section class="mt-5 space-y-5">
 	<PlaceActions {place} {path} />
 
-	<PlaceInfo {place} suggestHref="{path}/suggest" />
+	<PlaceInfo {place} suggestHref={changeHref} />
 
 	<Freshness placeId={place.id} verifiedAt={place.verifiedAt} recentCheckIns={place.recentCheckIns} />
 
 	<div class="flex flex-wrap gap-2 border-t border-line pt-4">
-		{#if hasRole(me.principal, 'MODERATOR')}<Button variant="secondary" size="sm" href="/staff/places/{place.id}?tab=edit"><Icon name="wrench" />Edit as staff</Button>{/if}
 		<ImageUploader placeId={place.id} alt={place.name} />
-		<Button variant="secondary" size="sm" href="{path}/suggest"><Icon name="plus" />Suggest an update</Button>
-		<Button variant="ghost" size="sm" href="{path}/suggest?focus=location"><Icon name="flag" />Wrong location?</Button>
+		<Button variant="secondary" size="sm" href={changeHref}><Icon name="pencil" />{canEdit ? 'Edit' : 'Suggest a change'}</Button>
+		<Button variant="ghost" size="sm" href={locationHref}><Icon name="flag" />Wrong location?</Button>
 	</div>
 </section>

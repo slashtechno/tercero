@@ -12,6 +12,7 @@ import {
 	placeDetailsSchema,
 } from '@tercero/shared';
 import { type Snippet, tick } from 'svelte';
+import { page } from '$app/state';
 import type { Category, Tag } from '$lib/api/types.ts';
 import { plural } from '$lib/format/text.ts';
 import { createForm } from '$lib/forms/form.svelte.ts';
@@ -33,6 +34,7 @@ import LocationPicker from './LocationPicker.svelte';
 
 type SectionKey = 'hours' | 'attributes' | 'tagSlugs';
 
+type Send = (details: PlaceDetails, change: PlacePatch) => Promise<void>;
 type Props = {
 	categories: Category[];
 	tags: Tag[];
@@ -50,12 +52,12 @@ type Props = {
 	notice?: Snippet;
 	/** Why a place cannot be where the pin is. Blocks saving. */
 	pinError?: string;
-	/** Scrolls to and highlights a section on open, e.g. "Wrong location?" links. */
-	focus?: 'location';
 	/** Extra fields rendered above the submit button (e.g. a note for moderators). */
 	children?: Snippet;
 	/** `change` is what differs from `baseline`; empty for a new place. */
-	onsubmit: (details: PlaceDetails, change: PlacePatch) => Promise<void>;
+	onsubmit: Send;
+	/** For moderators, whose `onsubmit` publishes: a second button that sends the same thing for review instead. */
+	onsuggest?: Send;
 	/** The page is busy with another write, so saving waits. */
 	disabled?: boolean;
 };
@@ -70,16 +72,20 @@ let {
 	onidentity,
 	notice,
 	pinError,
-	focus,
 	children,
 	onsubmit,
+	onsuggest,
 	disabled = false,
 }: Props = $props();
 
+/** "Wrong location?" links open the form on the map. */
+const onLocation = page.url.searchParams.get('focus') === 'location';
+/** Whether the second button was pressed. */
+let suggest = false;
 let formEl = $state<HTMLFormElement>();
 let locationEl = $state<HTMLDivElement>();
 $effect(() => {
-	if (focus === 'location') locationEl?.scrollIntoView({ block: 'center' });
+	if (onLocation) locationEl?.scrollIntoView({ block: 'center' });
 });
 
 // Form state seeds from `initial` once, on mount; later prop changes never overwrite user edits.
@@ -156,7 +162,7 @@ const form = createForm<PlaceDetails>({
 			locationEl?.scrollIntoView({ block: 'center', behavior: 'smooth' });
 			return;
 		}
-		await onsubmit(values, change);
+		await (suggest && onsuggest ? onsuggest : onsubmit)(values, change);
 	},
 });
 const factCount = $derived(Object.keys(attributes).length);
@@ -179,7 +185,7 @@ const otherErrors = $derived(
 </script>
 
 {#snippet where()}
-	<div bind:this={locationEl} class={focus === 'location' ? 'rounded-control ring-2 ring-brand ring-offset-4 ring-offset-canvas' : ''}>
+	<div bind:this={locationEl} class={onLocation ? 'rounded-control ring-2 ring-brand ring-offset-4 ring-offset-canvas' : ''}>
 		<Field group label="Where is it?" hint="Search, tap the map or drag the pin." error={pinError ?? form.errors.address ?? form.errors['location.lat'] ?? form.errors['location.lng']}>
 			<LocationPicker bind:value={location} bind:address onchoose={useName} />
 		</Field>
@@ -200,7 +206,7 @@ const otherErrors = $derived(
 		{#if !baseline}<p class="mb-2 text-sm text-ink-muted">Add what you know. The rest can wait.</p>{/if}
 		<Sections>
 			{#if baseline}
-				<Section title="Location" status={address} open={focus === 'location'}>{@render where()}</Section>
+				<Section title="Location" status={address} open={onLocation}>{@render where()}</Section>
 			{/if}
 			<Section title="What is it like?" status={factCount ? plural(factCount, 'answer') : ''}><FactFields bind:value={attributes} /></Section>
 			<Section title="Opening hours" status={hours ? formatHours(hours) : ''}><HoursFields bind:value={hours} {timezone} /></Section>
@@ -226,5 +232,8 @@ const otherErrors = $derived(
 	{#if otherErrors.length}
 		<ul class="space-y-1 text-sm text-danger-ink" role="alert">{#each otherErrors as msg, i (i)}<li>{msg}</li>{/each}</ul>
 	{/if}
-	<Button type="submit" loading={form.busy} {disabled} class="w-full">{submitLabel}</Button>
+	<div class="space-y-2">
+		<Button type="submit" loading={form.busy} {disabled} onclick={() => (suggest = false)} class="w-full">{submitLabel}</Button>
+		{#if onsuggest}<Button type="submit" variant="secondary" disabled={form.busy || disabled} onclick={() => (suggest = true)} class="w-full">Send as a suggestion</Button>{/if}
+	</div>
 </form>

@@ -6,6 +6,7 @@ import { goto } from '$app/navigation';
 import { placeHref } from '$features/places/href.ts';
 import PlaceForm from '$features/places/PlaceForm.svelte';
 import { staffApi } from '$features/staff/api.ts';
+import { sendSuggestion } from '$features/suggestions/send.ts';
 import { api, unwrap } from '$lib/api/client.ts';
 import { SignInGate, session } from '$lib/auth';
 import { me } from '$lib/auth/me.svelte.ts';
@@ -19,7 +20,7 @@ const { data } = $props();
 let note = $state('');
 
 // The pin starts in the middle of the city.
-const start: LatLng = untrack(() => data.city ?? { lat: 0, lng: 0 });
+const start: LatLng = untrack(() => data.city);
 let pin = $state.raw(start);
 /** The pin decides the city. Null when it is outside all of them. */
 const city = $derived.by(() => {
@@ -31,8 +32,7 @@ const pinError = $derived(
 		? undefined
 		: `We don't cover this area yet. Cities so far: ${listText(data.communities.slice(0, 5).map((c) => c.name))}.`,
 );
-// Moderators and admins publish at once. Everyone else sends a suggestion.
-const publishNow = $derived(hasRole(me.principal, 'MODERATOR'));
+const canPublish = $derived(hasRole(me.principal, 'MODERATOR'));
 
 type Similar = { id: string; name: string; slug: string; distanceKm: number };
 /** Places near the pin with a similar name. The check is a courtesy, so a failure counts as none. */
@@ -73,42 +73,32 @@ async function isNew(slug: string, details: PlaceDetails) {
 	});
 }
 
-async function submit(details: PlaceDetails) {
+async function publish(details: PlaceDetails) {
 	if (!city || !(await isNew(city.slug, details))) return;
-	if (publishNow) {
-		const place = await staffApi.createPlace(city.id, details);
-		toasts.push('success', 'Published');
-		await goto(placeHref({ ...place, community: city }));
-		return;
-	}
-	await unwrap(
-		api.me.suggestions.$post({
-			json: {
-				type: 'NEW_PLACE',
-				communityId: city.id,
-				payload: details,
-				note,
-			},
-		}),
-	);
-	toasts.push('success', "Sent. You'll hear in your inbox when a moderator has checked it.");
+	const place = await staffApi.createPlace(city.id, details);
+	toasts.push('success', 'Published');
+	await goto(placeHref({ ...place, community: city }));
+}
+async function suggest(details: PlaceDetails) {
+	if (!city || !(await isNew(city.slug, details))) return;
+	await sendSuggestion({ type: 'NEW_PLACE', communityId: city.id, payload: details, note });
 	await goto(`/c/${city.slug}`);
 }
 </script>
 
 <Seo title={pageTitle('Add a place')} noindex />
 
-<PageHeader title="Add a place" subtitle={`${city ? `In ${city.name}. ` : ''}${publishNow ? 'It goes public at once.' : 'A moderator checks it before it goes public.'}`} back={data.city ? `/c/${data.city.slug}` : '/map'} backLabel={data.city?.name ?? 'Places'} />
+<PageHeader title="Add a place" subtitle={`${city ? `In ${city.name}. ` : ''}${canPublish ? 'Publish it now, or send it for review.' : 'A moderator checks it before it goes public.'}`} back="/c/{data.city.slug}" backLabel={data.city.name} />
 
 {#if session.status === 'loading' || me.loading}
 	<Loading shape="form" />
 {:else if !session.signedIn}
 	<SignInGate reason="suggest" />
 {:else}
-	<PlaceForm categories={data.categories} tags={data.tags} defaultCenter={{ lat: start.lat, lng: start.lng }} timezone={city?.timezone ?? 'UTC'} onidentity={(text, at) => { name = text; pin = at; }} {pinError} submitLabel={publishNow ? "Publish place" : "Send for review"} onsubmit={submit}>
+	<PlaceForm categories={data.categories} tags={data.tags} defaultCenter={{ lat: start.lat, lng: start.lng }} timezone={city?.timezone ?? 'UTC'} onidentity={(text, at) => { name = text; pin = at; }} {pinError} submitLabel={canPublish ? 'Publish place' : 'Send for review'} onsubmit={canPublish ? publish : suggest} onsuggest={canPublish ? suggest : undefined}>
 		{#snippet notice()}
 			{#if listed && city}<Note>Already on the map, {distanceText(listed.distanceKm)} from your pin: <TextLink href={placeHref({ ...listed, community: city })}>{listed.name}</TextLink>. If yours is a different place, carry on.</Note>{/if}
 		{/snippet}
-		{#if !publishNow}<Field label="Note for moderators (optional)"><Textarea bind:value={note} maxlength={500} placeholder="How do you know this place?" /></Field>{/if}
+		{#if !canPublish}<Field label="Note for moderators (optional)"><Textarea bind:value={note} maxlength={500} placeholder="How do you know this place?" /></Field>{/if}
 	</PlaceForm>
 {/if}

@@ -14,6 +14,7 @@ import { staffApi } from '$features/staff/api.ts';
 import { staffBack } from '$features/staff/back.ts';
 import PlacePhotos from '$features/staff/PlacePhotos.svelte';
 import SuggestionsList from '$features/staff/SuggestionsList.svelte';
+import { sendSuggestion } from '$features/suggestions/send.ts';
 import { Loaded } from '$lib/api/loaded.svelte.ts';
 import { Paged } from '$lib/api/paged.svelte.ts';
 import type { PlaceChange, StaffPlace } from '$lib/api/types.ts';
@@ -41,6 +42,7 @@ const tabs = urlTab('details');
 const details = $derived.by(() => {
 	const url = new URL(page.url);
 	url.searchParams.delete('tab');
+	url.searchParams.delete('focus');
 	return url.pathname + url.search;
 });
 const acting = $derived(tabs.active === 'edit' || tabs.active === 'merge');
@@ -75,7 +77,14 @@ async function save(_: PlaceDetails, change: PlacePatch) {
 	await busy.run(async () => {
 		show(await staffApi.patchPlace(id, change));
 		toasts.push('success', 'Saved');
-		tabs.active = 'details';
+		await goto(details, { replaceState: true });
+	});
+}
+async function suggest(_: PlaceDetails, payload: PlacePatch) {
+	await busy.run(async () => {
+		await sendSuggestion({ type: 'UPDATE_PLACE', placeId: id, payload, note: '' });
+		await goto(details, { replaceState: true });
+		await loaded.reload();
 	});
 }
 async function setStatus(status: PlaceStatus) {
@@ -142,7 +151,7 @@ const menu = $derived.by(() => {
 	{#snippet children({ place, categories, tags })}
 	{#if place.mergedInto}<p class="mb-3 text-sm text-ink-muted">Merged into <TextLink href="/c/{place.community.slug}/p/{place.mergedInto.slug}">{place.mergedInto.slug}</TextLink>.</p>{/if}
 	{#if tabs.active === 'edit'}
-		<PlaceForm {categories} {tags} baseline={toDetails(place)} defaultCenter={{ lat: place.lat, lng: place.lng }} timezone={place.community.timezone} submitLabel="Save changes" onsubmit={save} disabled={busy.now} />
+		<PlaceForm {categories} {tags} baseline={toDetails(place)} defaultCenter={{ lat: place.lat, lng: place.lng }} timezone={place.community.timezone} submitLabel="Save changes" onsubmit={save} onsuggest={suggest} disabled={busy.now} />
 	{:else if tabs.active === 'merge'}
 		<MergePanel placeId={place.id} communityId={place.communityId} name={place.name} />
 	{:else}

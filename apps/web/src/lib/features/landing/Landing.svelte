@@ -1,49 +1,19 @@
 <script lang="ts">
-// The first page for a new visitor: what the app is for, one search to start with, and real places.
-import { brand } from '@tercero/shared';
-import { goto } from '$app/navigation';
+// The first page for a new visitor, and for anyone whose city we do not know: what the app is for, and which city to open.
+
+import CityLink from '$features/communities/CityLink.svelte';
 import { nearMe } from '$features/map/near-me.svelte.ts';
-import { placeHref } from '$features/places/href.ts';
-import PlaceCard from '$features/places/PlaceCard.svelte';
 import AppFooter from '$features/shell/AppFooter.svelte';
 import BrandLink from '$features/shell/BrandLink.svelte';
-import type { Community, PlaceSummary } from '$lib/api/types.ts';
+import type { Community } from '$lib/api/types.ts';
 import { session } from '$lib/auth';
 import { Busy } from '$lib/forms/busy.svelte.ts';
 import Seo from '$lib/seo/Seo.svelte';
-import { Button, Icon, Input, List, TextLink, Time } from '$ui';
+import { Button, Icon, List } from '$ui';
 
-const {
-	communities,
-	featured,
-}: {
-	communities: Community[];
-	featured: { community: Community; places: PlaceSummary[] } | null;
-} = $props();
-
-/** The biggest cities, as examples of where the app works. The search finds the rest. */
-const SHOWN = 5;
-
-let q = $state('');
-const typed = $derived(q.trim().toLowerCase());
-/** The name of a city opens the map there. Anything else is a search for a place. Without JavaScript the form does the latter. */
-function search(e: SubmitEvent) {
-	e.preventDefault();
-	const city = communities.find((c) => c.name.toLowerCase() === typed);
-	goto(city ? `/c/${city.slug}` : typed ? `/map?q=${encodeURIComponent(q.trim())}` : '/map');
-}
-
+const { communities }: { communities: Community[] } = $props();
 const locating = new Busy();
 const locate = () => locating.run(() => nearMe(communities));
-
-/** The newest confirmation among the featured places: proof that people keep them current. */
-const lastConfirmed = $derived(
-	featured?.places
-		.map((p) => p.verifiedAt)
-		.filter((v): v is string => !!v)
-		.sort()
-		.at(-1),
-);
 </script>
 
 <Seo path="/" />
@@ -61,37 +31,16 @@ const lastConfirmed = $derived(
 		<div>
 			<h1 class="text-balance text-3xl font-semibold leading-tight tracking-tight sm:text-5xl">Find a place to work, read or meet</h1>
 			<p class="mt-4 max-w-prose text-ink-muted sm:text-lg">Cafés, libraries and parks where you can stay a while, with the hours, Wi-Fi and outlets. The people who go there keep it up to date.</p>
-
-			<form action="/map" onsubmit={search} class="mt-8 flex max-w-md gap-2">
-				<Input type="search" name="q" bind:value={q} placeholder="City or place" aria-label="City or place" class="flex-1" list="cities" />
-				<Button type="submit">Search</Button>
-				<datalist id="cities">{#each communities as c (c.id)}<option value={c.name}></option>{/each}</datalist>
-			</form>
-			<div class="mt-3">
-				<Button variant="secondary" loading={locating.now} onclick={locate}><Icon name="locate" />Near me</Button>
-			</div>
-			{#if communities.length}
-				<p class="mt-5 text-sm text-ink-muted">
-					Now in {#each communities.slice(0, SHOWN) as c, i (c.id)}{i ? ', ' : ''}<TextLink href="/c/{c.slug}">{c.name}</TextLink>{/each}{#if communities.length > SHOWN}{' '}and {communities.length - SHOWN} more{/if}.
-				</p>
-			{/if}
 		</div>
 
-		{#if featured}
-			<section>
-				<div class="mb-2 flex items-baseline justify-between gap-3">
-					<h2 class="font-medium">In {featured.community.name}</h2>
-					<TextLink class="text-sm" href="/c/{featured.community.slug}">See all</TextLink>
-				</div>
-				<List>
-					{#each featured.places as p (p.id)}<li><PlaceCard place={p} href={placeHref(p)} /></li>{/each}
-				</List>
-				{#if lastConfirmed}<p class="mt-2 text-sm text-ink-muted">Last confirmed <Time at={lastConfirmed} />.</p>{/if}
+		{#if communities.length}
+			<section class="space-y-3">
+				<h2 class="font-medium">Where are you looking?</h2>
+				<Button class="w-full" loading={locating.now} onclick={locate}><Icon name="locate" />Near me</Button>
+				<List>{#each communities as c (c.id)}<li><CityLink city={c} places={c._count.places} /></li>{/each}</List>
 			</section>
 		{/if}
 	</main>
 
-	<AppFooter about={false}>
-		{#if featured}Know a place that's missing? <TextLink href="/add">Add it to {brand.name}</TextLink>. It's free, and a moderator checks each one.{:else}{brand.name} is free to use.{/if}
-	</AppFooter>
+	<AppFooter about={false} />
 </div>

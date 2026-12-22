@@ -5,7 +5,7 @@ Members never edit the catalogue directly. They send a suggestion, a moderator r
 ## What users see
 **Member**
 - On a city page, *Add a place* opens a form for a new place. On a place page, *Suggest a change* edits its
-  details and *Report closed* sends a reason. *Wrong location?* (next to *Suggest an update*, signed in) opens the update form on the map. Each form has an
+  details and *Report closed* sends a reason. *Wrong location?* (next to *Suggest a change*) opens the update form on the map. Each form has an
   optional note for moderators. Signed-out visitors are asked to sign in first ([roles-and-auth](roles-and-auth.md)).
 - *Me → Contributions* lists their suggestions, and what they changed directly as staff, with a status. A pending one has *Withdraw*.
 - The inbox tells them the outcome ([email](email.md)).
@@ -25,9 +25,9 @@ Members never edit the catalogue directly. They send a suggestion, a moderator r
   or switches to the rejected or withdrawn suggestions, which changed nothing.
 - *Photos* is the photo queue: approve or reject ([photos](photos.md)).
 
-**Adding a place as staff** skips review. For a moderator or admin the button on the same page
-publishes at once (`POST /staff/places`) and appears in *Changes*. It has no note field. Staff edits to an existing place are direct too
-(*Staff → Places*).
+**Moderators choose.** Their form for a new place or an edit has two buttons. *Publish place* or *Save changes* acts at once and appears in
+*Changes*. *Send as a suggestion* puts it in the queue like anyone else's, for a second look. An AI app that a moderator
+[connected](roles-and-auth.md#ai-app) can only do the second. Anyone with the role can approve any suggestion, also their own.
 
 **Already listed?** Before a new place is sent, members and staff are asked to confirm when a listed place looks the same
 (`GET …/similar-places`).
@@ -52,7 +52,7 @@ cannot edit a suggestion after sending it: they withdraw it and send a new one.
 
 ## How it works
 - **Submit** (`submitSuggestion`, `packages/core/src/suggestions/service.ts`): rejects a place that is merged or
-  archived, and a member with `MAX_PENDING_SUGGESTIONS` already waiting (answer 429).
+  archived.
 - **Review** (`reviewSuggestion`): *claims* the row first with one conditional write, so two reviewers or a double
   click cannot apply it twice. It then applies the payload by type (`applyPayload`). Both happen in one transaction, so when applying fails the
   suggestion is still pending. Then it calls `notify`.
@@ -81,4 +81,3 @@ cannot edit a suggestion after sending it: they withdraw it and send a new one.
   each field a kind (value, text, hours, set, pin); `PlaceDiff` draws each kind with its own component. The review page
   and the change log both use it. A new field needs a label in `field-labels.ts`, or it does not show.
 - **Add a check:** a kind in `SuggestionCheck` and its rule in `checks.ts`, and a sentence in `check-text.ts`.
-- **Limits:** the constants named above, in `service.ts`.

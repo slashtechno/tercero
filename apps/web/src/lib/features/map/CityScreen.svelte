@@ -6,6 +6,7 @@ import { distanceKm } from '@tercero/shared';
 import type { ComponentProps } from 'svelte';
 import { navigating, page } from '$app/state';
 import ActivityFeed from '$features/communities/ActivityFeed.svelte';
+import CityLink from '$features/communities/CityLink.svelte';
 import FollowButton from '$features/communities/FollowButton.svelte';
 import { placeHref } from '$features/places/href.ts';
 import PlaceCard from '$features/places/PlaceCard.svelte';
@@ -101,21 +102,12 @@ let hovered = $state<string | null>(null);
 let controls = $state<HTMLElement>();
 </script>
 
-{#snippet cityLink(c: Community, places: number, search = '')}
-	<li>
-		<a href="/c/{c.slug}{search}" class="flex min-h-11 items-center gap-2 px-3 text-sm hover:bg-surface-muted">
-			<Icon name="pin" class="size-4 shrink-0 text-ink-muted" /><span class="min-w-0 flex-1 truncate font-medium">{c.name}</span>
-			<span class="text-ink-muted">{plural(places, 'place')}</span>
-		</a>
-	</li>
-{/snippet}
-
 <!-- Phone: the map fills the screen under floating controls, or the list replaces it. From `lg` up both sit side by side. -->
 <div class="lg:grid lg:h-[calc(100dvh-7rem)] lg:grid-cols-[26rem_1fr] lg:gap-5">
 	<section class="flex min-h-0 flex-col">
 		<div bind:this={controls} class="space-y-1.5 {mapView ? 'fixed inset-x-0 top-safe z-20 px-4 lg:static lg:z-auto lg:px-0' : ''}">
 			<Input type="search" placeholder="Search {city.name} or go to a city" aria-label="Search {city.name} or go to a city" bind:value={f.q} class={mapView ? 'shadow-md lg:shadow-none' : ''} />
-			{#if named.length}<List>{#each named as c (c.id)}{@render cityLink(c, c._count.places)}{/each}</List>{/if}
+			{#if named.length}<List>{#each named as c (c.id)}<li><CityLink city={c} places={c._count.places} /></li>{/each}</List>{/if}
 			<PlaceFilters {offer} bind:category={f.category} bind:has={f.has} bind:openNow={f.openNow} matching={count} fade={mapView ? 'from-transparent lg:from-canvas' : 'from-canvas'} />
 		</div>
 
@@ -149,7 +141,7 @@ let controls = $state<HTMLElement>();
 			{#if others.length}
 				<section>
 					<h2 class="mb-2 font-semibold">In other cities</h2>
-					<List>{#each others as c (c.id)}{@render cityLink(c, matches.get(c.slug)?.length ?? 0, page.url.search)}{/each}</List>
+					<List>{#each others as c (c.id)}<li><CityLink city={c} places={matches.get(c.slug)?.length ?? 0} search={page.url.search} /></li>{/each}</List>
 				</section>
 			{/if}
 			<section>

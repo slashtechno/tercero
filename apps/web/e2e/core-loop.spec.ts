@@ -86,6 +86,16 @@ test('staff add a place without review', async ({ page }) => {
 	await expect(page).toHaveURL(/\/c\/demo\/p\//);
 	await expect(page.getByRole('heading', { name: `E2E Direct ${stamp}` })).toBeVisible();
 
+	// They can also send a change for review instead of saving it.
+	await page.getByRole('link', { name: 'Edit', exact: true }).click();
+	await page.getByRole('textbox', { name: 'Name' }).fill(`E2E Direct ${stamp} renamed`);
+	await page.getByRole('button', { name: 'Send as a suggestion' }).click();
+	await expect(
+		page.getByRole('heading', { name: `E2E Direct ${stamp}`, exact: true }),
+	).toBeVisible();
+	await page.goto('/staff');
+	await expect(page.getByRole('link', { name: new RegExp(`E2E Direct ${stamp}`) })).toBeVisible();
+
 	// Staff places across all cities (none picked) must load.
 	await page.goto('/staff?tab=places');
 	await page.getByRole('searchbox', { name: 'Find a place' }).fill(String(stamp));
@@ -120,6 +130,12 @@ test('the address decides the city, and the map never changes the list', async (
 	request,
 	context,
 }) => {
+	// Without a city the app asks, and never picks one.
+	await page.goto('/map');
+	await expect(page).toHaveURL('/welcome');
+	await page.goto('/add');
+	await expect(page).toHaveURL('/welcome');
+
 	// The server sends a city's places in the HTML, for search engines.
 	expect(await (await request.get('/c/demo')).text()).toContain('/c/demo/p/dolores-park');
 

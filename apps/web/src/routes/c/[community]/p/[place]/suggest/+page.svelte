@@ -1,15 +1,14 @@
 <script lang="ts">
 import type { PlaceDetails, PlacePatch } from '@tercero/shared';
 import { goto } from '$app/navigation';
-import { page } from '$app/state';
 import { toDetails } from '$features/places/details.ts';
 import PlaceForm from '$features/places/PlaceForm.svelte';
-import { api, unwrap } from '$lib/api/client.ts';
+import { sendSuggestion } from '$features/suggestions/send.ts';
 import { SignInGate, session } from '$lib/auth';
 import { Busy } from '$lib/forms/busy.svelte.ts';
 import Seo from '$lib/seo/Seo.svelte';
 import { pageTitle } from '$lib/seo/site.ts';
-import { Button, Field, PageHeader, Tabs, Textarea, toasts } from '$ui';
+import { Button, Field, PageHeader, Tabs, Textarea } from '$ui';
 
 const { data } = $props();
 const place = $derived(data.place);
@@ -20,21 +19,18 @@ let reason = $state('');
 const busy = new Busy();
 
 async function submitUpdate(_: PlaceDetails, payload: PlacePatch) {
-	await unwrap(
-		api.me.suggestions.$post({ json: { type: 'UPDATE_PLACE', placeId: place.id, payload, note } }),
-	);
-	toasts.push('success', "Sent. You'll hear in your inbox when a moderator has checked it.");
+	await sendSuggestion({ type: 'UPDATE_PLACE', placeId: place.id, payload, note });
 	await goto(placeHref);
 }
 async function submitClosed(e: SubmitEvent) {
 	e.preventDefault();
 	await busy.run(async () => {
-		await unwrap(
-			api.me.suggestions.$post({
-				json: { type: 'REPORT_CLOSED', placeId: place.id, payload: { reason }, note: '' },
-			}),
-		);
-		toasts.push('success', 'Sent. A moderator will check it. Thank you.');
+		await sendSuggestion({
+			type: 'REPORT_CLOSED',
+			placeId: place.id,
+			payload: { reason },
+			note: '',
+		});
 		await goto(placeHref);
 	});
 }
@@ -54,7 +50,6 @@ async function submitClosed(e: SubmitEvent) {
 			categories={data.categories}
 			tags={data.tags}
 			baseline={toDetails(place)}
-			focus={page.url.searchParams.get('focus') === 'location' ? 'location' : undefined}
 			defaultCenter={{ lat: place.lat, lng: place.lng }}
 			timezone={place.community.timezone}
 			submitLabel="Send for review"
