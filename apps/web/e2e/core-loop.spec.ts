@@ -72,7 +72,7 @@ test('suggest → correct and approve → published', async ({ browser }) => {
 	// Tapping the pin opens a preview card with a link to the place.
 	await admin.locator('.leaflet-marker-icon').click();
 	await expect(admin.getByRole('link', { name: new RegExp(placeName) })).toBeVisible();
-	await admin.getByRole('button', { name: /^List of/ }).click();
+	await admin.getByRole('button', { name: /^List: 1 in/ }).click();
 	// The first one is the row. The place is also under *Recent changes*.
 	await expect(admin.getByRole('link', { name: new RegExp(placeName) }).first()).toBeVisible();
 });
@@ -121,7 +121,7 @@ test('a visitor saves a place: sign in, and it is saved', async ({ page }) => {
 	await expect(page.getByRole('link', { name: /Dolores/ })).toBeVisible();
 });
 
-test('the address decides the city, and the map never changes the list', async ({
+test('the address decides the city, and moving the map inside it keeps the list', async ({
 	page,
 	request,
 	context,

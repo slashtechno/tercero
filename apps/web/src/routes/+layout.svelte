@@ -1,5 +1,6 @@
 <script lang="ts">
 import '../app.css';
+import type { Navigation } from '@sveltejs/kit';
 import { hasRole } from '@tercero/authz';
 import { onMount, untrack } from 'svelte';
 import { afterNavigate, beforeNavigate, goto, onNavigate } from '$app/navigation';
@@ -16,6 +17,7 @@ import '$lib/preferences.svelte.ts'; // applies the saved theme on every page
 import { ConfirmDialog, NavProgress, OfflineBanner, Toaster, toasts } from '$ui';
 
 const { children } = $props();
+const CITY = '/c/[community]/(city)';
 
 // A tab or installed app that stayed open through a release still runs the old code. Its next page change is a full load,
 // which brings in the new release. Changes on the same page (typing in the search box) never reload it.
@@ -24,10 +26,14 @@ beforeNavigate(({ willUnload, from, to }) => {
 	location.href = to.url.href;
 });
 
+// From one city to another the screen stays, and only its map and list change.
+const cityToCity = ({ from, to }: Pick<Navigation, 'from' | 'to'>) =>
+	from?.route.id === CITY && to?.route.id === CITY;
+
 // Pages crossfade (the browser's View Transitions API; browsers without it just switch). Changes on the same page,
 // like typing in the search box, do not, and neither does anyone who asked for less motion.
 onNavigate((nav) => {
-	const same = nav.from?.url.pathname === nav.to?.url.pathname;
+	const same = nav.from?.url.pathname === nav.to?.url.pathname || cityToCity(nav);
 	const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 	if (!document.startViewTransition || same || calm) return;
 	return new Promise((resolve) => {
@@ -73,7 +79,7 @@ const path = $derived(page.url.pathname);
 const under = (...roots: string[]) => roots.some((r) => path === r || path.startsWith(`${r}/`));
 const landing = $derived(path === '/' || path === '/welcome');
 // A city puts a list and a map side by side, and has the footer in its list.
-const city = $derived(page.route.id === '/c/[community]/(city)');
+const city = $derived(page.route.id === CITY);
 /** Every other page is one narrow column. */
 const wide = $derived(landing || city);
 const tabs = $derived([

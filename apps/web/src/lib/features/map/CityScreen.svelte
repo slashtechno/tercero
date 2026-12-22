@@ -1,9 +1,9 @@
 <script lang="ts">
 // The main screen: one city. Its places in a list, beside a map that also shows the pins of other cities. The city and the
-// filters are in the URL, and the page loads what matches. Moving the map never changes the list; over another city, the map
-// offers to open that one.
-import { distanceKm } from '@tercero/shared';
+// filters are in the URL, and the page loads what matches. Moving the map into another city opens that city, in place.
+import { distanceKm, nearestCommunity } from '@tercero/shared';
 import { type ComponentProps, tick } from 'svelte';
+import { goto } from '$app/navigation';
 import { navigating, page } from '$app/state';
 import ActivityFeed from '$features/communities/ActivityFeed.svelte';
 import CityLink from '$features/communities/CityLink.svelte';
@@ -16,10 +16,11 @@ import { api, unwrap } from '$lib/api/client.ts';
 import { Paged } from '$lib/api/paged.svelte.ts';
 import type { Community, CommunityPage, FilterOptions, Pin, PlaceSummary } from '$lib/api/types.ts';
 import { plural } from '$lib/format/text.ts';
+import { timeAgo } from '$lib/format/time.ts';
 import { Busy } from '$lib/forms/busy.svelte.ts';
 import type { Bounds, Viewport } from '$lib/map';
 import { urlState } from '$lib/url/params.svelte.ts';
-import { Button, EmptyState, Icon, Input, List, LoadMore } from '$ui';
+import { Button, EmptyState, Icon, Input, List, LoadMore, Section, Sheet } from '$ui';
 import { areaOf } from './area.ts';
 import { readCityState, writeCityState } from './filters.ts';
 import { nearMe, you } from './near-me.svelte.ts';
@@ -56,7 +57,7 @@ let {
 
 const f = urlState((url) => readCityState(url, offer), writeCityState);
 const mapView = $derived(f.view === 'map');
-const refreshing = $derived(navigating.to?.url.pathname === page.url.pathname);
+const refreshing = $derived(navigating.to?.route.id === page.route.id);
 const filtered = $derived(!!(f.q || f.category || f.has.length || f.openNow));
 const clear = () => Object.assign(f, { q: '', category: '', has: [], openNow: false });
 
@@ -89,19 +90,33 @@ const named = $derived.by(() => {
 // Where we send the map. It starts on the whole city, and the person when they are in it.
 // svelte-ignore state_referenced_locally
 let focus = $state.raw<Viewport | Bounds>(areaOf(city, matches.get(city.slug) ?? [], you.at));
-let view = $state.raw<Viewport | null>(null);
-/** The other city the map was moved to: the one whose place is closest to the middle. */
-const lookingAt = $derived.by(() => {
-	if (!view) return null;
-	const middle = view;
-	let closest: { slug: string; km: number } | null = null;
-	for (const pin of map.pins) {
-		const km = distanceKm(middle, pin);
-		if (!closest || km < closest.km) closest = { slug: pin.community.slug, km };
-	}
-	return communities.find((c) => c.slug === closest?.slug && c.id !== city.id) ?? null;
-});
+let view: Viewport | null = null;
 let selectedId = $state<string | null>(null);
+let choosing = $state(false);
+
+/** The city the person moved the map into. The map is there already, so opening it must not move the map again. */
+let movedTo: string | null = null;
+function onview(now: Viewport, byPerson: boolean) {
+	view = now;
+	const there = byPerson ? nearestCommunity(communities, now) : null;
+	if (!there?.inside || there.community.id === city.id) return;
+	movedTo = there.community.id;
+	// Moving the map is not a step to go Back from.
+	goto(`/c/${there.community.slug}${page.url.search}`, { replaceState: true, keepFocus: true });
+}
+// The same screen shows the next city: by a link, the city's name, or the map.
+// svelte-ignore state_referenced_locally
+let shown = city.id;
+$effect(() => {
+	if (city.id === shown) return;
+	shown = city.id;
+	choosing = false;
+	if (city.id !== movedTo) {
+		selectedId = null;
+		focus = areaOf(city, matches.get(city.slug) ?? [], you.at);
+	}
+	movedTo = null;
+});
 export const capture = (): Saved => ({
 	view,
 	selectedId,
@@ -148,7 +163,11 @@ let controls = $state<HTMLElement>();
 			<div class="space-y-3">
 				<div class="flex items-start justify-between gap-3">
 					<div class="min-w-0">
-						<h1 class="text-balance text-2xl font-semibold leading-tight tracking-tight">{city.name}</h1>
+						<h1 class="text-2xl font-semibold leading-tight tracking-tight">
+							{#if communities.length > 1}
+								<button type="button" title="Choose another city" onclick={() => (choosing = true)} class="group flex items-center gap-1.5 text-left hover:text-brand-ink"><span class="text-balance">{city.name}</span><Icon name="chevron-down" class="size-5 shrink-0 text-ink-muted group-hover:text-brand-ink" /></button>
+							{:else}{city.name}{/if}
+						</h1>
 						<p class="text-sm text-ink-muted"><span aria-live="polite">{plural(count, 'place')}{map.truncated ? ' or more' : ''}</span>{#if city.description}{' · '}{city.description}{/if}</p>
 					</div>
 					<Button size="sm" variant="secondary" class="shrink-0" href="/add?city={city.slug}"><Icon name="plus" />Add a place</Button>
@@ -165,34 +184,33 @@ let controls = $state<HTMLElement>();
 				</div>
 			</div>
 
-			{#if others.length}
+			{#if count === 0 && others.length}
 				<section>
 					<h2 class="mb-2 font-semibold">In other cities</h2>
 					<List>{#each others as c (c.id)}<li><CityLink city={c} places={matches.get(c.slug)?.length ?? 0} search={page.url.search} /></li>{/each}</List>
 				</section>
 			{/if}
-			<section>
-				<h2 class="mb-2 font-semibold">Recent changes</h2>
-				<ActivityFeed slug={city.slug} initial={activity} />
-			</section>
+			{#if activity.items[0]}
+				{#key city.id}<Section title="Recent changes" status={timeAgo(activity.items[0].createdAt)}><ActivityFeed slug={city.slug} initial={activity} /></Section>{/key}
+			{/if}
 			<AppFooter />
 		</div>
 	</section>
 
 	<div class="{mapView ? 'fixed inset-x-0 top-bars bottom-nav z-0' : 'hidden'} lg:sticky lg:bottom-auto lg:top-[calc(var(--banner-h)+var(--topbar-h)+1rem)] lg:block lg:h-[calc(100dvh-var(--banner-h)-var(--topbar-h)-2rem)]">
-		<PlaceMap pins={map.pins} truncated={map.truncated} {focus} onview={(now) => (view = now)} you={you.at} onlocate={locate} locating={locating.now} overlay={controls} highlightId={hovered} bind:selectedId>
+		<PlaceMap pins={map.pins} truncated={map.truncated} {focus} {onview} you={you.at} onlocate={locate} locating={locating.now} overlay={controls} highlightId={hovered} bind:selectedId>
 			{#snippet bar()}
-				{#if lookingAt}<Button class="max-w-full self-center shadow-md" href="/c/{lookingAt.slug}{page.url.search}"><span class="truncate">See {plural(matches.get(lookingAt.slug)?.length ?? 0, 'place')} in {lookingAt.name}</span></Button>{/if}
 				<!-- A phone hides the list, so the map says it when there is nothing in this city. -->
 				{#if count === 0}
 					<div class="flex flex-wrap items-center justify-center gap-2 rounded-lg bg-surface p-3 text-sm shadow-md lg:hidden">
 						<p class="font-medium">{filtered ? `No places match in ${city.name}` : `No places in ${city.name} yet`}</p>
+						{#if others[0]}{@const c = others[0]}<Button size="sm" href="/c/{c.slug}{page.url.search}">{plural(matches.get(c.slug)?.length ?? 0, 'place')} in {c.name}</Button>{/if}
 						{#if filtered}<Button size="sm" variant="secondary" onclick={clear}>Clear filters</Button>{/if}
 					</div>
 				{/if}
 				<div class="flex justify-between gap-2 lg:hidden">
-					<Button variant="secondary" class="shadow-md" href="/add?city={city.slug}"><Icon name="plus" />Add a place</Button>
-					<Button variant="secondary" class="shadow-md" onclick={() => (f.view = 'list')}><Icon name="list" />List of {count}</Button>
+					<Button variant="secondary" class="shrink-0 shadow-md" href="/add?city={city.slug}"><Icon name="plus" />Add a place</Button>
+					<Button variant="secondary" class="min-w-0 shadow-md" onclick={() => (f.view = 'list')}><Icon name="list" class="size-4 shrink-0" /><span class="truncate"><span class="sr-only">List: </span>{count} in {city.name}</span></Button>
 				</div>
 			{/snippet}
 		</PlaceMap>
@@ -203,3 +221,7 @@ let controls = $state<HTMLElement>();
 		</div>
 	{/if}
 </div>
+
+<Sheet bind:open={choosing} title="Choose a city">
+	<List>{#each communities.filter((c) => c.id !== city.id) as c (c.id)}<li><CityLink city={c} places={matches.get(c.slug)?.length ?? 0} search={page.url.search} /></li>{/each}</List>
+</Sheet>

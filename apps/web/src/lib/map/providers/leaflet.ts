@@ -63,8 +63,12 @@ export const leafletMap: MapProvider = async (el, options) => {
 	const at = (p: Leaflet.LatLng): LatLng => ({ lat: p.lat, lng: p.lng });
 
 	let tapped: () => void = () => {};
-	let moved: (view: Viewport) => void = () => {};
-	const report = () => moved({ ...at(map.getCenter()), zoom: map.getZoom() });
+	let moved: (view: Viewport, byPerson: boolean) => void = () => {};
+	// Leaflet reports every move the same way, so this remembers who touched the map last: the person, or our own code.
+	let byPerson = false;
+	for (const input of ['pointerdown', 'wheel', 'keydown'])
+		el.addEventListener(input, () => (byPerson = true), { capture: true, passive: true });
+	const report = () => moved({ ...at(map.getCenter()), zoom: map.getZoom() }, byPerson);
 	map.on('moveend', report);
 
 	map.on('click', (e) => {
@@ -86,7 +90,8 @@ export const leafletMap: MapProvider = async (el, options) => {
 			);
 		},
 		show(b, top, animate = true) {
-			const run = () =>
+			const run = () => {
+				byPerson = false;
 				map.fitBounds(
 					[
 						[b.south, b.west],
@@ -99,6 +104,7 @@ export const leafletMap: MapProvider = async (el, options) => {
 						animate,
 					},
 				);
+			};
 			waitingFit = null;
 			if (hasSize()) run();
 			else waitingFit = run;
@@ -159,6 +165,7 @@ export const leafletMap: MapProvider = async (el, options) => {
 			}).addTo(map);
 		},
 		setCenter(p, zoom, animate = true) {
+			byPerson = false;
 			map.setView([p.lat, p.lng], zoom ?? map.getZoom(), { animate });
 		},
 		showMove(from, to) {
@@ -177,6 +184,7 @@ export const leafletMap: MapProvider = async (el, options) => {
 			map.fitBounds(L.latLngBounds(a, b), { padding: [36, 36], maxZoom: 17, animate: false });
 		},
 		reveal(p, cover) {
+			byPerson = false;
 			map.panInside([p.lat, p.lng], {
 				paddingTopLeft: [32, 32 + cover.top],
 				paddingBottomRight: [32, 32 + cover.bottom],

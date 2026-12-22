@@ -36,8 +36,8 @@ let {
 	highlightId?: string | null;
 	/** Buttons along the bottom edge. They move up when a card opens. */
 	bar?: Snippet;
-	/** Where the map looks now, at once and after each move. */
-	onview: (view: Viewport) => void;
+	/** Where the map looks now, at once and after each move, and whether the person moved it. */
+	onview: (view: Viewport, byPerson: boolean) => void;
 	/** Where the person is, once known. */
 	you: LatLng | null;
 	/** The person asked where they are. */

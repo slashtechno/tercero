@@ -207,9 +207,10 @@ people lose it with their browser data. A tap on *Save* leads to sign-in and the
 ## 0033 — One screen per city, and the address says which (replaces the city part of 0030) <a id="0033"></a>
 The app used to work out the city from a cookie, the last map position or the middle of the map, and each of these could
 disagree with the others. Now only the address decides, so a link, a reload and the Back button all show the same thing.
+Moving the map into another city changes the address, so the rule holds.
 
 One map of everything, with a list that followed it, was tried and dropped: the list kept changing under the reader, and
-an empty stretch of map gave an empty list. The cost of this rule is that a list never mixes two cities. Where two are close, the map shows
+an empty stretch of map gave an empty list. The list now changes only from one whole city to another. The cost of this rule is that a list never mixes two cities. Where two are close, the map shows
 the pins of both and the list links to the other one.
 
 ## 0034 — AI checks run in the moderator's own AI app <a id="0034"></a>

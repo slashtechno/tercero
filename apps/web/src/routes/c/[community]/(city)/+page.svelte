@@ -15,4 +15,4 @@ export const snapshot = {
 
 <Seo title={pageTitle(c.name)} description={c.description || `Cafés, libraries and parks in ${c.name}, with hours, Wi-Fi and outlets.`} path="/c/{c.slug}" />
 
-{#key c.id}<CityScreen bind:this={screen} {...data} />{/key}
+<CityScreen bind:this={screen} {...data} />
