@@ -7,7 +7,7 @@ permissions.
 | Role | Can |
 |---|---|
 | `MEMBER` | Suggest places and updates, upload photos, check in, favorite, follow communities. |
-| `MODERATOR` | Everything a member can, in every community: review suggestions and photos, edit, close, archive and merge places, view history, export CSV. Nothing a moderator does is irreversible. |
+| `MODERATOR` | Everything a member can, in every community: review suggestions and photos, edit, close, archive and merge places, view history, export CSV. The only things a moderator cannot take back are a deleted or rejected photo and a merge. |
 | `ADMIN` | Everything a moderator can, plus create/edit/delete communities, manage categories and tags, set roles, and permanently delete places. |
 <!-- /gen -->
 

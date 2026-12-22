@@ -33,7 +33,7 @@ you touch the place name or description columns.
 
 ## How production gets its schema
 The API build runs `scripts/migrate-on-deploy.sh`, which runs `bun run db:bootstrap`: apply pending migrations, then
-upsert reference data (categories). Preview builds skip it. A production build with no `DATABASE_URL` fails. CI runs
+add the categories to a new database. Preview builds skip it. A production build with no `DATABASE_URL` fails. CI runs
 `bun run db:deploy` against a service container. A migration that already ran is not undone by a rollback: write a new one.
 
 The commands are in the table in [development](development.md#commands).

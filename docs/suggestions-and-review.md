@@ -18,7 +18,7 @@ Members never edit the catalogue directly. They send a suggestion, a moderator r
   → new for each field that changes, and a map. Then *Approve*, *Reject*, or *Edit first*, which opens the place form with
   the suggestion filled in and approves the corrected version. The optional note goes to the member.
 - *All suggestions* lists them in any status, newest first: who decided, the note, and what the member sent if it was corrected.
-- *Photos* is the photo queue: approve, reject, reorder ([photos](photos.md)).
+- *Photos* is the photo queue: approve or reject ([photos](photos.md)).
 
 **Adding a place as staff** skips review. For a moderator or admin the same page reads *Add a place* and its button
 publishes at once (`POST /staff/places`). It has no note field. Staff edits to an existing place are direct too

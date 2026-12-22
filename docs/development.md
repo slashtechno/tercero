@@ -119,6 +119,5 @@ See [database](database.md#set-up-locally).
 | `bun run check` says docs are out of date | Run `bun run docs:generate` and commit the result. |
 
 ## CI
-`.github/workflows/check.yml` has two jobs, and both must pass on `main` and on pull requests. Job `check` starts
-Postgres, applies migrations, runs `bun run check`, then builds the web app with `BUILD_TARGET=node`. Job `e2e` does the
-same setup, seeds data, installs Chromium and runs `bun run e2e`.
+`.github/workflows/check.yml` must pass on `main` and on pull requests. It starts Postgres, applies migrations, runs
+`bun run check` and builds the web app with `BUILD_TARGET=node`. Then it seeds data and runs `bun run e2e`.

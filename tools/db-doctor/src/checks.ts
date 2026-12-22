@@ -58,7 +58,7 @@ export const checks: Check[] = [
 		count: async (db) => ((await db.user.count({ where: { role: 'ADMIN' } })) === 0 ? 1 : 0),
 	},
 	{
-		name: 'published places without an address (Staff → Places → Edit → Use address at pin)',
+		name: 'published places without an address (Staff → Places → Edit → Look up)',
 		count: (db) => db.place.count({ where: { status: 'PUBLISHED', address: '' } }),
 	},
 	{

@@ -14,7 +14,7 @@ export const roleInfo: Record<Role, { label: string; can: string }> = {
 	},
 	MODERATOR: {
 		label: 'Moderator',
-		can: 'Everything a member can, in every community: review suggestions and photos, edit, close, archive and merge places, view history, export CSV. Nothing a moderator does is irreversible.',
+		can: 'Everything a member can, in every community: review suggestions and photos, edit, close, archive and merge places, view history, export CSV. The only things a moderator cannot take back are a deleted or rejected photo and a merge.',
 	},
 	ADMIN: {
 		label: 'Admin',

@@ -25,13 +25,23 @@ What to build next, and why people would use the app because of it. Not a change
 - **Why:** stale data is why people stop trusting a directory. A prompt gets far more confirmations than a button nobody notices.
 - **Touches:** place page, `lib/platform` location, `packages/core` check-ins.
 
+### Show staff that work is waiting
+- **What:** a dot on the *Staff* tab while suggestions or photos wait. Today a moderator must open the queue to find out.
+- **Why:** members stop contributing when a suggestion sits unread.
+- **Touches:** a small `/staff` count route, `AppNav.svelte` (it already takes a `badge`).
+
+### Data checks in Admin
+- **What:** *Admin → Maintenance* shows the failing `db:doctor` checks, each with a link to the places or people it is about.
+- **Why:** they need a terminal and the production database URL today, and an admin should need neither.
+- **Touches:** move `tools/db-doctor/src/checks.ts` to `packages/core`; the CLI keeps using the same list.
+
 ### Contributor feedback
 - **What:** a member sees how many of their suggestions were approved, and when one of their places is viewed or confirmed.
 - **Why:** contributors keep contributing when they see the result.
 - **Touches:** `/me` route, `packages/core` stats.
 
 ### Error tracking and uptime alerts
-- **What:** free Sentry and a free uptime check on `/` and `/api/public/health`.
+- **What:** a short error code that a user can quote and the log contains, free Sentry, and a free uptime check on `/` and `/api/public/health`.
 - **Why:** the owner learns about an outage before users do.
 - **Touches:** a new provider file behind a typed seam; `docs/operations.md`.
 

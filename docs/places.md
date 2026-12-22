@@ -50,7 +50,7 @@ place holds, what readers see, and what else changes when a place changes.
   form, the place page, the filters, the suggestion diff and the CSV columns. A fact is true, false or unknown. Each
   topic also has one note, in people's own words ("2 hour limit"). Only facts can be filtered on. `membersNote` hides a
   topic's note from signed-out callers (`serializePlace`).
-- **Categories** are database rows, seeded from `registries/categories.ts`. Admins add more in *Admin → Categories and tags*. A rename keeps the slug, so links
+- **Categories** are database rows. A new database starts with the ones in `registries/categories.ts`; from then on admins manage them in *Admin → Categories and tags*. A rename keeps the slug, so links
   and stored suggestions keep working.
 - **Location.** The pin is the location, and the address describes it. In the form, one search (business name, address
   or city) or a tap on the map moves the pin, and the address is looked up from there (`LocationPicker`, `lib/map`).

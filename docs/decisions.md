@@ -99,7 +99,8 @@ closures. "Open now" looks at exceptions first, in the community time zone. Recu
 November") are not supported: an editor adds the dates each year. Past exceptions stay in the data and are not shown.
 
 ## 0018 — A deploy needs no manual step <a id="0018"></a>
-The API build on Vercel runs `scripts/migrate-on-deploy.sh`: it applies migrations and upserts the categories. Preview
+The API build on Vercel runs `scripts/migrate-on-deploy.sh`: it applies migrations and, in a new database, adds the categories. Later
+deploys leave them alone, because admins edit them. Preview
 builds and builds without `DATABASE_URL` skip it, so a pull request cannot change the production database. The Docker
 image runs the same `db:bootstrap` at start. The first admin comes from `ADMIN_EMAILS`: a user whose email the sign-in
 provider verified, and which is on the list, becomes ADMIN. The `dev` provider never reports a verified email, so it

@@ -54,7 +54,7 @@ stop a bad production start or build are listed in [configuration](configuration
 
 ## 5. Deploy
 Trigger a production deploy (push to `main`, or *Redeploy*). The API build runs `scripts/migrate-on-deploy.sh`: it
-applies migrations and upserts the categories. Preview deploys skip that step. Read the build log for
+applies migrations and adds the categories to a new database. Preview deploys skip that step. Read the build log for
 `migrate-on-deploy` to confirm it ran.
 
 ## 6. First run
