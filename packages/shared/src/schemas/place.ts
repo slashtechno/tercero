@@ -103,14 +103,9 @@ export function diffPlace(before: PlaceDetails, after: PlaceDetails): PlacePatch
 	return Object.keys(facts).length ? { ...patch, attributes: facts } : patch;
 }
 
-export const placeSorts = ['name', 'distance', 'relevance'] as const;
-
 const factFilterSchema = z.string().refine(isFact, 'Not a known fact');
 
-/**
- * Every sort pages with a keyset `cursor`: `name` (default) by name, `relevance` (needs `q`) by rank and
- * `distance` (needs `near`) by distance, each with the id as tie-breaker.
- */
+/** The filters and the order of a place list. `listPlaces` in core says what the order is without `sort`. */
 export const placeListQuerySchema = paginationSchema.extend({
 	q: z.string().trim().max(80).optional(),
 	category: slugSchema.optional(),
@@ -122,7 +117,8 @@ export const placeListQuerySchema = paginationSchema.extend({
 		.regex(/^-?\d+(\.\d+)?,-?\d+(\.\d+)?$/)
 		.optional(),
 	communityId: idSchema.optional(),
-	sort: z.enum(placeSorts).optional(),
+	/** `recent`: the last confirmed first. */
+	sort: z.enum(['recent']).optional(),
 	/** `true` keeps only places whose known hours say they are open now (unknown hours are excluded). */
 	openNow: z.enum(['true']).optional(),
 });

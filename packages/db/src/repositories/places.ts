@@ -7,7 +7,7 @@ import {
 } from '@tercero/shared';
 import type { Db } from '../client.ts';
 import type { Prisma } from '../generated/client.ts';
-import { createdAtWindow, keyset, toDatePage, toPage } from './pagination.ts';
+import { createdAtWindow, toDatePage } from './pagination.ts';
 
 export const placeSummarySelect = {
 	id: true,
@@ -70,13 +70,11 @@ type PlaceFilters = Pick<PlaceListQuery, 'category' | 'tag' | 'has'>;
 /** `status` is PUBLISHED unless staff ask for another one. */
 export type ListOptions = { status?: PlaceStatus | 'ALL'; ids?: string[] };
 
-/** Filters shared by every list mode. `ids` restricts to full-text matches when a search is active. */
-/** `communityId` undefined lists every community. */
+/** `ids` restricts to full-text matches when a search is active. `communityId` undefined lists every community. */
 function listWhere(
 	communityId: string | undefined,
 	q: PlaceFilters,
 	opts: ListOptions,
-	extra: Prisma.PlaceWhereInput[] = [],
 ): Prisma.PlaceWhereInput {
 	const { status = 'PUBLISHED' } = opts;
 	return {
@@ -85,25 +83,14 @@ function listWhere(
 		...(opts.ids && { id: { in: opts.ids } }),
 		...(q.category && { category: { slug: q.category } }),
 		...(q.tag && { tags: { some: { tag: { slug: q.tag } } } }),
-		AND: [...mustHave(q.has), ...extra],
+		AND: mustHave(q.has),
 	};
 }
 
 export function placesRepo(db: Db) {
 	return {
-		/** Name-ordered, cursor-paginated page. */
-		async list(communityId: string | undefined, q: PlaceListQuery, opts: ListOptions = {}) {
-			const after = keyset<Prisma.PlaceWhereInput>(q.cursor, { field: 'name', dir: 'asc' });
-			const rows = await db.place.findMany({
-				where: listWhere(communityId, q, opts, after),
-				select: placeSummarySelect,
-				orderBy: [{ name: 'asc' }, { id: 'asc' }],
-				take: q.limit + 1,
-			});
-			return toPage(rows, q.limit, (p) => p.name);
-		},
-		/** Every place matching the filters, reduced to what ranking needs; the caller sorts and pages. */
-		rankable(communityId: string | undefined, q: PlaceListQuery, opts: ListOptions = {}) {
+		/** Every place matching the filters, reduced to what ordering them needs; the caller sorts and pages. */
+		rankable(communityId: string | undefined, q: PlaceFilters, opts: ListOptions = {}) {
 			return db.place.findMany({
 				where: listWhere(communityId, q, opts),
 				select: {
@@ -111,6 +98,8 @@ export function placesRepo(db: Db) {
 					lat: true,
 					lng: true,
 					hours: true,
+					attributes: true,
+					verifiedAt: true,
 					community: { select: { timezone: true } },
 				},
 			});

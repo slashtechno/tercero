@@ -106,8 +106,8 @@ describe.skipIf(!hasDb)('cursor pagination', () => {
 		expect(r.unique).toBe(5);
 	});
 
-	it('pages place lists by name and by relevance', async () => {
-		const byName = await walk((cursor) =>
+	it('pages place lists with and without a search', async () => {
+		const unsearched = await walk((cursor) =>
 			listPlaces(
 				f.ctx,
 				placeListQuerySchema.parse({
@@ -117,13 +117,14 @@ describe.skipIf(!hasDb)('cursor pagination', () => {
 				}),
 			),
 		);
-		expect(byName.sizes).toEqual([2, 2, 1]);
+		expect(unsearched.sizes).toEqual([2, 2, 1]);
+		expect(unsearched.unique).toBe(5);
 		const ranked = await walk((cursor) => listPlaces(f.ctx, query({ ...(cursor && { cursor }) })));
 		expect(ranked.sizes).toEqual([2, 2, 1]);
 		expect(ranked.unique).toBe(5);
 	});
 
-	it('rejects malformed cursors and ranked cursors that hold a name', async () => {
+	it('rejects malformed cursors and cursors that hold no score', async () => {
 		expect(() => query({ cursor: 'zzz' })).toThrow();
 		const nameCursor = encodeCursor('Some name', 'some-id');
 		await expect(listPlaces(f.ctx, query({ cursor: nameCursor }))).rejects.toThrow();
@@ -204,7 +205,6 @@ describe.skipIf(!hasDb)('open-now listing', () => {
 			createPlace(f.ctx, f.community.id, details(name, f.category.slug, { hours }), null, {
 				userId: f.staff.id,
 			});
-		// Closed-all-week places sort first by name, so a filter that only looks at one database page finds nothing.
 		for (let i = 0; i < 4; i++) await add(`A closed ${i}`, closedAllWeek);
 		for (let i = 0; i < 3; i++) await add(`Z open ${i}`, everyDay('00:00', '00:00'));
 	});

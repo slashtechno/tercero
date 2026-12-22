@@ -3,11 +3,11 @@ import {
 	distanceKm,
 	encodeCursor,
 	isOpenAt,
-	type OpenStatus,
 	openStatus,
 	type PlaceListQuery,
 	type PlacePinsQuery,
 	type PlaceStatus,
+	parseFacts,
 	parseHours,
 	parseLatLng,
 } from '@tercero/shared';
@@ -17,18 +17,17 @@ import { DomainError } from '../errors.ts';
 /** What listing needs to know about a place. Its hours are in its city's timezone. */
 type Listed = { lat: number; lng: number; hours: unknown; community: { timezone: string } };
 
-/** `openNow` filters after the database page, so one request may scan a few pages to fill its own. */
-const MAX_NAME_SCANS = 10;
+/** How much is known about a place: its answered facts, and its hours. */
+const known = (p: { attributes: unknown; hours: unknown }) =>
+	Object.keys(parseFacts(p.attributes)).length + (p.hours ? 1 : 0);
 
 /**
- * Place listing for public and staff views. Every mode pages with a keyset cursor (see shared/cursor.ts),
- * so places added or removed between two pages never skip or repeat results.
- * - `sort=name` (default without `q`): the database orders and pages by (name, id).
- * - `sort=relevance` (default with `q`) / `sort=distance` (needs `near`): the matching places are ranked in
- *   memory (id, position and hours only) and the cursor is (rank or distance, id). Cost grows with the number of
- *   places matching one request, which is fine for thousands of places; revisit at tens of thousands.
- * - Without `communityId`, places from every city are listed.
- * - `openNow=true` keeps only places whose known hours say they are open (hours are JSON in the timezone of the place's city).
+ * Place listing for public and staff views, of one city or of all of them. The order is the best match first with `q`,
+ * the closest first with `near`, and otherwise the places we know most about. `sort=recent` puts the last confirmed first.
+ *
+ * Every match gets a score in memory (highest first), then one page of full rows is read. Cost grows with the number of
+ * places matching one request, which is fine for thousands; revisit at tens of thousands. The cursor is (score, id), so
+ * places added or removed between two pages never skip or repeat results.
  */
 export async function listPlaces(
 	ctx: Ctx,
@@ -36,50 +35,51 @@ export async function listPlaces(
 	opts: { status?: PlaceStatus | 'ALL' } = {},
 ) {
 	const matches = q.q ? await ctx.repos.places.search(q.communityId, q.q) : null;
-	const rankOf = new Map(matches?.map((m) => [m.id, m.rank]));
-	const ids = matches?.map((m) => m.id);
+	const rankOf = matches && new Map(matches.map((m) => [m.id, m.rank]));
 	const near = q.near ? parseLatLng(q.near) : null;
-	const sort = q.sort ?? (q.q ? 'relevance' : 'name');
 	const now = new Date();
-
 	const enrich = <T extends Listed>(p: T) => ({
 		...p,
 		distanceKm: near ? distanceKm(near, p) : null,
 		opening: openStatus(parseHours(p.hours), now, p.community.timezone),
 	});
-	const keep = (p: { opening: OpenStatus | null }) =>
-		q.openNow !== 'true' || p.opening?.open === true;
 
-	if (sort === 'name') {
-		const fetchPage = (cursor: string | undefined) =>
-			ctx.repos.places.list(q.communityId, { ...q, cursor }, { ...opts, ids });
-		return fillPage(q.limit, q.cursor, fetchPage, enrich, keep);
-	}
+	const all = await ctx.repos.places.rankable(q.communityId, q, {
+		...opts,
+		ids: matches?.map((m) => m.id),
+	});
+	const score = (p: (typeof all)[number]) => {
+		if (q.sort === 'recent') return p.verifiedAt?.getTime() ?? 0;
+		if (rankOf) return rankOf.get(p.id) ?? 0;
+		return near ? -distanceKm(near, p) : known(p);
+	};
+	const after = scoreCursor(q.cursor);
+	const rest = all
+		.filter((p) => q.openNow !== 'true' || enrich(p).opening?.open)
+		.map((p) => ({ id: p.id, score: score(p) }))
+		.sort(byScore)
+		.filter((p) => !after || byScore(after, p) < 0);
 
-	const byDistance = sort === 'distance' && near !== null;
-	const rows = (await ctx.repos.places.rankable(q.communityId, q, { ...opts, ids }))
-		.map((p) => ({ ...p, ...enrich(p) }))
-		.filter(keep)
-		.map((p) => ({ id: p.id, key: byDistance ? (p.distanceKm ?? 0) : (rankOf.get(p.id) ?? 0) }));
-	// Distance ascending, relevance descending; ties break on id in the same direction.
-	const dir = byDistance ? 1 : -1;
-	rows.sort((a, b) => dir * (a.key - b.key) || dir * a.id.localeCompare(b.id));
-
-	const after = rankedAfter(q.cursor);
-	const rest = after
-		? rows.filter(
-				(r) =>
-					dir * (r.key - after.key) > 0 ||
-					(r.key === after.key && dir * r.id.localeCompare(after.id) > 0),
-			)
-		: rows;
 	const page = rest.slice(0, q.limit);
 	const last = page.at(-1);
-	const summaries = await ctx.repos.places.summaries(page.map((r) => r.id));
+	const summaries = await ctx.repos.places.summaries(page.map((p) => p.id));
 	return {
 		items: summaries.map(enrich),
-		nextCursor: rest.length > q.limit && last ? encodeCursor(last.key, last.id) : null,
+		nextCursor: rest.length > q.limit && last ? encodeCursor(last.score, last.id) : null,
 	};
+}
+
+type Scored = { score: number; id: string };
+/** Highest score first; the id breaks ties. */
+const byScore = (a: Scored, b: Scored) => b.score - a.score || b.id.localeCompare(a.id);
+
+/** The shared schema already rejects malformed cursors; these must also hold a number. */
+function scoreCursor(cursor: string | undefined): Scored | null {
+	if (cursor === undefined) return null;
+	const [score, id] = decodeCursor(cursor) ?? [];
+	if (typeof score !== 'number' || id === undefined)
+		throw new DomainError('INVALID', 'Invalid cursor');
+	return { score, id };
 }
 
 /** The most pins one map request returns. Far above the whole catalog today. */
@@ -110,43 +110,4 @@ export async function listPins(ctx: Ctx, q: PlacePinsQuery) {
 		})),
 		truncated: open.length > MAX_PINS,
 	};
-}
-
-/**
- * Name-ordered pages from the database, skipping rows that `keep` rejects until `limit` rows are collected
- * (or MAX_NAME_SCANS pages are read, in which case the page is short and the cursor still moves forward).
- */
-async function fillPage<P extends { id: string; name: string }, E>(
-	limit: number,
-	start: string | undefined,
-	fetchPage: (cursor: string | undefined) => Promise<{ items: P[]; nextCursor: string | null }>,
-	enrich: (p: P) => E,
-	keep: (p: E) => boolean,
-) {
-	const items: E[] = [];
-	let cursor = start;
-	for (let scans = 0; scans < MAX_NAME_SCANS; scans++) {
-		const page = await fetchPage(cursor);
-		for (const [i, row] of page.items.entries()) {
-			const place = enrich(row);
-			if (!keep(place)) continue;
-			items.push(place);
-			if (items.length < limit) continue;
-			const more = i < page.items.length - 1 || page.nextCursor !== null;
-			return { items, nextCursor: more ? encodeCursor(row.name, row.id) : null };
-		}
-		if (page.nextCursor === null) return { items, nextCursor: null };
-		cursor = page.nextCursor;
-	}
-	return { items, nextCursor: cursor ?? null };
-}
-
-/** The shared schema already rejects malformed cursors; ranked ones must also hold a number. */
-function rankedAfter(cursor: string | undefined): { key: number; id: string } | null {
-	if (cursor === undefined) return null;
-	const decoded = decodeCursor(cursor);
-	const [key, id] = decoded ?? [];
-	if (typeof key !== 'number' || id === undefined)
-		throw new DomainError('INVALID', 'Invalid cursor');
-	return { key, id };
 }

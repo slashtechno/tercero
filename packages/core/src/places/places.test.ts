@@ -138,6 +138,20 @@ describe.skipIf(!hasDb)('place services', () => {
 		expect(all.items.find((p) => p.community.slug === f.community.slug)?.opening?.open).toBe(true);
 	});
 
+	it('lists the places we know most about first, and the last confirmed first when asked', async () => {
+		const add = (name: string, extra: object) =>
+			createPlace(f.ctx, f.community.id, details(name, f.category.slug, extra), null, staff());
+		await add('Order Detailed', { attributes: { wifi: true, outlets: false } });
+		await add('Order Bare', {});
+		const names = async (raw: object) => {
+			const q = placeListQuerySchema.parse({ communityId: f.community.id, limit: '100', ...raw });
+			const { items } = await listPlaces(f.ctx, q);
+			return items.map((p) => p.name).filter((n) => n.startsWith('Order'));
+		};
+		expect(await names({})).toEqual(['Order Detailed', 'Order Bare']);
+		expect(await names({ sort: 'recent' })).toEqual(['Order Bare', 'Order Detailed']);
+	});
+
 	it('bulk review reports per-item results and notifies the submitter', async () => {
 		const mk = (name: string) =>
 			submitSuggestion(

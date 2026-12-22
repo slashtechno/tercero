@@ -44,12 +44,12 @@ edits to a suggestion by the member after sending it (withdraw it and send a new
 - Deleting a record answers 204 with no body. A toggle answers the new state instead: `DELETE /me/favorites/:placeId` (`{ favorited }`).
 - Responses pass through `serializePlace` / `serializeImage`, which turn storage keys into URLs.
 - Every list is cursor-paginated: `{ items, nextCursor }` (build it with `jsonPage` in `http/page.ts`, plus extras like `unread`); the next page comes from
-  `?cursor=<nextCursor>&limit=` (1-100, default 30). Cursors are keyset cursors. A cursor holds the sort value of the last item and its id (`shared/cursor.ts`, `repositories/pagination.ts`). Rows that change between pages never skip or repeat results. This is also true when the cursor row is gone. Clients treat cursors as opaque; a malformed cursor is a 400. Bounded, not
+  `?cursor=<nextCursor>&limit=` (1-100, default 30). Cursors are keyset cursors. A cursor holds the sort value of the last item and its id (`shared/cursor.ts`, `repositories/pagination.ts`). Rows added or removed between pages never skip or repeat results, also when the cursor row is gone. Clients treat cursors as opaque; a malformed cursor is a 400. Bounded, not
   paged: taxonomy (`/public/categories`, `/public/tags`), `/public/communities` and the CSV export.
 - Error codes come from `http/errors.ts`: a `ZodError` from a service gives 400 `VALIDATION`; the global `bodyLimit`
   gives 413 `TOO_LARGE`. The client treats an unknown code as `ERROR`.
-- Place lists use name order by default. `sort=relevance` is the default when `q` is set. It uses Postgres full-text search. `sort=distance` needs `near`. Both rank every matching place in memory. The cursor holds the rank or distance and the id.
-  `openNow=true` filters on the structured hours and scans until the page is full (`packages/core/src/places/list.ts`).
+- Place lists have no order to choose, except `sort=recent` (the last confirmed first). With `q` the best match comes first (Postgres full-text search), with `near` the
+  closest, and otherwise the places we know most about. `openNow=true` filters on the structured hours. All of it is in `packages/core/src/places/list.ts`.
 - A merged place answers 404 with `details.movedTo` set to the surviving slug. The web redirects.
 - Limits that core counts in the database: a member's photos waiting for review (`MAX_PENDING_IMAGES`, 429 `RATE_LIMITED`), the photos of one
   place (`imageLimits`, 409) and one check-in per place in `CHECK_IN_WINDOW_HOURS` (409). A rule that counts first and then writes must run inside

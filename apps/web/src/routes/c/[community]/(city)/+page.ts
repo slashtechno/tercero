@@ -9,11 +9,7 @@ export async function load({ fetch, url, parent }) {
 	const filters = apiFilters(readFilters(url.searchParams, offer));
 	// About 100 m is enough to sort by. The exact position stays on the device.
 	const near = you.at && `${you.at.lat.toFixed(3)},${you.at.lng.toFixed(3)}`;
-	const query = {
-		...filters,
-		communityId: community.id,
-		...(near && { near, ...(!filters.q && { sort: 'distance' as const }) }),
-	};
+	const query = { ...filters, communityId: community.id, ...(near && { near }) };
 	const [places, map] = await Promise.all([
 		unwrap(api.$get({ query })),
 		// The map is optional: if its request fails, the list still works.
