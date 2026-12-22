@@ -7,14 +7,11 @@ import Icon from './Icon.svelte';
 let {
 	children,
 	bleed = false,
-	fade = 'from-canvas',
 	class: className = '',
 }: {
 	children: Snippet;
 	/** Let the row run to the screen edges, past the page's 1rem side padding. Not from `lg` up, where a map can be beside it. */
 	bleed?: boolean;
-	/** Tailwind `from-*` colour of the edge fade: match the background behind the row. */
-	fade?: string;
 	class?: string;
 } = $props();
 
@@ -39,7 +36,7 @@ const step = (dir: 1 | -1) =>
 	scroller.scrollBy({ left: dir * scroller.clientWidth * 0.7, behavior: 'smooth' });
 
 const edge =
-	'pointer-events-none absolute inset-y-0 w-12 to-transparent pointer-fine:w-20 pointer-fine:from-45%';
+	'pointer-events-none absolute inset-y-0 w-12 from-canvas to-transparent pointer-fine:w-20 pointer-fine:from-45%';
 const arrow =
 	'absolute top-1/2 z-10 hidden size-8 -translate-y-1/2 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink pointer-fine:flex';
 </script>
@@ -49,11 +46,11 @@ const arrow =
 		<div bind:this={inner} class="w-max min-w-full">{@render children()}</div>
 	</div>
 	{#if !atStart}
-		<div class="{edge} bg-linear-to-r left-0 {fade}" aria-hidden="true"></div>
+		<div class="{edge} bg-linear-to-r left-0" aria-hidden="true"></div>
 		<button type="button" tabindex="-1" aria-hidden="true" class="{arrow} left-0" onclick={() => step(-1)}><Icon name="chevron-left" class="size-4" /></button>
 	{/if}
 	{#if !atEnd}
-		<div class="{edge} bg-linear-to-l right-0 {fade}" aria-hidden="true"></div>
+		<div class="{edge} bg-linear-to-l right-0" aria-hidden="true"></div>
 		<button type="button" tabindex="-1" aria-hidden="true" class="{arrow} right-0" onclick={() => step(1)}><Icon name="chevron-right" class="size-4" /></button>
 	{/if}
 </div>

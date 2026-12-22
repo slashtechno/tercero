@@ -1,10 +1,10 @@
 <script lang="ts">
-// The filter row: Filters (everything), Open now, and the categories. `offer` holds only filters that match some
-// place in this city, so no choice leads to an empty list by itself. The page keeps the state in the URL.
+// The Filters button beside the search, and the sheet it opens. `offer` holds only filters that match some place in
+// this city, so no choice leads to an empty list by itself. The page keeps the state in the URL.
 import { quickFacts } from '@tercero/shared';
 import type { FilterOptions } from '$lib/api/types.ts';
 import { plural } from '$lib/format/text.ts';
-import { Button, Chip, categoryColor, Icon, ScrollRow, Sheet } from '$ui';
+import { Button, Chip, categoryColor, Icon, Sheet } from '$ui';
 
 let {
 	offer,
@@ -12,7 +12,7 @@ let {
 	has = $bindable<string[]>([]),
 	openNow = $bindable(false),
 	matching,
-	fade,
+	class: cls = '',
 }: {
 	offer: FilterOptions;
 	category?: string;
@@ -21,8 +21,7 @@ let {
 	openNow?: boolean;
 	/** How many places match now, for the button that closes the sheet. */
 	matching: number;
-	/** Edge-fade colour of the row (see ScrollRow). */
-	fade?: string;
+	class?: string;
 } = $props();
 
 const toggle = (key: string) => {
@@ -45,21 +44,8 @@ const clear = () => {
 let open = $state(false);
 </script>
 
-{#snippet openChip()}{#if offer.hours || openNow}<Chip active={openNow} onclick={() => (openNow = !openNow)}>Open now</Chip>{/if}{/snippet}
-{#snippet categoryChips()}
-	{#if kinds}
-		{#each offer.categories as c (c.slug)}<Chip active={category === c.slug} onclick={() => pick(c.slug)}><span class="size-2.5 rounded-full" style="background:{categoryColor(c.slug)}"></span>{c.name}</Chip>{/each}
-	{/if}
-{/snippet}
-
 {#if mustHave || kinds}
-	<ScrollRow bleed {fade}>
-		<div class="flex gap-2 py-1">
-			<Chip active={count > 0} opens onclick={() => (open = true)}><Icon name="filter" class="size-4" />Filters{#if count}<span class="tabular-nums">({count})</span>{/if}</Chip>
-			{@render openChip()}
-			{@render categoryChips()}
-		</div>
-	</ScrollRow>
+	<Button variant={count ? 'primary' : 'secondary'} class="shrink-0 {cls}" aria-haspopup="dialog" onclick={() => (open = true)}><Icon name="filter" />Filters{#if count}<span class="tabular-nums">({count})</span>{/if}</Button>
 {/if}
 
 <Sheet bind:open title="Filters">
@@ -68,7 +54,7 @@ let open = $state(false);
 			<section class="space-y-2">
 				<h3 class="text-sm font-medium">Must have</h3>
 				<div class="flex flex-wrap gap-2">
-					{@render openChip()}
+					{#if offer.hours || openNow}<Chip active={openNow} onclick={() => (openNow = !openNow)}>Open now</Chip>{/if}
 					{#each facts as f (f.key)}<Chip active={has.includes(f.key)} onclick={() => toggle(f.key)}>{#if f.quick}<Icon name={f.quick} class="size-4" />{/if}{f.label}</Chip>{/each}
 				</div>
 				<p class="text-xs text-ink-muted">Shows only places known to have these.</p>
@@ -77,7 +63,9 @@ let open = $state(false);
 		{#if kinds}
 			<section class="space-y-2">
 				<h3 class="text-sm font-medium">Kind of place</h3>
-				<div class="flex flex-wrap gap-2">{@render categoryChips()}</div>
+				<div class="flex flex-wrap gap-2">
+					{#each offer.categories as c (c.slug)}<Chip active={category === c.slug} onclick={() => pick(c.slug)}><span class="size-2.5 rounded-full" style="background:{categoryColor(c.slug)}"></span>{c.name}</Chip>{/each}
+				</div>
 			</section>
 		{/if}
 	</div>

@@ -17,7 +17,7 @@ export const gateReasons = {
 	photo: { title: 'Sign in to add photos', body: 'A moderator checks them before they go public.' },
 	suggest: {
 		title: 'Sign in to contribute',
-		body: 'A moderator checks what you send, and you hear back.',
+		body: 'You hear back when it has been reviewed.',
 	},
 	account: {
 		title: `Sign in to ${brand.name}`,

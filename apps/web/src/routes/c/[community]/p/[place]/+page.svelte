@@ -4,7 +4,6 @@ import { invalidate } from '$app/navigation';
 import { PUBLIC_WEB_ORIGIN } from '$env/static/public';
 import ImageGallery from '$features/images/ImageGallery.svelte';
 import ImageUploader from '$features/images/ImageUploader.svelte';
-import FavoriteButton from '$features/places/FavoriteButton.svelte';
 import Freshness from '$features/places/Freshness.svelte';
 import { placeHref } from '$features/places/href.ts';
 import PlaceActions from '$features/places/PlaceActions.svelte';
@@ -39,7 +38,6 @@ const summary = $derived(
 
 <PageHeader title={place.name} subtitle="{place.category.name}{place.address ? ` · ${place.address}` : ''}" back={base} backLabel={data.community.name}>
 	{#snippet lead()}<PlaceTile category={place.category} size="lg" />{/snippet}
-	{#snippet actions()}<FavoriteButton placeId={place.id} favorited={place.favorited} />{/snippet}
 </PageHeader>
 
 {#if place.status === 'CLOSED'}<div class="mb-3"><Badge tone="danger">Closed for good</Badge></div>{/if}
@@ -56,6 +54,5 @@ const summary = $derived(
 	<div class="flex flex-wrap gap-2 border-t border-line pt-4">
 		<ImageUploader placeId={place.id} alt={place.name} />
 		<Button variant="secondary" size="sm" href="{path}/suggest"><Icon name="pencil" />{hasRole(me.principal, 'MODERATOR') ? 'Edit' : 'Suggest a change'}</Button>
-		<Button variant="ghost" size="sm" href="{path}/suggest?focus=location"><Icon name="flag" />Wrong location?</Button>
 	</div>
 </section>

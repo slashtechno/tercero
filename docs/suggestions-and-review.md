@@ -5,7 +5,7 @@ Members never edit a place directly. They send a suggestion, a moderator reviews
 ## What users see
 **Member**
 - On a city page, *Add a place* opens a form for a new place. On a place page, *Suggest a change* opens the
-  same form filled in, with a *Report closed* tab that asks for the reason. *Wrong location?* opens the form on the map. The place form has an
+  same form filled in, with a *Report closed* tab that asks for the reason. The place form has an
   optional note for moderators. Signed-out visitors are asked to sign in first ([roles-and-auth](roles-and-auth.md)).
 - *You → Contributions* lists their suggestions, and what they changed directly as staff, with a status. A pending one has *Withdraw*.
 - The inbox tells them the outcome ([email](email.md)).

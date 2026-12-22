@@ -35,7 +35,7 @@ const confirm = gated('confirm', () =>
 );
 </script>
 
-<section class="flex flex-wrap items-center justify-between gap-2 rounded-card p-3 text-sm {stale ? 'bg-warn-soft text-warn' : 'bg-surface-muted'}">
+<section class="flex flex-wrap items-center justify-between gap-2 text-sm {stale ? 'rounded-card bg-warn-soft p-3 text-warn' : ''}">
 	<p>
 		<Icon name="check-circle" class="inline size-4" />
 		{#if fresh.verifiedAt}Last confirmed <Time at={fresh.verifiedAt} />{:else}Not confirmed yet{/if}{#if stale}. Details may be out of date.{/if}

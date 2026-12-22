@@ -4,6 +4,7 @@ import { isWebUrl, openStatus } from '@tercero/shared';
 import type { StaffPlace } from '$lib/api/types.ts';
 import { Badge, TextLink } from '$ui';
 import FactList from './FactList.svelte';
+import { factRows } from './fact-rows.ts';
 import HoursList from './HoursList.svelte';
 import StillMap from './StillMap.svelte';
 
@@ -36,9 +37,12 @@ const opening = $derived(openStatus(place.hours, new Date(), place.community.tim
 	</div>
 {/if}
 
-<HoursList hours={place.hours} timezone={place.community.timezone} {opening} {suggestHref} />
-
-<FactList facts={place.attributes} {suggestHref} />
+{#if place.hours || factRows(place.attributes).length}
+	<HoursList hours={place.hours} timezone={place.community.timezone} {opening} {suggestHref} />
+	<FactList facts={place.attributes} {suggestHref} />
+{:else}
+	<p class="text-sm text-ink-muted">Nobody has added the hours or details yet. {#if suggestHref}<TextLink href={suggestHref}>Add them</TextLink>{/if}</p>
+{/if}
 
 <StillMap at={{ lat: place.lat, lng: place.lng }} category={place.category} label="Map of {place.name}" />
 

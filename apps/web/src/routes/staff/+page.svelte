@@ -14,7 +14,6 @@ import { Loaded } from '$lib/api/loaded.svelte.ts';
 import { Paged } from '$lib/api/paged.svelte.ts';
 import type { PendingImage, QueueItem } from '$lib/api/types.ts';
 import { me } from '$lib/auth/me.svelte.ts';
-import { listText, plural } from '$lib/format/text.ts';
 import { setUrlParam, urlTab } from '$lib/url/params.svelte.ts';
 import { Button, Note, PageHeader, Select, Tabs } from '$ui';
 
@@ -49,16 +48,11 @@ const cities = $derived(communities.value ?? []);
 const community = $derived(
 	cities.length === 1 ? cities[0] : cities.find((c) => c.id === communityId),
 );
-const summary = $derived.by(() => {
-	const parts = [
-		waiting.suggestions && plural(waiting.suggestions, 'suggestion'),
-		waiting.photos && plural(waiting.photos, 'photo'),
-	].filter((part) => part !== 0);
-	return parts.length ? `${listText(parts as string[])} waiting` : undefined;
-});
+/** How many wait. The rest of a long list is not loaded yet, so it says "20+". */
+const waitingIn = (list: Paged<unknown>) => `${list.items.length || ''}${list.hasMore ? '+' : ''}`;
 </script>
 
-<PageHeader title="Staff" subtitle={summary}>
+<PageHeader title="Staff">
 	{#snippet actions()}
 		{#if hasRole(me.principal, 'ADMIN')}<Button size="sm" variant="secondary" href="/admin">Admin</Button>{/if}
 	{/snippet}
@@ -75,8 +69,8 @@ const summary = $derived.by(() => {
 	{/if}
 	<Tabs
 		tabs={[
-			{ key: 'suggestions', label: 'Suggestions', count: suggestions.hasMore ? undefined : suggestions.items.length },
-			{ key: 'images', label: 'Photos', count: images.hasMore ? undefined : images.items.length },
+			{ key: 'suggestions', label: 'Suggestions', count: waitingIn(suggestions) },
+			{ key: 'images', label: 'Photos', count: waitingIn(images) },
 			{ key: 'places', label: 'Places' },
 			{ key: 'changes', label: 'Changes' },
 		]}

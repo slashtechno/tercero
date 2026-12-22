@@ -12,7 +12,6 @@ import {
 	placeDetailsSchema,
 } from '@tercero/shared';
 import { type Snippet, tick } from 'svelte';
-import { page } from '$app/state';
 import type { Category, Tag } from '$lib/api/types.ts';
 import { plural } from '$lib/format/text.ts';
 import { createForm } from '$lib/forms/form.svelte.ts';
@@ -78,15 +77,10 @@ let {
 	disabled = false,
 }: Props = $props();
 
-/** "Wrong location?" links open the form on the map. */
-const onLocation = page.url.searchParams.get('focus') === 'location';
 /** Whether the second button was pressed. */
 let suggest = $state(false);
 let formEl = $state<HTMLFormElement>();
 let locationEl = $state<HTMLDivElement>();
-$effect(() => {
-	if (onLocation) locationEl?.scrollIntoView({ block: 'center' });
-});
 
 // Form state seeds from `initial` once, on mount; later prop changes never overwrite user edits.
 // svelte-ignore state_referenced_locally
@@ -187,7 +181,7 @@ const otherErrors = $derived(
 </script>
 
 {#snippet where()}
-	<div bind:this={locationEl} class={onLocation ? 'rounded-control ring-2 ring-brand ring-offset-4 ring-offset-canvas' : ''}>
+	<div bind:this={locationEl}>
 		<Field group label="Where is it?" hint="Search, tap the map or drag the pin." error={pinError ?? form.errors.address ?? form.errors['location.lat'] ?? form.errors['location.lng']}>
 			<LocationPicker bind:value={location} bind:address bind:looking onchoose={useName} />
 		</Field>
@@ -208,7 +202,7 @@ const otherErrors = $derived(
 		{#if !baseline}<p class="mb-2 text-sm text-ink-muted">Add what you know. The rest can wait.</p>{/if}
 		<Sections>
 			{#if baseline}
-				<Section title="Location" status={address} open={onLocation}>{@render where()}</Section>
+				<Section title="Location" status={address}>{@render where()}</Section>
 			{/if}
 			<Section title="What is it like?" status={factCount ? plural(factCount, 'answer') : ''}><FactFields bind:value={attributes} /></Section>
 			<Section title="Opening hours" status={hours ? formatHours(hours) : ''}><HoursFields bind:value={hours} {timezone} /></Section>

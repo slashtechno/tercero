@@ -20,7 +20,7 @@ import { timeAgo } from '$lib/format/time.ts';
 import { Busy } from '$lib/forms/busy.svelte.ts';
 import type { Bounds, Viewport } from '$lib/map';
 import { urlState } from '$lib/url/params.svelte.ts';
-import { Button, EmptyState, Icon, Input, List, LoadMore, Section, Sheet } from '$ui';
+import { Button, EmptyState, Icon, Input, List, LoadMore, Section, Sheet, TextLink } from '$ui';
 import { areaOf } from './area.ts';
 import { readCityState, writeCityState } from './filters.ts';
 import { nearMe, you } from './near-me.svelte.ts';
@@ -59,6 +59,7 @@ const f = urlState((url) => readCityState(url, offer), writeCityState);
 const mapView = $derived(f.view === 'map');
 const refreshing = $derived(navigating.to?.route.id === page.route.id);
 const filtered = $derived(!!(f.q || f.category || f.has.length || f.openNow));
+const addHref = $derived(`/add?city=${city.slug}`);
 const clear = () => Object.assign(f, { q: '', category: '', has: [], openNow: false });
 
 const list = new Paged<PlaceSummary>((cursor) =>
@@ -164,35 +165,38 @@ let controls = $state<HTMLElement>();
 <div class="lg:grid lg:grid-cols-[26rem_1fr] lg:items-start lg:gap-6">
 	<section class="min-w-0">
 		<div bind:this={controls} class="space-y-1.5 lg:sticky lg:top-bars lg:z-10 lg:-mt-4 lg:bg-canvas lg:pb-2 lg:pt-4 {mapView ? 'max-lg:fixed max-lg:inset-x-0 max-lg:top-safe max-lg:z-20 max-lg:px-4' : ''}">
-			<Input type="search" placeholder="Search places or cities" aria-label="Search places or cities" bind:value={f.q} class={mapView ? 'max-lg:shadow-md' : ''} />
+			<div class="flex gap-2">
+				<Input type="search" placeholder="Search places or cities" aria-label="Search places or cities" bind:value={f.q} class="min-w-0 flex-1 {mapView ? 'max-lg:shadow-md' : ''}" />
+				<PlaceFilters {offer} bind:category={f.category} bind:has={f.has} bind:openNow={f.openNow} matching={count} class={mapView ? 'max-lg:shadow-md' : ''} />
+			</div>
 			{#if named.length}<List>{#each named as c (c.id)}<li><CityLink city={c} places={c._count.places} /></li>{/each}</List>{/if}
-			<PlaceFilters {offer} bind:category={f.category} bind:has={f.has} bind:openNow={f.openNow} matching={count} fade={mapView ? 'from-transparent lg:from-canvas' : 'from-canvas'} />
 		</div>
 
 		<!-- On a phone with the map open the list is hidden, not left out: search engines read it. -->
 		<div class="{mapView ? 'max-lg:hidden' : ''} space-y-8 pt-2">
 			<div class="space-y-3">
-				<div class="flex items-start justify-between gap-3">
-					<div class="min-w-0">
+				<div>
 						<h1 class="text-2xl font-semibold leading-tight tracking-tight">
 							{#if communities.length > 1}
 								<button type="button" title="Choose another city" onclick={() => (choosing = true)} class="group flex items-center gap-1.5 text-left hover:text-brand-ink"><span class="text-balance">{city.name}</span><Icon name="chevron-down" class="size-5 shrink-0 text-ink-muted group-hover:text-brand-ink" /></button>
 							{:else}{city.name}{/if}
 						</h1>
-						<p class="text-sm text-ink-muted"><span aria-live="polite">{plural(count, 'place')}{map.truncated ? ' or more' : ''}</span>{#if city.description}{' · '}{city.description}{/if}</p>
-					</div>
-					<Button size="sm" variant="secondary" class="shrink-0" href="/add?city={city.slug}"><Icon name="plus" />Add a place</Button>
+						<p class="text-sm text-ink-muted"><span aria-live="polite">{plural(count, 'place')}{map.truncated ? ' or more' : ''}</span></p>
 				</div>
 				<div class="transition-opacity {refreshing ? 'opacity-60' : ''}" aria-busy={refreshing}>
 					{#if list.items.length}
 						<List>{#each list.items as p (p.id)}<li><PlaceCard place={p} href={placeHref(p)} onhover={(on) => (hovered = on ? p.id : null)} /></li>{/each}</List>
 					{:else}
 						<EmptyState title={filtered ? 'No places match' : 'No places yet'} body={filtered ? 'Try fewer filters, or add the place you have in mind.' : 'Know one? A moderator checks it before it appears.'}>
-							{#if filtered}<Button variant="secondary" onclick={clear}>Clear filters</Button>{/if}
+							<div class="flex flex-wrap justify-center gap-2">
+								{#if filtered}<Button variant="secondary" onclick={clear}>Clear filters</Button>{/if}
+								<Button variant="secondary" href={addHref}><Icon name="plus" />Add a place</Button>
+							</div>
 						</EmptyState>
 					{/if}
 					<LoadMore hasMore={list.hasMore} busy={list.busy} onclick={() => list.more()} />
 				</div>
+				{#if list.items.length}<p class="text-sm text-ink-muted">Know one that's missing? <TextLink href={addHref}>Add a place</TextLink></p>{/if}
 			</div>
 
 			{#if count === 0 && others.length}
@@ -211,18 +215,19 @@ let controls = $state<HTMLElement>();
 	<div class="{mapView ? 'fixed inset-x-0 top-bars bottom-nav z-0' : 'hidden'} lg:sticky lg:bottom-auto lg:top-[calc(var(--banner-h)+var(--topbar-h)+1rem)] lg:block lg:h-[calc(100dvh-var(--banner-h)-var(--topbar-h)-2rem)]">
 		<PlaceMap pins={map.pins} truncated={map.truncated} {focus} {onview} you={you.at} onlocate={locate} locating={locating.now} overlay={controls} highlightId={hovered} bind:selectedId>
 			{#snippet bar()}
-				<!-- A phone hides the list, so the map says it when there is nothing in this city. -->
+				<!-- A phone hides the list: a button opens it, or the map says that there is nothing in this city. -->
 				{#if count === 0}
 					<div class="flex flex-wrap items-center justify-center gap-2 rounded-lg bg-surface p-3 text-sm shadow-md lg:hidden">
-						<p class="font-medium">{filtered ? `No places match in ${city.name}` : `No places in ${city.name} yet`}</p>
+						<p class="w-full text-center font-medium">{filtered ? `No places match in ${city.name}` : `No places in ${city.name} yet`}</p>
 						{#if others[0]}{@const c = others[0]}<Button size="sm" href="/c/{c.slug}{page.url.search}">{plural(matches.get(c.slug)?.length ?? 0, 'place')} in {c.name}</Button>{/if}
 						{#if filtered}<Button size="sm" variant="secondary" onclick={clear}>Clear filters</Button>{/if}
+						<Button size="sm" variant="secondary" href={addHref}><Icon name="plus" />Add a place</Button>
+					</div>
+				{:else}
+					<div class="flex justify-center lg:hidden">
+						<Button variant="secondary" class="min-w-0 shadow-md" onclick={() => (f.view = 'list')}><Icon name="list" class="size-4 shrink-0" /><span class="truncate"><span class="sr-only">List: </span>{count} in {city.name}</span></Button>
 					</div>
 				{/if}
-				<div class="flex justify-between gap-2 lg:hidden">
-					<Button variant="secondary" class="shrink-0 shadow-md" href="/add?city={city.slug}"><Icon name="plus" />Add a place</Button>
-					<Button variant="secondary" class="min-w-0 shadow-md" onclick={() => (f.view = 'list')}><Icon name="list" class="size-4 shrink-0" /><span class="truncate"><span class="sr-only">List: </span>{count} in {city.name}</span></Button>
-				</div>
 			{/snippet}
 		</PlaceMap>
 	</div>
