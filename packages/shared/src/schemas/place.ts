@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { parseBounds } from '../geo/parse.ts';
 import {
 	applyFactsPatch,
 	diffFacts,
@@ -121,11 +120,6 @@ export const placeListQuerySchema = paginationSchema.extend({
 	near: z
 		.string()
 		.regex(/^-?\d+(\.\d+)?,-?\d+(\.\d+)?$/)
-		.optional(),
-	/** Only places inside this box: what a map shows. */
-	within: z
-		.string()
-		.refine((b) => parseBounds(b) !== null, 'Not a map area')
 		.optional(),
 	communityId: idSchema.optional(),
 	sort: z.enum(placeSorts).optional(),

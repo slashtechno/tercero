@@ -1,7 +1,7 @@
 // Leaflet implementation of the map seam. Only this file may import `leaflet`.
 import type * as Leaflet from 'leaflet';
 import { optionalPublic } from '../env.ts';
-import type { Bounds, LatLng, MapMarker, MapProvider, Viewport } from '../types.ts';
+import type { LatLng, MapMarker, MapProvider, Viewport } from '../types.ts';
 
 // The tile server is configuration. The default server allows light use only.
 const tiles = {
@@ -62,16 +62,8 @@ export const leafletMap: MapProvider = async (el, options) => {
 	const at = (p: Leaflet.LatLng): LatLng => ({ lat: p.lat, lng: p.lng });
 
 	let tapped: () => void = () => {};
-	let moved: (view: Viewport, bounds: Bounds | null) => void = () => {};
-	const report = () => {
-		const b = map.getBounds();
-		moved(
-			{ ...at(map.getCenter()), zoom: map.getZoom() },
-			hasSize()
-				? { south: b.getSouth(), west: b.getWest(), north: b.getNorth(), east: b.getEast() }
-				: null,
-		);
-	};
+	let moved: (view: Viewport) => void = () => {};
+	const report = () => moved({ ...at(map.getCenter()), zoom: map.getZoom() });
 	map.on('moveend', report);
 
 	map.on('click', (e) => {

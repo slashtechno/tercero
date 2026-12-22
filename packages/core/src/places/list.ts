@@ -27,7 +27,7 @@ const MAX_NAME_SCANS = 10;
  * - `sort=relevance` (default with `q`) / `sort=distance` (needs `near`): the matching places are ranked in
  *   memory (id, position and hours only) and the cursor is (rank or distance, id). Cost grows with the number of
  *   places matching one request, which is fine for thousands of places; revisit at tens of thousands.
- * - Without `communityId`, places from every city are listed. `within` keeps those inside a box on the map.
+ * - Without `communityId`, places from every city are listed.
  * - `openNow=true` keeps only places whose known hours say they are open (hours are JSON in the timezone of the place's city).
  */
 export async function listPlaces(

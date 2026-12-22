@@ -136,10 +136,6 @@ describe.skipIf(!hasDb)('place services', () => {
 		// Without a city every city is searched, and each place is open or closed in its own timezone.
 		const all = await listPlaces(f.ctx, q({ communityId: undefined, q: 'alway din' }));
 		expect(all.items.find((p) => p.community.slug === f.community.slug)?.opening?.open).toBe(true);
-		// `within` keeps what a map shows.
-		const inBox = (within: string) => listPlaces(f.ctx, q({ q: 'alway din', within }));
-		expect((await inBox('9,9,11,11')).items).toHaveLength(1);
-		expect((await inBox('11,11,12,12')).items).toHaveLength(0);
 	});
 
 	it('bulk review reports per-item results and notifies the submitter', async () => {

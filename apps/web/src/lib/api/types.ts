@@ -6,6 +6,8 @@ export type PlaceSummary = Data<PlacesApi['$get']>['items'][number];
 /** A place on the map: just enough to draw and name it. The preview card loads the rest when it is tapped. */
 export type Pin = Data<PlacesApi['pins']['$get']>['pins'][number];
 export type Community = Data<Api['public']['communities']['$get']>[number];
+/** One city, with its counts. */
+export type CommunityPage = Data<Api['public']['communities'][':slug']['$get']>;
 export type ActivityItem = Data<
 	Api['public']['communities'][':slug']['activity']['$get']
 >['items'][number];

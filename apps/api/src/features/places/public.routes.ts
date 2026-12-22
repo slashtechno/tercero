@@ -20,7 +20,7 @@ import { param } from '../../http/params.ts';
 import { validate } from '../../http/validate.ts';
 import { serializePlace } from './serialize.ts';
 
-/** Mounted at /public/places: places from every city. `communityId` or `within` (a box on the map) narrows them. */
+/** Mounted at /public/places: places from every city. `communityId` narrows them. */
 export const placesPublic = new Hono<AppEnv>()
 	.get('/', validate('query', placeListQuerySchema), async (c) => {
 		const ctx = c.get('ctx');

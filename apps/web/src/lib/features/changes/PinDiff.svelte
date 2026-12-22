@@ -15,4 +15,4 @@ const moved = $derived(
 </script>
 
 {#if moved}<p class="mb-2">{moved}</p>{/if}
-{#key after}<StillMap pins={[{ ...after, category }]} from={before} label={moved ?? 'Map of the location'} />{/key}
+{#key after}<StillMap at={after} from={before} {category} label={moved ?? 'Map of the location'} />{/key}

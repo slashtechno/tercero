@@ -4,19 +4,17 @@ A **community** is a city or region; on screen it is called a city. A **place** 
 place holds, what readers see, and what else changes when a place changes.
 
 ## What users see
-- **Map** (`/map`, the *Places* tab): every place in every city on one map, and a list of the ones the map shows
-  (`features/map/MapScreen.svelte`). Moving the map changes the list; a filter never moves the map. When nothing matches
-  in view, the list offers the nearest matches, or without a filter the nearest cities. Typing the name of a city offers to move the
-  map there. *Near me* on the landing page (`/map?near=me`) and *Show my location* do the same thing: the map fits
-  the person and the closest places (`areaAround`), and the list is then ordered by distance from the person. On a phone the map fills the screen and `?view=list` swaps it
-  for the list. From `lg` up both show side by side, and pointing at a row marks its pin. Filters offer only what would
-  find something (`filterOptions`, `packages/core/src/places/filter-options.ts`).
-- **City** (`/c/:slug`): a page about one city: description, follow button, its places on a map and in a list, and a public feed of
-  recent changes. The map there is a still picture (`StillMap`); tapping it opens the real map at the city. This is the page people share and search engines list, so the server sends
-  the places in the HTML. There is no current city: a city is something to read about, not a mode the app is in.
-- **Where the map opens:** `/map` opens where this browser last looked (`features/map/last-view.ts`), else on the last
-  city, else on the city with the most places. Going to a place and back keeps the view and the open card (SvelteKit
-  `snapshot`).
+- **City** (`/c/:slug`, the *Places* tab): the main screen (`features/map/CityScreen.svelte`). It lists the city's places beside a
+  map, with the description, a follow button and recent changes. The address holds the city and the filters. The list is
+  always this city's; moving the map changes nothing. The map also shows the pins of other cities, and *In other cities* links the
+  closest ones with a match. The server sends the places in the HTML, for search engines. On a phone the map
+  fills the screen and `?view=list` swaps it for the list. From `lg` up both show side by side, and pointing at a row marks
+  its pin. Filters offer only what would find something (`filterOptions`, `packages/core/src/places/filter-options.ts`).
+- **Changing city** always opens another page: type the city's name in the search, follow a link, or use *Near me* on the landing page or
+  *Show my location* on the map. The last two open the closest city that has places (`features/map/near-me.svelte.ts`) and then
+  sort by distance. The exact position stays on the device; the API gets it rounded to about 100 m.
+- **`/map`** has no screen. It redirects to the last city this browser looked at, else to the one with the most places.
+- **Back from a place** keeps the map's view and the open card (SvelteKit `snapshot`).
 - **Pins** (`PlaceMap`): each place is a pin with its category's pictogram and colour (`MapPin`, `categoryColor`). Close pins merge into numbered clusters
   (`leaflet.markercluster`, inside the Leaflet provider only). Tapping a pin opens a preview card; the map moves only when
   the card would cover the pin (`MapView.reveal`). The close button, Escape or a tap on empty map closes it. The base map
@@ -34,7 +32,7 @@ place holds, what readers see, and what else changes when a place changes.
 - **Place page:** what is known, one row per topic. It also has a still map with one pin, photos, hours,
   directions, share, favorite, *Suggest a change* and *Report closed*. Hours show grouped ("Mon–Fri 8 AM–6 PM"), with
   holiday exceptions.
-- **Footer** (`AppFooter`): every page except the full-screen map says where the information comes from.
+- **Footer** (`AppFooter`): every page says where the information comes from.
 - **Freshness:** "Last confirmed 3 months ago" and "by N people recently". Past a year it warns that details may be
   out of date. *I was here, still accurate* is a one-tap check-in. It is limited to once per window per place.
 - **Status badges:** a `CLOSED` place stays reachable with a badge but leaves lists. An `ARCHIVED` place is hidden.
@@ -61,10 +59,8 @@ place holds, what readers see, and what else changes when a place changes.
   weekly hours; empty means closed). `null` means unknown, which "open now" treats as not open. Logic:
   `packages/shared/src/time/hours.ts`. Saving drops exceptions that already ended. When exceptions overlap, the last one
   in the list wins. The form edits the week as rows of days (`hours-rows.ts`); a day in no row is closed.
-- **List and pins.** The map loads every match for the filters once, as light pins (`GET /public/places/pins`, up to
-  `MAX_PINS`; past that the response says `truncated`). The list asks for the area on screen (`within`), page by page. The
-  filters are in the URL. The map's position is not, because each pan would load the page again. Answers for an area are not
-  kept for offline use (`offline-cache.ts`).
+- **List and pins.** The page loads both for the filters in the URL: this city's matches page by page, and every city's as light
+  pins (`GET /public/places/pins`, up to `MAX_PINS`; past that the response says `truncated`).
 - **Search and lists** (`packages/core/src/places/list.ts`): *Open now* reads each place in its own city's time zone. `q` uses a generated Postgres `tsvector` column with
   prefix matching and accent folding. Sort is name by default, relevance with `q`, distance with `near`. Pages use
   keyset cursors, so inserts between pages never skip or repeat a row.

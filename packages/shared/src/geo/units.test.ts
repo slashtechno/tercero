@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { boundsText, parseBounds, parseLatLng } from './parse.ts';
+import { parseLatLng } from './parse.ts';
 import { defaultUnits, formatDistance, kmToUnit, unitToKm } from './units.ts';
 
 describe('formatDistance', () => {
@@ -36,16 +36,5 @@ describe('parseLatLng', () => {
 		expect(parseLatLng('Portland')).toBeNull();
 		expect(parseLatLng('95, 10')).toBeNull();
 		expect(parseLatLng('10, 200')).toBeNull();
-	});
-});
-
-describe('map bounds', () => {
-	it('cuts a map panned past the edge of the world down to a box the API accepts', () => {
-		const text = boundsText({ south: -95, west: -200, north: 95, east: 190 });
-		expect(parseBounds(text)).toEqual({ south: -90, west: -180, north: 90, east: 180 });
-	});
-	it('rejects text that is not a box', () => {
-		for (const bad of ['', '1,2,3', '1,2,x,4', '1,,3,4', '5,1,2,3', '-95,0,1,1'])
-			expect(parseBounds(bad)).toBeNull();
 	});
 });

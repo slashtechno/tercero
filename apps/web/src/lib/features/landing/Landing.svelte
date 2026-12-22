@@ -2,6 +2,7 @@
 // The first page for a new visitor: what the app is for, one search to start with, and real places.
 import { brand } from '@tercero/shared';
 import { goto } from '$app/navigation';
+import { nearMe } from '$features/map/near-me.svelte.ts';
 import { placeHref } from '$features/places/href.ts';
 import PlaceCard from '$features/places/PlaceCard.svelte';
 import AppFooter from '$features/shell/AppFooter.svelte';
@@ -29,11 +30,11 @@ const typed = $derived(q.trim().toLowerCase());
 function search(e: SubmitEvent) {
 	e.preventDefault();
 	const city = communities.find((c) => c.name.toLowerCase() === typed);
-	goto(city ? `/map?city=${city.slug}` : typed ? `/map?q=${encodeURIComponent(q.trim())}` : '/map');
+	goto(city ? `/c/${city.slug}` : typed ? `/map?q=${encodeURIComponent(q.trim())}` : '/map');
 }
 
 const locating = new Busy();
-const nearMe = () => locating.run(() => goto('/map?near=me'));
+const locate = () => locating.run(() => nearMe(communities));
 
 /** The newest confirmation among the featured places: proof that people keep them current. */
 const lastConfirmed = $derived(
@@ -67,7 +68,7 @@ const lastConfirmed = $derived(
 				<datalist id="cities">{#each communities as c (c.id)}<option value={c.name}></option>{/each}</datalist>
 			</form>
 			<div class="mt-3">
-				<Button variant="secondary" loading={locating.now} onclick={nearMe}><Icon name="locate" />Near me</Button>
+				<Button variant="secondary" loading={locating.now} onclick={locate}><Icon name="locate" />Near me</Button>
 			</div>
 			{#if communities.length}
 				<p class="mt-5 text-sm text-ink-muted">

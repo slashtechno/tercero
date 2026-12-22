@@ -4,7 +4,6 @@ import {
 	type PlaceListQuery,
 	type PlaceStatus,
 	type PlaceTextField,
-	parseBounds,
 } from '@tercero/shared';
 import type { Db } from '../client.ts';
 import type { Prisma } from '../generated/client.ts';
@@ -66,7 +65,7 @@ const mustHave = (has: PlaceListQuery['has']): Prisma.PlaceWhereInput[] =>
 	[has ?? []].flat().map((key) => ({ attributes: { path: [key], equals: true } }));
 
 /** The filters the database applies. `q` and `openNow` are applied by the caller (full-text ids, hours in memory). */
-type PlaceFilters = Pick<PlaceListQuery, 'category' | 'tag' | 'has' | 'within'>;
+type PlaceFilters = Pick<PlaceListQuery, 'category' | 'tag' | 'has'>;
 
 /** `status` is PUBLISHED unless staff ask for another one. */
 export type ListOptions = { status?: PlaceStatus | 'ALL'; ids?: string[] };
@@ -80,17 +79,12 @@ function listWhere(
 	extra: Prisma.PlaceWhereInput[] = [],
 ): Prisma.PlaceWhereInput {
 	const { status = 'PUBLISHED' } = opts;
-	const box = q.within ? parseBounds(q.within) : null;
 	return {
 		...(communityId && { communityId }),
 		...(status !== 'ALL' && { status }),
 		...(opts.ids && { id: { in: opts.ids } }),
 		...(q.category && { category: { slug: q.category } }),
 		...(q.tag && { tags: { some: { tag: { slug: q.tag } } } }),
-		...(box && {
-			lat: { gte: box.south, lte: box.north },
-			lng: { gte: box.west, lte: box.east },
-		}),
 		AND: [...mustHave(q.has), ...extra],
 	};
 }

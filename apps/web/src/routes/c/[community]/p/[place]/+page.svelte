@@ -13,7 +13,7 @@ import { me } from '$lib/auth/me.svelte.ts';
 import { placeJsonLd } from '$lib/seo/place-schema.ts';
 import Seo from '$lib/seo/Seo.svelte';
 import { absoluteUrl, pageTitle } from '$lib/seo/site.ts';
-import { Badge, Button, Icon, PageHeader, PlaceTile, TextLink } from '$ui';
+import { Badge, Button, Icon, PageHeader, PlaceTile } from '$ui';
 
 const { data } = $props();
 const place = $derived(data.place);
@@ -36,7 +36,7 @@ const summary = $derived(
 
 <Seo title={pageTitle(place.name, data.community.name)} description={summary} {path} image={place.images[0]?.url} schema={placeJsonLd(place, absoluteUrl(PUBLIC_WEB_ORIGIN, path))} />
 
-<PageHeader title={place.name} subtitle="{place.category.name}{place.address ? ` · ${place.address}` : ''}" back="/map" backLabel="Map">
+<PageHeader title={place.name} subtitle="{place.category.name}{place.address ? ` · ${place.address}` : ''}" back={base} backLabel={data.community.name}>
 	{#snippet lead()}<PlaceTile category={place.category} size="lg" />{/snippet}
 	{#snippet actions()}<FavoriteButton placeId={place.id} favorited={place.favorited} />{/snippet}
 </PageHeader>
@@ -49,8 +49,6 @@ const summary = $derived(
 	<PlaceActions {place} {path} />
 
 	<PlaceInfo {place} suggestHref="{path}/suggest" />
-
-	<p class="text-sm"><TextLink href={base}>More places in {data.community.name}</TextLink></p>
 
 	<Freshness placeId={place.id} verifiedAt={place.verifiedAt} recentCheckIns={place.recentCheckIns} />
 

@@ -1,5 +1,5 @@
 <script lang="ts">
-// The foot of every page except the full-screen map: where the information comes from, and what this app is.
+// The foot of every page except the city page, which has it in its list: where the information comes from, and what this app is.
 import { brand } from '@tercero/shared';
 import type { Snippet } from 'svelte';
 import { TextLink } from '$ui';

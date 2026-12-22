@@ -205,12 +205,10 @@ app less useful, and it needed special handling in the API, the form and the fil
 Saving on the device without an account was considered and left out: it needs a second store and a merge at sign-in, and
 people lose it with their browser data. A tap on *Save* leads to sign-in and then finishes, which costs one step once.
 
-## 0033 — One map, and no current city (replaces the city part of 0030) <a id="0033"></a>
-The app used to be in one city at a time. People had to choose it first, and with one city open, *Show my location* in
-another showed an empty map. Switching the city for them would only hide the problem. Cities are how moderators split the work; a
-visitor thinks in places and distance. So there is one map with everything on it, and a city is a page about it, like a place has.
-Searching for a city moves the map and changes nothing else. Staff screens still work per city.
+## 0033 — One screen per city, and the address says which (replaces the city part of 0030) <a id="0033"></a>
+The app used to work out the city from a cookie, the last map position or the middle of the map, and each of these could
+disagree with the others. Now only the address decides, so a link, a reload and the Back button all show the same thing.
 
-The list follows the map without a *Search this area* button, because the pins are loaded already and a stale list next to
-a moved map is confusing. A filter does not move the map: with every city on it, fitting the matches would zoom out to a
-country. The position is not in the URL, so a link shares a city, a place or a search, never where someone is standing.
+One map of everything, with a list that followed it, was tried and dropped: the list kept changing under the reader, and
+an empty stretch of map gave an empty list. The cost of this rule is that a list never mixes two cities. Where two are close, the map shows
+the pins of both and the list links to the other one.

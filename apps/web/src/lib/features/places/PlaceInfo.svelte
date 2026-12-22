@@ -36,7 +36,7 @@ const opening = $derived(openStatus(place.hours, new Date(), place.community.tim
 
 <FactList facts={place.attributes} {suggestHref} />
 
-<StillMap pins={[place]} label="Map of {place.name}" />
+<StillMap at={{ lat: place.lat, lng: place.lng }} category={place.category} label="Map of {place.name}" />
 
 {#if website || place.phone}
 	<div class="flex flex-wrap gap-x-5 text-sm">

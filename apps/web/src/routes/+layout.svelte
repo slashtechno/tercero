@@ -78,9 +78,8 @@ const onRejection = (e: PromiseRejectionEvent) => {
 
 // The landing page has its own header and footer, and no tab bar.
 const landing = $derived(page.url.pathname === '/' || page.url.pathname === '/welcome');
-const onMap = $derived(page.route.id === '/map');
-// The map and a city put a list and a map side by side on a wide screen. Every other page is one narrow column.
-const wide = $derived(onMap || page.route.id === '/c/[community]');
+// A city puts a list and a map side by side, and has the footer in its list. Every other page is one narrow column.
+const wide = $derived(page.route.id === '/c/[community]/(city)');
 
 const path = $derived(page.url.pathname);
 const under = (...roots: string[]) => roots.some((r) => path === r || path.startsWith(`${r}/`));
@@ -123,7 +122,7 @@ const tabs = $derived([
 		<!-- The space at the bottom keeps the end of the page clear of the phone tab bar. -->
 		<div class="mx-auto flex w-full flex-1 flex-col px-4 pb-20 pt-4 md:pb-0 {wide ? 'max-w-6xl' : 'max-w-2xl'}">
 			<main class="flex-1 pb-8">{@render children()}</main>
-			{#if !onMap}<AppFooter />{/if}
+			{#if !wide}<AppFooter />{/if}
 		</div>
 	</div>
 	{/if}

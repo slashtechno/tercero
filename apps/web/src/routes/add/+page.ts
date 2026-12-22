@@ -1,3 +1,4 @@
+import { home } from '$features/communities/home.ts';
 import { loadCommunities } from '$features/communities/load.ts';
 import { loadTaxonomy } from '$features/places/taxonomy.ts';
 import { createApi } from '$lib/api/client.ts';
@@ -10,6 +11,7 @@ export async function load({ fetch, url }) {
 		loadCommunities(fetch),
 		loadTaxonomy(createApi(fetch)),
 	]);
-	const city = communities.find((c) => c.slug === url.searchParams.get('city'));
+	const slug = url.searchParams.get('city') ?? home.get();
+	const city = communities.find((c) => c.slug === slug) ?? communities[0];
 	return { communities, city, ...taxonomy };
 }

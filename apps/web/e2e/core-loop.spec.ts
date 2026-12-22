@@ -42,7 +42,7 @@ test('suggest → correct and approve → published', async ({ browser }) => {
 	await member.getByRole('button', { name: /Add another period/ }).click();
 	await expect(member.getByLabel(/opens/)).toHaveCount(2);
 	await sendUnplaced(member, 'Send for review');
-	await expect(member).toHaveURL('/map');
+	await expect(member).toHaveURL('/c/demo');
 
 	const admin = await (await browser.newContext()).newPage();
 	await signIn(admin, 'e2e-admin');
@@ -66,7 +66,6 @@ test('suggest → correct and approve → published', async ({ browser }) => {
 	await expect(admin.getByText('1 Corrected Street')).toBeVisible();
 
 	await admin.goto('/c/demo');
-	await admin.getByRole('link', { name: 'Open on the map' }).click();
 	await admin.getByRole('searchbox').fill(String(stamp));
 	// The map is the default view on a phone, so open the list to read the result. One pin means the page is interactive and the search applied.
 	await expect(admin.locator('.leaflet-marker-icon')).toHaveCount(1);
@@ -74,7 +73,8 @@ test('suggest → correct and approve → published', async ({ browser }) => {
 	await admin.locator('.leaflet-marker-icon').click();
 	await expect(admin.getByRole('link', { name: new RegExp(placeName) })).toBeVisible();
 	await admin.getByRole('button', { name: /^List of/ }).click();
-	await expect(admin.getByRole('link', { name: new RegExp(placeName) })).toBeVisible();
+	// The first one is the row. The place is also under *Recent changes*.
+	await expect(admin.getByRole('link', { name: new RegExp(placeName) }).first()).toBeVisible();
 });
 
 test('staff add a place without review', async ({ page }) => {
@@ -95,7 +95,7 @@ test('staff add a place without review', async ({ page }) => {
 test('follow a city and confirm a place', async ({ page }) => {
 	await signIn(page, `e2e-member-${stamp}`);
 
-	await page.goto('/c/demo');
+	await page.goto('/c/demo?view=list');
 	await page.getByRole('button', { name: 'Follow' }).click();
 	await expect(page.getByRole('button', { name: 'Following' })).toBeVisible();
 
@@ -115,7 +115,7 @@ test('a visitor saves a place: sign in, and it is saved', async ({ page }) => {
 	await expect(page.getByRole('link', { name: /Dolores/ })).toBeVisible();
 });
 
-test('the list follows the map, and a filter leaves the map where it is', async ({
+test('the address decides the city, and the map never changes the list', async ({
 	page,
 	request,
 	context,
@@ -125,47 +125,43 @@ test('the list follows the map, and a filter leaves the map where it is', async 
 
 	await page.setViewportSize({ width: 1280, height: 850 });
 	await page.goto('/c/demo');
-	await page.getByRole('link', { name: 'Open on the map' }).click();
 	const park = page.getByRole('link', { name: /Dolores/ });
-	const view = () =>
-		page.evaluate(() => Object.entries(localStorage).find(([k]) => k.endsWith('map-view'))?.[1]);
+	await expect(page.locator('.leaflet-marker-icon').first()).toBeVisible();
+	const map = await page.locator('.leaflet-container').boundingBox();
+	if (!map) throw new Error('The map has no size');
+	await page.mouse.move(map.x + 400, map.y + 300);
+	await page.mouse.down();
+	await page.mouse.move(map.x + 50, map.y + 50, { steps: 5 });
+	await page.mouse.up();
 	await expect(park).toBeVisible();
-	await expect.poll(view).toBeTruthy();
-	const before = await view();
 	await page.getByRole('searchbox').fill('dolores');
-	await expect(page).toHaveURL(/q=dolores/);
-	await expect(page.getByText('1 place', { exact: false }).first()).toBeVisible();
-	expect(await view()).toBe(before);
+	await expect(page).toHaveURL(/\/c\/demo\?q=dolores/);
+	await expect(page.getByText('1 place', { exact: true })).toBeVisible();
 
-	// Nothing matches over another city, so the list offers the nearest match. Set from a page without a map, because an
-	// open map saves its own position.
-	await page.goto('/saved');
-	await page.evaluate(() => {
-		const key = Object.keys(localStorage).find((k) => k.endsWith('map-view')) as string;
-		localStorage.setItem(key, JSON.stringify({ lat: 0, lng: 0, zoom: 12 }));
-	});
+	// The Places tab returns to the last city, and keeps a search.
 	await page.goto('/map?q=dolores');
-	await expect(page.getByText('None here. The nearest:')).toBeVisible();
+	await expect(page).toHaveURL(/\/c\/demo\?q=dolores/);
 	await expect(park).toBeVisible();
 
-	// The map is somewhere else, and "my location" shows what is around the person, whatever city that is.
+	// "Near me" opens the closest city, also from outside it. The exact position never leaves the device.
+	const asked: string[] = [];
+	page.on('request', (r) => asked.push(r.url()));
 	await context.grantPermissions(['geolocation']);
-	await context.setGeolocation(PARK);
-	await page.goto('/map');
-	await expect(page.getByText('No places here yet')).toBeVisible();
-	await page.getByRole('button', { name: 'Show my location' }).click();
-	await expect(page.getByText('No places here yet')).toBeHidden();
+	await context.setGeolocation({ ...PARK, latitude: PARK.latitude + 0.40004 });
+	await page.goto('/welcome');
+	// Pressed again if the page was not interactive yet.
+	await expect(async () => {
+		await page.getByRole('button', { name: 'Near me' }).click();
+		await expect(page).toHaveURL(/\/c\/demo$/, { timeout: 3_000 });
+	}).toPass();
+	await expect(page.getByText(/is the closest city/)).toBeVisible();
 	await expect(park).toBeVisible();
-
-	// Outside every city, "near me" zooms out until the closest places show.
-	await context.setGeolocation({ ...PARK, latitude: PARK.latitude + 0.4 });
-	await page.goto('/map?near=me');
-	await expect(page).toHaveURL(/\/map$/);
-	await expect(park).toBeVisible();
+	expect(asked.some((url) => /near=/.test(url))).toBe(true);
+	expect(asked.filter((url) => /near=[^&]*\d\.\d{4}/.test(decodeURIComponent(url)))).toEqual([]);
 
 	// The list opened directly on a phone, where the map never had a size.
 	await page.setViewportSize({ width: 390, height: 844 });
-	await page.goto('/map?view=list&q=dolores');
+	await page.goto('/c/demo?view=list&q=dolores');
 	await expect(park).toBeVisible();
 });
 

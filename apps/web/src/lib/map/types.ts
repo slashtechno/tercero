@@ -24,11 +24,8 @@ export type MapOptions = { center: LatLng; zoom: number; zoomControl?: boolean }
 export interface MapView {
 	/** Replace all markers. Close ones merge into a numbered cluster. The map does not move. */
 	setMarkers(markers: MapMarker[]): void;
-	/**
-	 * Called at once, then after every pan, zoom or resize. `bounds` is what the map shows. It is null while the map has
-	 * no size (a hidden tab).
-	 */
-	onMove(callback: (view: Viewport, bounds: Bounds | null) => void): void;
+	/** Called at once, then after every pan, zoom or resize. */
+	onMove(callback: (view: Viewport) => void): void;
 	/**
 	 * Zoom to show this box, clear of the `top()` pixels that controls floating over the map cover. `top` is read when
 	 * the zoom runs, which waits while the map has no size.
