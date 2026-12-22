@@ -22,7 +22,7 @@ place holds, what readers see, and what else changes when a place changes.
   is inverted in dark mode (`app.css`). Touch screens hide Leaflet's zoom buttons.
 - **Opening the app:** the tabs are *Places*, *Saved*, *You* and, for staff, *Staff*. A browser that has looked at a city
   has a cookie (`features/communities/home.ts`), and `/` then leads to `/map`: `hooks.server.ts` redirects a full page
-  load, `routes/+page.ts` does it inside the app. The mobile app has no landing page.
+  load, `routes/+page.ts` does it inside the app.
 - **Landing page** (`/` for new visitors, and `/welcome`): what the app is for, *Near me*, and every city. The app never guesses a
   city, so `/map` and `/add` also lead here when none is known. If the API is down the page still opens, without the cities.
 - **Add a place** (`/add`): needs only a location, a name and a category. Picking a search result fills in the address and
