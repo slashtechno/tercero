@@ -1,8 +1,8 @@
 # Architecture
 
 Where things live and how a request moves through the code. Product behaviour is in [places](places.md),
-[suggestions-and-review](suggestions-and-review.md), [roles-and-auth](roles-and-auth.md), [email](email.md) and
-[photos](photos.md). Terms are at the end of this page.
+[suggestions-and-review](suggestions-and-review.md), [roles-and-auth](roles-and-auth.md), [ai-app](ai-app.md),
+[email](email.md) and [photos](photos.md). Terms are at the end of this page.
 
 ## Runtime view
 

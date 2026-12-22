@@ -5,7 +5,7 @@ home and work. Each place shows what matters before you go: if it is free, has r
 access, parking, and bike space, if it is open now, and what the vibe is.
 
 Anyone can browse. Members suggest new places and corrections. Moderators review each suggestion before it goes
-live. The app serves many communities (cities or regions), and an admin adds a new one in the browser.
+live, and can connect an [AI app](docs/ai-app.md) to help them check. The app serves many communities (cities or regions), and an admin adds a new one in the browser.
 
 Try it locally with [Bun](https://bun.sh) and Postgres: `bun install`, copy `.env.example` to `.env`, then
 `bun run db:migrate && bun run db:seed && bun run dev`. The steps, and the choice of database, are in
@@ -25,7 +25,7 @@ Try it locally with [Bun](https://bun.sh) and Postgres: `bun install`, copy `.en
 | You want to know | Read |
 |---|---|
 | What a place holds, how hours, search, freshness and merging work | [places](docs/places.md) |
-| How to check places with an AI app | [roles-and-auth](docs/roles-and-auth.md#ai-app) |
+| How to connect Claude or another AI app over MCP, and what it may do | [ai-app](docs/ai-app.md) |
 | How a change gets into the catalogue; what moderators do | [suggestions-and-review](docs/suggestions-and-review.md) |
 | What the roles are, how sign-in works, how to become admin | [roles-and-auth](docs/roles-and-auth.md) |
 | How and when the app sends email | [email](docs/email.md) |

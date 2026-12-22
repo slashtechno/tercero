@@ -27,7 +27,7 @@ Members never edit a place directly. They send a suggestion, a moderator reviews
 
 **Moderators choose.** Their form for a new place or an edit has two buttons. *Publish place* or *Save changes* acts at once and appears in
 *Changes*. *Send as a suggestion* puts it in the queue like anyone else's, for a second look. An AI app that a moderator
-[connected](roles-and-auth.md#ai-app) can only do the second. Anyone with the role can approve any suggestion, also their own.
+[connected](ai-app.md) can only do the second. Anyone with the role can approve any suggestion, also their own.
 
 **Already listed?** Before a new place is sent, members and staff are asked to confirm when a listed place looks the same
 (`GET …/similar-places`).

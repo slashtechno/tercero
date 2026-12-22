@@ -56,26 +56,11 @@ Every route sits under one of four prefixes, and the prefix carries the check (`
 |---|---|---|
 | `/public` | nothing | browsing; signed-in callers get extras such as saved state |
 | `/me` | signed in | own suggestions, photos, favorites, inbox, settings |
-| `/staff` | moderator or admin | review, edit, close, merge, history, CSV export |
+| `/staff` | moderator or admin | review, edit, close, merge, history, CSV export, [AI apps](ai-app.md) |
 | `/admin` | admin | communities, categories, tags, roles, deletes, maintenance |
 
 Each tier router applies its own gate in `apps/api/src/tiers`: `requireAuth`, plus `requireRole('MODERATOR')` or `requireRole('ADMIN')`. Inside `/me`, handlers only touch what belongs to the caller. No sign-in answers 401. A role that is too low answers 403. `tiers.test.ts` fails if a route is outside the four.
 Handlers never check roles. The web uses `hasRole` to hide buttons, but the API check is the real one.
-
-## Connect an AI app <a id="ai-app"></a>
-Moderators and admins can let an AI app (Claude, or any app that speaks MCP) check places and look for new ones. Add
-`https://<your site>/api/staff/mcp` as a connector in that app, sign in, and ask, for example, "Check the waiting suggestions
-in Princeton against each place's website". The app brings its own model and web search; Tercero only answers its questions.
-
-- **What it can do** is the list of tools in `apps/api/src/features/mcp/tools.ts`: read places and waiting suggestions, and send
-  suggestions with a source. They land in the review queue under your name. It cannot approve, edit or publish.
-- **What it finds about a waiting suggestion** it tells you in the chat. You decide on the Staff page.
-- **What it does not see:** who sent a suggestion, and their note.
-- **Its token works at this address only** (`verifyToken`). The rest of the API refuses it, so the app cannot act as you there.
-- **To disconnect it,** remove the connector in the AI app. Taking away the moderator role also stops it at once.
-
-It needs a sign-in provider with OAuth (`oauthIssuer`): Clerk, with the settings below. With `dev`, a local client sends the
-`x-dev-user` header instead.
 
 ## Become admin
 Set `ADMIN_EMAILS` to your email and sign in with that address. The sign-in provider must report it as verified.
@@ -101,7 +86,7 @@ In the Clerk dashboard (names may change; the reasons hold):
 | Social logins | fine | They return verified emails |
 | Users can delete their own account | off | Deleting in Clerk skips our scrub. Use *You → Settings → Delete account*, which deletes both. *Admin → Maintenance* finds accounts deleted behind our back |
 | Restricted sign-up (allowlist) | off | The site is public |
-| Agents → MCP servers | add `https://<your site>/api/staff/mcp` and allow public clients to connect, only to [connect an AI app](#ai-app) | Lets an AI app introduce itself, and puts our address in its token. We refuse a token without it |
+| Agents → MCP servers | add `https://<your site>/api/staff/mcp` and allow public clients to connect, only to [connect an AI app](ai-app.md) | Lets an AI app introduce itself, and puts our address in its token. We refuse a token without it |
 | Bot protection | on | Free, and the API has no other sign-up defence |
 
 Nothing else is needed: the app uses no webhooks and reads the profile on first sign-in, then about once a day.
