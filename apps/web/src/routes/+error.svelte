@@ -1,17 +1,12 @@
 <script lang="ts">
 import { invalidateAll } from '$app/navigation';
 import { page } from '$app/state';
-import { home } from '$features/communities/home.ts';
 import Seo from '$lib/seo/Seo.svelte';
 import { pageTitle } from '$lib/seo/site.ts';
 import { Button, EmptyState } from '$ui';
 
 const offline = typeof navigator !== 'undefined' && !navigator.onLine;
 const notFound = $derived(page.status === 404);
-// A remembered city that no longer exists would send "Home" straight back here.
-$effect(() => {
-	if (notFound && page.url.pathname === `/c/${home.get()}`) home.clear();
-});
 const title = $derived(
 	offline ? 'You’re offline' : notFound ? 'Not found' : 'Something went wrong',
 );

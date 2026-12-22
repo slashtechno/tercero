@@ -3,6 +3,7 @@
 import {
 	diffPlace,
 	type Facts,
+	type LatLng,
 	type PlaceDetails,
 	type PlacePatch,
 	placeDetailsSchema,
@@ -38,6 +39,10 @@ type Props = {
 	/** The community's timezone: opening hours and special dates are in it. */
 	timezone: string;
 	submitLabel: string;
+	/** Called with the pin at the start and after each move. */
+	onpin?: (at: LatLng) => void;
+	/** Why a place cannot be where the pin is. Blocks saving. */
+	pinError?: string;
 	/** Scrolls to and highlights a section on open, e.g. "Wrong location?" links. */
 	focus?: 'location';
 	/** Extra fields rendered above the submit button (e.g. a note for moderators). */
@@ -55,6 +60,8 @@ let {
 	defaultCenter,
 	timezone,
 	submitLabel,
+	onpin,
+	pinError,
 	focus,
 	children,
 	onsubmit,
@@ -77,6 +84,7 @@ let address = $state(seed.address ?? '');
 let website = $state(seed.website ?? '');
 let phone = $state(seed.phone ?? '');
 let location = $state(seed.location);
+$effect(() => onpin?.(location));
 let attributes = $state<Facts>(seed.attributes ?? {});
 let hours = $state(seed.hours ?? null);
 let tagSlugs = $state<string[]>(seed.tagSlugs ?? []);
@@ -105,6 +113,10 @@ const form = createForm<PlaceDetails>({
 			?.scrollIntoView({ block: 'center', behavior: 'smooth' });
 	},
 	save: async (values): Promise<void> => {
+		if (pinError) {
+			locationEl?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+			return;
+		}
 		const change = baseline ? diffPlace(baseline, values) : {};
 		if (baseline && Object.keys(change).length === 0) {
 			await form.fail({ _: 'Nothing changed yet.' });
@@ -116,7 +128,7 @@ const form = createForm<PlaceDetails>({
 			pinUntouched &&
 			!(await confirmAction({
 				title: 'Is the pin in the right place?',
-				body: 'It is still in the middle of the city, where it started.',
+				body: 'It is still where it started.',
 				action: 'Yes, keep it there',
 			}))
 		) {
@@ -150,7 +162,7 @@ const otherErrors = $derived(
 		<Select bind:value={categorySlug} options={categories.map((c) => ({ value: c.slug, label: c.name }))} placeholder="Choose a category" />
 	</Field>
 	<div bind:this={locationEl} class={focus === 'location' ? 'rounded-control ring-2 ring-brand ring-offset-4 ring-offset-canvas' : ''}>
-		<Field group label="Where is it?" hint="Search, tap the map or drag the pin. The address comes from the pin." error={form.errors.address ?? form.errors['location.lat'] ?? form.errors['location.lng']}>
+		<Field group label="Where is it?" hint="Search, tap the map or drag the pin. The address comes from the pin." error={pinError ?? form.errors.address ?? form.errors['location.lat'] ?? form.errors['location.lng']}>
 			<LocationPicker bind:value={location} bind:address />
 		</Field>
 	</div>

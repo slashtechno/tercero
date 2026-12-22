@@ -8,11 +8,11 @@ export function taxonomyRepo(db: Db) {
 				include: { _count: { select: { places: true } } },
 			});
 		},
-		/** Only categories that have a published place in the community, each with its place count. */
-		async listCategoriesInCommunity(communityId: string) {
+		/** Only categories that have a published place, each with its place count. */
+		async listCategoriesInUse() {
 			const counts = await db.place.groupBy({
 				by: ['categoryId'],
-				where: { communityId, status: 'PUBLISHED' },
+				where: { status: 'PUBLISHED' },
 				_count: { _all: true },
 			});
 			const categories = await db.category.findMany({

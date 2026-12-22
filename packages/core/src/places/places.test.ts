@@ -112,30 +112,34 @@ describe.skipIf(!hasDb)('place services', () => {
 			null,
 			staff(),
 		);
-		const q = (raw: object) => placeListQuerySchema.parse(raw);
-		const found = await listPlaces(f.ctx, f.community, q({ q: 'alway din' }));
+		const q = (raw: object) => placeListQuerySchema.parse({ communityId: f.community.id, ...raw });
+		const found = await listPlaces(f.ctx, q({ q: 'alway din' }));
 		expect(found.items.map((p) => p.name)).toEqual(['Always Open Diner']);
-		const open = await listPlaces(f.ctx, f.community, q({ openNow: 'true' }));
+		const open = await listPlaces(f.ctx, q({ openNow: 'true' }));
 		expect(open.items.map((p) => p.name)).toEqual(['Always Open Diner']);
 		// The map gets the same matches as light pins, with the same filters and no paging.
 		const pins = await listPins(
 			f.ctx,
-			f.community,
-			placePinsQuerySchema.parse({ openNow: 'true' }),
+			placePinsQuerySchema.parse({ communityId: f.community.id, openNow: 'true' }),
 		);
 		expect(pins.pins.map((p) => p.name)).toEqual(['Always Open Diner']);
 		expect(pins.truncated).toBe(false);
 		expect(Object.keys(pins.pins[0] ?? {}).sort()).toEqual([
 			'category',
+			'community',
 			'id',
 			'lat',
 			'lng',
 			'name',
 			'slug',
 		]);
-		// Staff can list and search every community at once. Open-now is unknown there.
-		const all = await listPlaces(f.ctx, null, q({ q: 'alway din' }), { status: 'ALL' });
-		expect(all.items.map((p) => [p.name, p.opening])).toEqual([['Always Open Diner', null]]);
+		// Without a city every city is searched, and each place is open or closed in its own timezone.
+		const all = await listPlaces(f.ctx, q({ communityId: undefined, q: 'alway din' }));
+		expect(all.items.find((p) => p.community.slug === f.community.slug)?.opening?.open).toBe(true);
+		// `within` keeps what a map shows.
+		const inBox = (within: string) => listPlaces(f.ctx, q({ q: 'alway din', within }));
+		expect((await inBox('9,9,11,11')).items).toHaveLength(1);
+		expect((await inBox('11,11,12,12')).items).toHaveLength(0);
 	});
 
 	it('bulk review reports per-item results and notifies the submitter', async () => {

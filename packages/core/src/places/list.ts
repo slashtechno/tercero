@@ -14,7 +14,8 @@ import {
 import type { Ctx } from '../context.ts';
 import { DomainError } from '../errors.ts';
 
-type Community = { id: string; timezone: string };
+/** What listing needs to know about a place. Its hours are in its city's timezone. */
+type Listed = { lat: number; lng: number; hours: unknown; community: { timezone: string } };
 
 /** `openNow` filters after the database page, so one request may scan a few pages to fill its own. */
 const MAX_NAME_SCANS = 10;
@@ -25,40 +26,38 @@ const MAX_NAME_SCANS = 10;
  * - `sort=name` (default without `q`): the database orders and pages by (name, id).
  * - `sort=relevance` (default with `q`) / `sort=distance` (needs `near`): the matching places are ranked in
  *   memory (id, position and hours only) and the cursor is (rank or distance, id). Cost grows with the number of
- *   places matching one request, which is fine for a community catalog; revisit at tens of thousands.
- * - `community` null lists every community (staff only); `opening` is then unknown.
- * - `openNow=true` keeps only places whose known hours say they are open (hours are JSON in the community timezone).
+ *   places matching one request, which is fine for thousands of places; revisit at tens of thousands.
+ * - Without `communityId`, places from every city are listed. `within` keeps those inside a box on the map.
+ * - `openNow=true` keeps only places whose known hours say they are open (hours are JSON in the timezone of the place's city).
  */
 export async function listPlaces(
 	ctx: Ctx,
-	community: Community | null,
 	q: PlaceListQuery,
 	opts: { status?: PlaceStatus | 'ALL' } = {},
 ) {
-	const matches = q.q ? await ctx.repos.places.search(community?.id, q.q) : null;
+	const matches = q.q ? await ctx.repos.places.search(q.communityId, q.q) : null;
 	const rankOf = new Map(matches?.map((m) => [m.id, m.rank]));
 	const ids = matches?.map((m) => m.id);
 	const near = q.near ? parseLatLng(q.near) : null;
 	const sort = q.sort ?? (q.q ? 'relevance' : 'name');
 	const now = new Date();
 
-	const enrich = <T extends { lat: number; lng: number; hours: unknown }>(p: T) => ({
+	const enrich = <T extends Listed>(p: T) => ({
 		...p,
 		distanceKm: near ? distanceKm(near, p) : null,
-		// Hours are in each community's timezone, so a list across communities leaves this unknown.
-		opening: community ? openStatus(parseHours(p.hours), now, community.timezone) : null,
+		opening: openStatus(parseHours(p.hours), now, p.community.timezone),
 	});
 	const keep = (p: { opening: OpenStatus | null }) =>
 		q.openNow !== 'true' || p.opening?.open === true;
 
 	if (sort === 'name') {
 		const fetchPage = (cursor: string | undefined) =>
-			ctx.repos.places.list(community?.id, { ...q, cursor }, { ...opts, ids });
+			ctx.repos.places.list(q.communityId, { ...q, cursor }, { ...opts, ids });
 		return fillPage(q.limit, q.cursor, fetchPage, enrich, keep);
 	}
 
 	const byDistance = sort === 'distance' && near !== null;
-	const rows = (await ctx.repos.places.rankable(community?.id, q, { ...opts, ids }))
+	const rows = (await ctx.repos.places.rankable(q.communityId, q, { ...opts, ids }))
 		.map((p) => ({ ...p, ...enrich(p) }))
 		.filter(keep)
 		.map((p) => ({ id: p.id, key: byDistance ? (p.distanceKm ?? 0) : (rankOf.get(p.id) ?? 0) }));
@@ -83,7 +82,7 @@ export async function listPlaces(
 	};
 }
 
-/** The most pins one map request returns. A community is a city, so this is far above any real catalog. */
+/** The most pins one map request returns. Far above the whole catalog today. */
 export const MAX_PINS = 5000;
 
 /**
@@ -91,21 +90,24 @@ export const MAX_PINS = 5000;
  * the map must show all of them. If more than MAX_PINS match, the first MAX_PINS by name come back and `truncated`
  * is true, so the screen can say so instead of silently dropping places.
  */
-export async function listPins(ctx: Ctx, community: Community, q: PlacePinsQuery) {
-	const matches = q.q ? await ctx.repos.places.search(community.id, q.q) : null;
+export async function listPins(ctx: Ctx, q: PlacePinsQuery) {
+	const matches = q.q ? await ctx.repos.places.search(q.communityId, q.q) : null;
 	// Without `openNow` the database can stop at the cap. With it, hours are read in memory, so every match loads.
 	const rows = await ctx.repos.places.pins(
-		community.id,
+		q.communityId,
 		q,
 		{ ids: matches?.map((m) => m.id) },
 		q.openNow === 'true' ? undefined : MAX_PINS + 1,
 	);
 	const now = new Date();
 	const open = rows.filter(
-		(p) => q.openNow !== 'true' || isOpenAt(parseHours(p.hours), now, community.timezone),
+		(p) => q.openNow !== 'true' || isOpenAt(parseHours(p.hours), now, p.community.timezone),
 	);
 	return {
-		pins: open.slice(0, MAX_PINS).map(({ hours: _hours, ...pin }) => pin),
+		pins: open.slice(0, MAX_PINS).map(({ hours: _hours, community, ...pin }) => ({
+			...pin,
+			community: { slug: community.slug },
+		})),
 		truncated: open.length > MAX_PINS,
 	};
 }

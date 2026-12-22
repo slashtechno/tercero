@@ -74,7 +74,7 @@ cannot edit a suggestion after sending it: they withdraw it and send a new one.
 ## Change it
 - **New type:** add it to `registries/suggestion-types.ts` and `schemas/suggestion.ts`, add a `case` to `applyPayload`,
   add the enum value in `schema.prisma` with a migration, and copy the form route under
-  `apps/web/src/routes/c/[community]/suggest`.
+  `apps/web/src/routes/add`.
 - **Change what a reviewer sees:** `apps/web/src/lib/features/suggestions` (`SuggestionQueue`, `gist.ts`,
   `ReviewChecks`).
 - **Change how old and new are shown:** `apps/web/src/lib/features/changes`. `toChanges` works out what differs and gives

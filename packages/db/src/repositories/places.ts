@@ -4,7 +4,7 @@ import {
 	type PlaceListQuery,
 	type PlaceStatus,
 	type PlaceTextField,
-	parseLatLng,
+	parseBounds,
 } from '@tercero/shared';
 import type { Db } from '../client.ts';
 import type { Prisma } from '../generated/client.ts';
@@ -22,7 +22,7 @@ export const placeSummarySelect = {
 	hours: true,
 	verifiedAt: true,
 	category: { select: { slug: true, name: true, icon: true } },
-	community: { select: { name: true } },
+	community: { select: { slug: true, name: true, timezone: true } },
 	tags: { select: { tag: { select: { slug: true, name: true } } } },
 	images: {
 		where: { status: 'APPROVED' as const },
@@ -66,13 +66,13 @@ const mustHave = (has: PlaceListQuery['has']): Prisma.PlaceWhereInput[] =>
 	[has ?? []].flat().map((key) => ({ attributes: { path: [key], equals: true } }));
 
 /** The filters the database applies. `q` and `openNow` are applied by the caller (full-text ids, hours in memory). */
-type PlaceFilters = Pick<PlaceListQuery, 'category' | 'tag' | 'has' | 'near'>;
+type PlaceFilters = Pick<PlaceListQuery, 'category' | 'tag' | 'has' | 'within'>;
 
 /** `status` is PUBLISHED unless staff ask for another one. */
 export type ListOptions = { status?: PlaceStatus | 'ALL'; ids?: string[] };
 
 /** Filters shared by every list mode. `ids` restricts to full-text matches when a search is active. */
-/** `communityId` undefined lists every community (staff only). */
+/** `communityId` undefined lists every community. */
 function listWhere(
 	communityId: string | undefined,
 	q: PlaceFilters,
@@ -80,8 +80,7 @@ function listWhere(
 	extra: Prisma.PlaceWhereInput[] = [],
 ): Prisma.PlaceWhereInput {
 	const { status = 'PUBLISHED' } = opts;
-	const near = q.near ? parseLatLng(q.near) : null;
-	const box = near ? boundingBox(near, 50) : null;
+	const box = q.within ? parseBounds(q.within) : null;
 	return {
 		...(communityId && { communityId }),
 		...(status !== 'ALL' && { status }),
@@ -89,8 +88,8 @@ function listWhere(
 		...(q.category && { category: { slug: q.category } }),
 		...(q.tag && { tags: { some: { tag: { slug: q.tag } } } }),
 		...(box && {
-			lat: { gte: box.minLat, lte: box.maxLat },
-			lng: { gte: box.minLng, lte: box.maxLng },
+			lat: { gte: box.south, lte: box.north },
+			lng: { gte: box.west, lte: box.east },
 		}),
 		AND: [...mustHave(q.has), ...extra],
 	};
@@ -113,18 +112,24 @@ export function placesRepo(db: Db) {
 		rankable(communityId: string | undefined, q: PlaceListQuery, opts: ListOptions = {}) {
 			return db.place.findMany({
 				where: listWhere(communityId, q, opts),
-				select: { id: true, lat: true, lng: true, hours: true },
+				select: {
+					id: true,
+					lat: true,
+					lng: true,
+					hours: true,
+					community: { select: { timezone: true } },
+				},
 			});
 		},
-		/** What decides which filters a community offers. */
-		filterable(communityId: string) {
+		/** What decides which filters are worth offering. */
+		filterable() {
 			return db.place.findMany({
-				where: { communityId, status: 'PUBLISHED' },
+				where: { status: 'PUBLISHED' },
 				select: { attributes: true, hours: true },
 			});
 		},
 		/** Every place matching the filters as a map pin: just enough to draw and name it. The caller filters by hours and caps the count. */
-		pins(communityId: string, q: PlaceFilters, opts: ListOptions = {}, take?: number) {
+		pins(communityId: string | undefined, q: PlaceFilters, opts: ListOptions = {}, take?: number) {
 			return db.place.findMany({
 				where: listWhere(communityId, q, opts),
 				select: {
@@ -135,6 +140,7 @@ export function placesRepo(db: Db) {
 					lng: true,
 					hours: true,
 					category: { select: { slug: true, icon: true } },
+					community: { select: { slug: true, timezone: true } },
 				},
 				orderBy: [{ name: 'asc' }, { id: 'asc' }],
 				take,
@@ -270,8 +276,8 @@ export function placesRepo(db: Db) {
 				where: {
 					communityId,
 					status: { not: 'ARCHIVED' },
-					lat: { gte: box.minLat, lte: box.maxLat },
-					lng: { gte: box.minLng, lte: box.maxLng },
+					lat: { gte: box.south, lte: box.north },
+					lng: { gte: box.west, lte: box.east },
 				},
 				select: { id: true, name: true, slug: true, lat: true, lng: true, status: true },
 			});

@@ -1,4 +1,5 @@
 import type { LatLng } from '../schemas/common.ts';
+import type { Bounds } from './parse.ts';
 
 const EARTH_RADIUS_KM = 6371;
 
@@ -13,15 +14,15 @@ export function distanceKm(a: LatLng, b: LatLng): number {
 	return 2 * EARTH_RADIUS_KM * Math.asin(Math.sqrt(h));
 }
 
-/** Bounding box for a radius search; used as a cheap SQL pre-filter before exact distance. */
-export function boundingBox(center: LatLng, radiusKm: number) {
+/** The box around a circle: a cheap SQL pre-filter before exact distance, and what a map shows of an area. */
+export function boundingBox(center: LatLng, radiusKm: number): Bounds {
 	const dLat = radiusKm / 111;
 	const dLng = radiusKm / (111 * Math.max(Math.cos((center.lat * Math.PI) / 180), 0.01));
 	return {
-		minLat: center.lat - dLat,
-		maxLat: center.lat + dLat,
-		minLng: center.lng - dLng,
-		maxLng: center.lng + dLng,
+		south: center.lat - dLat,
+		north: center.lat + dLat,
+		west: center.lng - dLng,
+		east: center.lng + dLng,
 	};
 }
 

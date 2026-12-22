@@ -166,7 +166,8 @@ sits behind `apps/api/src/rate-limit/store.ts`, so a Redis or Valkey provider re
 
 ## 0027 — What people know about a place is a flat list of facts, with a note per topic (replaces 0016) <a id="0027"></a>
 People answer with "yes, but": street parking, two hours; quiet before noon. Fields had four kinds, parents, exclusive
-options and extra fields for each "but", and every nuance needed new code. A fact is now true, false or unknown, so
+options and extra fields for each "but", and every nuance needed new code. A fact is now true, false or unknown (false only where
+"no" has a clear meaning: "No Wi-Fi" helps, "not lively" does not, and a wrong no is worse than none), so
 several can hold at once and nothing depends on anything else. The "but" goes in the topic's note. Price levels stay
 four plain facts: they are vague across kinds of place, but quick to answer, and the note can hold real prices. The list
 stays in code, not in the database: it changes rarely, and a typed file is easier to review than an admin screen.
@@ -201,3 +202,10 @@ The Wi-Fi note was hidden from signed-out people. A café tells its password to 
 app less useful, and it needed special handling in the API, the form and the filters. Notes are now all public.
 Saving on the device without an account was considered and left out: it needs a second store and a merge at sign-in, and
 people lose it with their browser data. A tap on *Save* leads to sign-in and then finishes, which costs one step once.
+
+## 0033 — One map for every city (replaces the city part of 0030) <a id="0033"></a>
+People had to choose a city before they saw anything, and the chooser was a page that only led to another page. Cities
+are how moderators split the work; a visitor thinks in places. So the map shows all of them and names the city it is
+over. Cities stay as pages to share, follow and find in a search engine, and staff screens still work per city. The list
+follows the map without a *Search this area* button, because the pins are loaded already and a stale list next to a
+moved map is confusing. A filter does not move the map: with every city on it, fitting the matches would zoom out to a country.

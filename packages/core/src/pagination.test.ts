@@ -60,7 +60,13 @@ async function seed(f: Awaited<ReturnType<typeof fixture>>, word: string) {
 describe.skipIf(!hasDb)('cursor pagination', () => {
 	let f: Awaited<ReturnType<typeof fixture>>;
 	const prefix = `pg${Date.now()}`;
-	const query = (extra: object) => placeListQuerySchema.parse({ q: 'zyxwv', limit: '2', ...extra });
+	const query = (extra: object) =>
+		placeListQuerySchema.parse({
+			communityId: f.community.id,
+			q: 'zyxwv',
+			limit: '2',
+			...extra,
+		});
 
 	beforeAll(async () => {
 		f = await fixture(prefix);
@@ -104,14 +110,15 @@ describe.skipIf(!hasDb)('cursor pagination', () => {
 		const byName = await walk((cursor) =>
 			listPlaces(
 				f.ctx,
-				f.community,
-				placeListQuerySchema.parse({ limit: '2', ...(cursor && { cursor }) }),
+				placeListQuerySchema.parse({
+					communityId: f.community.id,
+					limit: '2',
+					...(cursor && { cursor }),
+				}),
 			),
 		);
 		expect(byName.sizes).toEqual([2, 2, 1]);
-		const ranked = await walk((cursor) =>
-			listPlaces(f.ctx, f.community, query({ ...(cursor && { cursor }) })),
-		);
+		const ranked = await walk((cursor) => listPlaces(f.ctx, query({ ...(cursor && { cursor }) })));
 		expect(ranked.sizes).toEqual([2, 2, 1]);
 		expect(ranked.unique).toBe(5);
 	});
@@ -119,11 +126,12 @@ describe.skipIf(!hasDb)('cursor pagination', () => {
 	it('rejects malformed cursors and ranked cursors that hold a name', async () => {
 		expect(() => query({ cursor: 'zzz' })).toThrow();
 		const nameCursor = encodeCursor('Some name', 'some-id');
-		await expect(listPlaces(f.ctx, f.community, query({ cursor: nameCursor }))).rejects.toThrow();
+		await expect(listPlaces(f.ctx, query({ cursor: nameCursor }))).rejects.toThrow();
 	});
 
 	it('finds an accented name without typing the accent, and the reverse', async () => {
-		const find = (q: string) => listPlaces(f.ctx, f.community, placeListQuerySchema.parse({ q }));
+		const find = (q: string) =>
+			listPlaces(f.ctx, placeListQuerySchema.parse({ communityId: f.community.id, q }));
 		expect((await find('zyxwv cafe')).items).toHaveLength(5);
 		expect((await find('zyxwv café')).items).toHaveLength(5);
 	});
@@ -135,7 +143,8 @@ describe.skipIf(!hasDb)('cursor pagination', () => {
 			});
 		await add('Qwxzy Quán Cà Phê Ếch');
 		await add('Qwxzy Łódź Ørsted');
-		const find = (q: string) => listPlaces(f.ctx, f.community, placeListQuerySchema.parse({ q }));
+		const find = (q: string) =>
+			listPlaces(f.ctx, placeListQuerySchema.parse({ communityId: f.community.id, q }));
 		for (const q of ['qwxzy quan ca phe ech', 'qwxzy quán cà phê ếch'])
 			expect((await find(q)).items).toHaveLength(1);
 		for (const q of ['qwxzy lodz orsted', 'qwxzy łódź ørsted'])
@@ -154,8 +163,12 @@ describe.skipIf(!hasDb)('cursor pagination while rows change', () => {
 	const ranked = (cursor?: string) =>
 		listPlaces(
 			f.ctx,
-			f.community,
-			placeListQuerySchema.parse({ q: 'qwertz', limit: '2', ...(cursor && { cursor }) }),
+			placeListQuerySchema.parse({
+				communityId: f.community.id,
+				q: 'qwertz',
+				limit: '2',
+				...(cursor && { cursor }),
+			}),
 		);
 
 	it('ranked pages lose nothing when the cursor row is deleted and a new match appears', async () => {
@@ -201,8 +214,12 @@ describe.skipIf(!hasDb)('open-now listing', () => {
 		const list = (cursor?: string) =>
 			listPlaces(
 				f.ctx,
-				f.community,
-				placeListQuerySchema.parse({ openNow: 'true', limit: '2', ...(cursor && { cursor }) }),
+				placeListQuerySchema.parse({
+					communityId: f.community.id,
+					openNow: 'true',
+					limit: '2',
+					...(cursor && { cursor }),
+				}),
 			);
 		const r = await walk(list);
 		expect(r.sizes).toEqual([2, 1]);

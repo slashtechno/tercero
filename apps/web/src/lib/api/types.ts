@@ -1,19 +1,17 @@
 import type { Api, Data } from './client.ts';
 
 /** Response types derived from the API — never hand-written DTOs. */
-type PlacesApi = Api['public']['communities'][':communitySlug']['places'];
+type PlacesApi = Api['public']['places'];
 export type PlaceSummary = Data<PlacesApi['$get']>['items'][number];
 /** A place on the map: just enough to draw and name it. The preview card loads the rest when it is tapped. */
-export type Pin = Data<
-	Api['public']['communities'][':communitySlug']['pins']['$get']
->['pins'][number];
+export type Pin = Data<PlacesApi['pins']['$get']>['pins'][number];
 export type Community = Data<Api['public']['communities']['$get']>[number];
 export type ActivityItem = Data<
 	Api['public']['communities'][':slug']['activity']['$get']
 >['items'][number];
 export type Category = Data<Api['public']['categories']['$get']>[number];
 /** The filters that match at least one place in a city. */
-export type FilterOptions = Data<Api['public']['communities'][':slug']['filters']['$get']>;
+export type FilterOptions = Data<PlacesApi['filters']['$get']>;
 export type Tag = Data<Api['public']['tags']['$get']>[number];
 export type Suggestion = Data<Api['me']['suggestions']['$get']>['items'][number];
 export type Favorite = Data<Api['me']['favorites']['$get']>['items'][number];

@@ -1,4 +1,4 @@
-import { communityBySlugOr404, filterOptions } from '@tercero/core';
+import { communityBySlugOr404 } from '@tercero/core';
 import { paginationSchema } from '@tercero/shared';
 import { Hono } from 'hono';
 import type { AppEnv } from '../../http/context.ts';
@@ -16,11 +16,6 @@ export const communitiesPublic = new Hono<AppEnv>()
 			principal ? ctx.repos.communities.isFollowing(community.id, principal.userId) : false,
 		]);
 		return c.json({ ...community, stats, following });
-	})
-	.get('/:slug/filters', async (c) => {
-		const ctx = c.get('ctx');
-		const community = await communityBySlugOr404(ctx, c.req.param('slug'));
-		return c.json(await filterOptions(ctx, community.id));
 	})
 	.get('/:slug/activity', validate('query', paginationSchema), async (c) => {
 		const ctx = c.get('ctx');

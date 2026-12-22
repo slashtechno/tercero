@@ -1,42 +1,43 @@
 <script lang="ts">
-// The map of one city. Each place is a pin; pins that would overlap merge into a numbered one. Tapping a pin
+// The map of places. Each place is a pin; pins that would overlap merge into a numbered one. Tapping a pin
 // opens a preview card at the bottom (as in Google Maps); tapping empty map, or pressing Escape, closes it. The card
-// links to the place page. The parent can keep `viewport` and `selectedId` across navigation (see the page's snapshot).
+// links to the place page.
 import { type ComponentProps, mount, onMount, type Snippet, tick, unmount, untrack } from 'svelte';
 import { api, unwrap } from '$lib/api/client.ts';
 import type { Pin } from '$lib/api/types.ts';
-import { createMap, type MapView, type Viewport } from '$lib/map';
+import { type Bounds, createMap, type LatLng, type MapView, type Viewport } from '$lib/map';
 import { currentPosition } from '$lib/platform';
 import { Icon, IconButton, PlaceTile, toasts } from '$ui';
+import { placeHref } from './href.ts';
 import MapPin from './MapPin.svelte';
 import PlaceCard from './PlaceCard.svelte';
 
 let {
 	pins,
 	truncated = false,
-	communitySlug,
-	center,
-	hrefFor,
+	focus,
 	overlay,
 	highlightId = null,
 	bar,
-	viewport = $bindable(null),
+	onview,
+	onlocate,
 	selectedId = $bindable(null),
 }: {
 	pins: Pin[];
 	/** The API had more matches than it returns. The map says so. */
 	truncated?: boolean;
-	communitySlug: string;
-	center: { lat: number; lng: number };
-	hrefFor: (p: { slug: string }) => string;
+	/** Where to look: a view, or an area to fit. A new object moves the map there. */
+	focus: Viewport | Bounds;
 	/** Controls floating over the map (the page's search box). Fitted pins stay clear of them. */
 	overlay?: HTMLElement;
 	/** A pin to mark without opening its card: the list row under the mouse. */
 	highlightId?: string | null;
 	/** Buttons along the bottom edge. They move up when a card opens. */
 	bar?: Snippet;
-	/** Where the map is looking. Set it from outside to move the map; it is not an echo of the map's own moves. */
-	viewport?: Viewport | null;
+	/** Where the map looks now, at once and after each move. `bounds` is null while the map is hidden. */
+	onview: (view: Viewport, bounds: Bounds | null) => void;
+	/** The person asked where they are. */
+	onlocate: (at: LatLng) => void;
 	selectedId?: string | null;
 } = $props();
 let el: HTMLDivElement;
@@ -52,6 +53,7 @@ async function showMe() {
 		const here = await currentPosition();
 		view?.setYou(here);
 		view?.setCenter(here, 15);
+		onlocate(here);
 	} catch (err) {
 		toasts.fail(err, 'Location unavailable');
 	} finally {
@@ -59,18 +61,23 @@ async function showMe() {
 	}
 }
 
-// The last view the map reported. A different `viewport` value came from outside (history restore), so the map follows it.
-let reported: Viewport | null = null;
+/** The last `focus` the map went to. */
+let shown: Viewport | Bounds | null = null;
+function look(map: MapView, animate: boolean) {
+	shown = focus;
+	if ('zoom' in focus) map.setCenter(focus, focus.zoom, animate);
+	else map.show(focus, coveredTop, animate);
+}
 onMount(() => {
 	let gone = false;
-	createMap(el, { center, zoom: 13 })
+	const start = 'zoom' in focus ? focus : { lat: focus.south, lng: focus.west, zoom: 13 };
+	createMap(el, { center: start, zoom: start.zoom })
 		.then((v) => {
 			if (gone) return v.destroy();
 			v.onTap(() => (selectedId = null));
-			v.onMove((now) => {
-				reported = now;
-				viewport = now;
-			});
+			// Look first, so the first view reported is the right one.
+			look(v, false);
+			v.onMove(onview);
 			view = v;
 		})
 		.catch(() => (failed = true));
@@ -80,7 +87,7 @@ onMount(() => {
 	};
 });
 $effect(() => {
-	if (view && viewport && viewport !== reported) view.setCenter(viewport, viewport.zoom, false);
+	if (view && focus !== shown) look(view, true);
 });
 
 /** How many pixels of the map's top edge the overlay covers (none when it sits beside the map, as on a wide screen). */
@@ -92,17 +99,13 @@ function coveredTop() {
 	return sideBySide ? 0 : Math.max(0, Math.min(o.bottom, m.bottom) - Math.max(o.top, m.top));
 }
 
-// One pin component per place. `states` lets the selection change restyle them without rebuilding the markers (which would re-fit the map).
+// One pin component per place. `states` lets the selection change restyle them without rebuilding the markers.
 const states = new Map<string, { selected: boolean }>();
-let firstDraw = true;
 
 // Redraw whenever the pins change (a filter or search changed).
 $effect(() => {
 	if (!view) return;
 	const open = untrack(() => selectedId);
-	// The very first draw keeps a restored view. Later draws fit the new results.
-	const keepView = firstDraw && untrack(() => viewport);
-	firstDraw = false;
 	const mounted: Record<string, unknown>[] = [];
 	states.clear();
 	view.setMarkers(
@@ -121,7 +124,6 @@ $effect(() => {
 				},
 			};
 		}),
-		keepView ? false : { top: coveredTop },
 	);
 	return () => {
 		for (const m of mounted) unmount(m);
@@ -145,13 +147,13 @@ $effect(() => {
 // The preview card shows the pin's name at once, then the full row once it arrives.
 let preview = $state<ComponentProps<typeof PlaceCard>['place'] | null>(null);
 $effect(() => {
-	const slug = selectedPin?.slug;
+	const pin = selectedPin;
 	preview = null;
-	if (!slug) return;
+	if (!pin) return;
 	let stale = false;
 	unwrap(
 		api.public.communities[':communitySlug'].places[':placeSlug'].$get({
-			param: { communitySlug, placeSlug: slug },
+			param: { communitySlug: pin.community.slug, placeSlug: pin.slug },
 		}),
 	)
 		.then((p) => {
@@ -180,9 +182,9 @@ $effect(() => {
 			<div class="flex items-start overflow-hidden rounded-card border border-line bg-surface shadow-lg">
 				<div class="min-w-0 flex-1">
 					{#if preview}
-						<PlaceCard place={preview} href={hrefFor(preview)} />
+						<PlaceCard place={preview} href={placeHref(selectedPin)} />
 					{:else}
-						<a href={hrefFor(selectedPin)} class="flex min-h-16 items-center gap-3 px-3 py-2.5">
+						<a href={placeHref(selectedPin)} class="flex min-h-16 items-center gap-3 px-3 py-2.5">
 							<PlaceTile icon={selectedPin.category.icon} />
 							<span class="truncate font-medium">{selectedPin.name}</span>
 						</a>

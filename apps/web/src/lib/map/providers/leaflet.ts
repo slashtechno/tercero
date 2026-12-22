@@ -1,7 +1,7 @@
 // Leaflet implementation of the map seam. Only this file may import `leaflet`.
 import type * as Leaflet from 'leaflet';
 import { optionalPublic } from '../env.ts';
-import type { LatLng, MapMarker, MapProvider, Viewport } from '../types.ts';
+import type { Bounds, LatLng, MapMarker, MapProvider, Viewport } from '../types.ts';
 
 // The tile server is configuration. The default server allows light use only.
 const tiles = {
@@ -32,7 +32,7 @@ export const leafletMap: MapProvider = async (el, options) => {
 	L.tileLayer(tiles.url, { attribution: tiles.attribution }).addTo(map);
 	const markers = L.markerClusterGroup({
 		showCoverageOnHover: false,
-		// A city has tens of places, so pins merge only when they would sit on each other.
+		// Pins merge only when they would sit on each other.
 		maxClusterRadius: 28,
 		disableClusteringAtZoom: 16,
 		iconCreateFunction: (cluster) =>
@@ -44,10 +44,11 @@ export const leafletMap: MapProvider = async (el, options) => {
 	}).addTo(map);
 	// A map that starts hidden (or whose box changes size) would draw grey tiles, so it re-measures itself.
 	// A fit asked for while the box has no size would zoom to the world, so it waits until the box appears.
+	const hasSize = () => map.getSize().x > 0 && map.getSize().y > 0;
 	let waitingFit: (() => void) | null = null;
 	const resize = new ResizeObserver(() => {
 		map.invalidateSize();
-		if (waitingFit && map.getSize().x > 0 && map.getSize().y > 0) {
+		if (waitingFit && hasSize()) {
 			const run = waitingFit;
 			waitingFit = null;
 			run();
@@ -61,11 +62,17 @@ export const leafletMap: MapProvider = async (el, options) => {
 	const at = (p: Leaflet.LatLng): LatLng => ({ lat: p.lat, lng: p.lng });
 
 	let tapped: () => void = () => {};
-	let moved: (view: Viewport) => void = () => {};
-	map.on('moveend', () => {
-		const c = map.getCenter();
-		moved({ lat: c.lat, lng: c.lng, zoom: map.getZoom() });
-	});
+	let moved: (view: Viewport, bounds: Bounds | null) => void = () => {};
+	const report = () => {
+		const b = map.getBounds();
+		moved(
+			{ ...at(map.getCenter()), zoom: map.getZoom() },
+			hasSize()
+				? { south: b.getSouth(), west: b.getWest(), north: b.getNorth(), east: b.getEast() }
+				: null,
+		);
+	};
+	map.on('moveend', report);
 
 	map.on('click', (e) => {
 		pin?.setLatLng(e.latlng);
@@ -75,7 +82,7 @@ export const leafletMap: MapProvider = async (el, options) => {
 	});
 
 	return {
-		setMarkers(list: MapMarker[], fit: false | { top: () => number }) {
+		setMarkers(list: MapMarker[]) {
 			markers.clearLayers();
 			markers.addLayers(
 				list.map((m) => {
@@ -84,16 +91,23 @@ export const leafletMap: MapProvider = async (el, options) => {
 					return L.marker([m.at.lat, m.at.lng], { icon, title: m.title }).on('click', m.onSelect);
 				}),
 			);
-			waitingFit = null;
-			if (!fit || !list.length) return;
-			const bounds = L.latLngBounds(list.map((m) => [m.at.lat, m.at.lng]));
+		},
+		show(b, top, animate = true) {
 			const run = () =>
-				map.fitBounds(bounds, {
-					paddingTopLeft: [24, 24 + fit.top()],
-					paddingBottomRight: [24, 24],
-					maxZoom: 16,
-				});
-			if (map.getSize().x > 0 && map.getSize().y > 0) run();
+				map.fitBounds(
+					[
+						[b.south, b.west],
+						[b.north, b.east],
+					],
+					{
+						paddingTopLeft: [24, 24 + top()],
+						paddingBottomRight: [24, 24],
+						maxZoom: 16,
+						animate,
+					},
+				);
+			waitingFit = null;
+			if (hasSize()) run();
 			else waitingFit = run;
 		},
 		setPin(p) {
@@ -123,6 +137,7 @@ export const leafletMap: MapProvider = async (el, options) => {
 		},
 		onMove(callback) {
 			moved = callback;
+			report();
 		},
 		setCircle(radiusKm) {
 			circle?.remove();

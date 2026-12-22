@@ -20,7 +20,7 @@ export const unitToKm = (value: number, units: DistanceUnits) =>
 export const longUnitName = (units: DistanceUnits) => (units === 'imperial' ? 'miles' : 'km');
 
 /**
- * "350 m", "1.2 km", "800 ft", "0.4 mi". Short distances use the small unit. Uses Intl, so no library is needed.
+ * "350 m", "1.2 km", "800 ft", "0.4 mi". Short distances use the small unit, and long ones have no decimals. Uses Intl, so no library is needed.
  * `locale` only changes digits and separators.
  */
 export function formatDistance(km: number, units: DistanceUnits, locale?: string): string {
@@ -35,7 +35,7 @@ export function formatDistance(km: number, units: DistanceUnits, locale?: string
 		const miles = km / KM_PER_MILE;
 		return miles < 0.2
 			? fmt(Math.round((miles * 5280) / 50) * 50, 'foot', 0)
-			: fmt(miles, 'mile', 1);
+			: fmt(miles, 'mile', miles < 100 ? 1 : 0);
 	}
-	return km < 1 ? fmt(Math.round(km * 1000), 'meter', 0) : fmt(km, 'kilometer', 1);
+	return km < 1 ? fmt(Math.round(km * 1000), 'meter', 0) : fmt(km, 'kilometer', km < 100 ? 1 : 0);
 }

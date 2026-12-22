@@ -1,8 +1,10 @@
+import type { Bounds, LatLng } from '@tercero/shared';
+
 /**
  * The map seam. Components talk to `MapView` and never import a map library.
  * To change the library, add a file in `providers/` that returns a `MapView`, then change `createMap` in `index.ts`.
  */
-export type LatLng = { lat: number; lng: number };
+export type { Bounds, LatLng };
 
 export type MapMarker = {
 	at: LatLng;
@@ -20,14 +22,18 @@ export type Viewport = LatLng & { zoom: number };
 export type MapOptions = { center: LatLng; zoom: number; zoomControl?: boolean };
 
 export interface MapView {
+	/** Replace all markers. Close ones merge into a numbered cluster. The map does not move. */
+	setMarkers(markers: MapMarker[]): void;
 	/**
-	 * Replace all markers. Close ones merge into a numbered cluster. With `fit`, then zoom to show them all, keeping
-	 * them clear of the `top()` pixels that controls floating over the map cover. `top` is read when the fit runs,
-	 * which waits while the map has no size (a hidden tab).
+	 * Called at once, then after every pan, zoom or resize. `bounds` is what the map shows. It is null while the map has
+	 * no size (a hidden tab).
 	 */
-	setMarkers(markers: MapMarker[], fit: false | { top: () => number }): void;
-	/** Called after every pan or zoom, once it settles. */
-	onMove(callback: (view: Viewport) => void): void;
+	onMove(callback: (view: Viewport, bounds: Bounds | null) => void): void;
+	/**
+	 * Zoom to show this box, clear of the `top()` pixels that controls floating over the map cover. `top` is read when
+	 * the zoom runs, which waits while the map has no size.
+	 */
+	show(bounds: Bounds, top: () => number, animate?: boolean): void;
 	/** Show one draggable pin. A tap on the map moves it too. */
 	setPin(at: LatLng): void;
 	/** Called when the person moves the pin, by drag or by a tap on the map. */

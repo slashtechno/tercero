@@ -1,7 +1,6 @@
 import {
 	communityOr404,
 	createPlace,
-	DomainError,
 	listPlaces,
 	mergePlaces,
 	patchPlace,
@@ -36,18 +35,12 @@ export const placesStaff = new Hono<AuthedEnv>()
 		validate(
 			'query',
 			placeListQuerySchema.extend({
-				...communityQuery.partial().shape,
 				status: z.enum([...placeStatuses, 'ALL']).default('ALL'),
 			}),
 		),
 		async (c) => {
 			const ctx = c.get('ctx');
-			const { communityId } = c.req.valid('query');
-			// Opening hours are in each community's timezone, so "open now" needs one community.
-			if (!communityId && c.req.valid('query').openNow === 'true')
-				throw new DomainError('INVALID', 'Pick a city to filter by open now');
-			const community = communityId ? await communityOr404(ctx, communityId) : null;
-			const page = await listPlaces(ctx, community, c.req.valid('query'), {
+			const page = await listPlaces(ctx, c.req.valid('query'), {
 				status: c.req.valid('query').status,
 			});
 			return c.json(jsonPage(page, (p) => serializePlace(ctx, p)));

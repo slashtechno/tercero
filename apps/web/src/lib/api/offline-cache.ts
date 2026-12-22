@@ -56,10 +56,10 @@ export function withOfflineCache(inner: typeof fetch): typeof fetch {
 	if (typeof window === 'undefined') return inner; // server-side rendering: no cache
 	const wrapped = async (input: RequestInfo | URL, init?: RequestInit) => {
 		const req = new Request(input, init);
-		const path = new URL(req.url).pathname;
-		// Map pins depend on the filters and are cheap to fetch again, so they must not push saved places out.
-		if (req.method !== 'GET' || !path.startsWith('/public/') || path.endsWith('/pins'))
-			return inner(input, init);
+		const { pathname: path, searchParams } = new URL(req.url);
+		// Each move of the map asks for another area. Those answers must not push saved places out.
+		const moving = searchParams.has('within') || searchParams.has('near');
+		if (req.method !== 'GET' || !path.startsWith('/public/') || moving) return inner(input, init);
 		try {
 			const res = await inner(input, init);
 			if (res.ok)

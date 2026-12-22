@@ -2,13 +2,13 @@ import { parseFacts, parseHours, quickFacts } from '@tercero/shared';
 import type { Ctx } from '../context.ts';
 
 /**
- * The filters worth offering in one community: a filter that no place could match only leads to an empty list.
+ * The filters worth offering: a filter that no place could match only leads to an empty list.
  * `facts` are the quick facts at least one place has. `hours` is true when at least one place has known hours.
  */
-export async function filterOptions(ctx: Ctx, communityId: string) {
+export async function filterOptions(ctx: Ctx) {
 	const [categories, places] = await Promise.all([
-		ctx.repos.taxonomy.listCategoriesInCommunity(communityId),
-		ctx.repos.places.filterable(communityId),
+		ctx.repos.taxonomy.listCategoriesInUse(),
+		ctx.repos.places.filterable(),
 	]);
 	const known = places.map((p) => parseFacts(p.attributes));
 	return {

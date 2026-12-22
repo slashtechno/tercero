@@ -18,9 +18,8 @@ export async function loadLanding(fetch: typeof globalThis.fetch) {
 	if (!biggest || biggest._count.places === 0) return { communities, featured: null };
 	try {
 		const page = await unwrap(
-			createApi(fetch).public.communities[':communitySlug'].places.$get({
-				param: { communitySlug: biggest.slug },
-				query: { limit: '50' },
+			createApi(fetch).public.places.$get({
+				query: { communityId: biggest.id, limit: '50' },
 			}),
 		);
 		// The places people know most about say best what the app is for.

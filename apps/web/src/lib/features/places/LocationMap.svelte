@@ -30,7 +30,7 @@ $effect(() => {
 	if (!view) return;
 	const element = document.createElement('div');
 	const pin = mount(MapPin, { target: element, props: { icon, selected: false } });
-	view.setMarkers([{ at, title: label, element, size: 40, onSelect: () => {} }], false);
+	view.setMarkers([{ at, title: label, element, size: 40, onSelect: () => {} }]);
 	if (from) view.showMove(from, at);
 	else view.setCenter(at, 16, false);
 	return () => {

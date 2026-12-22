@@ -4,7 +4,6 @@ import { hasRole } from '@tercero/authz';
 import { onMount, untrack } from 'svelte';
 import { afterNavigate, beforeNavigate, goto, onNavigate } from '$app/navigation';
 import { page, updated } from '$app/state';
-import { home, homePath } from '$features/communities/home.ts';
 import { inbox } from '$features/notifications/inbox.svelte.ts';
 import AppNav from '$features/shell/AppNav.svelte';
 import { waiting } from '$features/staff/waiting.svelte.ts';
@@ -79,17 +78,12 @@ const onRejection = (e: PromiseRejectionEvent) => {
 // The landing page has its own header and footer, and no tab bar.
 const landing = $derived(page.url.pathname === '/' || page.url.pathname === '/welcome');
 // The map and list sit side by side on a wide screen. Every other page is one narrow column.
-const wide = $derived(page.route.id === '/c/[community]');
+const wide = $derived(page.route.id === '/c/[community]' || page.route.id === '/map');
 
-/** Where Places leads: the last city, read after each page change because only the browser knows it. */
-let places = $state('/explore');
-afterNavigate(() => {
-	places = homePath(home.get());
-});
 const path = $derived(page.url.pathname);
 const under = (...roots: string[]) => roots.some((r) => path === r || path.startsWith(`${r}/`));
 const tabs = $derived([
-	{ href: places, label: 'Places', icon: 'map', active: under('/c', '/explore') },
+	{ href: '/map', label: 'Places', icon: 'map', active: under('/map', '/c', '/add') },
 	{ href: '/saved', label: 'Saved', icon: 'heart', active: under('/saved') },
 	{
 		href: '/me',

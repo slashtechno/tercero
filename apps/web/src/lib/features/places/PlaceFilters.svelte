@@ -1,6 +1,6 @@
 <script lang="ts">
-// The filter row: Filters (everything), Open now, and the categories. `offer` holds only filters that match a place in
-// this city, so no choice leads to an empty list by itself. The page keeps the state in the URL.
+// The filter row: Filters (everything), Open now, and the categories. `offer` holds only filters that match some
+// place, so no choice leads to an empty list by itself. The page keeps the state in the URL.
 import { quickFacts } from '@tercero/shared';
 import type { FilterOptions } from '$lib/api/types.ts';
 import { plural } from '$lib/format/text.ts';
@@ -11,9 +11,6 @@ let {
 	category = $bindable(''),
 	has = $bindable<string[]>([]),
 	openNow = $bindable(false),
-	nearest = false,
-	locating = false,
-	onnearest,
 	matching,
 	fade,
 }: {
@@ -22,9 +19,6 @@ let {
 	/** Keys of the facts a place must have. */
 	has?: string[];
 	openNow?: boolean;
-	nearest?: boolean;
-	locating?: boolean;
-	onnearest: () => void;
 	/** How many places match now, for the button that closes the sheet. */
 	matching: number;
 	/** Edge-fade colour of the row (see ScrollRow). */
@@ -39,12 +33,11 @@ const pick = (slug: string) => (category = category === slug ? '' : slug);
 const facts = $derived(
 	quickFacts.filter((f) => offer.facts.includes(f.key) || has.includes(f.key)),
 );
-const count = $derived(has.length + Number(openNow) + Number(nearest) + Number(!!category));
+const count = $derived(has.length + Number(openNow) + Number(!!category));
 const clear = () => {
 	has = [];
 	openNow = false;
 	category = '';
-	if (nearest) onnearest();
 };
 let open = $state(false);
 </script>
@@ -67,10 +60,6 @@ let open = $state(false);
 
 <Sheet bind:open title="Filters">
 	<div class="space-y-5">
-		<section class="space-y-2">
-			<h3 class="text-sm font-medium">Show first</h3>
-			<div class="flex flex-wrap gap-2"><Chip active={nearest} disabled={locating} onclick={onnearest}>Nearest to me</Chip></div>
-		</section>
 		{#if facts.length || offer.hours}
 			<section class="space-y-2">
 				<h3 class="text-sm font-medium">Must have</h3>

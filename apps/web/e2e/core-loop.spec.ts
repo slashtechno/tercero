@@ -25,7 +25,7 @@ const sendUnplaced = async (page: Page, button: string) => {
 test('suggest → correct and approve → published', async ({ browser }) => {
 	const member = await (await browser.newContext()).newPage();
 	await signIn(member, `e2e-member-${stamp}-a`);
-	await member.goto('/c/demo/suggest');
+	await member.goto('/add?city=demo');
 	await member.getByRole('textbox', { name: 'Name' }).fill(placeName);
 	await member.getByLabel('Category').selectOption({ label: 'Café' });
 	await member.getByRole('button', { name: 'Wi-Fi: unknown' }).click();
@@ -74,7 +74,7 @@ test('suggest → correct and approve → published', async ({ browser }) => {
 
 test('staff add a place without review', async ({ page }) => {
 	await signIn(page, 'e2e-admin');
-	await page.goto('/c/demo/suggest');
+	await page.goto('/add?city=demo');
 	await page.getByRole('textbox', { name: 'Name' }).fill(`E2E Direct ${stamp}`);
 	await page.getByLabel('Category').selectOption({ label: 'Café' });
 	await sendUnplaced(page, 'Publish place');
@@ -108,6 +108,41 @@ test('a visitor saves a place: sign in, and it is saved', async ({ page }) => {
 	await expect(page.getByRole('button', { name: 'Saved', exact: true })).toBeVisible();
 	await page.goto('/saved');
 	await expect(page.getByRole('link', { name: /Dolores/ })).toBeVisible();
+});
+
+test('the list follows the map, and a filter leaves the map where it is', async ({
+	page,
+	request,
+}) => {
+	// The server sends a city's places in the HTML, for search engines.
+	expect(await (await request.get('/c/demo')).text()).toContain('/c/demo/p/dolores-park');
+
+	await page.setViewportSize({ width: 1280, height: 850 });
+	await page.goto('/c/demo');
+	const park = page.getByRole('link', { name: /Dolores/ });
+	const view = () =>
+		page.evaluate(() => Object.entries(localStorage).find(([k]) => k.endsWith('map-view'))?.[1]);
+	await expect(park).toBeVisible();
+	await expect.poll(view).toBeTruthy();
+	const before = await view();
+	await page.getByRole('searchbox').fill('dolores');
+	await expect(page).toHaveURL(/q=dolores/);
+	await expect(page.getByText('1 place', { exact: false }).first()).toBeVisible();
+	expect(await view()).toBe(before);
+
+	// Nothing matches over another city, so the list offers the nearest match.
+	await page.evaluate(() => {
+		const key = Object.keys(localStorage).find((k) => k.endsWith('map-view')) as string;
+		localStorage.setItem(key, JSON.stringify({ lat: 0, lng: 0, zoom: 12 }));
+	});
+	await page.goto('/map?q=dolores');
+	await expect(page.getByText('Nearest places')).toBeVisible();
+	await expect(park).toBeVisible();
+
+	// The list opened directly on a phone, where the map never had a size.
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto('/map?view=list&q=dolores');
+	await expect(park).toBeVisible();
 });
 
 test('search engines get tags, structured data, robots and a sitemap', async ({
