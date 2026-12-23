@@ -12,6 +12,7 @@ import type { Community, PlaceSummary } from '$lib/api/types.ts';
 import { Busy } from '$lib/forms/busy.svelte.ts';
 import Seo from '$lib/seo/Seo.svelte';
 import { Button, EmptyState, Icon, List } from '$ui';
+import RollingWords from './RollingWords.svelte';
 
 const { communities, places }: { communities: Community[] | null; places: PlaceSummary[] } =
 	$props();
@@ -27,7 +28,8 @@ const locate = () => locating.run(() => nearMe(communities ?? []));
 		<!-- The bar at the bottom of a phone has no room for the name. -->
 		<BrandLink class="mb-8 flex md:hidden" />
 		<h1 class="text-balance text-3xl font-semibold leading-tight tracking-tight sm:text-5xl">{brand.tagline}</h1>
-		<p class="mt-4 max-w-prose text-ink-muted sm:text-lg">Somewhere to spend time that isn't home or work: a café, a library, a park. See the hours, Wi-Fi and outlets before you go, kept up to date by the people who go there.</p>
+		<p class="mt-4 max-w-prose text-ink-muted sm:text-lg">Somewhere to spend time that isn't home or work: a café, a library, a park.</p>
+		<p class="mt-3 text-ink-muted sm:text-lg">Perhaps one with <span class="font-medium text-brand-ink"><RollingWords words={['Wi-Fi', 'plenty of seats', 'power outlets', 'live music', 'natural light', 'easy parking']} end="?" /></span></p>
 
 		<div class="mt-8">
 			{#if !communities}
