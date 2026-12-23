@@ -9,8 +9,11 @@ You need the moderator or admin role, and an app that can add a remote MCP serve
 1. Once per site: in Clerk, open *Agents → MCP servers*, add `https://<your site>/api/staff/mcp`, and allow public clients to
    connect. Without this every sign-in from an AI app is refused.
 2. In the AI app, add the same address as a connector. It opens your site's sign-in page. If the app asks for a Client ID
-   instead, create a public OAuth application in Clerk with the callback URL the app shows, turn on *Include Audience*, and
-   paste its Client ID into the app.
+   instead, do one of these in Clerk, under *OAuth applications*:
+   - **Create a public application for it** (recommended), with the callback URL the app shows and *Include Audience* on. Paste its
+     Client ID into the app.
+   - **Let apps register themselves** (dynamic client registration): *Settings → Client onboarding → Publish DCR support*. No app
+     needs a Client ID then, but anyone on the internet can register an app with your sign-in.
 3. Ask, for example: "Check the waiting suggestions in Princeton against each place's website."
 
 To disconnect it, remove the connector in the AI app. Taking away the moderator role also stops it at once.
