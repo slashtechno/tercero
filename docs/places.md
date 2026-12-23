@@ -12,7 +12,7 @@ place holds, what readers see, and what else changes when a place changes.
   its pin. *Filters*, beside the search, opens a sheet and shows how many are on. They offer only what some place in this city has (`filterOptions`, `packages/core/src/places/filter-options.ts`).
   When nothing matches, the screen names the closest city that has a match. *Add a place* is at the end of the list, and where nothing is found.
 - **Choosing a city** (`CityChooser`, on the landing page and behind the city's name): the cities with the most places. When there are more, a search box finds the rest and a line says how many are shown.
-- **Asking for a city** (`/request-city`, linked under the list of cities and from *Add a place* outside every city): a member searches for a city and taps it. One that is
+- **Asking for a city** (`/request-city`, linked under the list of cities, where a search finds nothing in any city, and from *Add a place* outside every city): a member searches for a city and taps it. One that is
   here already opens. *Admin → Cities* lists what people asked for, most wanted first; *Add* opens the form with the name and the centre filled in, and *Dismiss* deletes the
   requests. When a saved city covers a request, the request is deleted and the member gets a [message](email.md) (`packages/core/src/communities/requests.ts`).
 - **Changing city:** move the map there, tap a pin there, press the city's name and choose one, type its name in the search, or use *Near me* on the landing page or

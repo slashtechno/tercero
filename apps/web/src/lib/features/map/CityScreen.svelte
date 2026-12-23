@@ -5,6 +5,7 @@ import { distanceKm } from '@tercero/shared';
 import { tick } from 'svelte';
 import { goto, preloadData } from '$app/navigation';
 import { navigating, page } from '$app/state';
+import AskForCity from '$features/communities/AskForCity.svelte';
 import CityChooser from '$features/communities/CityChooser.svelte';
 import CityLink from '$features/communities/CityLink.svelte';
 import { citiesNamed } from '$features/communities/named.ts';
@@ -80,6 +81,9 @@ const others = $derived(
 );
 /** Typing the name of a city offers to go there. */
 const named = $derived(f.q.trim().length < 2 ? [] : citiesNamed(communities, f.q).slice(0, 3));
+
+/** The search found no place and no city anywhere, so it may be the name of a city that is not here. */
+const foundNothing = $derived(!!f.q.trim() && !map.pins.length && !named.length);
 
 // Where we send the map. It starts on the whole city, and the person when they are in it.
 // svelte-ignore state_referenced_locally
@@ -186,6 +190,7 @@ let controls = $state<HTMLElement>();
 								{#if filtered}<Button variant="secondary" onclick={clear}>Clear filters</Button>{/if}
 								<Button variant="secondary" href={addHref}><Icon name="plus" />Add a place</Button>
 							</div>
+							{#if foundNothing}<div class="mt-3"><AskForCity question="Looking for a city?" /></div>{/if}
 						</EmptyState>
 					{/if}
 					<LoadMore hasMore={list.hasMore} busy={list.busy} onclick={() => list.more()} />
@@ -213,6 +218,7 @@ let controls = $state<HTMLElement>();
 						{#if others[0]}{@const c = others[0]}<Button size="sm" href="/c/{c.slug}{page.url.search}">{plural(matches.get(c.slug)?.length ?? 0, 'place')} in {c.name}</Button>{/if}
 						{#if filtered}<Button size="sm" variant="secondary" onclick={clear}>Clear filters</Button>{/if}
 						<Button size="sm" variant="secondary" href={addHref}><Icon name="plus" />Add a place</Button>
+						{#if foundNothing}<AskForCity question="Looking for a city?" />{/if}
 					</div>
 				{:else}
 					<div class="flex justify-center lg:hidden">
