@@ -29,7 +29,7 @@ A test restore matched every row count, and the generated search column came bac
 ## Drift checks
 The app can disagree with the outside world: an account deleted in Clerk whose notice never arrived, a photo file removed from the
 bucket, or a file with no photo record. Run *Admin → Maintenance* now and then, and after editing either dashboard by
-hand. Each check is read-only and lists what it found. Delete the items one at a time. There is no bulk delete.
+hand. Each check is read-only and lists what it found. *Delete* removes one item, *Delete all* removes everything on the list.
 
 `bun run db:doctor` reports data problems in the database (aging review queues, no admin at all, and others).
 `bun run db:doctor --fix` applies the safe repairs. To add a check, edit `tools/db-doctor/src/checks.ts`.

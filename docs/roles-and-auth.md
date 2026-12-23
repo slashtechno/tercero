@@ -101,8 +101,8 @@ In the Clerk dashboard (names may change; the reasons hold):
 | Username | off, or on if you want a nicer default display name | Not used for anything else |
 | Phone number | off | The app never reads it |
 | Social logins | fine | They return verified emails |
-| Users can delete their own account | on, with the webhook below | People expect it on the screen where they manage their sign-in |
-| Webhooks | an endpoint `https://<your site>/api/public/account-notices` for the event `user.deleted` only. Put its signing secret in `CLERK_WEBHOOK_SIGNING_SECRET` | Tells the app that someone [deleted their account](#delete-an-account) in Clerk |
+| Users can delete their own account | on | People expect it on the screen where they manage their sign-in |
+| Webhooks (optional) | an endpoint `https://<your site>/api/public/account-notices` for the event `user.deleted` only. Put its signing secret in `CLERK_WEBHOOK_SIGNING_SECRET` | Deletes the account here as soon as someone [deletes it](#delete-an-account) in Clerk. Without it, an admin does that in *Admin → Maintenance* |
 | Restricted sign-up (allowlist) | off | The site is public |
 | Agents → MCP servers | add `https://<your site>/api/staff/mcp` and allow public clients to connect, only to [connect an AI app](ai-app.md) | Lets an AI app introduce itself, and puts our address in its token. We refuse a token without it |
 | Bot protection | on | Free, and the API has no other sign-up defence |

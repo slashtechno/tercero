@@ -8,7 +8,7 @@ import { assertStorageOn } from '../guards.ts';
  * the admin UI walks the pages; deleting what a check finds is a separate, single-record action.
  */
 
-/** Live accounts the sign-in provider no longer has (deleted in its own dashboard, which never tells us). */
+/** Live accounts the sign-in provider no longer has (deleted there, and no notice reached `accountDeletedAtProvider`). */
 export async function findOrphanedAccounts(ctx: Ctx, q: { cursor?: string; limit: number }) {
 	const page = await ctx.repos.users.listLive(ctx.auth.name, q);
 	const existing = await ctx.auth.existingSubjects(page.items.map((u) => u.authSubject));

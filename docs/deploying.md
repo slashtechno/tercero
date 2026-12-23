@@ -25,8 +25,8 @@ The web app and the API are two Vercel Services in one project, on one domain. V
 3. **Clerk:** create an application with email sign-in. Copy the publishable key and the secret key. A Clerk
    *production* instance needs a domain you own. Without one, use a *development* instance (`pk_test_` keys) and expect
    a development banner and a limit of 100 users. You can [move to production](#move-clerk-to-production) later.
-   After the first deploy, add the webhook from [Clerk settings](roles-and-auth.md#clerk-settings), so an account that
-   someone deletes in Clerk is deleted here too.
+   After the first deploy you can add the webhook from [Clerk settings](roles-and-auth.md#clerk-settings), so an account that
+   someone deletes in Clerk is deleted here at once. Without it, *Admin → Maintenance* finds those accounts.
 4. **Resend (optional):** verify a sending domain and create an API key. Skip it and email stays in the logs
    ([email](email.md)).
 
