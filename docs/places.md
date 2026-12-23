@@ -44,7 +44,7 @@ place holds, what readers see, and what else changes when a place changes.
   out of date. *I was here, still accurate* is a one-tap check-in. It is limited to once per window per place.
 - **A removed place** is only visible to staff, who can publish it again. Its link says that it may have closed or been removed, like the link of a place that never existed.
 - **Staff** (*Staff → Places*): find a place by name, status or category, then read its details, changes, suggestions
-  and photos. The page opens for reading; *Edit* is a button, and removing and merging are under *More*. *Export CSV* saves the city on screen.
+  and photos. The page opens for reading; *Edit* is a button, and removing is under *More*. *Export CSV* saves the city on screen.
 - **Admin → Cities** lists the ones with work waiting first. Each shows its places and what they are missing: hours, an
   address, or a confirmation in the last year.
   - **Split a city:** add the new one. The places closer to it move there. If the old name covered both, rename it and move its centre too.
@@ -63,7 +63,7 @@ place holds, what readers see, and what else changes when a place changes.
   or deleted (`refilePlaces`). Suggestions follow their place. A place that no city covers any more stays in the one it was in.
   Circles are not legal borders: when a place near the edge lands in the wrong city, adjust the two centres.
 - **Addresses.** `/c/oshkosh/p/the-reading-room` is made from the names of the city and the place, each time one is saved. A second
-  one with the same name gets `-2`. After a rename, or a move to another city, the old address says *Nothing here*, also in old notifications. Only a merged place redirects.
+  one with the same name gets `-2`. After a rename, or a move to another city, the old address says *Nothing here*, also in old notifications.
 - **Categories** are the list in `packages/shared/src/registries/categories.ts`: name, icon, colour and order.
   A place stores the slug, so a rename there changes the name everywhere. [How to add one](development.md).
 - **Location.** The pin is the location, and the address describes it. In the form, one search (business name, address
@@ -81,10 +81,8 @@ place holds, what readers see, and what else changes when a place changes.
   prefix matching and accent folding. `listPlaces` says what the order is. Pages use
   keyset cursors, so inserts between pages never skip or repeat a row.
 - **Status.** `PUBLISHED` or `REMOVED`; staff move a place between them. Every change writes a `PlaceEvent`
-  (created, updated with before/after, status changed, merged). Staff see them under *Changes*.
-- **Merge.** Staff merge a duplicate into the place that stays. Photos, favorites, check-ins, suggestions and tags move
-  over. The duplicate becomes `REMOVED` with `mergedIntoId` set, and its old URL redirects. A merged place is final:
-  `assertNotMerged` blocks edits, status changes, further merges, suggestions and photos on it.
+  (created, updated with before/after, status changed). Staff see them under *Changes*.
+- **A place listed twice:** *Remove from the app* on the one with less in it. Its photos and saves do not move to the other.
 - **Check-in** (`packages/core/src/places/check-in.ts`): stores a row and sets `verifiedAt`. `CHECK_IN_WINDOW_HOURS`
   and `CHECK_IN_RECENT_DAYS` set the limits. Only `PUBLISHED` places accept one.
 - **Favorites** are plain rows (`PUT`/`DELETE`), listed under *Saved*.

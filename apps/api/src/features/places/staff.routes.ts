@@ -2,7 +2,6 @@ import {
 	communityOr404,
 	createPlace,
 	listPlaces,
-	mergePlaces,
 	patchPlace,
 	placeOr404,
 	setPlaceStatus,
@@ -13,7 +12,6 @@ import {
 	placeDetailsSchema,
 	placeEventQuerySchema,
 	placeListQuerySchema,
-	placeMergeSchema,
 	placePatchSchema,
 	placeStatuses,
 	placeStatusSchema,
@@ -86,16 +84,4 @@ export const placesStaff = new Hono<AuthedEnv>()
 			const { status } = c.req.valid('json');
 			return c.json(await setPlaceStatus(c.get('ctx'), c.req.valid('param').id, status, actor));
 		},
-	)
-	.post('/:id/merge', validate('param', idParam), validate('json', placeMergeSchema), async (c) => {
-		const ctx = c.get('ctx');
-		const actor = { userId: c.get('principal').userId };
-		// mergePlaces refuses places from different communities.
-		const merged = await mergePlaces(
-			ctx,
-			c.req.valid('param').id,
-			c.req.valid('json').intoPlaceId,
-			actor,
-		);
-		return c.json(serializePlace(ctx, merged));
-	});
+	);

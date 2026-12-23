@@ -50,8 +50,8 @@ pages change nothing already seen; cost grows with the matches per request, fine
 tens of thousands of places.
 
 ## 0010 — Place history is an event log, not suggestion rows <a id="0010"></a>
-Staff edit places directly and merge/close them, which never produce suggestions. `PlaceEvent` (written only by
-core place services) records CREATED/UPDATED (before/after of changed fields)/STATUS_CHANGED/MERGED, links the
+Staff edit and remove places directly, which never produce suggestions. `PlaceEvent` (written only by
+core place services) records CREATED/UPDATED (before/after of changed fields)/STATUS_CHANGED, links the
 suggestion that caused it, and powers the staff history view. A public feed of it on the city page was dropped: it did not help anyone choose a place.
 
 ## 0011 — Email via Resend behind a seam; no push yet <a id="0011"></a>
@@ -126,19 +126,18 @@ hard-coded to the public OpenStreetMap server, which allows light use only. `PUB
 ## 0021 — The leaderboard is removed <a id="0021"></a>
 A ranking of contributors adds a public score, a route, a query and an opt-out rule. A local-places catalogue does not
 need it, and it pushes people to submit many small edits. Research agrees. Rank feedback widens the gap between users (Tsvetkova 2022). The best-supported methods are one-tap confirms, a visible freshness date, and a quick human reply to each suggestion. The app has all three (check-ins, `Freshness`, review notifications).
-The merge tool, the CSV export, check-ins and `db-doctor` stay. Each one keeps catalogue data correct. A hobbyist maintainer cannot do that work by hand in SQL. The Capacitor mobile build also stays. The owner asked for it, and the build is generated, so it needs no upkeep until the owner changes it. Remove them only when a real need to do so appears.
+The CSV export, check-ins and `db-doctor` stay. Each one keeps catalogue data correct. A hobbyist maintainer cannot do that work by hand in SQL. The Capacitor mobile build also stays. The owner asked for it, and the build is generated, so it needs no upkeep until the owner changes it. Remove them only when a real need to do so appears.
 
 ## 0022 — Plain English, not ASD-STE100 <a id="0022"></a>
 STE rules were applied to the docs, first by hand and then by a model. The result read worse: fragments, lost
 reasons, and a hard word limit that split good sentences. The rule is now plain English. Short sentences and one term
 per meaning still help, but no tool enforces them. Decisions 0001–0015 and `ai-triage.md` have their earlier text back.
 
-## 0023 — A merged place is final <a id="0023"></a>
-A place has three statuses (`PUBLISHED`, `CLOSED`, `ARCHIVED`) and moves between them freely, with one exception. A
-merge sets `mergedIntoId` and archives the source. After that the source cannot change status, be edited, be merged
-again, or receive suggestions or photos, and a merged place cannot be the target of another merge. Before this rule, staff
-could republish a merged place, and two merges could point at each other, which made old links loop. `assertNotMerged` in
-`packages/core/src/places/service.ts` is the one guard. Place, suggestion and photo statuses have move tables in `packages/core/src/transitions.ts`.
+## 0023 — A place listed twice is removed, not merged <a id="0023"></a>
+Staff could merge a duplicate into another place. It moved the photos and saves over and redirected the old link, and it needed a screen, a
+column, a redirect and a rule that every other change to a place had to check. Duplicates are rare, because *Add a place* and the
+review page both warn about them, so they are found before anything hangs on them. Now staff remove the duplicate like any other
+place. The cost is that its photos and saves stay behind, and its link says that it may have closed.
 
 ## 0024 — Vercel Services: one project, one origin (supersedes the first draft of 0024) <a id="0024"></a>
 The web app and the API deploy as two services of one Vercel project (`vercel.json` at the repo root). The API answers

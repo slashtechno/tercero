@@ -7,8 +7,6 @@ type Detail = {
 	after?: PlacePatch;
 	from?: string;
 	to?: string;
-	role?: 'source' | 'target';
-	otherName?: string;
 };
 
 /** At most this many field names in a summary; the rest are counted. */
@@ -35,9 +33,5 @@ export function eventSummary(e: Pick<PlaceChange, 'kind' | 'detail'>): string {
 			return edited(d.after);
 		case 'STATUS_CHANGED':
 			return statusText[d.to ?? ''] ?? 'Status changed';
-		case 'MERGED':
-			return d.role === 'source'
-				? `Merged into “${d.otherName}”`
-				: `“${d.otherName}” was merged into this`;
 	}
 }

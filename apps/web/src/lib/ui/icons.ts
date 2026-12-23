@@ -22,7 +22,6 @@ import Drama from '@lucide/svelte/icons/drama';
 import ExternalLink from '@lucide/svelte/icons/external-link';
 import Flag from '@lucide/svelte/icons/flag';
 import Funnel from '@lucide/svelte/icons/funnel';
-import GitMerge from '@lucide/svelte/icons/git-merge';
 import Heart from '@lucide/svelte/icons/heart';
 import History from '@lucide/svelte/icons/history';
 import IceCreamCone from '@lucide/svelte/icons/ice-cream-cone';
@@ -88,7 +87,6 @@ export const icons: Record<IconName, Component<{ class?: string }>> = {
 	locate: Locate,
 	flag: Flag,
 	'check-circle': CircleCheck,
-	merge: GitMerge,
 	download: Download,
 	history: History,
 	'wifi-off': WifiOff,

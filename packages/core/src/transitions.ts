@@ -6,7 +6,6 @@ import { DomainError } from './errors.ts';
  * status without calling it. To add a status or a move, edit the table and its test, nothing else.
  */
 export const moves = {
-	/** Merged places are final (`assertNotMerged`). */
 	place: {
 		PUBLISHED: ['REMOVED'],
 		REMOVED: ['PUBLISHED'],

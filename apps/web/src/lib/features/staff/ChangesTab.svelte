@@ -17,7 +17,6 @@ const options = [
 	{ value: 'CREATED', label: 'Places added' },
 	{ value: 'UPDATED', label: 'Edits' },
 	{ value: 'STATUS_CHANGED', label: 'Removed or published again' },
-	{ value: 'MERGED', label: 'Merges' },
 	{ value: 'REJECTED', label: 'Rejected suggestions' },
 	{ value: 'WITHDRAWN', label: 'Withdrawn suggestions' },
 ];

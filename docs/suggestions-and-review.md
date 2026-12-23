@@ -51,7 +51,7 @@ informs; a person always decides.
 cannot edit a suggestion after sending it: they withdraw it and send a new one.
 
 ## How it works
-- **Submit** (`submitSuggestion`, `packages/core/src/suggestions/service.ts`): rejects a place that is merged or
+- **Submit** (`submitSuggestion`, `packages/core/src/suggestions/service.ts`): rejects a place that is
   removed.
 - **Review** (`reviewSuggestion`): *claims* the row first with one conditional write, so two reviewers or a double
   click cannot apply it twice. It then applies the payload by type (`applyPayload`). Both happen in one transaction, so when applying fails the
@@ -64,7 +64,7 @@ cannot edit a suggestion after sending it: they withdraw it and send a new one.
 - **Duplicates** (`findLikelyDuplicates`): places within `NEAR_KM` where one name is the
   other or contains it. Distance alone never counts, because shops downtown are metres apart. A new place is compared with
   listed and removed places, and with other waiting ones.
-- **Staff edits** (*Staff → Places*, merge) are not suggestions. Every change, theirs and approved ones, is a
+- **Staff edits** (*Staff → Places*) are not suggestions. Every change, theirs and approved ones, is a
   `PlaceEvent` ([places](places.md)), and *Changes*, a place's *Changes* tab and a person's page all read that one log.
 
 ## What it touches

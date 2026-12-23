@@ -5,9 +5,8 @@ import { findLikelyDuplicates } from '../suggestions/checks.ts';
 import { reviewSuggestion, submitSuggestion } from '../suggestions/service.ts';
 import { fixture, hasDb, north, placeInput } from '../test-db.ts';
 import { setUserRole } from '../users/service.ts';
-import { createPlace, deletePlace, mergePlaces, patchPlace, setPlaceStatus } from './service.ts';
+import { createPlace, deletePlace, patchPlace, setPlaceStatus } from './service.ts';
 
-// The place lifecycle: a merged place is final. See `assertNotMerged` in service.ts.
 describe.skipIf(!hasDb)('place lifecycle', () => {
 	let f: Awaited<ReturnType<typeof fixture>>;
 	const actor = () => ({ userId: f.staff.id });
@@ -28,48 +27,32 @@ describe.skipIf(!hasDb)('place lifecycle', () => {
 		expect(city.slug).toBe('lifecycle-new-name');
 	});
 
-	it('keeps a merged place removed, locked, and out of reach for edits and suggestions', async () => {
-		const [a, b] = [await make('Place A'), await make('Place B')];
-		await mergePlaces(f.ctx, a.id, b.id, actor());
-		await expect(setPlaceStatus(f.ctx, a.id, 'PUBLISHED', actor())).rejects.toMatchObject({
-			code: 'CONFLICT',
-		});
-		await expect(patchPlace(f.ctx, a.id, { name: 'Renamed' }, actor())).rejects.toMatchObject({
-			code: 'CONFLICT',
-		});
-		await expect(
+	it('takes no suggestions for a removed place until it is published again', async () => {
+		const { id } = await make('Shut');
+		const report = () =>
 			submitSuggestion(
 				f.ctx,
-				{ type: 'REPORT_CLOSED', placeId: a.id, payload: { reason: 'x' }, note: '' },
+				{ type: 'REPORT_CLOSED', placeId: id, payload: { reason: 'gone' }, note: '' },
 				f.user.id,
-			),
-		).rejects.toMatchObject({ code: 'CONFLICT' });
+			);
+		await setPlaceStatus(f.ctx, id, 'REMOVED', actor());
+		await expect(report()).rejects.toMatchObject({ code: 'CONFLICT' });
+		await setPlaceStatus(f.ctx, id, 'PUBLISHED', actor());
+		expect((await report()).status).toBe('PENDING');
 	});
 
-	it('refuses a merge that would make two places point at each other', async () => {
-		const [a, b, c] = [await make('Loop A'), await make('Loop B'), await make('Loop C')];
-		await mergePlaces(f.ctx, a.id, b.id, actor());
-		await expect(mergePlaces(f.ctx, c.id, a.id, actor())).rejects.toMatchObject({
-			code: 'CONFLICT',
-		});
-		await expect(mergePlaces(f.ctx, b.id, a.id, actor())).rejects.toMatchObject({
-			code: 'CONFLICT',
-		});
-	});
-
-	it('keeps the cover when a photo is approved or a place is merged in', async () => {
-		const [a, b] = [await make('Photo A'), await make('Photo B')];
+	it('keeps the cover when a photo that waited longer is approved', async () => {
+		const a = await make('Photo A');
 		const photo = (placeId: string, key: string, status: 'PENDING' | 'APPROVED') =>
 			f.db.placeImage.create({
 				data: { placeId, storageKey: `${placeId}/${key}`, width: 1, height: 1, status },
 			});
 		// The older photo waits longest, so without an order of its own it would win.
 		const late = await photo(a.id, 'late', 'PENDING');
-		await photo(b.id, 'other', 'APPROVED');
 		const cover = await photo(a.id, 'cover', 'APPROVED');
 		await moderateImage(f.ctx, late.id, 'APPROVED', f.staff.id);
-		const { images } = await mergePlaces(f.ctx, b.id, a.id, actor());
-		expect(images.map((i) => i.storageKey.split('/')[1])).toEqual(['cover', 'late', 'other']);
+		const images = (await f.ctx.repos.places.findById(a.id))?.images ?? [];
+		expect(images.map((i) => i.storageKey.split('/')[1])).toEqual(['cover', 'late']);
 		expect(images[0]?.id).toBe(cover.id);
 	});
 
@@ -100,8 +83,7 @@ describe.skipIf(!hasDb)('place lifecycle', () => {
 		});
 		const { placeId } = await f.db.suggestion.findUniqueOrThrow({ where: { id: sent.id } });
 		if (!placeId) throw new Error('The approved suggestion has no place');
-		const [duplicate, other] = [await make('Doomed twin'), await make('Bystander')];
-		await mergePlaces(f.ctx, duplicate.id, placeId, actor());
+		const other = await make('Bystander');
 		await submitSuggestion(
 			f.ctx,
 			{ type: 'REPORT_CLOSED', placeId, payload: { reason: 'x' }, note: '' },
@@ -122,7 +104,7 @@ describe.skipIf(!hasDb)('place lifecycle', () => {
 			f.db.favorite.count({ where }),
 			f.db.checkIn.count({ where }),
 			f.db.placeImage.count({ where }),
-			f.db.place.count({ where: { id: { in: [placeId, duplicate.id] } } }),
+			f.db.place.count({ where: { id: placeId } }),
 		]);
 		expect(left).toEqual([0, 0, 0, 0, 0, 0]);
 		expect(files).toEqual(['doomed']);

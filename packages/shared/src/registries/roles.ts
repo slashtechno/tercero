@@ -14,7 +14,7 @@ export const roleInfo: Record<Role, { label: string; can: string }> = {
 	},
 	MODERATOR: {
 		label: 'Moderator',
-		can: 'Review suggestions and photos, and add, edit, remove and merge places, in every city.',
+		can: 'Review suggestions and photos, and add, edit and remove places, in every city.',
 	},
 	ADMIN: {
 		label: 'Admin',

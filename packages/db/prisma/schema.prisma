@@ -125,8 +125,8 @@ model Place {
   status       PlaceStatus              @default(PUBLISHED)
   /// Last time a human confirmed the data (approved change, staff edit, or check-in).
   verifiedAt   DateTime?
-  /// Set when staff merged this duplicate into another place; the source is REMOVED and links redirect.
-  mergedIntoId String?
+  /// Not used any more. The next migration drops it.
+  mergedIntoId String?                  @ignore
   createdById  String?
   createdAt    DateTime                 @default(now())
   updatedAt    DateTime                 @updatedAt
@@ -136,8 +136,6 @@ model Place {
 
   community   Community    @relation(fields: [communityId], references: [id], onDelete: Restrict)
   createdBy   User?        @relation(fields: [createdById], references: [id], onDelete: SetNull)
-  mergedInto  Place?       @relation("PlaceMerge", fields: [mergedIntoId], references: [id], onDelete: Cascade)
-  mergedFrom  Place[]      @relation("PlaceMerge")
   images      PlaceImage[]
   favorites   Favorite[]
   suggestions Suggestion[]
@@ -168,7 +166,6 @@ enum PlaceEventKind {
   CREATED
   UPDATED
   STATUS_CHANGED
-  MERGED
 }
 
 /// Audit log of catalog changes, written only by packages/core place services. Drives place history. `detail` shape per kind is documented in core/places/events.ts.

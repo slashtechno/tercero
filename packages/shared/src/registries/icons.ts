@@ -50,7 +50,6 @@ export const iconNames = [
 	'locate',
 	'flag',
 	'check-circle',
-	'merge',
 	'download',
 	'history',
 	'wifi-off',

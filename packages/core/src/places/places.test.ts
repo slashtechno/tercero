@@ -4,7 +4,7 @@ import { reviewSuggestion, reviewSuggestions, submitSuggestion } from '../sugges
 import { fixture, hasDb, north, placeInput } from '../test-db.ts';
 import { checkIn } from './check-in.ts';
 import { listPins, listPlaces } from './list.ts';
-import { createPlace, mergePlaces, patchPlace } from './service.ts';
+import { createPlace, patchPlace } from './service.ts';
 
 const details = (name: string, extra: object = {}) => ({
 	...placeInput(name),
@@ -52,18 +52,6 @@ describe.skipIf(!hasDb)('place services', () => {
 		const r = await checkIn(f.ctx, f.user.id, p.id);
 		expect(r.recentCheckIns).toBe(1);
 		await expect(checkIn(f.ctx, f.user.id, p.id)).rejects.toThrow(/already/);
-	});
-
-	it('merges a duplicate: favorites move, source removed with a pointer', async () => {
-		const a = await createPlace(f.ctx, details('Elm Cafe'), null, staff());
-		const b = await createPlace(f.ctx, details('Elm Café'), null, staff());
-		await f.ctx.repos.favorites.add(f.user.id, b.id);
-		await mergePlaces(f.ctx, b.id, a.id, staff());
-		const source = await f.ctx.repos.places.findById(b.id);
-		expect(source?.status).toBe('REMOVED');
-		expect(source?.mergedInto?.slug).toBe(a.slug);
-		expect(await f.ctx.repos.favorites.isFavorite(f.user.id, a.id)).toBe(true);
-		await expect(mergePlaces(f.ctx, b.id, a.id, staff())).rejects.toThrow(/already/);
 	});
 
 	it('searches by prefix and filters open-now', async () => {

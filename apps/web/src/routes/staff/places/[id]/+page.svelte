@@ -7,7 +7,6 @@ import { goto } from '$app/navigation';
 import { page } from '$app/state';
 import ChangeList from '$features/changes/ChangeList.svelte';
 import { placeHref } from '$features/places/href.ts';
-import MergePanel from '$features/places/MergePanel.svelte';
 import PlaceEditor from '$features/places/PlaceEditor.svelte';
 import PlaceInfo from '$features/places/PlaceInfo.svelte';
 import { staffApi } from '$features/staff/api.ts';
@@ -38,20 +37,20 @@ const id = $derived(page.params.id ?? '');
 // It opens on what is known. Changing it is a button away, so a link to a place never lands in a form.
 const tabs = urlTab('details');
 /** This page on another tab. It keeps where the person came from. */
-const onTab = (tab?: 'edit' | 'merge') => {
+const onTab = (tab?: 'edit') => {
 	const url = new URL(page.url);
 	url.searchParams.delete('tab');
 	if (tab) url.searchParams.set('tab', tab);
 	return url.pathname + url.search;
 };
-const acting = $derived(tabs.active === 'edit' || tabs.active === 'merge');
+const editing = $derived(tabs.active === 'edit');
 const loaded = new Loaded(() => staffApi.place(id));
 const place = $derived(loaded.value);
 const history = new Paged<PlaceChange>((cursor) => staffApi.changes({ placeId: id }, cursor));
 /** One write at a time: the header buttons all wait on it. */
 const busy = new Busy();
 
-// Runs again when a merge navigates to another place on this same route: start that page fresh.
+// Runs again when the page opens another place on this same route: start that page fresh.
 $effect(() => {
 	void id;
 	untrack(() => {
@@ -85,7 +84,7 @@ async function remove() {
 	if (!place) return;
 	const yes = await confirmAction({
 		title: `Delete ${place.name}?`,
-		body: "Everything about it goes too: photos, suggestions, changes, confirmations, members' saves, and duplicates merged into it. You can't undo this. To be able to bring it back, remove it from the app instead.",
+		body: "Everything about it goes too: photos, suggestions, changes, confirmations and members' saves. You can't undo this. To be able to bring it back, remove it from the app instead.",
 		action: 'Delete',
 		tone: 'danger',
 	});
@@ -104,22 +103,19 @@ const menu = $derived.by(() => {
 	if (!place) return [];
 	const items: ComponentProps<typeof Menu>['items'] = [];
 	if (place.status === 'PUBLISHED')
-		items.push(
-			{ label: 'Merge into another place…', onselect: () => goto(onTab('merge')) },
-			{ label: 'Remove from the app', onselect: () => setStatus('REMOVED') },
-		);
+		items.push({ label: 'Remove from the app', onselect: () => setStatus('REMOVED') });
 	if (hasRole(me.principal, 'ADMIN'))
 		items.push({ label: 'Delete…', onselect: remove, tone: 'danger' });
 	return items;
 });
 </script>
 
-<PageHeader title={acting && place ? `${tabs.active === 'edit' ? 'Edit' : 'Merge'} ${place.name}` : (place?.name ?? 'Place')} subtitle={place && !acting ? statusHelp[place.status] : undefined} back={acting ? onTab() : staffBack(page.url, `/staff?tab=places&communityId=${place?.communityId ?? ''}`)}>
+<PageHeader title={editing && place ? `Edit ${place.name}` : (place?.name ?? 'Place')} subtitle={place && !editing ? statusHelp[place.status] : undefined} back={editing ? onTab() : staffBack(page.url, `/staff?tab=places&communityId=${place?.communityId ?? ''}`)}>
 	{#snippet actions()}
-		{#if !acting}
+		{#if !editing}
 		{#if place && place.status === 'PUBLISHED'}<Button size="sm" variant="ghost" href={placeHref(place)}>View page</Button>{/if}
-		{#if place && !place.mergedIntoId && place.status !== 'PUBLISHED'}<Button size="sm" disabled={busy.now} onclick={() => setStatus('PUBLISHED')}>Publish</Button>{/if}
-		{#if place && !place.mergedIntoId}<Button size="sm" variant="secondary" href={onTab('edit')}><Icon name="pencil" />Edit</Button>{/if}
+		{#if place && place.status !== 'PUBLISHED'}<Button size="sm" disabled={busy.now} onclick={() => setStatus('PUBLISHED')}>Publish</Button>{/if}
+		{#if place}<Button size="sm" variant="secondary" href={onTab('edit')}><Icon name="pencil" />Edit</Button>{/if}
 		<Menu items={menu} disabled={busy.now} />
 		{/if}
 	{/snippet}
@@ -127,11 +123,8 @@ const menu = $derived.by(() => {
 
 <LoadedView of={loaded} errorTitle="Couldn't open this place" shape="form">
 	{#snippet children(place)}
-	{#if place.mergedInto}<p class="mb-3 text-sm text-ink-muted">Merged into <TextLink href={placeHref(place.mergedInto)}>{place.mergedInto.slug}</TextLink>.</p>{/if}
-	{#if tabs.active === 'edit'}
+	{#if editing}
 		<PlaceEditor {place} ondone={edited} />
-	{:else if tabs.active === 'merge'}
-		<MergePanel placeId={place.id} communityId={place.communityId} name={place.name} />
 	{:else}
 		<Tabs tabs={[{ key: 'details', label: 'Details' }, { key: 'history', label: 'Changes' }, { key: 'suggestions', label: 'Suggestions', count: place.waitingSuggestions || undefined }, { key: 'photos', label: 'Photos', count: place.images.length }]} bind:active={tabs.active}>
 			{#if tabs.active === 'photos'}
@@ -143,7 +136,7 @@ const menu = $derived.by(() => {
 			{:else}
 				<div class="space-y-5">
 					<p class="text-sm text-ink-muted">{categoryOf(place.categorySlug).name} in {place.community.name}{#if place.address}{' · '}{place.address}{:else}{' · '}<span class="text-warn">No address</span>{/if}. {#if place.verifiedAt}Last confirmed <Time at={place.verifiedAt} />.{:else}Not confirmed yet.{/if}</p>
-					<PlaceInfo {place} suggestHref={place.mergedIntoId ? undefined : onTab('edit')} />
+					<PlaceInfo {place} suggestHref={onTab('edit')} />
 				</div>
 			{/if}
 		</Tabs>

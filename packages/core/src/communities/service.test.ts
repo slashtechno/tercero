@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createPlace, mergePlaces, patchPlace } from '../places/service.ts';
+import { createPlace, patchPlace, setPlaceStatus } from '../places/service.ts';
 import { reviewSuggestion, submitSuggestion } from '../suggestions/service.ts';
 import { fixture, hasDb, north, placeInput } from '../test-db.ts';
 import { requestCity } from './requests.ts';
@@ -35,8 +35,8 @@ describe.skipIf(!hasDb)('splitting and combining cities', () => {
 
 	it('moves what is in a new city to it, and back when that city is deleted', async () => {
 		const stays = await make('Library', 1);
-		const [moves, twin] = [await make('Harbor Café', 18), await make('Harbor Café', 18)];
-		await mergePlaces(f.ctx, twin.id, moves.id, actor());
+		const [gone, moves] = [await make('Harbor Café', 18), await make('Harbor Café', 18)];
+		await setPlaceStatus(f.ctx, gone.id, 'REMOVED', actor());
 		const about = await submitSuggestion(
 			f.ctx,
 			{ type: 'UPDATE_PLACE', placeId: moves.id, payload: { phone: '1' }, note: '' },
@@ -48,10 +48,10 @@ describe.skipIf(!hasDb)('splitting and combining cities', () => {
 		const added = await addCity('North', 20, 5);
 		expect(added.moved).toBe(2);
 		expect(await cityOf(stays.id)).toBe(f.community.id);
-		for (const id of [moves.id, twin.id]) expect(await cityOf(id)).toBe(added.id);
+		for (const id of [moves.id, gone.id]) expect(await cityOf(id)).toBe(added.id);
 		for (const { id } of [about, waiting]) expect(await filedUnder(id)).toBe(added.id);
 		const moved = await f.ctx.repos.places.findById(moves.id);
-		// The listed place gets the plain address, not the duplicate. Moving is not a confirmation.
+		// The listed place gets the plain address, not the removed one. Moving is not a confirmation.
 		expect([moved?.slug, moved?.verifiedAt]).toEqual(['harbor-cafe', confirmed]);
 
 		// The old city has the same name in it by now, so the address gets a number on the way back.

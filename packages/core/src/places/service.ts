@@ -33,25 +33,15 @@ function toColumns(input: Partial<PlaceDetails>): Partial<PlaceRow> {
 	return row;
 }
 
-/**
- * Place lifecycle: PUBLISHED or REMOVED, and back, with one exception. A merged place (`mergedIntoId`
- * set) is final. It stays REMOVED, so it cannot be edited, republished, merged again, or receive suggestions or photos.
- */
-export function assertNotMerged(place: { mergedIntoId: string | null }) {
-	if (place.mergedIntoId)
-		throw new DomainError('CONFLICT', 'This place was merged into another place');
-}
-
 export async function placeOr404(ctx: Ctx, placeId: string) {
 	const place = await ctx.repos.places.findById(placeId);
 	if (!place) throw new DomainError('NOT_FOUND', 'Place not found');
 	return place;
 }
 
-/** A place that can receive new content (a suggestion or a photo): it exists, is not merged, and is not removed. */
+/** A place that can receive new content (a suggestion or a photo): it exists and is not removed. */
 export async function placeForContent(ctx: Ctx, placeId: string) {
 	const place = await placeOr404(ctx, placeId);
-	assertNotMerged(place);
 	if (place.status === 'REMOVED') throw new DomainError('CONFLICT', 'This place was removed');
 	return place;
 }
@@ -92,7 +82,6 @@ function valuesBefore(current: PlaceDetails, patch: PlacePatch): Record<string, 
  */
 export async function patchPlace(ctx: Ctx, placeId: string, patch: PlacePatch, actor: Actor) {
 	const existing = await placeOr404(ctx, placeId);
-	assertNotMerged(existing);
 	const current = toDetails(existing);
 	const next = applyPlacePatch(current, patch);
 	const change = diffPlace(current, next);
@@ -121,7 +110,6 @@ export async function patchPlace(ctx: Ctx, placeId: string, patch: PlacePatch, a
 
 export async function setPlaceStatus(ctx: Ctx, placeId: string, status: PlaceStatus, actor: Actor) {
 	const existing = await placeOr404(ctx, placeId);
-	assertNotMerged(existing);
 	if (existing.status === status) return existing;
 	assertMove('place', existing.status, status);
 	const updated = await ctx.repos.places.setStatus(placeId, status);
@@ -130,8 +118,7 @@ export async function setPlaceStatus(ctx: Ctx, placeId: string, status: PlaceSta
 }
 
 /**
- * Hard delete. The database removes everything that belongs to the place, and the duplicates merged into it (`onDelete:
- * Cascade` in the schema). The records go first, so a storage outage cannot block the delete. A file that fails to delete
+ * Hard delete. The database removes everything that belongs to the place (`onDelete: Cascade` in the schema). The records go first, so a storage outage cannot block the delete. A file that fails to delete
  * stays in the bucket until Admin → Maintenance removes it.
  */
 export async function deletePlace(ctx: Ctx, placeId: string) {
@@ -141,39 +128,4 @@ export async function deletePlace(ctx: Ctx, placeId: string) {
 	const results = await Promise.allSettled(keys.map((k) => ctx.storage.delete(k.storageKey)));
 	for (const r of results)
 		if (r.status === 'rejected') console.error('photo storage delete failed', r.reason);
-}
-
-/**
- * Staff merge of a duplicate (`sourceId`) into the place that stays (`targetId`). Both must be in the same
- * community; the source is removed with a redirect pointer and everything attached moves to the target.
- */
-export async function mergePlaces(ctx: Ctx, sourceId: string, targetId: string, actor: Actor) {
-	if (sourceId === targetId) throw new DomainError('INVALID', 'Cannot merge a place into itself');
-	const [source, target] = await Promise.all([
-		placeOr404(ctx, sourceId),
-		placeOr404(ctx, targetId),
-	]);
-	if (source.communityId !== target.communityId)
-		throw new DomainError('INVALID', 'These places are in different cities');
-	if (source.mergedIntoId) throw new DomainError('CONFLICT', 'Place was already merged');
-	// A merged place cannot be a target: two merged places could point at each other and links would loop.
-	assertNotMerged(target);
-	if (target.status === 'REMOVED')
-		throw new DomainError('CONFLICT', 'Cannot merge into a removed place');
-	await ctx.repos.places.mergeInto(sourceId, targetId);
-	await recordEvent(
-		ctx,
-		sourceId,
-		'MERGED',
-		{ role: 'source', otherPlaceId: targetId, otherName: target.name },
-		actor,
-	);
-	await recordEvent(
-		ctx,
-		targetId,
-		'MERGED',
-		{ role: 'target', otherPlaceId: sourceId, otherName: source.name },
-		actor,
-	);
-	return placeOr404(ctx, targetId);
 }

@@ -54,8 +54,6 @@ export const staffApi = {
 	deletePlace: (id: string) => unwrap(api.admin.places[':id'].$delete({ param: { id } })),
 	setStatus: (id: string, status: PlaceStatus) =>
 		unwrap(s.places[':id'].status.$post({ param: { id }, json: { status } })),
-	merge: (id: string, intoPlaceId: string) =>
-		unwrap(s.places[':id'].merge.$post({ param: { id }, json: { intoPlaceId } })),
 	/** CSV is a file, not JSON: fetch it with auth headers, then hand it to the platform (download or share sheet). */
 	async exportCsv(communityId: string, filename: string) {
 		const res = await fetch(

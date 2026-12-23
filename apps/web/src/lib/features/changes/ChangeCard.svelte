@@ -10,7 +10,6 @@ const icon = {
 	CREATED: 'plus',
 	UPDATED: 'pencil',
 	STATUS_CHANGED: 'flag',
-	MERGED: 'merge',
 } as const;
 </script>
 

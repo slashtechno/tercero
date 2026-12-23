@@ -138,7 +138,7 @@ export const similarPlacesQuerySchema = z.object({
 	lng: z.coerce.number().min(-180).max(180),
 });
 
-export const placeEventKinds = ['CREATED', 'UPDATED', 'STATUS_CHANGED', 'MERGED'] as const;
+export const placeEventKinds = ['CREATED', 'UPDATED', 'STATUS_CHANGED'] as const;
 export type PlaceEventKind = (typeof placeEventKinds)[number];
 /** The log of changes to places. Every filter is optional. */
 export const placeEventQuerySchema = paginationSchema.extend({
@@ -149,4 +149,3 @@ export const placeEventQuerySchema = paginationSchema.extend({
 
 export const placeIdParam = z.object({ placeId: idSchema });
 export const placeStatusSchema = z.object({ status: z.enum(placeStatuses) });
-export const placeMergeSchema = z.object({ intoPlaceId: idSchema });

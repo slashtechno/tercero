@@ -24,7 +24,7 @@ Try it locally with [Bun](https://bun.sh) and Postgres: `bun install`, copy `.en
 ## Find an answer
 | You want to know | Read |
 |---|---|
-| What a place holds, how hours, search, freshness and merging work | [places](docs/places.md) |
+| What a place holds, how hours, search and freshness work | [places](docs/places.md) |
 | How to connect Claude or another AI app over MCP, and what it may do | [ai-app](docs/ai-app.md) |
 | How a change gets into the catalogue; what moderators do | [suggestions-and-review](docs/suggestions-and-review.md) |
 | What the roles are, how sign-in works, how to become admin | [roles-and-auth](docs/roles-and-auth.md) |

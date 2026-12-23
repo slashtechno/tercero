@@ -50,7 +50,7 @@ You should not need to. *Admin → People* shows everything one person did, *Sta
 needs SQL, a screen is missing. For emergencies:
 - **Where:** the Neon console's SQL editor, or `psql "<direct connection string>"`. `bun run db:studio` browses and edits rows.
 - **Before a risky change:** create a Neon branch (instant, free). Test there, or keep it as a restore point.
-- **Table names are quoted and case-sensitive:** `"User"`, `"Place"`, `"Suggestion"`. Columns are camelCase: `"mergedIntoId"`.
+- **Table names are quoted and case-sensitive:** `"User"`, `"Place"`, `"Suggestion"`. Columns are camelCase: `"communityId"`.
 - **Run the repo's tools against production:** `DATABASE_URL=<direct string> bun run db:doctor`. Do not put it in `.env`.
 
 | Task | How |

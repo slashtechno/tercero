@@ -32,7 +32,6 @@ export const placeSummarySelect = {
 
 export const placeDetailInclude = {
 	community: { select: { id: true, slug: true, name: true, timezone: true } },
-	mergedInto: { select: { slug: true, community: { select: { slug: true } } } },
 	images: { where: { status: 'APPROVED' as const }, orderBy: { sortOrder: 'asc' as const } },
 } satisfies Prisma.PlaceInclude;
 
@@ -193,38 +192,6 @@ export function placesRepo(db: Db) {
 				select: { verifiedAt: true },
 			});
 		},
-		/**
-		 * Moves everything attached to `sourceId` onto `targetId` in one transaction, then removes the source
-		 * with a pointer to the target (old links redirect). Favorites are unioned.
-		 */
-		mergeInto(sourceId: string, targetId: string) {
-			return db.$transaction(async (tx) => {
-				const favs = await tx.favorite.findMany({ where: { placeId: sourceId } });
-				await tx.favorite.createMany({
-					data: favs.map((f) => ({ userId: f.userId, placeId: targetId, createdAt: f.createdAt })),
-					skipDuplicates: true,
-				});
-				await tx.favorite.deleteMany({ where: { placeId: sourceId } });
-				// After the photos that the target has, so its cover stays.
-				const { _max } = await tx.placeImage.aggregate({
-					where: { placeId: targetId },
-					_max: { sortOrder: true },
-				});
-				await tx.placeImage.updateMany({
-					where: { placeId: sourceId },
-					data: { placeId: targetId, sortOrder: { increment: (_max.sortOrder ?? -1) + 1 } },
-				});
-				await tx.checkIn.updateMany({ where: { placeId: sourceId }, data: { placeId: targetId } });
-				await tx.suggestion.updateMany({
-					where: { placeId: sourceId },
-					data: { placeId: targetId },
-				});
-				return tx.place.update({
-					where: { id: sourceId },
-					data: { status: 'REMOVED', mergedIntoId: targetId },
-				});
-			});
-		},
 		/** Every place one person added, in any status, newest first (admin user page). */
 		async listCreatedBy(userId: string, q: { cursor?: string; limit: number }) {
 			const rows = await db.place.findMany({
@@ -256,7 +223,6 @@ export function placesRepo(db: Db) {
 			const box = boundingBox(center, radiusKm);
 			return db.place.findMany({
 				where: {
-					mergedIntoId: null,
 					lat: { gte: box.south, lte: box.north },
 					lng: { gte: box.west, lte: box.east },
 				},

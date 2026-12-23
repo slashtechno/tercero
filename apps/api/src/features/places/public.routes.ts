@@ -42,9 +42,6 @@ export const placePublic = new Hono<AppEnv>().get('/:placeSlug', async (c) => {
 	const ctx = c.get('ctx');
 	const community = await communityBySlugOr404(ctx, param(c, 'communitySlug'));
 	const place = await ctx.repos.places.findBySlug(community.id, c.req.param('placeSlug'));
-	// Merged duplicates answer 404 with the place that stays, so old links (and the web load) can redirect.
-	if (place?.mergedInto)
-		throw new DomainError('NOT_FOUND', 'Place was merged', { movedTo: place.mergedInto });
 	if (!place || place.status === 'REMOVED') throw new DomainError('NOT_FOUND', 'Place not found');
 	const principal = c.get('principal');
 	const favorited = principal

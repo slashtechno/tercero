@@ -1,6 +1,6 @@
 {
 	"name": "@tercero/core",
-	"description": "Business rules: what approve, merge, upload and delete do. Called by the API and tools.",
+	"description": "Business rules: what approve, remove, upload and delete do. Called by the API and tools.",
 	"private": true,
 	"type": "module",
 	"exports": {

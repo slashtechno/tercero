@@ -32,7 +32,7 @@ flowchart LR
 | `packages/auth` | Sign-in seam: verifies a request and returns the vendor identity (dev, Clerk). |
 | `packages/authz` | The whole permission model: role checks used by the API and the web. |
 | `packages/config` | Environment variable spec and the readVar/requireVar readers. |
-| `packages/core` | Business rules: what approve, merge, upload and delete do. Called by the API and tools. |
+| `packages/core` | Business rules: what approve, remove, upload and delete do. Called by the API and tools. |
 | `packages/db` | schema.prisma, migrations, seed and the repositories. The only place Prisma is called. |
 | `packages/notify` | Email seam: log and Resend providers. |
 | `packages/shared` | Zod schemas, registries (facts, categories, roles) and pure helpers such as hours. |
@@ -105,7 +105,6 @@ Each term names one thing.
 | review | A moderator's decision on a suggestion or a photo. |
 | check | Something a reviewer should know before deciding. See [suggestions-and-review](suggestions-and-review.md#before-you-decide). |
 | check-in | A member's "still accurate" confirmation of a place. Refreshes `verifiedAt`. |
-| merge | Staff move a duplicate place into another. The duplicate is removed and final. |
 | principal | The signed-in caller on one request: `{ userId, role }`. |
 | tier | One of the four route prefixes: `/public`, `/me`, `/staff`, `/admin`. |
 | seam | A typed interface with swappable `providers/` (auth, storage, notify, map). |

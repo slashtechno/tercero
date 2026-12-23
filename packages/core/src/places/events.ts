@@ -12,7 +12,6 @@ export type PlaceEventDetail = {
 	/** Changed fields only, in placePatchSchema shape (one fact at a time, null = unknown). */
 	UPDATED: { before: Record<string, unknown>; after: Record<string, unknown> };
 	STATUS_CHANGED: { from: PlaceStatus; to: PlaceStatus };
-	MERGED: { role: 'source' | 'target'; otherPlaceId: string; otherName: string };
 };
 
 export function recordEvent<K extends PlaceEventKind>(

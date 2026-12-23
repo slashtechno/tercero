@@ -17,7 +17,6 @@ erDiagram
   Suggestion |o--o{ PlaceEvent : caused
   Place ||--o{ CheckIn : has
   User ||--o{ CheckIn : makes
-  Place |o--o{ Place : mergedInto
   User ||--o{ Notification : receives
   User ||--o{ CityRequest : asks
 ```
@@ -25,7 +24,7 @@ erDiagram
 ## What happens on delete
 | Delete this | Effect |
 |---|---|
-| a place | Its images, favorites, suggestions, check-ins and history go with it. `core.deletePlace` then removes the stored files. Duplicates merged into it are deleted too, so their old links stop working. Notifications about it stay in people's inboxes. |
+| a place | Its images, favorites, suggestions, check-ins and history go with it. `core.deletePlace` then removes the stored files. Notifications about it stay in people's inboxes. |
 | a city | Its places, with their suggestions, and the waiting new places move to the cities that cover them. Refused (409, with a count) when one has none. Decided suggestions without a place go with it. |
 | a user | Not removed. `core.deleteAccount` scrubs the row and deletes favorites, check-ins, notifications and city requests. Content they made stays, shown under "Former member". |
 | a suggestion | Place history rows keep their data and lose the link. |

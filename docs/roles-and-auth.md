@@ -7,7 +7,7 @@ permissions.
 | Role | Can |
 |---|---|
 | `MEMBER` | Suggest places and changes, add photos, confirm places, and save them. |
-| `MODERATOR` | Review suggestions and photos, and add, edit, remove and merge places, in every city. |
+| `MODERATOR` | Review suggestions and photos, and add, edit and remove places, in every city. |
 | `ADMIN` | Everything a moderator can, and manage cities, people and maintenance, and delete places for good. |
 <!-- /gen -->
 
@@ -17,7 +17,7 @@ permissions.
   returns to the page you came from, and a save or confirmation is finished for you.
 - **Member:** a **Saved** tab, and *Contributions*, *Inbox* and *Settings* under **You**.
 - **Moderator:** also a **Staff** tab: *Suggestions*, *Photos*, *Places* and *Changes*. A place there opens
-  to read, with *Edit* and *More* (merge, remove).
+  to read, with *Edit* and *More* (remove).
 - **Admin:** also **Admin** (button on Staff): *Cities*, *People*, *Maintenance*.
   A person's page (*People*, or their name on any staff screen) shows everything they did, one tab per kind: suggestions,
   places, photos, check-ins, reviews and changes, each linked to where you can act on it. *Role, name and account* there changes
@@ -67,7 +67,7 @@ Every route sits under one of four prefixes, and the prefix carries the check (`
 |---|---|---|
 | `/public` | nothing | browsing; signed-in callers get extras such as saved state |
 | `/me` | signed in | own suggestions, photos, favorites, inbox, settings |
-| `/staff` | moderator or admin | review, edit, close, merge, history, CSV export, [AI apps](ai-app.md) |
+| `/staff` | moderator or admin | review, edit, remove, history, CSV export, [AI apps](ai-app.md) |
 | `/admin` | admin | cities, roles, deletes, maintenance |
 
 Each tier router applies its own gate in `apps/api/src/tiers`: `requireAuth`, plus `requireRole('MODERATOR')` or `requireRole('ADMIN')`. Inside `/me`, handlers only touch what belongs to the caller. No sign-in answers 401. A role that is too low answers 403. `tiers.test.ts` fails if a route is outside the four.

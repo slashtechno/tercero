@@ -15,7 +15,7 @@ A member uploads a photo. A moderator approves it. It then shows on the place pa
 1. `resize.ts` (web) scales the image to `imageLimits.maxEdgePx` and re-encodes it as WebP.
 2. `ImageUploader.svelte` posts the file to `POST /me/images/places/:placeId`.
 3. `uploadPlaceImage` (`packages/core/src/images/service.ts`) checks the file's real type from its first bytes, its size,
-   the place status (not merged, not removed), the per-place cap and the member's pending cap. It writes the database
+   the place status (not removed), the per-place cap and the member's pending cap. It writes the database
    row `PENDING`, then calls `StorageProvider.put`. If storage fails, the row is removed and the API answers 503.
 4. A moderator's decision calls `moderateImage`, sets the status and sends the notice. Only `APPROVED` photos are
    returned for the place.
@@ -53,7 +53,6 @@ API on purpose: its disk is temporary.
 
 ## What it touches
 - Deleting a place removes its photo rows, then the files.
-- Merging places moves the photos to the surviving place, after its own.
 - Only staff can delete a photo.
 
 ## Change it
