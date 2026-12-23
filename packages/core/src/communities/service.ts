@@ -66,7 +66,7 @@ export function deleteCommunity(ctx: Ctx, id: string) {
 		if (left > 0)
 			throw new DomainError(
 				'CONFLICT',
-				`No other city covers ${left} of the places and suggestions in ${name}. Make another city's area larger first.`,
+				`No other city covers ${left} of the places and suggestions in ${name}. Make another city's area larger, or delete them first.`,
 			);
 		await scoped.repos.communities.delete(id);
 	});

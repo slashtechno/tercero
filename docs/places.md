@@ -90,7 +90,7 @@ place holds, what readers see, and what else changes when a place changes.
 ## What it touches
 - A change to `fact-defs.ts` changes every screen above and the CSV. Removing an entry hides old stored values;
   nothing is deleted.
-- Deleting a city is refused when one of its places or waiting suggestions would be in no city. Deleting a place (admins: *Manage* on its page, then *More → Delete*) removes
+- Deleting a city is refused when one of its places or waiting suggestions would be in no city. To delete a city with its places, delete the places first, also the removed ones. Deleting a place (admins: *Manage* on its page, then *More → Delete*) removes
   everything about it ([what goes](data-model.md#what-happens-on-delete)).
 - Approved suggestions create and edit places ([suggestions-and-review](suggestions-and-review.md)).
 - `verifiedAt` changes on approved edits, staff edits and check-ins, and drives the freshness label.
