@@ -6,7 +6,14 @@ import { middleOf } from '@tercero/shared';
 import { type ComponentProps, mount, onMount, type Snippet, tick, unmount, untrack } from 'svelte';
 import { api, unwrap } from '$lib/api/client.ts';
 import type { Pin } from '$lib/api/types.ts';
-import { type Bounds, createMap, type LatLng, type MapView, type Viewport } from '$lib/map';
+import {
+	type Bounds,
+	createMap,
+	type LatLng,
+	type MapSight,
+	type MapView,
+	type Viewport,
+} from '$lib/map';
 import { Icon, IconButton, PlaceTile } from '$ui';
 import { placeHref } from './href.ts';
 import MapPin from './MapPin.svelte';
@@ -20,6 +27,7 @@ let {
 	highlightId = null,
 	bar,
 	onview,
+	onselect,
 	you,
 	onlocate,
 	locating = false,
@@ -37,7 +45,9 @@ let {
 	/** Buttons along the bottom edge. They move up when a card opens. */
 	bar?: Snippet;
 	/** Where the map looks now, at once and after each move, and whether the person moved it. */
-	onview: (view: Viewport, byPerson: boolean) => void;
+	onview: (view: MapSight, byPerson: boolean) => void;
+	/** The person tapped a pin. */
+	onselect: (pin: Pin) => void;
 	/** Where the person is, once known. */
 	you: LatLng | null;
 	/** The person asked where they are. */
@@ -112,6 +122,7 @@ $effect(() => {
 				size: 40,
 				onSelect: () => {
 					selectedId = p.id;
+					onselect(p);
 				},
 			};
 		}),

@@ -1,7 +1,7 @@
 <script lang="ts">
 // The main screen: one city. Its places in a list, beside a map that also shows the pins of other cities. The city and the
-// filters are in the URL, and the page loads what matches. Moving the map into another city opens that city, in place.
-import { distanceKm, nearestCommunity } from '@tercero/shared';
+// filters are in the URL, and the page loads what matches. Moving the map to another city, or tapping a pin there, opens it in place.
+import { distanceKm } from '@tercero/shared';
 import { tick } from 'svelte';
 import { goto, preloadData } from '$app/navigation';
 import { navigating, page } from '$app/state';
@@ -18,10 +18,10 @@ import { Paged } from '$lib/api/paged.svelte.ts';
 import type { Community, CommunityPage, FilterOptions, Pin, PlaceSummary } from '$lib/api/types.ts';
 import { plural } from '$lib/format/text.ts';
 import { Busy } from '$lib/forms/busy.svelte.ts';
-import type { Bounds, Viewport } from '$lib/map';
+import type { Bounds, MapSight, Viewport } from '$lib/map';
 import { urlState } from '$lib/url/params.svelte.ts';
 import { Button, EmptyState, Icon, Input, List, LoadMore, Sheet, TextLink } from '$ui';
-import { areaOf } from './area.ts';
+import { areaOf, cityInSight } from './area.ts';
 import { readCityState, writeCityState } from './filters.ts';
 import { nearMe, you } from './near-me.svelte.ts';
 
@@ -84,30 +84,31 @@ const named = $derived(f.q.trim().length < 2 ? [] : citiesNamed(communities, f.q
 // Where we send the map. It starts on the whole city, and the person when they are in it.
 // svelte-ignore state_referenced_locally
 let focus = $state.raw<Viewport | Bounds>(areaOf(city, matches.get(city.slug) ?? [], you.at));
-let view: Viewport | null = null;
+let view: MapSight | null = null;
 let selectedId = $state<string | null>(null);
 let choosing = $state(false);
 
-/** The city the person moved the map into. The map is there already, so opening it must not move the map again. */
-let movedTo: string | null = null;
-const cityAt = (at: Viewport) => {
-	const nearest = nearestCommunity(communities, at);
-	return nearest?.inside ? nearest.community : null;
-};
-async function onview(now: Viewport, byPerson: boolean) {
-	view = now;
-	const next = byPerson ? cityAt(now) : null;
-	if (!next || next.id === city.id) return;
+/** The city that the map led to. The map is there already, so opening it must not move the map again. */
+let ledTo: string | null = null;
+/** Opens a city and leaves the map alone. `wanted`: whether the person still looks at it once it has loaded. */
+async function openInPlace(slug: string, wanted: () => boolean) {
+	if (slug === city.slug) return;
 	const from = page.url.href;
-	const href = `/c/${next.slug}${page.url.search}`;
+	const href = `/c/${slug}${page.url.search}`;
 	// Load it first: when that fails, or they have moved on by then, this city stays.
 	// A failed load answers with the data of the page that is open, so look at whose data came back.
 	const loaded = await preloadData(href).catch(() => null);
-	if (loaded?.type !== 'loaded' || loaded.data.community?.id !== next.id) return;
-	if (navigating.to || page.url.href !== from || cityAt(view)?.id !== next.id) return;
-	movedTo = next.id;
-	// Moving the map is not a step to go Back from.
+	if (loaded?.type !== 'loaded' || loaded.data.community?.slug !== slug) return;
+	if (navigating.to || page.url.href !== from || !wanted()) return;
+	ledTo = slug;
+	// Using the map is not a step to go Back from.
 	goto(href, { replaceState: true, keepFocus: true });
+}
+function onview(now: MapSight, byPerson: boolean) {
+	view = now;
+	if (!byPerson) return;
+	const next = cityInSight(communities, city, now);
+	openInPlace(next.slug, () => cityInSight(communities, city, view ?? now) === next);
 }
 // The same screen shows the next city: by a link, the city's name, or the map.
 // svelte-ignore state_referenced_locally
@@ -116,11 +117,11 @@ $effect(() => {
 	if (city.id === shown) return;
 	shown = city.id;
 	choosing = false;
-	if (city.id !== movedTo) {
+	if (city.slug !== ledTo) {
 		selectedId = null;
 		focus = areaOf(city, matches.get(city.slug) ?? [], you.at);
 	}
-	movedTo = null;
+	ledTo = null;
 });
 export const capture = (): Saved => ({
 	view,
@@ -203,7 +204,7 @@ let controls = $state<HTMLElement>();
 	</section>
 
 	<div class="{mapView ? 'fixed inset-x-0 top-bars bottom-nav z-0' : 'hidden'} lg:sticky lg:bottom-auto lg:top-[calc(var(--banner-h)+var(--topbar-h)+1rem)] lg:block lg:h-[calc(100dvh-var(--banner-h)-var(--topbar-h)-2rem)]">
-		<PlaceMap pins={map.pins} truncated={map.truncated} {focus} {onview} you={you.at} onlocate={locate} locating={locating.now} overlay={controls} highlightId={hovered} bind:selectedId>
+		<PlaceMap pins={map.pins} truncated={map.truncated} {focus} {onview} onselect={(pin) => openInPlace(pin.community.slug, () => selectedId === pin.id)} you={you.at} onlocate={locate} locating={locating.now} overlay={controls} highlightId={hovered} bind:selectedId>
 			{#snippet bar()}
 				<!-- A phone hides the list: a button opens it, or the map says that there is nothing in this city. -->
 				{#if count === 0}

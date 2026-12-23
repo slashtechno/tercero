@@ -1,7 +1,7 @@
 // Leaflet implementation of the map seam. Only this file may import `leaflet`.
 import type * as Leaflet from 'leaflet';
 import { optionalPublic } from '../env.ts';
-import type { LatLng, MapMarker, MapProvider, Viewport } from '../types.ts';
+import type { LatLng, MapMarker, MapProvider, MapSight } from '../types.ts';
 
 // The tile server is configuration. The default server allows light use only.
 const tiles = {
@@ -63,12 +63,21 @@ export const leafletMap: MapProvider = async (el, options) => {
 	const at = (p: Leaflet.LatLng): LatLng => ({ lat: p.lat, lng: p.lng });
 
 	let tapped: () => void = () => {};
-	let moved: (view: Viewport, byPerson: boolean) => void = () => {};
+	let moved: (view: MapSight, byPerson: boolean) => void = () => {};
 	// Leaflet reports every move the same way, so this remembers who touched the map last: the person, or our own code.
 	let byPerson = false;
 	for (const input of ['pointerdown', 'wheel', 'keydown'])
 		el.addEventListener(input, () => (byPerson = true), { capture: true, passive: true });
-	const report = () => moved({ ...at(map.getCenter()), zoom: map.getZoom() }, byPerson);
+	const report = () => {
+		const b = map.getBounds();
+		const bounds = {
+			south: b.getSouth(),
+			west: b.getWest(),
+			north: b.getNorth(),
+			east: b.getEast(),
+		};
+		moved({ ...at(map.getCenter()), zoom: map.getZoom(), bounds }, byPerson);
+	};
 	map.on('moveend', report);
 
 	map.on('click', (e) => {

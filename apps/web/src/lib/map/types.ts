@@ -19,13 +19,16 @@ export type MapMarker = {
 /** Where the map is looking: the centre point and the zoom level. */
 export type Viewport = LatLng & { zoom: number };
 
+/** What the map shows right now. */
+export type MapSight = Viewport & { bounds: Bounds };
+
 export type MapOptions = { center: LatLng; zoom: number; zoomControl?: boolean };
 
 export interface MapView {
 	/** Replace all markers. Close ones merge into a numbered cluster. The map does not move. */
 	setMarkers(markers: MapMarker[]): void;
 	/** Called at once, then after every pan, zoom or resize. `byPerson`: they moved it, not `show`, `setCenter` or `reveal`. */
-	onMove(callback: (view: Viewport, byPerson: boolean) => void): void;
+	onMove(callback: (view: MapSight, byPerson: boolean) => void): void;
 	/**
 	 * Zoom to show this box, clear of the `top()` pixels that controls floating over the map cover. `top` is read when
 	 * the zoom runs, which waits while the map has no size.
