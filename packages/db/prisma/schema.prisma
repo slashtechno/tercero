@@ -125,8 +125,6 @@ model Place {
   status       PlaceStatus              @default(PUBLISHED)
   /// Last time a human confirmed the data (approved change, staff edit, or check-in).
   verifiedAt   DateTime?
-  /// Not used any more. The next migration drops it.
-  mergedIntoId String?                  @ignore
   createdById  String?
   createdAt    DateTime                 @default(now())
   updatedAt    DateTime                 @updatedAt
