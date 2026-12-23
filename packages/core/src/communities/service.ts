@@ -2,6 +2,7 @@ import { type CommunityInput, type CommunityPatch, uniqueSlug } from '@tercero/s
 import { type Ctx, scopedCtx } from '../context.ts';
 import { DomainError } from '../errors.ts';
 import { refilePlaces } from '../places/city.ts';
+import { takeAnsweredRequests, tellRequesters } from './requests.ts';
 
 export async function communityOr404(ctx: Ctx, id: string) {
 	const community = await ctx.repos.communities.findById(id);
@@ -23,22 +24,31 @@ const slugFor = (ctx: Ctx, name: string, id?: string) =>
 const changeCities = <T>(ctx: Ctx, change: (scoped: Ctx) => Promise<T>) =>
 	ctx.db.$transaction((tx) => change(scopedCtx(ctx, tx)), { timeout: 30_000 });
 
+/** Saves a city, moves the places it affects, and then tells the people who had asked for it. */
+async function saveCity(ctx: Ctx, save: (scoped: Ctx) => ReturnType<typeof communityOr404>) {
+	const { answered, ...city } = await changeCities(ctx, async (scoped) => ({
+		...(await save(scoped)),
+		moved: await refilePlaces(scoped),
+		answered: await takeAnsweredRequests(scoped),
+	}));
+	await tellRequesters(ctx, answered);
+	return city;
+}
+
 /** Adds a city. Places nearer to it than to their own city move to it: this is how a city is split. */
 export function createCommunity(ctx: Ctx, input: CommunityInput) {
-	return changeCities(ctx, async (scoped) => {
+	return saveCity(ctx, async (scoped) => {
 		const slug = await slugFor(scoped, input.name);
-		const city = await scoped.repos.communities.create({ ...input, slug });
-		return { ...city, moved: await refilePlaces(scoped) };
+		return scoped.repos.communities.create({ ...input, slug });
 	});
 }
 
 /** Changes a city. A new centre or radius can move places in or out. */
 export function updateCommunity(ctx: Ctx, id: string, patch: CommunityPatch) {
-	return changeCities(ctx, async (scoped) => {
+	return saveCity(ctx, async (scoped) => {
 		const { name } = await communityOr404(scoped, id);
 		const slug = await slugFor(scoped, patch.name ?? name, id);
-		const city = await scoped.repos.communities.update(id, { ...patch, slug });
-		return { ...city, moved: await refilePlaces(scoped) };
+		return scoped.repos.communities.update(id, { ...patch, slug });
 	});
 }
 

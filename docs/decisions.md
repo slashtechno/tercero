@@ -248,3 +248,8 @@ The form worked out the city from the pin, but the API believed whatever city it
 So a moved pin, or a city added next door, left places in the wrong one, and only SQL could split or combine cities. Now the pin is the only
 answer, and changing the cities works the places out again. A tool to move places by hand would have been a second answer that
 could disagree with the first. The cost is that cities are circles, so a place on the border may land on the wrong side.
+
+## 0039 — Members ask for a city, and an admin adds it <a id="0039"></a>
+Letting anyone add a city would fill the list with empty ones. Asking shows where people want the app and costs them one search. It needs
+an account: that counts each person once and already has an inbox and an address, so there is no open email box to fill with
+other people's addresses.

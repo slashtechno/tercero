@@ -1,23 +1,24 @@
 # Email
 
-The app sends two kinds of email, both when a moderator reviews something you submitted. Each email also appears in
-the in-app inbox.
+The app emails you when a moderator reviews something you submitted, and when a city you asked for is added. Each email
+also appears in the in-app inbox.
 
 ## What users see
 - **Inbox:** *You → Inbox* lists the notifications. A dot on the **You** tab shows unread ones. It refreshes at sign-in
   and when the app regains focus. There is no polling.
-- **Email:** the same text, plain, with a link to the place and a line on how to turn emails off.
+- **Email:** the same text, plain, with a link and a line on how to turn emails off.
 - **Opt-out:** *You → Settings* has an email switch. It is on by default. Off stops email only. The inbox still fills.
 
 | Event | Who gets it | Text |
 |---|---|---|
 | A suggestion is approved or rejected | the member who submitted it | the verdict, the reviewer's note, a link to the place |
 | A photo is approved or rejected | the member who uploaded it | the verdict and a link to the place |
+| A city covers what someone asked for | every member who asked | a link to the city |
 
 Nobody is notified of their own review, of a withdrawal, or when a photo already had that status.
 
 ## How it works
-1. `suggestions/service.ts` and `images/service.ts` call `notify(ctx, userId, {kind, payload})`
+1. `suggestions/service.ts`, `images/service.ts` and `communities/requests.ts` call `notify(ctx, userId, {kind, payload})`
    (`packages/core/src/notifications/service.ts`).
 2. `notify` always stores a `Notification` row first.
 3. It then emails, but only if the user has an address, has not deleted their account, and has the switch on.
@@ -38,7 +39,7 @@ listed in [configuration](configuration.md). A production start with the localho
 
 ## What it touches
 - A Resend outage cannot block moderation: a review waits for the email a few seconds at most, then goes on without it.
-- Deleting an account stops its email. Admin and moderator actions that are not reviews send nothing.
+- Deleting an account stops its email. Other admin and moderator actions send nothing.
 - Stored rows with a kind the code no longer knows are skipped when the inbox loads.
 
 ## Change it

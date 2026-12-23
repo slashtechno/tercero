@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { cityRequestsMember } from '../features/communities/member.routes.ts';
 import { contributionsMember } from '../features/contributions/member.routes.ts';
 import { favoritesMember } from '../features/favorites/member.routes.ts';
 import { imagesMember } from '../features/images/member.routes.ts';
@@ -16,6 +17,7 @@ export const memberTier = new Hono<AuthedEnv>()
 	.route('/contributions', contributionsMember)
 	.route('/suggestions', suggestionsMember)
 	.route('/favorites', favoritesMember)
+	.route('/city-requests', cityRequestsMember)
 	.route('/images', imagesMember)
 	.route('/places', placesMember)
 	.route('/notifications', notificationsMember);

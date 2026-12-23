@@ -30,6 +30,11 @@ export const notificationSchema = z.discriminatedUnion('kind', [
 		kind: z.literal('image_reviewed'),
 		payload: placeRef.extend({ imageId: z.string(), decision }),
 	}),
+	z.object({
+		kind: z.literal('city_added'),
+		/** `cityName` is what the member asked for. The city that covers it can have another name. */
+		payload: z.object({ communitySlug: z.string(), cityName: z.string() }),
+	}),
 ]);
 export type NotificationInput = z.infer<typeof notificationSchema>;
 export type NotificationKind = NotificationInput['kind'];
@@ -38,6 +43,12 @@ export type RenderedNotification = { title: string; body: string; path: string }
 
 /** Human text for a notification. `path` is app-relative; email prefixes it with the public web origin. */
 export function renderNotification(n: NotificationInput): RenderedNotification {
+	if (n.kind === 'city_added')
+		return {
+			title: `${n.payload.cityName} is here now`,
+			body: 'You asked for this city. Know a good place there? Add it.',
+			path: `/c/${n.payload.communitySlug}`,
+		};
 	const p = n.payload;
 	const path = p.placeSlug ? `/c/${p.communitySlug}/p/${p.placeSlug}` : '/me';
 	const verdict = p.decision === 'APPROVED' ? 'approved' : 'not accepted';

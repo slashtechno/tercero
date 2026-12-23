@@ -2,6 +2,7 @@ export { type Db, getDb } from './client.ts';
 export * from './generated/client.ts';
 export { Prisma } from './generated/client.ts';
 export * from './repositories/check-ins.ts';
+export * from './repositories/city-requests.ts';
 export * from './repositories/communities.ts';
 export * from './repositories/favorites.ts';
 export * from './repositories/images.ts';

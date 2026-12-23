@@ -1,7 +1,7 @@
 <script lang="ts">
 // Choose a city: the ones with the most places, and a search for the rest when there are more.
 import type { Community } from '$lib/api/types.ts';
-import { Input, List } from '$ui';
+import { Input, List, TextLink } from '$ui';
 import CityLink from './CityLink.svelte';
 import { citiesNamed } from './named.ts';
 
@@ -32,4 +32,5 @@ const shown = $derived(found.slice(0, SHOWN));
 	{:else}
 		<p class="text-sm text-ink-muted">No city with that name yet.</p>
 	{/if}
+	<p class="text-sm text-ink-muted">Not here yet? <TextLink href="/request-city">Ask for your city</TextLink></p>
 </div>

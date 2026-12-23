@@ -15,4 +15,4 @@ export type {
 	Viewport,
 } from './types.ts';
 export const createMap: MapProvider = leafletMap;
-export const { search: searchAddress, addressAt } = nominatim;
+export const { search: searchAddress, searchCity, addressAt } = nominatim;

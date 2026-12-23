@@ -17,6 +17,7 @@ import {
 	TextLink,
 	toasts,
 } from '$ui';
+import CityRequests from './CityRequests.svelte';
 import CommunityForm from './CommunityForm.svelte';
 
 // Admin → Cities: what waits in each one, and what its places are missing.
@@ -25,7 +26,12 @@ $effect(() => {
 	communities.reload();
 });
 let editing = $state<string | null>(null);
-let creating = $state(false);
+/** What the form for a new city starts with. Null while it is closed. */
+let creating = $state.raw<Partial<CommunityInput> | null>(null);
+function open(start: Partial<CommunityInput>) {
+	creating = start;
+	scrollTo({ top: 0 });
+}
 
 /** Says when a save moved places, so nobody has to look for them. */
 const done = (text: string, moved: number) =>
@@ -34,7 +40,7 @@ const done = (text: string, moved: number) =>
 async function create(input: CommunityInput) {
 	const { moved } = await unwrap(api.admin.communities.$post({ json: input }));
 	done('City added', moved);
-	creating = false;
+	creating = null;
 	await communities.reload();
 }
 async function update(id: string, input: CommunityInput) {
@@ -81,13 +87,13 @@ const toInput = (c: AdminCommunity): CommunityInput => ({
 </script>
 
 {#if creating}
-	<Card class="mb-4"><CommunityForm submitLabel="Add city" onsubmit={create} oncancel={() => (creating = false)} /></Card>
+	{#key creating}<Card class="mb-4"><CommunityForm initial={creating} submitLabel="Add city" onsubmit={create} oncancel={() => (creating = null)} /></Card>{/key}
 {/if}
 <LoadedView of={communities} errorTitle="Couldn't load cities">
 {#snippet children(list)}
 <div class="mb-2 flex items-center justify-between gap-2">
 	<h2 class="text-sm text-ink-muted">{plural(list.length, 'city', 'cities')}</h2>
-	{#if !creating}<Button size="sm" variant="secondary" onclick={() => (creating = true)}><Icon name="plus" />Add a city</Button>{/if}
+	{#if !creating}<Button size="sm" variant="secondary" onclick={() => open({})}><Icon name="plus" />Add a city</Button>{/if}
 </div>
 <List>
 	{#each byWaiting(list) as c (c.id)}
@@ -114,5 +120,6 @@ const toInput = (c: AdminCommunity): CommunityInput => ({
 		</li>
 	{/each}
 </List>
+<CityRequests cities={list} onadd={open} />
 {/snippet}
 </LoadedView>

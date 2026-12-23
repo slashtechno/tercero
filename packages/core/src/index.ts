@@ -1,5 +1,6 @@
 // Domain services: the one place business rules live. API handlers and batch tools both call these.
 
+export * from './communities/requests.ts';
 export * from './communities/service.ts';
 export * from './context.ts';
 export * from './contributions/service.ts';

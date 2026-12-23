@@ -4,9 +4,11 @@
 // in step. With `radiusKm` it draws the area around the pin (a community's center).
 import { distanceKm, type LatLng, parseLatLng } from '@tercero/shared';
 import { onMount } from 'svelte';
+import { Busy } from '$lib/forms/busy.svelte.ts';
 import { addressAt, createMap, type GeocodeResult, type MapView, searchAddress } from '$lib/map';
 import { currentPosition } from '$lib/platform';
 import { Button, Icon, Input, toasts } from '$ui';
+import AddressSearch from './AddressSearch.svelte';
 
 let {
 	value = $bindable({ lat: 0, lng: 0 }),
@@ -26,9 +28,7 @@ let {
 } = $props();
 let el: HTMLDivElement;
 let view = $state<MapView>();
-let query = $state('');
 let results = $state<GeocodeResult[]>([]);
-let busy = $state<'search' | 'locate'>();
 let editing = $state(false);
 // A community is a whole area, so zoom out; a single place needs street level.
 const focusZoom = $derived(radiusKm ? 11 : 17);
@@ -99,63 +99,30 @@ function choose(r: GeocodeResult) {
 	onchoose?.(r);
 }
 
-async function run(kind: 'search' | 'locate', failed: string, work: () => Promise<void>) {
-	busy = kind;
-	try {
-		await work();
-	} catch (err) {
-		toasts.fail(err, failed);
-	} finally {
-		busy = undefined;
-	}
-}
-
-const find = () =>
-	run('search', 'Search failed', async () => {
-		const text = query.trim();
-		if (!text) return;
-		const point = parseLatLng(text);
-		if (point) {
-			pinTo(point);
-			show();
-			return;
-		}
-		results = await searchAddress(text, radiusKm ? undefined : value);
-		if (results.length === 0)
-			toasts.push('info', 'Nothing found. Include the city in your search, or tap the map.');
-	});
-
+const locating = new Busy();
 const useMyLocation = () =>
-	run('locate', 'Location unavailable', async () => {
-		pinTo(await currentPosition());
-		show();
+	locating.run(async () => {
+		try {
+			pinTo(await currentPosition());
+			show();
+		} catch (err) {
+			toasts.fail(err, 'Location unavailable');
+		}
 	});
+
+/** Typed coordinates move the pin at once. */
+async function find(text: string) {
+	const point = parseLatLng(text);
+	if (!point) return searchAddress(text, radiusKm ? undefined : value);
+	pinTo(point);
+	show();
+	return null;
+}
 </script>
 
-<div class="flex gap-2">
-	<Input
-		bind:value={query}
-		type="search"
-		placeholder={radiusKm ? 'City or area' : 'Business name, address or city'}
-		aria-label="Search for the location"
-		onkeydown={(e: KeyboardEvent) => {
-			if (e.key === 'Enter') {
-				e.preventDefault();
-				if (!busy) find();
-			}
-		}}
-	/>
-	<Button variant="secondary" loading={busy === 'search'} disabled={!!busy} onclick={find}>Find</Button>
-	<Button variant="secondary" aria-label="Use my location" title="Use my location" loading={busy === 'locate'} disabled={!!busy} onclick={useMyLocation}>{#if busy !== 'locate'}<Icon name="locate" />{/if}</Button>
-</div>
-<!-- Even one match waits for a tap: it may be the shop with the same name in another city. -->
-{#if results.length}
-	<ul class="mt-2 divide-y divide-line overflow-hidden rounded-control border border-line bg-surface text-sm">
-		{#each results as r, i (i)}
-			<li><button type="button" class="block min-h-11 w-full px-3 py-2 text-left hover:bg-canvas" onclick={() => choose(r)}>{r.label}</button></li>
-		{/each}
-	</ul>
-{/if}
+<AddressSearch label="Search for the location" placeholder={radiusKm ? 'City or area' : 'Business name, address or city'} {find} onchoose={choose} bind:results disabled={locating.now} nothing="Nothing found. Include the city in your search, or tap the map.">
+	<Button variant="secondary" aria-label="Use my location" title="Use my location" loading={locating.now} disabled={locating.now} onclick={useMyLocation}>{#if !locating.now}<Icon name="locate" />{/if}</Button>
+</AddressSearch>
 <div bind:this={el} class="mt-2 h-64 w-full overflow-hidden rounded-control border border-line"></div>
 <div class="mt-2 flex items-center gap-x-1">
 	{#if address === undefined}

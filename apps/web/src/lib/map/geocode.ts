@@ -1,5 +1,5 @@
 /**
- * The address-search seam. Components call `searchAddress` and `addressAt` and never name a vendor.
+ * The address-search seam. Components call `searchAddress`, `searchCity` and `addressAt` and never name a vendor.
  * To change the service, add a file in `providers/` that exports a `Geocoder`, then change `index.ts`.
  */
 export type GeocodeResult = {
@@ -16,6 +16,8 @@ export type GeocodeResult = {
 export interface Geocoder {
 	/** Up to five matches for a business name, address or city, only those around `near` when there are any. Throws when unreachable. */
 	search(query: string, near?: { lat: number; lng: number }): Promise<GeocodeResult[]>;
+	/** Up to five cities, towns or villages with this name. Throws when unreachable. */
+	searchCity(query: string): Promise<GeocodeResult[]>;
 	/** The short address nearest to a point, or null when there is no street there. Throws when unreachable. */
 	addressAt(at: { lat: number; lng: number }): Promise<string | null>;
 }

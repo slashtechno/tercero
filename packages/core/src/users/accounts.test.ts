@@ -112,6 +112,7 @@ describe.skipIf(!hasDb)('account lifecycle', () => {
 			data: { slug: `${prefix}-c${n}`, name: 'Acct', lat: 0, lng: 0 },
 		});
 		await db.notification.create({ data: { userId: user.id, kind: 'test', payload: {} } });
+		await db.cityRequest.create({ data: { userId: user.id, name: 'Nowhere', lat: 89, lng: 0 } });
 		const pending = await db.suggestion.create({
 			data: {
 				communityId: community.id,
@@ -127,6 +128,7 @@ describe.skipIf(!hasDb)('account lifecycle', () => {
 		expect(row).toMatchObject({ email: null, firstName: '', displayName: 'Former member' });
 		expect(row.deletedAt).not.toBeNull();
 		expect(await db.notification.count({ where: { userId: user.id } })).toBe(0);
+		expect(await db.cityRequest.count({ where: { userId: user.id } })).toBe(0);
 		expect((await db.suggestion.findUniqueOrThrow({ where: { id: pending.id } })).status).toBe(
 			'WITHDRAWN',
 		);

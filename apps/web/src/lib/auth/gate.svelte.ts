@@ -19,6 +19,7 @@ export const gateReasons = {
 		title: 'Sign in to contribute',
 		body: 'You hear back when it has been reviewed.',
 	},
+	city: { title: 'Sign in to ask for a city', body: 'You get a message if it is added.' },
 	account: {
 		title: `Sign in to ${brand.name}`,
 		body: 'Save places, add missing ones and correct details.',

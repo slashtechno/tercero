@@ -1,6 +1,7 @@
 import { type AuthProvider, createAuthProvider } from '@tercero/auth';
 import {
 	checkInsRepo,
+	cityRequestsRepo,
 	communitiesRepo,
 	type Db,
 	favoritesRepo,
@@ -29,6 +30,7 @@ function buildRepos(db: Db) {
 	return {
 		users: usersRepo(db),
 		communities: communitiesRepo(db),
+		cityRequests: cityRequestsRepo(db),
 		places: placesRepo(db),
 		placeEvents: placeEventsRepo(db),
 		checkIns: checkInsRepo(db),

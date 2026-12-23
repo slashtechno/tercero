@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createPlace, mergePlaces, patchPlace } from '../places/service.ts';
 import { reviewSuggestion, submitSuggestion } from '../suggestions/service.ts';
 import { fixture, hasDb, north, placeInput } from '../test-db.ts';
+import { requestCity } from './requests.ts';
 import { createCommunity, deleteCommunity, updateCommunity } from './service.ts';
 
 // The pin decides the city. The test city reaches 25 km from its centre, and the second one is inside it.
@@ -88,6 +89,28 @@ describe.skipIf(!hasDb)('splitting and combining cities', () => {
 		});
 		await deleteCommunity(f.ctx, far.id);
 		expect(await f.db.suggestion.count({ where: { id } })).toBe(0);
+	});
+
+	it('counts a person once per city, and tells them when a city covers it', async () => {
+		const wanted = { name: 'Lakeside, Some County', ...north(80) };
+		await expect(requestCity(f.ctx, f.user.id, { ...wanted, ...north(1) })).rejects.toMatchObject({
+			code: 'CONFLICT',
+		});
+		for (const id of [f.user.id, f.user.id, f.staff.id]) await requestCity(f.ctx, id, wanted);
+		const asked = async () =>
+			(await f.ctx.repos.cityRequests.byCity()).find((r) => r.lat === wanted.lat);
+		expect(await asked()).toMatchObject({ name: wanted.name, people: 2 });
+
+		await requestCity(f.ctx, f.user.id, { name: 'Lakeside, again', ...north(81) });
+		const sent = f.outbox.length;
+		const added = await addCity('Lake', 80, 5);
+		// One email: the second point is in the same city, and the other member has no address.
+		expect(f.outbox.length).toBe(sent + 1);
+		expect(await asked()).toBeUndefined();
+		expect(f.outbox.at(-1)).toMatchObject({ subject: expect.stringMatching(/^Lakeside/) });
+		const { items } = await f.ctx.repos.notifications.listForUser(f.user.id, { limit: 1 });
+		expect(items[0]?.payload).toEqual({ communitySlug: added.slug, cityName: 'Lakeside' });
+		await deleteCommunity(f.ctx, added.id);
 	});
 
 	it('follows the pin of an edit and of a correction, and refuses a new place outside every city', async () => {

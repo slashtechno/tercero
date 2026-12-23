@@ -22,6 +22,8 @@ export type StaffPlace = Data<Api['staff']['places'][':id']['$get']>;
 export type PlaceChange = Data<Api['staff']['places']['events']['$get']>['items'][number];
 export type PendingImage = Data<Api['staff']['images']['pending']['$get']>['items'][number];
 export type AdminCommunity = Data<Api['admin']['communities']['$get']>[number];
+/** A city that people asked for, and how many did. */
+export type CityRequest = Data<Api['admin']['communities']['requests']['$get']>[number];
 export type AdminUser = Data<Api['admin']['users']['$get']>['items'][number];
 export type AdminUserDetail = Data<Api['admin']['users'][':id']['$get']>;
 export type UserPlace = Data<Api['admin']['users'][':id']['places']['$get']>['items'][number];

@@ -59,6 +59,7 @@ model User {
   checkIns            CheckIn[]
   notifications       Notification[]
   placeEvents         PlaceEvent[]
+  cityRequests        CityRequest[]
 
   @@unique([authProvider, authSubject])
 }
@@ -80,6 +81,21 @@ model Community {
 
   places      Place[]
   suggestions Suggestion[]
+}
+
+/// A member asked for a city that is not here yet. Deleted when a city covers the point, and the member is told.
+model CityRequest {
+  id        String   @id @default(uuid())
+  userId    String
+  /// The full name from the address search: "Madison, Dane County, Wisconsin, United States".
+  name      String
+  lat       Float
+  lng       Float
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, lat, lng])
 }
 
 // ── Places ──────────────────────────────────────────────────────────────────

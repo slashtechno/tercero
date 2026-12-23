@@ -161,6 +161,7 @@ export function usersRepo(db: Db) {
 				db.favorite.deleteMany({ where: { userId: id } }),
 				db.notification.deleteMany({ where: { userId: id } }),
 				db.checkIn.deleteMany({ where: { userId: id } }),
+				db.cityRequest.deleteMany({ where: { userId: id } }),
 				db.suggestion.updateMany({
 					where: { submittedById: id, status: 'PENDING' },
 					data: { status: 'WITHDRAWN' },
