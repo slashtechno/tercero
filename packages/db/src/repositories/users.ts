@@ -52,22 +52,40 @@ export function usersRepo(db: Db) {
 				where: { authProvider_authSubject: { authProvider: provider, authSubject: subject } },
 			});
 		},
-		/**
-		 * Called on first sight of a token subject. `hydrate` fetches profile details lazily. Concurrent first
-		 * requests race to create the row; the loser (unique violation) reads the winner's row instead.
-		 */
-		async findOrCreateByIdentity(
-			identity: { provider: string; subject: string },
-			hydrate: () => Promise<Identity>,
+		/** Live accounts with this email, ignoring case. */
+		async listLiveByEmail(email: string) {
+			const rows = await db.user.findMany({
+				where: { email: { equals: email, mode: 'insensitive' }, deletedAt: null },
+			});
+			// The database reads `_` and `%` in the address as wildcards, so compare again here.
+			return rows.filter((u) => u.email?.toLowerCase() === email.toLowerCase());
+		},
+		/** Points an account at a new sign-in. Does nothing if another request already moved or deleted it. */
+		async moveToIdentity(
+			user: { id: string; authProvider: string; authSubject: string },
+			to: { provider: string; subject: string },
 		) {
-			const existing = await this.findByIdentity(identity.provider, identity.subject);
-			if (existing) return existing;
-			const details = await hydrate();
+			await db.user.updateMany({
+				where: {
+					id: user.id,
+					authProvider: user.authProvider,
+					authSubject: user.authSubject,
+					deletedAt: null,
+				},
+				data: { authProvider: to.provider, authSubject: to.subject, identitySyncedAt: new Date() },
+			});
+			return this.findByIdentity(to.provider, to.subject);
+		},
+		/**
+		 * Creates the account for a new sign-in. Concurrent first requests race to create the row; the loser
+		 * (unique violation) reads the winner's row instead.
+		 */
+		async createFromIdentity(to: { provider: string; subject: string }, details: Identity) {
 			try {
 				return await db.user.create({
 					data: {
-						authProvider: identity.provider,
-						authSubject: identity.subject,
+						authProvider: to.provider,
+						authSubject: to.subject,
 						email: details.email,
 						firstName: details.firstName ?? '',
 						lastName: details.lastName ?? '',
@@ -78,7 +96,7 @@ export function usersRepo(db: Db) {
 			} catch (err) {
 				if (!(err instanceof Prisma.PrismaClientKnownRequestError) || err.code !== 'P2002')
 					throw err;
-				const winner = await this.findByIdentity(identity.provider, identity.subject);
+				const winner = await this.findByIdentity(to.provider, to.subject);
 				if (!winner) throw err;
 				return winner;
 			}

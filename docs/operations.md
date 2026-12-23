@@ -39,5 +39,6 @@ hand. Each check is read-only and lists what it found. Delete the items one at a
 |---|---|
 | Weekly | Review the queue. Check *Actions → backup* is green. |
 | Monthly | Run *Admin → Maintenance*. Update dependencies when you want to: `bun update`, then `bun run check`. |
-| After changing Clerk or the bucket | Run *Admin → Maintenance*. |
+| After changing something by hand in Clerk or the bucket | Run *Admin → Maintenance*. |
+| After moving to another Clerk instance or sign-in provider | Leave the accounts in *Admin → Maintenance* alone: they are people who have not signed in again yet ([why](roles-and-auth.md#how-sign-in-works)). |
 | Before you rely on a backup | Restore it into a scratch database once. |

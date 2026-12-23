@@ -12,6 +12,8 @@ function fakeAuth() {
 		identity: { email: 'ana@example.test', firstName: 'Ana' } as ExternalIdentity,
 		failFetch: false,
 		failDelete: false,
+		/** Subjects the vendor no longer has; 'down' makes the question fail. */
+		gone: [] as string[] | 'down',
 	};
 	const auth: AuthProvider = {
 		name: 'test',
@@ -22,7 +24,11 @@ function fakeAuth() {
 			if (state.failFetch) throw new Error('vendor down');
 			return state.identity;
 		},
-		existingSubjects: async (subjects) => new Set(subjects),
+		existingSubjects: async (subjects) => {
+			const { gone } = state;
+			if (gone === 'down') throw new Error('vendor down');
+			return new Set(subjects.filter((s) => !gone.includes(s)));
+		},
 		deleteUser: async (subject) => {
 			calls.deleteUser.push(subject);
 			if (state.failDelete) throw new Error('vendor down');
@@ -154,6 +160,70 @@ describe.skipIf(!hasDb)('account lifecycle', () => {
 		const caller = await resolveCaller(ctx, subjectOf(user.authSubject));
 		expect(caller.deleted).toBe(true);
 		expect(vendor.calls.deleteUser).toEqual([user.authSubject, user.authSubject]);
+	});
+
+	describe('a new subject with the email of an existing account', () => {
+		/** A moderator whose email is theirs alone. */
+		const moderator = async () => {
+			vendor.state.identity = { email: `${prefix}x${n}@example.test`, emailVerified: true };
+			const user = await signUp();
+			return db.user.update({ where: { id: user.id }, data: { role: 'MODERATOR' } });
+		};
+		const newSubject = () => subjectOf(`${prefix}-${++n}`);
+
+		it('gets that account back when the old login is gone, also for requests at the same time', async () => {
+			const user = await moderator();
+			vendor.state.gone = [user.authSubject];
+			vendor.state.identity.email = user.email?.toUpperCase();
+			const to = newSubject();
+			const callers = await Promise.all([1, 2, 3].map(() => resolveCaller(ctx, to)));
+			for (const caller of callers)
+				expect(caller).toEqual({ deleted: false, userId: user.id, role: 'MODERATOR' });
+			expect(await db.user.count({ where: { authSubject: to.subject } })).toBe(1);
+		});
+
+		it('gets it back from another provider without asking the new one about the old login', async () => {
+			const user = await moderator();
+			await db.user.update({ where: { id: user.id }, data: { authProvider: 'other' } });
+			vendor.state.gone = 'down';
+			expect(await resolveCaller(ctx, newSubject())).toMatchObject({ userId: user.id });
+		});
+
+		it.each<[string, (user: { email: string | null; authSubject: string }) => unknown]>([
+			['the old login still works', () => (vendor.state.gone = [])],
+			['the email is not verified', () => (vendor.state.identity.emailVerified = false)],
+			[
+				'the email matches only as a database wildcard',
+				(u) => (vendor.state.identity.email = u.email?.replace('x', '_')),
+			],
+			[
+				'two accounts have the email',
+				(u) =>
+					db.user.create({
+						data: {
+							authProvider: 'test',
+							authSubject: `${prefix}-${++n}`,
+							email: u.email,
+							displayName: 'Twin',
+						},
+					}),
+			],
+		])('starts a new account when %s', async (_, arrange) => {
+			const user = await moderator();
+			vendor.state.gone = [user.authSubject];
+			await arrange(user);
+			const caller = await resolveCaller(ctx, newSubject());
+			expect(caller).toMatchObject({ role: 'MEMBER' });
+			expect(caller).not.toMatchObject({ userId: user.id });
+		});
+
+		it('creates nothing when the vendor cannot say whether the old login is gone', async () => {
+			await moderator();
+			vendor.state.gone = 'down';
+			const to = newSubject();
+			await expect(resolveCaller(ctx, to)).rejects.toThrow('vendor down');
+			expect(await db.user.count({ where: { authSubject: to.subject } })).toBe(0);
+		});
 	});
 
 	it('refuses to delete the last admin', async () => {

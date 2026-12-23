@@ -10,7 +10,8 @@ callers, so a later swap touches one package.
 ## 0002 — Clerk behind an auth seam <a id="0002"></a>
 Users have internal ids; the only vendor link is `(authProvider, authSubject)`. Providers implement
 `AuthProvider`; the web wraps the SDK in a `session` store + bridge components. Cost: no Clerk organizations
-(roles live in our DB instead).
+(roles live in our DB instead). Email is not the key, because people change addresses and addresses get reassigned. It is
+used once, to reconnect an account whose old login is gone.
 
 ## 0003 — Members change data only through suggestions <a id="0003"></a>
 Keeps the catalog trustworthy with tiny staff, gives one review surface for humans and AI, and every change is

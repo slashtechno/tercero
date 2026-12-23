@@ -14,7 +14,7 @@ const photoLabel = (p: MissingPhoto) => `Photo of ${p.place.name} (${p.status.to
 <div class="space-y-4">
 	<MaintenanceCheck
 		title="Accounts that can no longer sign in"
-		help="They were deleted at the sign-in provider, but their name and email are still here. Their places and photos stay either way."
+		help="The sign-in provider no longer has them. If you just changed provider, leave them: people get their account back when they sign in with the same email. Deleting one removes the name and email for good. Places and photos stay."
 		noun="account"
 		scan={(cursor) => unwrap(api.admin.maintenance.accounts.$get({ query: { cursor, limit: '100' } }))}
 		label={accountLabel}

@@ -7,7 +7,7 @@ export type VerifiedSubject = { provider: string; subject: string };
 /** What the auth vendor knows about a person. Names are private; the display name is derived in our DB. */
 export type ExternalIdentity = {
 	email?: string;
-	/** True only when the vendor confirmed that the person owns `email`. */
+	/** True only when the vendor confirmed that the person owns `email`. It can make someone admin or give them an existing account. */
 	emailVerified?: boolean;
 	firstName?: string;
 	lastName?: string;
@@ -29,7 +29,8 @@ export interface AuthProvider {
 
 	/**
 	 * Which of `subjects` the vendor still has, in as few requests as it allows (callers pass about a page's worth).
-	 * Throws if any request fails, so a vendor outage can never look like "everyone was deleted".
+	 * Throws if any request fails, so a vendor outage can never look like "everyone was deleted". Core gives an account
+	 * to a new login only when its old subject is missing here.
 	 */
 	existingSubjects(subjects: string[]): Promise<Set<string>>;
 	/** Deletes the account at the vendor so it can no longer sign in. Succeeds if it is already gone. */

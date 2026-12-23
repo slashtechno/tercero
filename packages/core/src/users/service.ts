@@ -1,3 +1,4 @@
+import type { ExternalIdentity, VerifiedSubject } from '@tercero/auth';
 import { readVar } from '@tercero/config';
 import type { Role } from '@tercero/shared';
 import type { Ctx } from '../context.ts';
@@ -40,23 +41,39 @@ export function isBootstrapAdmin(identity: { email?: string; emailVerified?: boo
 }
 
 /**
- * Who a verified token belongs to. Creates the account on first sight, and pulls the vendor's current email
- * at most once a day (best effort: a vendor outage never fails a request), so nothing depends on the
- * vendor pushing changes to us. A deleted account stays deleted; if the vendor still has it (the delete call
+ * After a change of sign-in provider everyone arrives with a new subject. This finds the account the person already
+ * has, by verified email, and points it at the new subject. Only when the provider no longer knows the old subject:
+ * a login that still works is never replaced. Null when there is no such account. Throws when the provider cannot be
+ * asked, because creating a second account instead could not be undone.
+ */
+async function reconnectAccount(ctx: Ctx, subject: VerifiedSubject, identity: ExternalIdentity) {
+	if (!identity.emailVerified || !identity.email) return null;
+	const [account, ...others] = await ctx.repos.users.listLiveByEmail(identity.email);
+	if (!account || others.length > 0) return null;
+	if (account.authProvider === ctx.auth.name) {
+		const known = await ctx.auth.existingSubjects([account.authSubject]);
+		if (known.has(account.authSubject)) return null;
+	}
+	return ctx.repos.users.moveToIdentity(account, subject);
+}
+
+/**
+ * Who a verified token belongs to. Reconnects or creates the account on first sight, and pulls the vendor's
+ * current email at most once a day (best effort: a vendor outage never fails a refresh), so nothing depends on
+ * the vendor pushing changes to us. A deleted account stays deleted; if the vendor still has it (the delete call
  * failed earlier), finish removing it there now.
  */
-export async function resolveCaller(
-	ctx: Ctx,
-	subject: { provider: string; subject: string },
-): Promise<Caller> {
+export async function resolveCaller(ctx: Ctx, subject: VerifiedSubject): Promise<Caller> {
 	const { users } = ctx.repos;
-	let bootstrapAdmin = false;
-	let user = await users.findOrCreateByIdentity(subject, async () => {
+	let user = await users.findByIdentity(subject.provider, subject.subject);
+	if (!user) {
 		const identity = await ctx.auth.fetchIdentity(subject.subject);
-		bootstrapAdmin = isBootstrapAdmin(identity);
-		return identity;
-	});
-	if (bootstrapAdmin && user.role !== 'ADMIN') user = await users.setRole(user.id, 'ADMIN');
+		user =
+			(await reconnectAccount(ctx, subject, identity)) ??
+			(await users.createFromIdentity(subject, identity));
+		if (isBootstrapAdmin(identity) && user.role !== 'ADMIN')
+			user = await users.setRole(user.id, 'ADMIN');
+	}
 	if (user.deletedAt) {
 		await ctx.auth.deleteUser(subject.subject).catch(() => {});
 		return { deleted: true };

@@ -47,7 +47,18 @@ the web build. Another provider is code, not a setting: see *Add or swap a provi
 
 On the first request from a new person the API creates a `User` row, keyed by `(authProvider, authSubject)`. About
 once a day it copies the email from the provider. The names are copied only once, because people can change them in Settings. If the provider is slow or down, the request uses the
-stored copy. Web code reaches the provider only through `apps/web/src/lib/auth/providers/`.
+stored copy.
+
+**When the sign-in provider changes**, or Clerk moves from a development to a production instance, everyone arrives with a
+new subject. `reconnectAccount` (`packages/core/src/users/service.ts`) then gives a person their existing account back, with
+its role and history, when all of these hold:
+- the provider says their email is verified;
+- exactly one account that is not deleted has that email;
+- the provider no longer knows that account's old subject.
+
+Anyone else starts as a new member. If the provider cannot be asked, the request fails and creates nothing.
+
+Web code reaches the provider only through `apps/web/src/lib/auth/providers/`.
 
 ## How access is enforced
 Every route sits under one of four prefixes, and the prefix carries the check (`apps/api/src/tiers`):
@@ -84,7 +95,7 @@ In the Clerk dashboard (names may change; the reasons hold):
 | Username | off, or on if you want a nicer default display name | Not used for anything else |
 | Phone number | off | The app never reads it |
 | Social logins | fine | They return verified emails |
-| Users can delete their own account | off | Deleting in Clerk skips our scrub. Use *You → Settings → Delete account*, which deletes both. *Admin → Maintenance* finds accounts deleted behind our back |
+| Users can delete their own account | off | Deleting in Clerk skips our scrub. Use *You → Settings → Delete account*, which deletes both. Someone deleted only in Clerk gets their account and role back if they sign up again with the same email. *Admin → Maintenance* finds such accounts |
 | Restricted sign-up (allowlist) | off | The site is public |
 | Agents → MCP servers | add `https://<your site>/api/staff/mcp` and allow public clients to connect, only to [connect an AI app](ai-app.md) | Lets an AI app introduce itself, and puts our address in its token. We refuse a token without it |
 | Bot protection | on | Free, and the API has no other sign-up defence |
@@ -101,9 +112,9 @@ Four edits, and the compiler lists what is missing:
    (then `bun run docs:generate`).
 3. **Web:** a `Root` and a `Form` component in `apps/web/src/lib/auth/providers/`, one branch in that folder's
    `index.ts`, and the name in `WebAuthProvider` (`apps/web/src/lib/auth/config.ts`). `Root` pushes state into `session`. If the vendor has an account screen, also set `session.manageAccount`; *You → Settings* then shows a *Manage* button for it.
-4. **Existing users:** accounts are keyed by `(User.authProvider, User.authSubject)`. A new vendor issues new
-   subjects, so match old rows by email and update both columns before you switch, or everyone becomes a new member.
-   Admins keep access if the same address is in `ADMIN_EMAILS`.
+4. **Existing users:** nothing to do. People get their account back when they sign in with the same email
+   ([how](#how-sign-in-works)), so `emailVerified` and `existingSubjects` must be right. Do not delete the accounts that
+   *Admin → Maintenance* lists until people have had time to return.
 Nothing else knows the vendor: routes, roles and the rest of the web app read `session` and the API principal.
 
 ## Change it
