@@ -26,10 +26,10 @@ const start = ({ name, lat, lng }: CityRequest) => ({
 	name: shortCityName(name),
 	center: { lat, lng },
 });
-async function dismiss({ name, lat, lng }: CityRequest) {
+async function dismiss({ name, lat, lng, people }: CityRequest) {
 	const yes = await confirmAction({
 		title: `Dismiss ${shortCityName(name)}?`,
-		body: 'The requests for it are deleted. Nobody is told.',
+		body: `This deletes the requests from ${plural(people, 'person', 'people')}. They won't be told, even if you add the city later. You can't undo this.`,
 		action: 'Dismiss',
 		tone: 'danger',
 	});
