@@ -84,6 +84,12 @@ email and names are cleared, and favorites, notifications and check-ins are remo
 withdrawn. Approved content stays. The account is then deleted at the sign-in provider. If that call fails, the next
 request answers 401 `ACCOUNT_DELETED` and the app retries it, then signs the user out.
 
+People can also delete their account on the provider's own screen (*You → Settings → Sign-in and security*). The provider then
+sends a signed notice to `POST /public/account-notices`, and the account is deleted here in the same way. Two exceptions:
+- **The last admin** is kept. They get the account back when they sign up again with the same email.
+- **No notice arrives** (the webhook is not set up, or every retry failed). The account stays, and *Admin → Maintenance* lists
+  it. Until it is deleted there, signing up again with the same email gives it back, with its role.
+
 ## Clerk settings
 In the Clerk dashboard (names may change; the reasons hold):
 
@@ -95,19 +101,20 @@ In the Clerk dashboard (names may change; the reasons hold):
 | Username | off, or on if you want a nicer default display name | Not used for anything else |
 | Phone number | off | The app never reads it |
 | Social logins | fine | They return verified emails |
-| Users can delete their own account | off | Deleting in Clerk skips our scrub. Use *You → Settings → Delete account*, which deletes both. Someone deleted only in Clerk gets their account and role back if they sign up again with the same email. *Admin → Maintenance* finds such accounts |
+| Users can delete their own account | on, with the webhook below | People expect it on the screen where they manage their sign-in |
+| Webhooks | an endpoint `https://<your site>/api/public/account-notices` for the event `user.deleted` only. Put its signing secret in `CLERK_WEBHOOK_SIGNING_SECRET` | Tells the app that someone [deleted their account](#delete-an-account) in Clerk |
 | Restricted sign-up (allowlist) | off | The site is public |
 | Agents → MCP servers | add `https://<your site>/api/staff/mcp` and allow public clients to connect, only to [connect an AI app](ai-app.md) | Lets an AI app introduce itself, and puts our address in its token. We refuse a token without it |
 | Bot protection | on | Free, and the API has no other sign-up defence |
 
-Nothing else is needed: the app uses no webhooks and reads the profile on first sign-in, then about once a day.
+Nothing else is needed: the app reads the profile on first sign-in, then about once a day.
 Production needs `API_CORS_ORIGINS` to equal your site's origin, because Clerk tokens are accepted only from there. On Vercel the value is filled in at build time, so redeploy after you add a domain. A refused token is logged as `clerk: request refused (…)`.
 
 ## Add or swap a provider
 Four edits, and the compiler lists what is missing:
 1. **API:** a file in `packages/auth/src/providers/` that implements `AuthProvider` (`packages/auth/src/provider.ts`):
    `oauthIssuer`, `verifyRequest` (which must keep website sign-ins and AI app tokens apart), `fetchIdentity`,
-   `existingSubjects`, `deleteUser`. Only this folder imports the vendor SDK.
+   `existingSubjects`, `deleteUser`, `readNotice`. Only this folder imports the vendor SDK.
 2. **API:** one `case` in `packages/auth/src/factory.ts`, plus its variables in `packages/config/src/spec.ts`
    (then `bun run docs:generate`).
 3. **Web:** a `Root` and a `Form` component in `apps/web/src/lib/auth/providers/`, one branch in that folder's

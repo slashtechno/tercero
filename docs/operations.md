@@ -27,7 +27,7 @@ gunzip -c tercero-<date>.sql.gz | psql -v ON_ERROR_STOP=1 "$DATABASE_URL"
 A test restore matched every row count, and the generated search column came back. Run this once before you need it.
 
 ## Drift checks
-The app can disagree with the outside world: an account deleted in the Clerk dashboard, a photo file removed from the
+The app can disagree with the outside world: an account deleted in Clerk whose notice never arrived, a photo file removed from the
 bucket, or a file with no photo record. Run *Admin → Maintenance* now and then, and after editing either dashboard by
 hand. Each check is read-only and lists what it found. Delete the items one at a time. There is no bulk delete.
 

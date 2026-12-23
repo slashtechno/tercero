@@ -25,6 +25,8 @@ The web app and the API are two Vercel Services in one project, on one domain. V
 3. **Clerk:** create an application with email sign-in. Copy the publishable key and the secret key. A Clerk
    *production* instance needs a domain you own. Without one, use a *development* instance (`pk_test_` keys) and expect
    a development banner and a limit of 100 users. You can [move to production](#move-clerk-to-production) later.
+   After the first deploy, add the webhook from [Clerk settings](roles-and-auth.md#clerk-settings), so an account that
+   someone deletes in Clerk is deleted here too.
 4. **Resend (optional):** verify a sending domain and create an API key. Skip it and email stays in the logs
    ([email](email.md)).
 
@@ -83,20 +85,20 @@ For a site that runs on a Clerk *development* instance (`pk_test_` keys). Check 
 
 1. In *Admin → People*, check that every active account has a current email and that no two share one. If not, those people
    start as new members instead of getting their account back.
-2. In Clerk, turn off what the free plan does not include in production (passkeys, two-step sign-in), and *Users can delete
-   their own account*.
+2. In Clerk, turn off what the free plan does not include in production (passkeys, two-step sign-in).
 3. Create the production instance from the development one, for the site's own domain. If the site is on a subdomain and Clerk
    asks, choose *Secondary*: Clerk then uses `clerk.<subdomain>` and leaves the main domain alone.
 4. Add the DNS records from Clerk's *Domains* page. In Cloudflare, set them to *DNS only*. Wait until Clerk has verified them.
 5. Compare the new instance with [Clerk settings](roles-and-auth.md#clerk-settings). Social logins need your own credentials.
    For [AI apps](ai-app.md), check the address under *MCP servers*, *Publish CIMD support*, and any OAuth application.
+   Add the webhook again: it has a new signing secret.
 6. In Vercel, for **Production** only, set `CLERK_SECRET_KEY`, `CLERK_PUBLISHABLE_KEY` and `PUBLIC_CLERK_PUBLISHABLE_KEY` to the
-   new keys, then redeploy. Use one Clerk instance per database: two would keep taking accounts from each other.
+   new keys and `CLERK_WEBHOOK_SIGNING_SECRET` to the new secret, then redeploy. Use one Clerk instance per database: two would keep taking accounts from each other.
 7. Sign up with the email your account already has. Check your role and saved places before anyone else signs in. AI apps must
    connect again.
 
 Do not delete the accounts that *Admin → Maintenance* lists afterwards: they are people who have not come back yet. To undo the
-move, put the old keys back and redeploy.
+move, put the old keys and secret back and redeploy.
 
 ## The mobile app
 It calls the API from another origin. Build it with `PUBLIC_API_BASE_URL=https://<your domain>/api`

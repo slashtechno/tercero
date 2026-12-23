@@ -1,5 +1,6 @@
 import { createClerkClient, type User } from '@clerk/backend';
 import { isClerkAPIResponseError } from '@clerk/backend/errors';
+import { verifyWebhook } from '@clerk/backend/webhooks';
 import type { AuthProvider, ExternalIdentity } from '../provider.ts';
 
 type Options = {
@@ -7,6 +8,8 @@ type Options = {
 	publishableKey: string;
 	/** Origins whose session tokens are accepted (the token's `azp`); Clerk recommends always setting this. */
 	authorizedParties?: string[];
+	/** Proves that a webhook comes from Clerk. Without it every webhook is refused. */
+	webhookSecret?: string;
 };
 
 /** The most user ids Clerk's list endpoint accepts in one `userId` filter. */
@@ -72,6 +75,19 @@ export function clerkAuthProvider(opts: Options): AuthProvider {
 				await clerk.users.deleteUser(subject);
 			} catch (err) {
 				if (!(isClerkAPIResponseError(err) && err.status === 404)) throw err;
+			}
+		},
+		async readNotice(req) {
+			if (!opts.webhookSecret) {
+				console.warn('clerk: webhook refused, CLERK_WEBHOOK_SIGNING_SECRET is not set');
+				return null;
+			}
+			try {
+				const event = await verifyWebhook(req, { signingSecret: opts.webhookSecret });
+				return event.type === 'user.deleted' ? { deleted: event.data.id } : {};
+			} catch (err) {
+				console.warn('clerk: webhook refused', err);
+				return null;
 			}
 		},
 	};

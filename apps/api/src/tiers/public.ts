@@ -8,6 +8,7 @@ import {
 	similarPlacesPublic,
 } from '../features/places/public.routes.ts';
 import { taxonomyPublic } from '../features/taxonomy/public.routes.ts';
+import { accountNotices } from '../features/users/public.routes.ts';
 import type { AppEnv } from '../http/context.ts';
 
 /** Tier: anyone. `principal` may still be present (used to personalize, never to gate). */
@@ -19,4 +20,5 @@ export const publicTier = new Hono<AppEnv>()
 	.route('/communities/:communitySlug/similar-places', similarPlacesPublic)
 	.route('/', taxonomyPublic)
 	.route('/files', filesPublic)
-	.route('/mcp-sign-in', mcpSignIn);
+	.route('/mcp-sign-in', mcpSignIn)
+	.route('/account-notices', accountNotices);

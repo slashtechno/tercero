@@ -3,7 +3,7 @@ import { getDb } from '@tercero/db';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type Ctx, createCtx } from '../context.ts';
 import { hasDb } from '../test-db.ts';
-import { deleteAccount, resolveCaller } from './service.ts';
+import { accountDeletedAtProvider, deleteAccount, resolveCaller } from './service.ts';
 
 /** An auth vendor that records what we ask of it and can be told to fail. */
 function fakeAuth() {
@@ -33,6 +33,7 @@ function fakeAuth() {
 			calls.deleteUser.push(subject);
 			if (state.failDelete) throw new Error('vendor down');
 		},
+		readNotice: async () => null,
 	};
 	return { auth, calls, state };
 }
@@ -148,6 +149,15 @@ describe.skipIf(!hasDb)('account lifecycle', () => {
 		await deleteAccount(ctx, author.id);
 		await deleteAccount(ctx, author.id);
 		expect(await db.user.count({ where: { id: author.id } })).toBe(1); // a contribution keeps it
+	});
+
+	it('deletes an account that was deleted at the vendor, once', async () => {
+		const user = await signUp();
+		await accountDeletedAtProvider(ctx, user.authSubject);
+		await accountDeletedAtProvider(ctx, user.authSubject); // sent twice, or our own delete reported back
+		await accountDeletedAtProvider(ctx, `${prefix}-nobody`);
+		const row = await db.user.findUniqueOrThrow({ where: { id: user.id } }); // scrubbed, not purged
+		expect(row).toMatchObject({ email: null, displayName: 'Former member' });
 	});
 
 	it('finishes deleting at the vendor on the next request when that call failed', async () => {

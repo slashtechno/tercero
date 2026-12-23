@@ -35,6 +35,7 @@ Docker, set the same names in the platform.
 | `AUTH_PROVIDER` | no | `dev` | api, web-build | `dev` (header `x-dev-user`; refused unless every `API_CORS_ORIGINS` entry is localhost or a private-network address) or `clerk`. The web build reads this too (as `PUBLIC_AUTH_PROVIDER`) and refuses a different value. |
 | `CLERK_SECRET_KEY` | when AUTH_PROVIDER=clerk | — (secret) | api | Clerk backend key. |
 | `CLERK_PUBLISHABLE_KEY` | when AUTH_PROVIDER=clerk | — | api | Clerk publishable key (server side; the web uses the PUBLIC_ copy). |
+| `CLERK_WEBHOOK_SIGNING_SECRET` | no | — (secret) | api | Signing secret of the Clerk webhook that reports deleted accounts. Unset: someone who deletes their account in Clerk keeps their name and email here until an admin deletes them in *Admin → Maintenance*. |
 
 ### Storage
 

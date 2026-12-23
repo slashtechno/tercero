@@ -35,4 +35,10 @@ export interface AuthProvider {
 	existingSubjects(subjects: string[]): Promise<Set<string>>;
 	/** Deletes the account at the vendor so it can no longer sign in. Succeeds if it is already gone. */
 	deleteUser(subject: string): Promise<void>;
+	/**
+	 * Reads a message the vendor sends to our address when something changes on its side. `deleted` is the subject of an
+	 * account that was just deleted there; it is missing when the message is about anything else. Null when the vendor did
+	 * not sign the message, so anyone could have sent it.
+	 */
+	readNotice(req: Request): Promise<{ deleted?: string } | null>;
 }

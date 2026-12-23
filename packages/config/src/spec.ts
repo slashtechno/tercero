@@ -105,6 +105,14 @@ export const configSpec = [
 		required: 'AUTH_PROVIDER=clerk',
 		usedBy: ['api'],
 	},
+	{
+		key: 'CLERK_WEBHOOK_SIGNING_SECRET',
+		group: 'Auth',
+		description:
+			'Signing secret of the Clerk webhook that reports deleted accounts. Unset: someone who deletes their account in Clerk keeps their name and email here until an admin deletes them in *Admin → Maintenance*.',
+		secret: true,
+		usedBy: ['api'],
+	},
 
 	// ── Storage
 	{

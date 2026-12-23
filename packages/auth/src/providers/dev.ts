@@ -19,5 +19,8 @@ export function devAuthProvider(): AuthProvider {
 			return new Set(subjects);
 		},
 		async deleteUser() {},
+		async readNotice() {
+			return null;
+		},
 	};
 }

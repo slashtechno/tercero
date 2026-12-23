@@ -149,3 +149,12 @@ export async function deleteAccount(ctx: Ctx, userId: string) {
 	if (suggestions + reviewedSuggestions + images + createdPlaces + placeEvents === 0)
 		await ctx.repos.users.purge(userId);
 }
+
+/**
+ * The person deleted their account at the auth vendor, so delete it here too. The vendor also reports the accounts that
+ * `deleteAccount` removed there, and may report one twice. Those are done already: a second `deleteAccount` would purge the row.
+ */
+export async function accountDeletedAtProvider(ctx: Ctx, subject: string) {
+	const user = await ctx.repos.users.findByIdentity(ctx.auth.name, subject);
+	if (user && !user.deletedAt) await deleteAccount(ctx, user.id);
+}

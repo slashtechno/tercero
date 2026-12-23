@@ -79,12 +79,13 @@ provider is the $0 Vercel path, `local` is for Docker. Dev auth ("sign in as any
 `NODE_ENV` isn't production **and** every `API_CORS_ORIGINS` entry is localhost or a private-network address, because `NODE_ENV` alone is one
 pasted `.env` away from being wrong; production also refuses localhost URLs at boot.
 
-## 0015 — The app owns the account lifecycle; no vendor webhooks <a id="0015"></a>
+## 0015 — Accounts stay correct without the auth vendor's webhooks <a id="0015"></a>
 Correctness must not depend on the auth vendor reaching us: servers go down and retries run out. So accounts are
 deleted in the app (`core.deleteAccount`: scrub the row, drop personal rows, withdraw pending suggestions, then delete
 at the vendor; if that last call fails, the next request from the still-valid token retries it), and email and
-private names are pulled from the vendor at most once a day (`core.resolveCaller`) instead of pushed. There is no
-webhook endpoint, secret or signature code. Drift that happens outside the app (an account deleted in the
+private names are pulled from the vendor at most once a day (`core.resolveCaller`) instead of pushed. One webhook is
+accepted, for an account deleted at the vendor, because people expect to delete it on the same screen as their email and
+devices. It is optional, and what it misses shows up in Maintenance. Drift that happens outside the app (an account deleted in the
 vendor's dashboard, a file deleted from or added to the bucket) is cleaned up on demand from Admin → Maintenance: read-only checks
 that page through the records, one outside request per page of 100, and list what no longer exists there; the admin
 then deletes each through the normal single-record delete. No automatic polling, no bulk-delete endpoint.

@@ -23,6 +23,14 @@ describe('route tiers', () => {
 		}
 	});
 
+	it('refuses a notice that the sign-in provider did not sign', async () => {
+		const res = await app.request('/public/account-notices', {
+			method: 'POST',
+			body: JSON.stringify({ type: 'user.deleted', data: { id: 'user_1' } }),
+		});
+		expect(res.status).toBe(400);
+	});
+
 	it('answers health publicly, with security headers', async () => {
 		const res = await app.request('/public/health');
 		expect(res.status).toBe(200);
