@@ -15,6 +15,7 @@ import { me } from '$lib/auth/me.svelte.ts';
 import { setMemberCookie } from '$lib/auth/member-cookie.ts';
 import { initNativeShell } from '$lib/platform';
 import { install } from '$lib/platform/install.svelte.ts';
+import { startOffline } from '$lib/platform/offline.ts';
 import '$lib/preferences.svelte.ts'; // applies the saved theme on every page
 import { ConfirmDialog, NavProgress, OfflineBanner, Toaster, toasts } from '$ui';
 
@@ -49,6 +50,7 @@ onNavigate((nav) => {
 onMount(() => {
 	initNativeShell((path) => goto(path));
 	install.start();
+	startOffline();
 });
 
 // Load the API-side principal whenever auth state settles or changes.

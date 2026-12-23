@@ -74,7 +74,7 @@ How it behaves:
 - **Signed-in areas** (`/me`, `/staff`, `/admin`, sign-in) set `ssr = false` and render in the browser. Server rendering
   never needs a user token.
 - **Errors:** one global toast shows errors, including unhandled rejections. An error toast stays until dismissed.
-- **Offline:** a service worker caches the app shell per deploy, and viewed public API responses are kept in
+- **Offline:** a service worker (started by `lib/platform/offline.ts`; a browser may refuse it) caches the app shell per deploy, and viewed public API responses are kept in
   `localStorage` (`lib/api/offline-cache.ts`). A page that is not cached shows an inline offline page.
 - **New releases:** an open tab checks for a newer release every few minutes and when it comes back into view. Its next
   page change is then a full page load, so nobody keeps running old screens against a newer API.

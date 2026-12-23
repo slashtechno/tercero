@@ -34,7 +34,7 @@ export default {
 		env: { dir: '../../' }, // one .env at the repo root
 		// An open tab asks this often whether a newer release is live (routes/+layout.svelte then loads it).
 		version: { pollInterval: 5 * 60_000 },
-		// The PWA service worker is for the website; the native app already has its files on the device.
-		serviceWorker: { register: target !== 'capacitor' },
+		// `lib/platform/offline.ts` starts it, because a browser may refuse.
+		serviceWorker: { register: false },
 	},
 };
