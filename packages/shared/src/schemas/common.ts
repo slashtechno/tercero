@@ -12,11 +12,6 @@ z.config({
 import { decodeCursor } from '../cursor.ts';
 
 export const idSchema = z.string().uuid();
-export const slugSchema = z
-	.string()
-	.min(2)
-	.max(64)
-	.regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'lowercase letters, numbers and dashes');
 
 /** `:id` in a path. Validating it keeps a bad id a 400 instead of a database error. */
 export const idParam = z.object({ id: idSchema });

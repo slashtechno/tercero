@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { deleteCommunity } from '../communities/service.ts';
+import { deleteCommunity, updateCommunity } from '../communities/service.ts';
 import { moderateImage } from '../images/service.ts';
 import { findLikelyDuplicates } from '../suggestions/checks.ts';
 import { reviewSuggestion, submitSuggestion } from '../suggestions/service.ts';
@@ -17,6 +17,17 @@ describe.skipIf(!hasDb)('place lifecycle', () => {
 		f = await fixture(`life${Date.now()}`);
 	});
 	afterAll(() => f.cleanup());
+
+	it('gives a place the address of its name, also after a rename', async () => {
+		const [first, second] = [await make('Twin Café'), await make('Twin Café')];
+		expect([first.slug, second.slug]).toEqual(['twin-cafe', 'twin-cafe-2']);
+		const save = async (id: string, patch: object) =>
+			(await patchPlace(f.ctx, id, patch, actor())).slug;
+		expect(await save(second.id, { phone: '555' })).toBe('twin-cafe-2');
+		expect(await save(first.id, { name: 'Solo Café' })).toBe('solo-cafe');
+		const city = await updateCommunity(f.ctx, f.community.id, { name: 'lifecycle New Name' });
+		expect(city.slug).toBe('lifecycle-new-name');
+	});
 
 	it('keeps a merged place removed, locked, and out of reach for edits and suggestions', async () => {
 		const [a, b] = [await make('Place A'), await make('Place B')];

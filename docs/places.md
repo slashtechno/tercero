@@ -51,6 +51,8 @@ place holds, what readers see, and what else changes when a place changes.
   list ("No Wi-Fi") can also be false; for the others a stored false reads as unknown. A fact marked
   `opinion` ("Quiet") is a matter of taste, and shows like any other. "It depends" goes in the note. Each
   topic also has one note, in people's own words ("2 hour limit"). Only facts can be filtered on.
+- **Addresses.** `/c/oshkosh/p/the-reading-room` is made from the names of the city and the place, each time one is saved (`slugFor`). A second
+  one with the same name gets `-2`. After a rename the old address says *Nothing here*, also in old notifications. Only a merged place redirects.
 - **Categories** are the list in `packages/shared/src/registries/categories.ts`: name, icon, colour and order.
   A place stores the slug, so a rename there changes the name everywhere. [How to add one](development.md).
 - **Location.** The pin is the location, and the address describes it. In the form, one search (business name, address

@@ -3,7 +3,7 @@ import type { Db } from '../client.ts';
 import { Prisma } from '../generated/client.ts';
 
 /** Maps the API shape to columns. Only the keys present are returned, so one function serves create and update. */
-function toRow<T extends CommunityPatch>({ center, ...rest }: T) {
+function toRow<T extends CommunityPatch & { slug?: string }>({ center, ...rest }: T) {
 	return { ...rest, ...(center && { lat: center.lat, lng: center.lng }) };
 }
 
@@ -53,15 +53,19 @@ export function communitiesRepo(db: Db) {
 		findBySlug(slug: string) {
 			return db.community.findUnique({ where: { slug } });
 		},
+		/** Whether a city other than `exceptId` has this address. */
+		slugTaken(slug: string, exceptId?: string) {
+			return db.community.count({ where: { slug, NOT: { id: exceptId } } }).then(Boolean);
+		},
 		findById(id: string) {
 			return db.community.findUnique({ where: { id } });
 		},
-		create(input: CommunityInput) {
+		create(input: CommunityInput & { slug: string }) {
 			return db.community.create({
 				data: { ...toRow(input), lat: input.center.lat, lng: input.center.lng },
 			});
 		},
-		update(id: string, input: CommunityPatch) {
+		update(id: string, input: CommunityPatch & { slug?: string }) {
 			return db.community.update({ where: { id }, data: toRow(input) });
 		},
 		countPlaces(id: string) {

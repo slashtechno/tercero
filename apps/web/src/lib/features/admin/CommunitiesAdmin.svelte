@@ -66,7 +66,6 @@ const gaps = (c: AdminCommunity) =>
 const byWaiting = (list: AdminCommunity[]) =>
 	list.toSorted((a, b) => b._count.suggestions - a._count.suggestions);
 const toInput = (c: AdminCommunity): CommunityInput => ({
-	slug: c.slug,
 	name: c.name,
 	description: c.description,
 	center: { lat: c.lat, lng: c.lng },

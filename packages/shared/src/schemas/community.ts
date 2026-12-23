@@ -1,10 +1,9 @@
 import { z } from 'zod';
 import { isValidTimeZone } from '../time/hours.ts';
-import { latLngSchema, slugSchema } from './common.ts';
+import { latLngSchema } from './common.ts';
 
 /** Field rules without defaults: shared by the create and the patch schema. */
 const communityFields = {
-	slug: slugSchema,
 	name: z.string().trim().min(2).max(80),
 	description: z.string().trim().max(1000),
 	center: latLngSchema,

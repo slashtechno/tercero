@@ -14,17 +14,17 @@ let {
 	ondone,
 }: {
 	place: Parameters<typeof toDetails>[0] & { id: string; community: { timezone: string } };
-	/** Runs after the change is saved or sent. */
-	ondone: () => Promise<void>;
+	/** Runs after the change is saved or sent. `saved` is the place after a save: a new name gives it a new address. */
+	ondone: (saved?: Awaited<ReturnType<typeof staffApi.patchPlace>>) => Promise<void>;
 } = $props();
 
 const canSave = $derived(hasRole(me.principal, 'MODERATOR'));
 let note = $state('');
 
 async function save(_: PlaceDetails, change: PlacePatch) {
-	await staffApi.patchPlace(place.id, change);
+	const saved = await staffApi.patchPlace(place.id, change);
 	toasts.push('success', 'Saved');
-	await ondone();
+	await ondone(saved);
 }
 async function suggest(_: PlaceDetails, payload: PlacePatch) {
 	await sendSuggestion({ type: 'UPDATE_PLACE', placeId: place.id, payload, note });

@@ -1,6 +1,6 @@
 <script lang="ts">
 import { hasRole } from '@tercero/authz';
-import { goto, invalidate } from '$app/navigation';
+import { goto } from '$app/navigation';
 import { placeHref } from '$features/places/href.ts';
 import PlaceEditor from '$features/places/PlaceEditor.svelte';
 import { sendSuggestion } from '$features/suggestions/send.ts';
@@ -19,9 +19,8 @@ let tab = $state('update');
 let reason = $state('');
 const busy = new Busy();
 
-async function done() {
-	await invalidate('app:place');
-	await goto(path);
+async function done(saved?: Parameters<typeof placeHref>[0]) {
+	await goto(saved ? placeHref(saved) : path, { invalidateAll: true });
 }
 async function submitClosed(e: SubmitEvent) {
 	e.preventDefault();

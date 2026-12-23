@@ -154,10 +154,9 @@ export function placesRepo(db: Db) {
 		findById(id: string) {
 			return db.place.findUnique({ where: { id }, include: placeDetailInclude });
 		},
-		slugExists(communityId: string, slug: string) {
-			return db.place
-				.findUnique({ where: { communityId_slug: { communityId, slug } }, select: { id: true } })
-				.then(Boolean);
+		/** Whether a place in this city other than `exceptId` has this address. */
+		slugTaken(communityId: string, slug: string, exceptId?: string) {
+			return db.place.count({ where: { communityId, slug, NOT: { id: exceptId } } }).then(Boolean);
 		},
 		// Nested writes run in a transaction on one connection, where Prisma would load an `include` with parallel
 		// queries (pg deprecation warning). So write, then re-read. Inside a caller's own
