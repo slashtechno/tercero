@@ -37,7 +37,7 @@ Native plugins (app/back button + links, status-bar, splash-screen, share, geolo
 web implementations too, so the same call works in the browser. To add a plugin: `bun add` it in both packages,
 use it from `$lib/platform`, and put its permission in `native.yaml`.
 
-Changed the logo? `bun run pwa:icons` regenerates the website's PWA icons (`@vite-pwa/assets-generator`, config in `apps/web/pwa-assets.config.ts`; commit the PNGs in `apps/web/static`).
+Changed the logo? `bun run pwa:icons` regenerates the website's PWA icons and the picture for shared links (`@vite-pwa/assets-generator`, config in `apps/web/pwa-assets.config.ts`; commit the PNGs in `apps/web/static`).
 Every `mobile:prepare` regenerates the native icons.
 
 **PWA / offline.** The website is installable. The manifest is a route (`routes/manifest.webmanifest`, built from
