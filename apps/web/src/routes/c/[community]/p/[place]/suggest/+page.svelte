@@ -45,7 +45,7 @@ async function submitClosed(e: SubmitEvent) {
 	<Tabs tabs={[{ key: 'update', label: 'Details' }, { key: 'closed', label: 'Report closed' }]} bind:active={tab}>
 	<!-- Both forms stay mounted so switching tabs keeps what was typed. -->
 	<div class:hidden={tab !== 'update'}>
-		<PlaceEditor {place} categories={data.categories} tags={data.tags} ondone={done} />
+		<PlaceEditor {place} ondone={done} />
 	</div>
 	<form onsubmit={submitClosed} class="space-y-4" class:hidden={tab !== 'closed'}>
 		<Field label="What happened?"><MarkdownInput bind:value={reason} required minlength={3} maxlength={500} placeholder="Permanently closed, moved, became a private space…" /></Field>

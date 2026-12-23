@@ -1,10 +1,10 @@
-import { isFact } from '@tercero/shared';
+import { type CategorySlug, isFact } from '@tercero/shared';
 import type { FilterOptions } from '$lib/api/types.ts';
 
 /** Which places to show. Kept in the URL. */
 export type MapFilters = {
 	q: string;
-	category: string;
+	category: CategorySlug | '';
 	/** Keys of the facts a place must have. */
 	has: string[];
 	openNow: boolean;
@@ -20,7 +20,7 @@ export function readFilters(url: URLSearchParams, offer: FilterOptions): MapFilt
 	const category = url.get('category') ?? '';
 	return {
 		q: url.get('q') ?? '',
-		category: offer.categories.some((c) => c.slug === category) ? category : '',
+		category: offer.categories.find((slug) => slug === category) ?? '',
 		has: url.getAll('has').filter(isFact),
 		openNow: url.get('openNow') === 'true',
 	};

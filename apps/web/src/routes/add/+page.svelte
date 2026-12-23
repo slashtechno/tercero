@@ -94,7 +94,7 @@ async function suggest(details: PlaceDetails) {
 <PageHeader title="Add a place" subtitle={`${city ? `In ${city.name}. ` : ''}${canPublish ? 'Publish it now, or send it for review.' : 'A moderator checks it before it goes public.'}`} back="/c/{data.city.slug}" backLabel={data.city.name} />
 
 <RequireRole role="MEMBER" reason="suggest">
-	<PlaceForm categories={data.categories} tags={data.tags} defaultCenter={{ lat: start.lat, lng: start.lng }} timezone={city?.timezone ?? 'UTC'} onidentity={(text, at) => { name = text; pin = at; }} {pinError} submitLabel={canPublish ? 'Publish place' : 'Send for review'} onsubmit={canPublish ? publish : suggest} onsuggest={canPublish ? suggest : undefined}>
+	<PlaceForm defaultCenter={{ lat: start.lat, lng: start.lng }} timezone={city?.timezone ?? 'UTC'} onidentity={(text, at) => { name = text; pin = at; }} {pinError} submitLabel={canPublish ? 'Publish place' : 'Send for review'} onsubmit={canPublish ? publish : suggest} onsuggest={canPublish ? suggest : undefined}>
 		{#snippet notice()}
 			{#if listed && city}<Note>Already on the map, {distanceText(listed.distanceKm)} from your pin: <TextLink href={placeHref({ ...listed, community: city })} target="_blank">{listed.name}</TextLink>. If yours is a different place, carry on.</Note>{/if}
 		{/snippet}

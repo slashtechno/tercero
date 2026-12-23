@@ -1,6 +1,7 @@
 <script lang="ts">
 import { hasRole } from '@tercero/authz';
 import type { PlaceStatus } from '@tercero/shared';
+import { categoryOf } from '@tercero/shared';
 import { type ComponentProps, untrack } from 'svelte';
 import { goto } from '$app/navigation';
 import { page } from '$app/state';
@@ -9,7 +10,6 @@ import { placeHref } from '$features/places/href.ts';
 import MergePanel from '$features/places/MergePanel.svelte';
 import PlaceEditor from '$features/places/PlaceEditor.svelte';
 import PlaceInfo from '$features/places/PlaceInfo.svelte';
-import { loadTaxonomy } from '$features/places/taxonomy.ts';
 import { staffApi } from '$features/staff/api.ts';
 import { staffBack } from '$features/staff/back.ts';
 import PlacePhotos from '$features/staff/PlacePhotos.svelte';
@@ -45,11 +45,8 @@ const onTab = (tab?: 'edit' | 'merge') => {
 	return url.pathname + url.search;
 };
 const acting = $derived(tabs.active === 'edit' || tabs.active === 'merge');
-const loaded = new Loaded(async () => {
-	const [place, taxonomy] = await Promise.all([staffApi.place(id), loadTaxonomy()]);
-	return { place, ...taxonomy };
-});
-const place = $derived(loaded.value?.place);
+const loaded = new Loaded(() => staffApi.place(id));
+const place = $derived(loaded.value);
 const history = new Paged<PlaceChange>((cursor) => staffApi.changes({ placeId: id }, cursor));
 /** One write at a time: the header buttons all wait on it. */
 const busy = new Busy();
@@ -68,8 +65,7 @@ $effect(() => {
 	if (tabs.active === 'history') untrack(() => history.reload());
 });
 const show = (changed: Partial<StaffPlace>) => {
-	if (loaded.value)
-		loaded.value = { ...loaded.value, place: { ...loaded.value.place, ...changed } };
+	if (loaded.value) loaded.value = { ...loaded.value, ...changed };
 };
 
 async function edited() {
@@ -130,10 +126,10 @@ const menu = $derived.by(() => {
 </PageHeader>
 
 <LoadedView of={loaded} errorTitle="Couldn't open this place" shape="form">
-	{#snippet children({ place, categories, tags })}
+	{#snippet children(place)}
 	{#if place.mergedInto}<p class="mb-3 text-sm text-ink-muted">Merged into <TextLink href={placeHref({ ...place.mergedInto, community: place.community })}>{place.mergedInto.slug}</TextLink>.</p>{/if}
 	{#if tabs.active === 'edit'}
-		<PlaceEditor {place} {categories} {tags} ondone={edited} />
+		<PlaceEditor {place} ondone={edited} />
 	{:else if tabs.active === 'merge'}
 		<MergePanel placeId={place.id} communityId={place.communityId} name={place.name} />
 	{:else}
@@ -146,7 +142,7 @@ const menu = $derived.by(() => {
 				<ChangeList list={history} showPlace={false} />
 			{:else}
 				<div class="space-y-5">
-					<p class="text-sm text-ink-muted">{place.category.name} in {place.community.name}{#if place.address}{' · '}{place.address}{:else}{' · '}<span class="text-warn">No address</span>{/if}. {#if place.verifiedAt}Last confirmed <Time at={place.verifiedAt} />.{:else}Not confirmed yet.{/if}</p>
+					<p class="text-sm text-ink-muted">{categoryOf(place.categorySlug).name} in {place.community.name}{#if place.address}{' · '}{place.address}{:else}{' · '}<span class="text-warn">No address</span>{/if}. {#if place.verifiedAt}Last confirmed <Time at={place.verifiedAt} />.{:else}Not confirmed yet.{/if}</p>
 					<PlaceInfo {place} suggestHref={place.mergedIntoId ? undefined : onTab('edit')} />
 				</div>
 			{/if}

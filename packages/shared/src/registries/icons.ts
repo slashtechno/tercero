@@ -1,25 +1,22 @@
-/** Things a place can be or have. The category icon picker offers only these. */
-export const pictogramNames = [
+/**
+ * Icon names. The web app maps each name to a Lucide icon in `apps/web/src/lib/ui/icons.ts`,
+ * and the compiler fails there when a name has no icon. Add the name here first.
+ */
+export const iconNames = [
+	// Things a place can be or have.
 	'mountain',
 	'bike',
-	'car',
-	'music',
 	'wifi',
 	'restroom',
 	'plug',
 	'coins',
-	'volume',
-	'chair',
 	'sun',
-	'cup',
 	'accessible',
-	'bus',
 	'clock',
 	'pin',
 	'heart',
 	'map',
 	'camera',
-	'trophy',
 	'coffee',
 	'book',
 	'tree',
@@ -32,15 +29,10 @@ export const pictogramNames = [
 	'ball',
 	'building',
 	'glass',
-] as const;
-
-/**
- * Icon names. Registries (facts, categories) and the admin icon picker use these names; the API checks
- * category icons against this list. The web app maps each name to a Lucide icon in `apps/web/src/lib/ui/icons.ts`,
- * and the compiler fails there when a name has no icon. Add the name here first.
- */
-export const iconNames = [
-	...pictogramNames,
+	'utensils',
+	'ice-cream',
+	'palette',
+	'drama',
 	// Interface symbols.
 	'filter',
 	'chevron-down',
@@ -56,20 +48,17 @@ export const iconNames = [
 	'square-plus',
 	'directions',
 	'locate',
-	'bell',
 	'flag',
 	'check-circle',
 	'merge',
 	'download',
 	'history',
-	'activity',
 	'wifi-off',
 	'external',
 	'chevron-left',
 	'chevron-right',
 	'settings',
 	'arrow-left',
-	'arrow-right',
 	'spinner',
 ] as const;
 

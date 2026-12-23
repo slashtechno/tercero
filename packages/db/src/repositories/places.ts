@@ -20,9 +20,8 @@ export const placeSummarySelect = {
 	attributes: true,
 	hours: true,
 	verifiedAt: true,
-	category: { select: { slug: true, name: true, icon: true } },
+	categorySlug: true,
 	community: { select: { slug: true, name: true, timezone: true } },
-	tags: { select: { tag: { select: { slug: true, name: true } } } },
 	images: {
 		where: { status: 'APPROVED' as const },
 		orderBy: { sortOrder: 'asc' as const },
@@ -32,17 +31,14 @@ export const placeSummarySelect = {
 } satisfies Prisma.PlaceSelect;
 
 export const placeDetailInclude = {
-	category: true,
 	community: { select: { id: true, slug: true, name: true, timezone: true } },
 	mergedInto: { select: { slug: true } },
-	tags: { include: { tag: true } },
 	images: { where: { status: 'APPROVED' as const }, orderBy: { sortOrder: 'asc' as const } },
 } satisfies Prisma.PlaceInclude;
 
-/** Column values for create/update; tags handled separately. */
-export type PlaceRow = Pick<PlaceDetails, PlaceTextField> & {
+/** Column values for create and update. */
+export type PlaceRow = Pick<PlaceDetails, PlaceTextField | 'categorySlug'> & {
 	slug: string;
-	categoryId: string;
 	lat: number;
 	lng: number;
 	attributes: Prisma.InputJsonValue;
@@ -65,7 +61,7 @@ const mustHave = (has: PlaceListQuery['has']): Prisma.PlaceWhereInput[] =>
 	[has ?? []].flat().map((key) => ({ attributes: { path: [key], equals: true } }));
 
 /** The filters the database applies. `q` and `openNow` are applied by the caller (full-text ids, hours in memory). */
-type PlaceFilters = Pick<PlaceListQuery, 'category' | 'tag' | 'has'>;
+type PlaceFilters = Pick<PlaceListQuery, 'category' | 'has'>;
 
 /** `status` is PUBLISHED unless staff ask for another one. */
 export type ListOptions = { status?: PlaceStatus | 'ALL'; ids?: string[] };
@@ -81,8 +77,7 @@ function listWhere(
 		...(communityId && { communityId }),
 		...(status !== 'ALL' && { status }),
 		...(opts.ids && { id: { in: opts.ids } }),
-		...(q.category && { category: { slug: q.category } }),
-		...(q.tag && { tags: { some: { tag: { slug: q.tag } } } }),
+		...(q.category && { categorySlug: q.category }),
 		AND: mustHave(q.has),
 	};
 }
@@ -108,7 +103,7 @@ export function placesRepo(db: Db) {
 		filterable(communityId: string) {
 			return db.place.findMany({
 				where: { communityId, status: 'PUBLISHED' },
-				select: { attributes: true, hours: true },
+				select: { categorySlug: true, attributes: true, hours: true },
 			});
 		},
 		/** Every place matching the filters as a map pin: just enough to draw and name it. The caller filters by hours and caps the count. */
@@ -122,7 +117,7 @@ export function placesRepo(db: Db) {
 					lat: true,
 					lng: true,
 					hours: true,
-					category: { select: { slug: true, icon: true } },
+					categorySlug: true,
 					community: { select: { slug: true, timezone: true } },
 				},
 				orderBy: [{ name: 'asc' }, { id: 'asc' }],
@@ -167,25 +162,17 @@ export function placesRepo(db: Db) {
 		// Nested writes run in a transaction on one connection, where Prisma would load an `include` with parallel
 		// queries (pg deprecation warning). So write, then re-read. Inside a caller's own
 		// transaction (approving a suggestion) the re-read shares its connection, and the warning is harmless.
-		async create(communityId: string, row: PlaceRow, tagIds: string[], createdById: string | null) {
+		async create(communityId: string, row: PlaceRow, createdById: string | null) {
 			const { id } = await db.place.create({
-				data: {
-					communityId,
-					createdById,
-					...row,
-					tags: { create: tagIds.map((tagId) => ({ tagId })) },
-				},
+				data: { communityId, createdById, ...row },
 				select: { id: true },
 			});
 			return db.place.findUniqueOrThrow({ where: { id }, include: placeDetailInclude });
 		},
-		async update(id: string, row: Partial<PlaceRow> & { verifiedAt?: Date }, tagIds?: string[]) {
+		async update(id: string, row: Partial<PlaceRow> & { verifiedAt?: Date }) {
 			await db.place.update({
 				where: { id },
-				data: {
-					...row,
-					...(tagIds && { tags: { deleteMany: {}, create: tagIds.map((tagId) => ({ tagId })) } }),
-				},
+				data: row,
 				select: { id: true },
 			});
 			return db.place.findUniqueOrThrow({ where: { id }, include: placeDetailInclude });
@@ -201,8 +188,8 @@ export function placesRepo(db: Db) {
 			});
 		},
 		/**
-		 * Moves everything attached to `sourceId` onto `targetId` in one transaction, then hides the source
-		 * with a pointer to the target (old links redirect). Tags and favorites are unioned.
+		 * Moves everything attached to `sourceId` onto `targetId` in one transaction, then removes the source
+		 * with a pointer to the target (old links redirect). Favorites are unioned.
 		 */
 		mergeInto(sourceId: string, targetId: string) {
 			return db.$transaction(async (tx) => {
@@ -212,11 +199,6 @@ export function placesRepo(db: Db) {
 					skipDuplicates: true,
 				});
 				await tx.favorite.deleteMany({ where: { placeId: sourceId } });
-				const tags = await tx.placeTag.findMany({ where: { placeId: sourceId } });
-				await tx.placeTag.createMany({
-					data: tags.map((t) => ({ placeId: targetId, tagId: t.tagId })),
-					skipDuplicates: true,
-				});
 				// After the photos that the target has, so its cover stays.
 				const { _max } = await tx.placeImage.aggregate({
 					where: { placeId: targetId },
@@ -249,7 +231,6 @@ export function placesRepo(db: Db) {
 		exportRows(communityId: string) {
 			return db.place.findMany({
 				where: { communityId },
-				include: { category: { select: { slug: true } }, tags: { include: { tag: true } } },
 				orderBy: [{ name: 'asc' }, { id: 'asc' }],
 			});
 		},

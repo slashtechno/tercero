@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { categorySlugs } from '../registries/categories.ts';
 import {
 	applyFactsPatch,
 	diffFacts,
@@ -7,7 +8,7 @@ import {
 	isFact,
 } from '../registries/facts.ts';
 import { weeklyHoursSchema } from '../time/hours.ts';
-import { idSchema, latLngSchema, paginationSchema, slugSchema } from './common.ts';
+import { idSchema, latLngSchema, paginationSchema } from './common.ts';
 
 export const placeStatuses = ['PUBLISHED', 'REMOVED'] as const;
 export type PlaceStatus = (typeof placeStatuses)[number];
@@ -29,7 +30,7 @@ const placeFields = {
 		.trim()
 		.min(2, 'Name must be at least 2 characters')
 		.max(120, 'Name must be at most 120 characters'),
-	categorySlug: z.string({ error: 'Pick a category' }).min(1, 'Pick a category').pipe(slugSchema),
+	categorySlug: z.enum(categorySlugs, { error: 'Pick a category' }),
 	description: z.string().trim().max(2000),
 	address: z.string().trim().max(240),
 	location: latLngSchema,
@@ -42,7 +43,6 @@ const placeFields = {
 	attributes: factsSchema,
 	/** null = unknown. */
 	hours: weeklyHoursSchema.nullable(),
-	tagSlugs: z.array(slugSchema).max(20),
 };
 
 /** The plain text columns: copied as they are between a form, a suggestion and the database. */
@@ -58,7 +58,6 @@ export const placeDetailsSchema = z.object({
 	phone: placeFields.phone.default(''),
 	attributes: placeFields.attributes.default({}),
 	hours: placeFields.hours.default(null),
-	tagSlugs: placeFields.tagSlugs.default([]),
 });
 export type PlaceDetails = z.infer<typeof placeDetailsSchema>;
 
@@ -91,12 +90,10 @@ export function patchKeys({ attributes, ...fields }: PlacePatch): string[] {
 
 /** Only what differs between two versions of a place; `{}` when nothing does. The opposite of `applyPlacePatch`. */
 export function diffPlace(before: PlaceDetails, after: PlaceDetails): PlacePatch {
-	const comparable = (v: unknown, key: string) =>
-		JSON.stringify(key === 'tagSlugs' ? [...(v as string[])].sort() : v);
 	const { attributes, ...fields } = after;
 	const patch: PlacePatch = Object.fromEntries(
 		Object.entries(fields).filter(
-			([k, v]) => comparable(v, k) !== comparable(before[k as keyof PlaceDetails], k),
+			([k, v]) => JSON.stringify(v) !== JSON.stringify(before[k as keyof PlaceDetails]),
 		),
 	);
 	const facts = diffFacts(before.attributes, attributes);
@@ -108,8 +105,7 @@ const factFilterSchema = z.string().refine(isFact, 'Not a known fact');
 /** The filters and the order of a place list. `listPlaces` in core says what the order is without `sort`. */
 export const placeListQuerySchema = paginationSchema.extend({
 	q: z.string().trim().max(80).optional(),
-	category: slugSchema.optional(),
-	tag: slugSchema.optional(),
+	category: z.enum(categorySlugs).optional(),
 	/** Facts that must be true, such as `wifi` or `free`. */
 	has: z.array(factFilterSchema).or(factFilterSchema).optional(),
 	near: z

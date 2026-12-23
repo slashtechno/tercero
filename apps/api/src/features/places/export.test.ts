@@ -16,7 +16,7 @@ const row = (over: Partial<Parameters<typeof placesCsv>[0][number]> = {}) => ({
 	hours: null,
 	verifiedAt: null,
 	createdAt: new Date('2026-01-01T00:00:00Z'),
-	category: { slug: 'cafe' },
+	categorySlug: 'cafe',
 	tags: [],
 	...over,
 });

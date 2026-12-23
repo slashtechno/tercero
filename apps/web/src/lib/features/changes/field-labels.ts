@@ -9,7 +9,6 @@ export const fieldLabels: Record<string, string> = {
 	address: 'Address',
 	website: 'Website',
 	phone: 'Phone',
-	tagSlugs: 'Tags',
 	hours: 'Hours',
 };
 

@@ -101,13 +101,9 @@ describe.skipIf(!hasDb)('maintenance: photos whose file is missing', () => {
 
 	beforeAll(async () => {
 		f = await fixture(`mp${Date.now()}`);
-		const place = await createPlace(
-			f.ctx,
-			f.community.id,
-			placeInput('Photo place', f.category.slug),
-			null,
-			{ userId: f.staff.id },
-		);
+		const place = await createPlace(f.ctx, f.community.id, placeInput('Photo place'), null, {
+			userId: f.staff.id,
+		});
 		for (let i = 0; i < 4; i++) {
 			const key = `places/${place.id}/${i}.webp`;
 			if (i % 2 === 0) stored.add(key); // 0 and 2 exist; 1 and 3 are gone
@@ -165,13 +161,9 @@ describe.skipIf(!hasDb)('maintenance: stored files with no photo record', () => 
 			STORAGE_LOCAL_DIR: dir,
 			API_PUBLIC_URL: 'http://x',
 		} as NodeJS.ProcessEnv);
-		const place = await createPlace(
-			f.ctx,
-			f.community.id,
-			placeInput('File place', f.category.slug),
-			null,
-			{ userId: f.staff.id },
-		);
+		const place = await createPlace(f.ctx, f.community.id, placeInput('File place'), null, {
+			userId: f.staff.id,
+		});
 		placeId = place.id;
 		for (const name of ['kept-1', 'kept-2', 'stray-1', 'stray-2', 'stray-3']) {
 			const key = `places/${placeId}/${name}.webp`;

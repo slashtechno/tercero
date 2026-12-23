@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { topics } from './fact-defs.ts';
+import type { IconName } from './icons.ts';
 
 /** How facts about a place work. The list itself is `fact-defs.ts`. */
 export type Fact = {
@@ -8,7 +9,7 @@ export type Fact = {
 	/** How a clear "no" reads. Without it, no is not an answer: it counts as unknown. */
 	no?: string;
 	/** Worth a place on list rows and in the filters. The value is the icon to show there. */
-	quick?: string;
+	quick?: IconName;
 	/** A matter of taste, which can differ by person and hour. No public source can settle it. */
 	opinion?: true;
 };

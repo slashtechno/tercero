@@ -20,19 +20,17 @@ export function serializeImage(ctx: Ctx, img: ImageRow) {
 export function serializePlace<
 	T extends {
 		images: ImageRow[];
-		tags: { tag: { slug: string; name: string } }[];
 		attributes: unknown;
 		hours: unknown;
 		createdById?: string | null;
 	},
 >(ctx: Ctx, place: T) {
-	const { images, tags, attributes, hours, createdById: _creator, ...rest } = place;
+	const { images, attributes, hours, createdById: _creator, ...rest } = place;
 	return {
 		...rest,
 		attributes: parseFacts(attributes),
 		hours: parseHours(hours) as WeeklyHours | null,
 		// With storage off there are no image URLs to give out.
 		images: !ctx.storage.available ? [] : images.map((i) => serializeImage(ctx, i)),
-		tags: tags.map((t) => t.tag),
 	};
 }

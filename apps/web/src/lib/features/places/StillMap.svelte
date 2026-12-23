@@ -13,7 +13,7 @@ let {
 }: {
 	at: LatLng;
 	from?: LatLng;
-	category: { slug: string; icon: string };
+	category: string;
 	label: string;
 } = $props();
 let el: HTMLDivElement;

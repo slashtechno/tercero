@@ -7,8 +7,8 @@ import { distanceText } from '$lib/format/distance.ts';
 let {
 	before,
 	after,
-	category = { slug: 'other', icon: 'pin' },
-}: { before?: LatLng; after: LatLng; category?: { slug: string; icon: string } } = $props();
+	category = 'other',
+}: { before?: LatLng; after: LatLng; category?: string } = $props();
 const moved = $derived(
 	before && `Moved ${distanceText(distanceKm(before, after))} ${compassDirection(before, after)}`,
 );

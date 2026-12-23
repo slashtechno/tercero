@@ -4,7 +4,6 @@ import { hasRole } from '@tercero/authz';
 import type { PlaceDetails, PlacePatch } from '@tercero/shared';
 import { staffApi } from '$features/staff/api.ts';
 import { sendSuggestion } from '$features/suggestions/send.ts';
-import type { Category, Tag } from '$lib/api/types.ts';
 import { me } from '$lib/auth/me.svelte.ts';
 import { Field, MarkdownInput, toasts } from '$ui';
 import { toDetails } from './details.ts';
@@ -12,13 +11,9 @@ import PlaceForm from './PlaceForm.svelte';
 
 let {
 	place,
-	categories,
-	tags,
 	ondone,
 }: {
 	place: Parameters<typeof toDetails>[0] & { id: string; community: { timezone: string } };
-	categories: Category[];
-	tags: Tag[];
 	/** Runs after the change is saved or sent. */
 	ondone: () => Promise<void>;
 } = $props();
@@ -38,8 +33,6 @@ async function suggest(_: PlaceDetails, payload: PlacePatch) {
 </script>
 
 <PlaceForm
-	{categories}
-	{tags}
 	baseline={toDetails(place)}
 	defaultCenter={{ lat: place.lat, lng: place.lng }}
 	timezone={place.community.timezone}

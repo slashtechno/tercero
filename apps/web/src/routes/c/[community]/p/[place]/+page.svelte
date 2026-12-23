@@ -1,6 +1,6 @@
 <script lang="ts">
 import { hasRole } from '@tercero/authz';
-import { plainText } from '@tercero/shared';
+import { categoryOf, plainText } from '@tercero/shared';
 import { invalidate } from '$app/navigation';
 import { PUBLIC_WEB_ORIGIN } from '$env/static/public';
 import ImageGallery from '$features/images/ImageGallery.svelte';
@@ -18,6 +18,7 @@ import { Button, Icon, PageHeader, PlaceTile } from '$ui';
 
 const { data } = $props();
 const place = $derived(data.place);
+const category = $derived(categoryOf(place.categorySlug).name);
 const base = $derived(`/c/${data.community.slug}`);
 const path = $derived(placeHref({ ...place, community: data.community }));
 // SSR and the first client fetch run before auth is known, so `favorited` is anonymous: refetch once auth settles.
@@ -32,14 +33,14 @@ $effect(() => {
 const staff = $derived(hasRole(me.principal, 'MODERATOR'));
 const summary = $derived(
 	plainText(place.description) ||
-		`${place.name}, a ${place.category.name.toLowerCase()} in ${data.community.name}`,
+		`${place.name}, a ${category.toLowerCase()} in ${data.community.name}`,
 );
 </script>
 
 <Seo title={pageTitle(place.name, data.community.name)} description={summary} {path} image={place.images[0]?.url} schema={placeJsonLd(place, absoluteUrl(PUBLIC_WEB_ORIGIN, path))} />
 
-<PageHeader title={place.name} subtitle="{place.category.name}{place.address ? ` · ${place.address}` : ''}" back={base} backLabel={data.community.name}>
-	{#snippet lead()}<PlaceTile category={place.category} size="lg" />{/snippet}
+<PageHeader title={place.name} subtitle="{category}{place.address ? ` · ${place.address}` : ''}" back={base} backLabel={data.community.name}>
+	{#snippet lead()}<PlaceTile category={place.categorySlug} size="lg" />{/snippet}
 </PageHeader>
 
 <ImageGallery images={place.images} />

@@ -18,6 +18,6 @@ export const roleInfo: Record<Role, { label: string; can: string }> = {
 	},
 	ADMIN: {
 		label: 'Admin',
-		can: 'Everything a moderator can, and manage cities, categories, tags, people and maintenance, and delete places for good.',
+		can: 'Everything a moderator can, and manage cities, people and maintenance, and delete places for good.',
 	},
 };

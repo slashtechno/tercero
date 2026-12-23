@@ -21,8 +21,8 @@ async function walk(fetchPage: (cursor: string | undefined) => Promise<Page>, st
 	return { sizes, ids, unique: new Set(ids).size };
 }
 
-const details = (name: string, category: string, extra: object = {}) => ({
-	...placeInput(name, category, { location: { lat: 10, lng: 10 } }),
+const details = (name: string, extra: object = {}) => ({
+	...placeInput(name, { location: { lat: 10, lng: 10 } }),
 	...extra,
 });
 
@@ -37,13 +37,9 @@ const closedAllWeek = Object.fromEntries(
 /** Five places named `<word> Café 0..4`, each favorited, with notifications and suggestions for the user. */
 async function seed(f: Awaited<ReturnType<typeof fixture>>, word: string) {
 	for (let i = 0; i < 5; i++) {
-		const place = await createPlace(
-			f.ctx,
-			f.community.id,
-			details(`${word} Café ${i}`, f.category.slug),
-			null,
-			{ userId: f.staff.id },
-		);
+		const place = await createPlace(f.ctx, f.community.id, details(`${word} Café ${i}`), null, {
+			userId: f.staff.id,
+		});
 		await f.ctx.repos.favorites.add(f.user.id, place.id);
 		await f.ctx.repos.notifications.create(f.user.id, 'test', { n: i });
 		await f.db.suggestion.create({
@@ -139,7 +135,7 @@ describe.skipIf(!hasDb)('cursor pagination', () => {
 
 	it('folds stacked diacritics and letters that do not decompose', async () => {
 		const add = (name: string) =>
-			createPlace(f.ctx, f.community.id, details(name, f.category.slug), null, {
+			createPlace(f.ctx, f.community.id, details(name), null, {
 				userId: f.staff.id,
 			});
 		await add('Qwxzy Quán Cà Phê Ếch');
@@ -178,7 +174,7 @@ describe.skipIf(!hasDb)('cursor pagination while rows change', () => {
 		const seen = first.items.map((p) => p.id);
 		const cursorRow = seen.at(-1) as string;
 		await f.db.place.delete({ where: { id: cursorRow } });
-		await createPlace(f.ctx, f.community.id, details('Qwertz Café new', f.category.slug), null, {
+		await createPlace(f.ctx, f.community.id, details('Qwertz Café new'), null, {
 			userId: f.staff.id,
 		});
 		const rest = (await walk(ranked, first.nextCursor ?? undefined)).ids;
@@ -202,7 +198,7 @@ describe.skipIf(!hasDb)('open-now listing', () => {
 	beforeAll(async () => {
 		f = await fixture(`po${Date.now()}`);
 		const add = (name: string, hours: object | null) =>
-			createPlace(f.ctx, f.community.id, details(name, f.category.slug, { hours }), null, {
+			createPlace(f.ctx, f.community.id, details(name, { hours }), null, {
 				userId: f.staff.id,
 			});
 		for (let i = 0; i < 4; i++) await add(`A closed ${i}`, closedAllWeek);

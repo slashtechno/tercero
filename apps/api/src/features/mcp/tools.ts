@@ -83,20 +83,13 @@ export function mcpServer(ctx: Ctx, userId: string) {
 		'list_cities',
 		{
 			...reads,
-			description:
-				'The cities, and the categories and tags a place can have. One entry can be several neighboring cities.',
+			description: 'The cities. One entry can be several neighboring cities.',
 		},
 		() =>
 			answer(async () => {
-				const [cities, categories, tags] = await Promise.all([
-					ctx.repos.communities.list(),
-					ctx.repos.taxonomy.listCategories(),
-					ctx.repos.taxonomy.listTags(),
-				]);
+				const cities = await ctx.repos.communities.list();
 				return {
 					cities: cities.map((c) => ({ id: c.id, name: c.name, places: c._count.places })),
-					categorySlugs: categories.map((c) => c.slug),
-					tagSlugs: tags.map((t) => t.slug),
 				};
 			}),
 	);
@@ -111,11 +104,11 @@ export function mcpServer(ctx: Ctx, userId: string) {
 			answer(async () => {
 				const page = await listPlaces(ctx, { ...query, communityId: cityId });
 				return {
-					places: page.items.map(({ id, name, address, category, verifiedAt }) => ({
+					places: page.items.map(({ id, name, address, categorySlug, verifiedAt }) => ({
 						id,
 						name,
 						address,
-						categorySlug: category.slug,
+						categorySlug,
 						lastConfirmed: verifiedAt,
 					})),
 					nextCursor: page.nextCursor,

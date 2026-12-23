@@ -18,9 +18,10 @@ import { assertMove } from '../transitions.ts';
 import { toDetails, valuesBefore } from './details.ts';
 import { type Actor, recordEvent } from './events.ts';
 
-/** Plain columns that need no lookup. */
-function scalarColumns(input: Partial<PlaceDetails>): Partial<PlaceRow> {
+/** The columns for what `input` names, with its JSON validated. Shared by create, edit and an approved suggestion. */
+function toColumns(input: Partial<PlaceDetails>): Partial<PlaceRow> {
 	const row: Partial<PlaceRow> = {};
+	if (input.categorySlug !== undefined) row.categorySlug = input.categorySlug;
 	for (const key of placeTextFields) if (input[key] !== undefined) row[key] = input[key];
 	if (input.location) {
 		row.lat = input.location.lat;
@@ -31,24 +32,6 @@ function scalarColumns(input: Partial<PlaceDetails>): Partial<PlaceRow> {
 		row.hours =
 			input.hours === null ? Prisma.DbNull : pruneExceptions(weeklyHoursSchema.parse(input.hours));
 	return row;
-}
-
-/** Resolves slugs → ids and validates JSON; shared by create, patch, and suggestion apply. */
-async function resolveDetails(ctx: Ctx, input: Partial<PlaceDetails>) {
-	const row = scalarColumns(input);
-	if (input.categorySlug !== undefined) {
-		const category = await ctx.repos.taxonomy.findCategoryBySlug(input.categorySlug);
-		if (!category) throw new DomainError('INVALID', `Unknown category "${input.categorySlug}"`);
-		row.categoryId = category.id;
-	}
-	let tagIds: string[] | undefined;
-	if (input.tagSlugs !== undefined) {
-		const tags = await ctx.repos.taxonomy.findTagsBySlugs(input.tagSlugs);
-		const missing = input.tagSlugs.filter((s) => !tags.some((t) => t.slug === s));
-		if (missing.length) throw new DomainError('INVALID', 'Unknown tags', { missing });
-		tagIds = tags.map((t) => t.id);
-	}
-	return { row, tagIds };
 }
 
 /**
@@ -82,12 +65,10 @@ export async function createPlace(
 	actor: Actor,
 ) {
 	await communityOr404(ctx, communityId);
-	const { row, tagIds } = await resolveDetails(ctx, details);
 	const slug = await uniqueSlug(details.name, (s) => ctx.repos.places.slugExists(communityId, s));
 	const place = await ctx.repos.places.create(
 		communityId,
-		{ ...(row as PlaceRow), slug },
-		tagIds ?? [],
+		{ ...(toColumns(details) as PlaceRow), slug },
 		createdById,
 	);
 	await ctx.repos.places.markVerified(place.id);
@@ -106,15 +87,8 @@ export async function patchPlace(ctx: Ctx, placeId: string, patch: PlacePatch, a
 	const next = applyPlacePatch(current, patch);
 	const change = diffPlace(current, next);
 	const changed = Object.keys(change) as (keyof PlaceDetails)[];
-	const { row, tagIds } = await resolveDetails(
-		ctx,
-		Object.fromEntries(changed.map((key) => [key, next[key]])),
-	);
-	const updated = await ctx.repos.places.update(
-		placeId,
-		{ ...row, verifiedAt: new Date() },
-		tagIds,
-	);
+	const columns = toColumns(Object.fromEntries(changed.map((key) => [key, next[key]])));
+	const updated = await ctx.repos.places.update(placeId, { ...columns, verifiedAt: new Date() });
 	if (changed.length)
 		await recordEvent(
 			ctx,

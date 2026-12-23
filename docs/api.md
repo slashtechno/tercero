@@ -16,7 +16,7 @@ Every operation is a row here. Add the row when you add the endpoint.
 | Entity | Create | Read | Update | Delete |
 |---|---|---|---|---|
 | City (`Community`) | admin | public; admin `GET /admin/communities` (places, what they are missing, waiting suggestions) | admin (PATCH is partial) | admin; 409 while it has places or waiting suggestions |
-| Category / Tag | admin (upsert by slug; icon from the icon registry) | public; `GET /public/communities/:slug/filters` lists the filters worth offering in one city: categories with published places (and counts), facts some place has, and whether any hours are known | admin | admin; 409 while in use |
+| Filters | – | public `GET /public/communities/:slug/filters`: the ones worth offering in one city (categories with published places, facts some place has, and whether any hours are known) | – | – |
 | AI app (MCP) | staff `POST /staff/mcp`: every tool call; it can only send suggestions ([how](ai-app.md)) | staff, the same address; `GET /public/mcp-sign-in` tells the app where to sign in | – | – |
 | Place | staff `POST /staff/places` (published at once); members via an approved NEW_PLACE suggestion | public (published, every city; `communityId` narrows): `GET /public/places` is paged, and `GET …/pins` returns every match as a light map pin (same filters, no paging, `truncated` past `MAX_PINS`). `GET /public/communities/:slug/places/:placeSlug` is one place, and `GET /public/communities/:slug/similar-places` finds one that is already listed; staff (every status; `communityId` and `status` filter) | staff PATCH / status / merge | admin hard delete only (cascades; removes storage objects) |
 | PlaceEvent (history) | core place services only | staff `GET /staff/places/events` (`communityId`, `placeId`, `kind`) | never | cascades with place |
@@ -40,12 +40,12 @@ edits to a suggestion by the member after sending it (withdraw it and send a new
   error. Parent params: `param(c, 'communitySlug')`.
 - Errors: route files throw `DomainError` (core), never `HTTPException` (`features.test.ts` enforces both rules). The one
   mapper in `http/errors.ts` produces `{ error: { code, message, details? } }`. Rules that refuse a delete live in core
-  (`deleteCommunity`, `deleteCategory`, `deleteTag`), not in the handler.
+  (`deleteCommunity`), not in the handler.
 - Deleting a record answers 204 with no body. A toggle answers the new state instead: `DELETE /me/favorites/:placeId` (`{ favorited }`).
 - Responses pass through `serializePlace` / `serializeImage`, which turn storage keys into URLs.
 - Every list is cursor-paginated: `{ items, nextCursor }` (build it with `jsonPage` in `http/page.ts`, plus extras like `unread`); the next page comes from
   `?cursor=<nextCursor>&limit=` (1-100, default 30). Cursors are keyset cursors. A cursor holds the sort value of the last item and its id (`shared/cursor.ts`, `repositories/pagination.ts`). Rows added or removed between pages never skip or repeat results, also when the cursor row is gone. Clients treat cursors as opaque; a malformed cursor is a 400. Bounded, not
-  paged: taxonomy (`/public/categories`, `/public/tags`), `/public/communities` and the CSV export.
+  paged: `/public/communities` and the CSV export.
 - Error codes come from `http/errors.ts`: a `ZodError` from a service gives 400 `VALIDATION`; the global `bodyLimit`
   gives 413 `TOO_LARGE`. The client treats an unknown code as `ERROR`.
 - Place lists have no order to choose, except `sort=recent` (the last confirmed first). With `q` the best match comes first (Postgres full-text search), with `near` the

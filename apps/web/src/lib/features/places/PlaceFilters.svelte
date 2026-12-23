@@ -1,10 +1,10 @@
 <script lang="ts">
 // The Filters button beside the search, and the sheet it opens. `offer` holds only filters that match some place in
 // this city, so no choice leads to an empty list by itself. The page keeps the state in the URL.
-import { quickFacts } from '@tercero/shared';
+import { type CategorySlug, categoryOf, quickFacts } from '@tercero/shared';
 import type { FilterOptions } from '$lib/api/types.ts';
 import { plural } from '$lib/format/text.ts';
-import { Button, Chip, categoryColor, Icon, Sheet } from '$ui';
+import { Button, Chip, Icon, Sheet } from '$ui';
 
 let {
 	offer,
@@ -15,7 +15,7 @@ let {
 	class: cls = '',
 }: {
 	offer: FilterOptions;
-	category?: string;
+	category?: CategorySlug | '';
 	/** Keys of the facts a place must have. */
 	has?: string[];
 	openNow?: boolean;
@@ -27,7 +27,7 @@ let {
 const toggle = (key: string) => {
 	has = has.includes(key) ? has.filter((k) => k !== key) : [...has, key];
 };
-const pick = (slug: string) => (category = category === slug ? '' : slug);
+const pick = (slug: CategorySlug) => (category = category === slug ? '' : slug);
 // A filter that is on stays on screen even when nothing here matches it (an old link), so it can be turned off.
 const facts = $derived(
 	quickFacts.filter((f) => offer.facts.includes(f.key) || has.includes(f.key)),
@@ -64,7 +64,7 @@ let open = $state(false);
 			<section class="space-y-2">
 				<h3 class="text-sm font-medium">Kind of place</h3>
 				<div class="flex flex-wrap gap-2">
-					{#each offer.categories as c (c.slug)}<Chip active={category === c.slug} onclick={() => pick(c.slug)}><span class="size-2.5 rounded-full" style="background:{categoryColor(c.slug)}"></span>{c.name}</Chip>{/each}
+					{#each offer.categories as slug (slug)}<Chip active={category === slug} onclick={() => pick(slug)}><span class="size-2.5 rounded-full" style="background:{categoryOf(slug).color}"></span>{categoryOf(slug).name}</Chip>{/each}
 				</div>
 			</section>
 		{/if}

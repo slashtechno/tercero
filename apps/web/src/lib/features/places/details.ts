@@ -1,4 +1,4 @@
-import { type PlaceDetails, parseFacts, parseHours } from '@tercero/shared';
+import { categoryOf, type PlaceDetails, parseFacts, parseHours } from '@tercero/shared';
 
 type PlaceLike = {
 	name: string;
@@ -10,8 +10,7 @@ type PlaceLike = {
 	lng: number;
 	attributes: unknown;
 	hours: unknown;
-	category: { slug: string };
-	tags: { slug: string }[];
+	categorySlug: string;
 };
 
 /**
@@ -21,7 +20,7 @@ type PlaceLike = {
 export function toDetails(p: PlaceLike): PlaceDetails {
 	return {
 		name: p.name,
-		categorySlug: p.category.slug,
+		categorySlug: categoryOf(p.categorySlug).slug,
 		description: p.description,
 		address: p.address,
 		website: p.website,
@@ -29,6 +28,5 @@ export function toDetails(p: PlaceLike): PlaceDetails {
 		location: { lat: p.lat, lng: p.lng },
 		attributes: parseFacts(p.attributes),
 		hours: parseHours(p.hours),
-		tagSlugs: p.tags.map((t) => t.slug),
 	};
 }

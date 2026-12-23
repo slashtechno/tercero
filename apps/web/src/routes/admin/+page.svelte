@@ -2,7 +2,6 @@
 // Admin console: the owner's "no manual SQL" surface. Each tab is a component in $features/admin and loads its own data.
 import CommunitiesAdmin from '$features/admin/CommunitiesAdmin.svelte';
 import MaintenanceAdmin from '$features/admin/MaintenanceAdmin.svelte';
-import TaxonomyAdmin from '$features/admin/TaxonomyAdmin.svelte';
 import UsersAdmin from '$features/admin/UsersAdmin.svelte';
 import { urlTab } from '$lib/url/params.svelte.ts';
 import { PageHeader, Tabs } from '$ui';
@@ -12,9 +11,8 @@ const tabs = urlTab('communities');
 
 <PageHeader title="Admin" back="/staff" />
 
-	<Tabs tabs={[{ key: 'communities', label: 'Cities' }, { key: 'taxonomy', label: 'Categories and tags' }, { key: 'users', label: 'People' }, { key: 'maintenance', label: 'Maintenance' }]} bind:active={tabs.active}>
+	<Tabs tabs={[{ key: 'communities', label: 'Cities' }, { key: 'users', label: 'People' }, { key: 'maintenance', label: 'Maintenance' }]} bind:active={tabs.active}>
 	{#if tabs.active === 'maintenance'}<MaintenanceAdmin />
 	{:else if tabs.active === 'users'}<UsersAdmin />
-	{:else if tabs.active === 'taxonomy'}<TaxonomyAdmin />
 	{:else}<CommunitiesAdmin />{/if}
 	</Tabs>

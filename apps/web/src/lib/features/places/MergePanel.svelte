@@ -1,4 +1,5 @@
 <script lang="ts">
+import { categoryOf } from '@tercero/shared';
 // Staff: merge this place (a duplicate) into another place in the same city.
 
 import { goto } from '$app/navigation';
@@ -46,7 +47,7 @@ async function merge(target: PlaceSummary) {
 	{#if typed}
 		<PagedList list={found} divided empty={{ title: 'No places match', body: 'Try another name.' }}>
 			{#snippet row(p)}
-				<ListRow title={p.name} detail={p.address || p.category.name}>
+				<ListRow title={p.name} detail={p.address || categoryOf(p.categorySlug).name}>
 					{#snippet end()}<Button size="sm" variant="secondary" disabled={busy.now} onclick={() => merge(p)}>Merge into</Button>{/snippet}
 				</ListRow>
 			{/snippet}

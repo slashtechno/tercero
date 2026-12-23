@@ -37,8 +37,7 @@
 		"docs:generate": "bun run --cwd tools/docs-gen generate",
 		"docs:check": "bun run --cwd tools/docs-gen check",
 		"mobile:prepare": "bun run mobile:build && bun run --cwd mobile prepare-native",
-		"pwa:icons": "bun run --cwd apps/web pwa:icons",
-		"db:bootstrap": "bun run --cwd packages/db bootstrap"
+		"pwa:icons": "bun run --cwd apps/web pwa:icons"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "^2.5.14",

@@ -100,17 +100,16 @@ closures. "Open now" looks at exceptions first, in the community time zone. Recu
 November") are not supported: an editor adds the dates each year. Past exceptions stay in the data and are not shown.
 
 ## 0018 — A deploy needs no manual step <a id="0018"></a>
-The API build on Vercel runs `scripts/migrate-on-deploy.sh`: it applies migrations and, in a new database, adds the categories. Later
-deploys leave them alone, because admins edit them. Preview
+The API build on Vercel runs `scripts/migrate-on-deploy.sh`: it applies migrations. Preview
 builds and builds without `DATABASE_URL` skip it, so a pull request cannot change the production database. The Docker
-image runs the same `db:bootstrap` at start. The first admin comes from `ADMIN_EMAILS`: a user whose email the sign-in
+image runs the same `db:deploy` at start. The first admin comes from `ADMIN_EMAILS`: a user whose email the sign-in
 provider verified, and which is on the list, becomes ADMIN. The `dev` provider never reports a verified email, so it
 cannot satisfy the list. `db:grant-admin` remains for local development and end-to-end tests only.
 `scripts/backup.sh` runs in a daily GitHub Actions job. It dumps the database and uploads the dump to a private S3 bucket,
 so nothing runs on your own server.
 
 ## 0019 — The list is a list, and the details wait behind one control <a id="0019"></a>
-The goal is that people prefer the app to a map search. A place row shows a colored sign tile, the name, the open state, up to three facts, and the distance. The category slug sets the color. The list screen has one
+The goal is that people prefer the app to a map search. A place row shows a colored sign tile, the name, the open state, up to three facts, and the distance. The category sets the color. The list screen has one
 search field and one Filters button that opens a sheet. A row of the most used filters was dropped: it repeated the sheet and pushed the places down.
 On the place page, key facts come first and each detail group opens on demand. The type is Atkinson Hyperlegible
 Next, bundled with the app so the offline build works. Its slashed zero is intentional and stays.
@@ -236,3 +235,9 @@ There were two ways off the app: *closed*, whose link still showed the place, an
 to choose between them and nobody gained from it. Now there is one, *removed*, and the link of a removed place says that
 it may have closed. It stays in the database so that staff can bring it back, and so that a reviewer is told when
 someone suggests a closed place again. *Delete* is for what should never have been there, and only admins can do it.
+
+## 0037 — Categories are a list in the code, and there are no tags <a id="0037"></a>
+Categories were rows that admins edited, and the list in the code only filled an empty database. So the code, the live site
+and a new installation could each have other categories, and nothing would say so. The list changes rarely and its icons are in
+the code anyway, so now the code is the only list: a change is a reviewed commit, and every installation has the same one.
+The cost is that a new category needs a deploy. Tags were removed: none was ever made, and facts already say what a place has.

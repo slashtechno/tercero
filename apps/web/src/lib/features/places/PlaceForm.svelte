@@ -3,6 +3,7 @@
 // A new place starts with where it is, because a search result fills in the name. Everything optional is one row that
 // shows its value and opens to edit it.
 import {
+	categories,
 	diffPlace,
 	type Facts,
 	formatHours,
@@ -12,7 +13,6 @@ import {
 	placeDetailsSchema,
 } from '@tercero/shared';
 import { type Snippet, tick } from 'svelte';
-import type { Category, Tag } from '$lib/api/types.ts';
 import { plural } from '$lib/format/text.ts';
 import { createForm } from '$lib/forms/form.svelte.ts';
 import type { GeocodeResult } from '$lib/map';
@@ -31,12 +31,10 @@ import FactFields from './FactFields.svelte';
 import HoursFields from './HoursFields.svelte';
 import LocationPicker from './LocationPicker.svelte';
 
-type SectionKey = 'hours' | 'attributes' | 'tagSlugs';
+type SectionKey = 'hours' | 'attributes';
 
 type Send = (details: PlaceDetails, change: PlacePatch) => Promise<void>;
 type Props = {
-	categories: Category[];
-	tags: Tag[];
 	/** The place as it is now. Makes this a change: `onsubmit` gets what differs from it, and at least one thing must. */
 	baseline?: PlaceDetails;
 	/** What the fields start with. Defaults to `baseline`; differs when a moderator edits someone's suggestion. */
@@ -61,8 +59,6 @@ type Props = {
 	disabled?: boolean;
 };
 let {
-	categories,
-	tags,
 	baseline,
 	initial = baseline ?? {},
 	defaultCenter,
@@ -97,7 +93,6 @@ let looking = $state(false);
 $effect(() => onidentity?.(name, location));
 let attributes = $state<Facts>(seed.attributes ?? {});
 let hours = $state(seed.hours ?? null);
-let tagSlugs = $state<string[]>(seed.tagSlugs ?? []);
 
 /** Fills in the name of a search result, but never replaces one that a person typed. */
 let foundName = '';
@@ -109,9 +104,6 @@ function useName(found: GeocodeResult) {
 /** "cafe.com" is how people write a web address. */
 const webAddress = (text: string) =>
 	/^[^\s:/]+\.[^\s:]+$/.test(text.trim()) ? `https://${text.trim()}` : text;
-
-const toggleTag = (slug: string) =>
-	(tagSlugs = tagSlugs.includes(slug) ? tagSlugs.filter((t) => t !== slug) : [...tagSlugs, slug]);
 
 const form = createForm<PlaceDetails>({
 	schema: () => placeDetailsSchema,
@@ -125,7 +117,6 @@ const form = createForm<PlaceDetails>({
 		location,
 		attributes,
 		hours,
-		tagSlugs,
 	}),
 	onerrors: async () => {
 		await tick();
@@ -163,12 +154,11 @@ const form = createForm<PlaceDetails>({
 });
 const factCount = $derived(Object.keys(attributes).length);
 const topKey = (path: string) => path.split('.')[0] ?? '';
-// Errors for keys without their own field (hours, facts, tags, form-level) are listed above the button.
+// Errors for keys without their own field (hours, facts, form-level) are listed above the button.
 // A Record, so a new section in the schema fails the type check until it has a label.
 const sectionLabels: Record<SectionKey, string> = {
 	hours: 'Opening hours',
 	attributes: 'What is it like',
-	tagSlugs: 'Tags',
 };
 const otherErrors = $derived(
 	Object.entries(form.errors)
@@ -215,13 +205,6 @@ const otherErrors = $derived(
 					<Field label="Phone" error={form.errors.phone}><Input bind:value={phone} type="tel" /></Field>
 				</div>
 			</Section>
-			{#if tags.length}
-				<Section title="Tags" status={tags.filter((t) => tagSlugs.includes(t.slug)).map((t) => t.name).join(', ')}>
-					<div class="flex flex-wrap gap-2">
-						{#each tags as t (t.slug)}<Chip active={tagSlugs.includes(t.slug)} onclick={() => toggleTag(t.slug)}>{t.name}</Chip>{/each}
-					</div>
-				</Section>
-			{/if}
 		</Sections>
 	</div>
 	{@render children?.()}

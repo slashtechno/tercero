@@ -19,12 +19,12 @@ describe.skipIf(!hasDb)('contributions', () => {
 					type: 'NEW_PLACE',
 					communityId: f.community.id,
 					note: '',
-					payload: placeInput(name, f.category.slug),
+					payload: placeInput(name),
 				},
 				f.staff.id,
 			);
 		const add = (name: string) =>
-			createPlace(f.ctx, f.community.id, placeInput(name, f.category.slug), f.staff.id, {
+			createPlace(f.ctx, f.community.id, placeInput(name), f.staff.id, {
 				userId: f.staff.id,
 			});
 		await add('Added first');

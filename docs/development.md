@@ -33,7 +33,6 @@ provider locally, start the optional MinIO container (`--profile s3`).
 | `bun run db:migrate --name <x>` | create and apply a migration after you change `schema.prisma` |
 | `bun run db:deploy` | apply pending migrations only (CI, production) |
 | `bun run db:seed` | add a demo city and sample places |
-| `bun run db:bootstrap` | apply migrations, then add the categories to a new database (what production runs) |
 | `bun run db:grant-admin <name>` | make a user an admin by name |
 | `bun run db:studio` | browse the data in a web UI |
 | `bun run db:doctor` | report data problems; `--fix` applies the safe repairs |
@@ -73,6 +72,9 @@ inputs. Add the row to the CRUD matrix in [api](api.md). On web, add a `Data<Api
 - A link to a place: `placeHref`. Changing a listed place: `PlaceEditor`, which saves or sends it for review by role.
 - A form for a place: `PlaceForm`. Give it `baseline` to edit an existing place; `onsubmit` then gets only what changed.
 - A page that needs an account: wrap it in `RequireRole` (`lib/auth`) with `role="MEMBER"`. Pages under `/staff` and `/admin` have the gate in their layout.
+
+**Add a category of place.** Add a line to `packages/shared/src/registries/categories.ts`; for a new icon, also one in `registries/icons.ts` and
+`lib/ui/icons.ts`. Everything else follows from the list. To remove one, also write a migration that gives its places another slug.
 
 **Add a suggestion type.** Edit `registries/suggestion-types.ts` and add the variant to `schemas/suggestion.ts`. Add
 the `case` to `applyPayload` in `packages/core/src/suggestions/service.ts`. Copy

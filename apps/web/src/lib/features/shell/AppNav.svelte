@@ -1,3 +1,13 @@
+<script lang="ts" module>
+import type { IconName } from '@tercero/shared';
+
+/** A tab leads to a page (`href`) or does something (`onclick`). */
+export type Tab = { label: string; icon: IconName; active?: boolean; badge?: number } & (
+	| { href: string; onclick?: never }
+	| { onclick: () => void; href?: never }
+);
+</script>
+
 <script lang="ts">
 // The main navigation: a bar at the bottom on phones, a bar across the top from `md` up. Same tabs in both.
 // A tab that appears late (Staff, once the role loads) fades in and the others glide aside, so nothing jumps.
@@ -6,11 +16,6 @@ import { fade } from 'svelte/transition';
 import { Icon } from '$ui';
 import BrandLink from './BrandLink.svelte';
 
-/** A tab leads to a page (`href`) or does something (`onclick`). */
-type Tab = { label: string; icon: string; active?: boolean; badge?: number } & (
-	| { href: string; onclick?: never }
-	| { onclick: () => void; href?: never }
-);
 let { tabs }: { tabs: Tab[] } = $props();
 </script>
 

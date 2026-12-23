@@ -12,7 +12,7 @@ describe.skipIf(!hasDb)('place lifecycle', () => {
 	let f: Awaited<ReturnType<typeof fixture>>;
 	const actor = () => ({ userId: f.staff.id });
 	const make = (name: string) =>
-		createPlace(f.ctx, f.community.id, placeInput(name, f.category.slug), null, actor());
+		createPlace(f.ctx, f.community.id, placeInput(name), null, actor());
 	beforeAll(async () => {
 		f = await fixture(`life${Date.now()}`);
 	});
@@ -79,7 +79,7 @@ describe.skipIf(!hasDb)('place lifecycle', () => {
 			{
 				type: 'NEW_PLACE',
 				communityId: f.community.id,
-				payload: placeInput('Doomed', f.category.slug),
+				payload: placeInput('Doomed'),
 				note: '',
 			},
 			f.user.id,
@@ -128,7 +128,7 @@ describe.skipIf(!hasDb)('place lifecycle', () => {
 			{
 				type: 'NEW_PLACE',
 				communityId: city.id,
-				payload: placeInput('Nowhere', f.category.slug),
+				payload: placeInput('Nowhere'),
 				note: '',
 			},
 			f.user.id,

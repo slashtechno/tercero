@@ -1,7 +1,6 @@
 <script lang="ts">
 // What a change does to a place, one row per field: old (struck out, red) and new (green). Without `before` it is a plain
 // record, for a new place. Used by the review page and the change log.
-import type { Category, Tag } from '$lib/api/types.ts';
 import HoursDiff from './HoursDiff.svelte';
 import PinDiff from './PinDiff.svelte';
 import TextDiff from './TextDiff.svelte';
@@ -11,19 +10,14 @@ import ValueDiff from './ValueDiff.svelte';
 let {
 	before = null,
 	after,
-	categories,
-	tags,
 	category,
 }: {
 	before?: Record<string, unknown> | null;
 	after: Record<string, unknown>;
-	/** To show names; a stored change holds slugs. */
-	categories: Category[];
-	tags: Tag[];
 	/** The place's category, for the pin on the map. */
-	category?: { slug: string; icon: string };
+	category?: string;
 } = $props();
-const changes = $derived(toChanges(before, after, { categories, tags }));
+const changes = $derived(toChanges(before, after));
 </script>
 
 {#if changes.length === 0}
@@ -37,12 +31,6 @@ const changes = $derived(toChanges(before, after, { categories, tags }));
 					{#if c.kind === 'hours'}<HoursDiff before={c.before} after={c.after} />
 					{:else if c.kind === 'pin'}<PinDiff before={c.before} after={c.after} {category} />
 					{:else if c.kind === 'text'}<TextDiff before={c.before} after={c.after} />
-					{:else if c.kind === 'set'}
-						<span class="flex flex-wrap gap-1.5">
-							{#each c.removed as t (t)}<del class="diff-del">{t}</del>{/each}
-							{#each c.added as t (t)}<ins class={before ? 'diff-ins' : 'no-underline'}>{t}</ins>{/each}
-							{#each c.kept as t (t)}<span class="px-1 text-ink-muted">{t}</span>{/each}
-						</span>
 					{:else}<ValueDiff before={c.before} after={c.after} />{/if}
 				</dd>
 			</div>

@@ -32,9 +32,9 @@ See [development](development.md#run-it-locally). To start over, stop the API, t
 you touch the place name or description columns.
 
 ## How production gets its schema
-The API build runs `scripts/migrate-on-deploy.sh`, which runs `bun run db:bootstrap`: apply pending migrations, then
-add the categories to a new database. Preview builds skip it. A production build with no `DATABASE_URL` fails. CI runs
-`bun run db:deploy` against a service container. A migration that already ran is not undone by a rollback: write a new one.
+The API build runs `scripts/migrate-on-deploy.sh`, which runs `bun run db:deploy`: apply pending
+migrations. Preview builds skip it. A production build with no `DATABASE_URL` fails. CI runs
+the same against a service container. A migration that already ran is not undone by a rollback: write a new one.
 The migration runs a minute or so before the new code serves. When it drops a column, the old code fails on that table until then,
 so drop a column that is read often in a later deploy than the code that stops using it.
 
@@ -59,7 +59,7 @@ needs SQL, a screen is missing. For emergencies:
 | Find a user's sign-in subject | `SELECT id, email, "authSubject", role FROM "User" WHERE email = '…';` |
 | Count places per city | `SELECT c.name, count(*) FROM "Place" p JOIN "Community" c ON c.id = p."communityId" GROUP BY c.name;` |
 | Delete a place or user | Use the app (*Staff → Places*, *You → Settings → Delete account*). It removes stored files and related rows. Raw `DELETE` leaves files behind. |
-| Reset everything | Delete the Neon branch or database, create a new one, redeploy. The build migrates and seeds categories. |
+| Reset everything | Delete the Neon branch or database, create a new one, redeploy. The build applies every migration. |
 
 ## When something is wrong
 | You see | Cause and fix |

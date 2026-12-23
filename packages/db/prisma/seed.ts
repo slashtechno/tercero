@@ -1,5 +1,4 @@
 // Demo data for local development: one community with a few places. Safe to re-run.
-// Categories come from reference.ts, which `bun run db:seed` runs first.
 import { getDb } from '../src/client.ts';
 
 const db = getDb();
@@ -26,7 +25,7 @@ const demoPlaces = [
 	{
 		slug: 'mission-branch-library',
 		name: 'Mission Branch Library',
-		category: 'library',
+		categorySlug: 'library',
 		description: 'Quiet public library with study tables and free Wi-Fi.',
 		address: '300 Bartlett St',
 		lat: 37.7502,
@@ -37,7 +36,7 @@ const demoPlaces = [
 	{
 		slug: 'dolores-park',
 		name: 'Dolores Park',
-		category: 'park',
+		categorySlug: 'park',
 		description: 'Sunny hillside park with city views.',
 		address: 'Dolores St & 19th St',
 		lat: 37.7596,
@@ -54,7 +53,7 @@ const demoPlaces = [
 	{
 		slug: 'night-owl-cafe',
 		name: 'Night Owl Café',
-		category: 'cafe',
+		categorySlug: 'cafe',
 		description: 'Late-night café with long tables.',
 		address: '1200 Valencia St',
 		lat: 37.7545,
@@ -73,11 +72,9 @@ const demoPlaces = [
 	},
 ];
 for (const p of demoPlaces) {
-	const { category, ...fields } = p;
-	const categoryId = (await db.category.findUniqueOrThrow({ where: { slug: category } })).id;
 	await db.place.upsert({
 		where: { communityId_slug: { communityId: demo.id, slug: p.slug } },
-		create: { ...fields, communityId: demo.id, categoryId, verifiedAt: new Date() },
+		create: { ...p, communityId: demo.id, verifiedAt: new Date() },
 		update: {},
 	});
 }

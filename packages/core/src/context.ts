@@ -10,7 +10,6 @@ import {
 	placeEventsRepo,
 	placesRepo,
 	suggestionsRepo,
-	taxonomyRepo,
 	usersRepo,
 } from '@tercero/db';
 import { createEmailProvider, type EmailProvider } from '@tercero/notify';
@@ -30,7 +29,6 @@ function buildRepos(db: Db) {
 	return {
 		users: usersRepo(db),
 		communities: communitiesRepo(db),
-		taxonomy: taxonomyRepo(db),
 		places: placesRepo(db),
 		placeEvents: placeEventsRepo(db),
 		checkIns: checkInsRepo(db),

@@ -1,6 +1,7 @@
 <script lang="ts">
 // A round icon-only button, for controls that float over a map or sit beside a search box.
 // `label` is required: it is the accessible name and the hover tip.
+import type { IconName } from '@tercero/shared';
 import Icon from './Icon.svelte';
 
 let {
@@ -10,7 +11,7 @@ let {
 	busy = false,
 	class: cls = '',
 }: {
-	icon: string;
+	icon: IconName;
 	label: string;
 	onclick?: () => void;
 	busy?: boolean;

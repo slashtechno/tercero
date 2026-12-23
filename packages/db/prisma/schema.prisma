@@ -51,8 +51,8 @@ model User {
   /// Email me when my suggestions/photos are reviewed. In-app notifications are always kept.
   emailNotifications Boolean   @default(true)
 
-  suggestions         Suggestion[]      @relation("SuggestionSubmitter")
-  reviewedSuggestions Suggestion[]      @relation("SuggestionReviewer")
+  suggestions         Suggestion[]   @relation("SuggestionSubmitter")
+  reviewedSuggestions Suggestion[]   @relation("SuggestionReviewer")
   images              PlaceImage[]
   favorites           Favorite[]
   createdPlaces       Place[]
@@ -82,7 +82,7 @@ model Community {
   suggestions Suggestion[]
 }
 
-// ── Taxonomy ────────────────────────────────────────────────────────────────
+// ── Not used any more: the next migration drops these ────────────────────────────────────────────────────────────────
 
 model Category {
   id        String  @id @default(uuid())
@@ -91,6 +91,8 @@ model Category {
   icon      String  @default("pin")
   sortOrder Int     @default(0)
   places    Place[]
+
+  @@ignore
 }
 
 model Tag {
@@ -98,6 +100,8 @@ model Tag {
   slug   String     @unique
   name   String
   places PlaceTag[]
+
+  @@ignore
 }
 
 // ── Places ──────────────────────────────────────────────────────────────────
@@ -110,7 +114,9 @@ enum PlaceStatus {
 model Place {
   id           String                   @id @default(uuid())
   communityId  String
-  categoryId   String
+  /// A slug from registries/categories.ts in @tercero/shared.
+  categorySlug String
+  categoryId   String?                  @ignore
   slug         String
   name         String
   description  String                   @default("")
@@ -136,12 +142,12 @@ model Place {
   searchVector Unsupported("tsvector")? @default(dbgenerated("((setweight(to_tsvector('simple'::regconfig, fold_accents(COALESCE(name, ''::text))), 'A'::\"char\") || setweight(to_tsvector('simple'::regconfig, fold_accents(COALESCE(description, ''::text))), 'B'::\"char\")) || setweight(to_tsvector('simple'::regconfig, fold_accents(COALESCE(address, ''::text))), 'C'::\"char\"))"))
 
   community   Community    @relation(fields: [communityId], references: [id], onDelete: Restrict)
-  category    Category     @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  category    Category?    @relation(fields: [categoryId], references: [id], onDelete: Restrict) @ignore
   createdBy   User?        @relation(fields: [createdById], references: [id], onDelete: SetNull)
   mergedInto  Place?       @relation("PlaceMerge", fields: [mergedIntoId], references: [id], onDelete: Cascade)
   mergedFrom  Place[]      @relation("PlaceMerge")
   images      PlaceImage[]
-  tags        PlaceTag[]
+  tags        PlaceTag[]   @ignore
   favorites   Favorite[]
   suggestions Suggestion[]
   checkIns    CheckIn[]
@@ -202,6 +208,7 @@ model PlaceTag {
 
   @@id([placeId, tagId])
   @@index([tagId])
+  @@ignore
 }
 
 enum ImageStatus {
@@ -273,10 +280,10 @@ model Suggestion {
   createdAt      DateTime         @default(now())
   updatedAt      DateTime         @updatedAt
 
-  community   Community     @relation(fields: [communityId], references: [id], onDelete: Cascade)
-  place       Place?        @relation(fields: [placeId], references: [id], onDelete: Cascade)
-  submittedBy User?         @relation("SuggestionSubmitter", fields: [submittedById], references: [id], onDelete: SetNull)
-  reviewedBy  User?         @relation("SuggestionReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  community   Community    @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  place       Place?       @relation(fields: [placeId], references: [id], onDelete: Cascade)
+  submittedBy User?        @relation("SuggestionSubmitter", fields: [submittedById], references: [id], onDelete: SetNull)
+  reviewedBy  User?        @relation("SuggestionReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
   events      PlaceEvent[]
 
   @@index([communityId, status, createdAt])

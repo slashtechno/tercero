@@ -25,7 +25,7 @@ describe.skipIf(!hasDb)('suggestions service', () => {
 				type: 'NEW_PLACE',
 				communityId: f.community.id,
 				note: '',
-				payload: placeInput('Corner Café', f.category.slug, {
+				payload: placeInput('Corner Café', {
 					location: { lat: 1, lng: 2 },
 					attributes: { wifi: true },
 				}),
@@ -92,7 +92,7 @@ describe.skipIf(!hasDb)('suggestions service', () => {
 					type: 'NEW_PLACE',
 					communityId: f.community.id,
 					note: '',
-					payload: placeInput(name, f.category.slug, { location: { lat, lng: 2 }, address }),
+					payload: placeInput(name, { location: { lat, lng: 2 }, address }),
 				},
 				f.user.id,
 			);
@@ -121,7 +121,7 @@ describe.skipIf(!hasDb)('suggestions service', () => {
 		const place = await createPlace(
 			f.ctx,
 			f.community.id,
-			placeInput('Overlap Hall', f.category.slug, { location: { lat: 8, lng: 8 } }),
+			placeInput('Overlap Hall', { location: { lat: 8, lng: 8 } }),
 			f.staff.id,
 			{ userId: f.staff.id },
 		);
@@ -152,13 +152,18 @@ describe.skipIf(!hasDb)('suggestions service', () => {
 				type: 'NEW_PLACE',
 				communityId: f.community.id,
 				note: '',
-				payload: placeInput('No Such Category', 'gone', { location: { lat: 9, lng: 9 } }),
+				payload: placeInput('No Such Category', { location: { lat: 9, lng: 9 } }),
 			},
 			f.user.id,
 		);
+		// Its category left the list while it waited.
+		await f.db.suggestion.update({
+			where: { id: s.id },
+			data: { payload: { ...placeInput('No Such Category'), categorySlug: 'gone' } },
+		});
 		await expect(
 			reviewSuggestion(f.ctx, s.id, { decision: 'APPROVED', note: '', reviewedById: f.staff.id }),
-		).rejects.toThrow('Unknown category');
+		).rejects.toThrow('Pick a category');
 		expect(await f.ctx.repos.suggestions.findById(s.id)).toMatchObject({
 			status: 'PENDING',
 			reviewedById: null,
@@ -188,7 +193,7 @@ describe.skipIf(!hasDb)('suggestions service', () => {
 				type: 'NEW_PLACE',
 				communityId: f.community.id,
 				note: '',
-				payload: placeInput('Race Track Diner', f.category.slug, { location: { lat: 3, lng: 4 } }),
+				payload: placeInput('Race Track Diner', { location: { lat: 3, lng: 4 } }),
 			},
 			f.user.id,
 		);

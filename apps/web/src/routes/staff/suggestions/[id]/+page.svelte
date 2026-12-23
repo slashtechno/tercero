@@ -6,7 +6,6 @@ import { page } from '$app/state';
 import PlaceDiff from '$features/changes/PlaceDiff.svelte';
 import { toDetails } from '$features/places/details.ts';
 import PlaceForm from '$features/places/PlaceForm.svelte';
-import { loadTaxonomy } from '$features/places/taxonomy.ts';
 import { staffApi } from '$features/staff/api.ts';
 import { fromHere, staffBack } from '$features/staff/back.ts';
 import { waiting } from '$features/staff/waiting.svelte.ts';
@@ -26,13 +25,13 @@ const id = $derived(page.params.id ?? '');
 const back = $derived(staffBack(page.url, '/staff'));
 
 const loaded = new Loaded(async () => {
-	const [suggestion, taxonomy] = await Promise.all([staffApi.suggestion(id), loadTaxonomy()]);
+	const suggestion = await staffApi.suggestion(id);
 	const { type, status, placeId } = suggestion;
 	// A waiting change compares with the place as it is now, an approved one with the place as it was then.
 	const compare = type === 'UPDATE_PLACE' && status === 'PENDING' && placeId;
 	const current = compare ? toDetails(await staffApi.place(compare)) : null;
 	const change = suggestion.change as Change | null;
-	return { suggestion, current, change, ...taxonomy };
+	return { suggestion, current, change };
 });
 const s = $derived(loaded.value?.suggestion);
 const current = $derived(loaded.value?.current ?? null);
@@ -57,9 +56,7 @@ $effect(() => {
 const shown = $derived(
 	(change?.after ?? s?.appliedPayload ?? s?.payload ?? {}) as Record<string, unknown>,
 );
-const category = $derived(
-	loaded.value?.categories.find((c) => c.slug === (shown.categorySlug ?? current?.categorySlug)),
-);
+const category = $derived((shown.categorySlug as string | undefined) ?? current?.categorySlug);
 /** The form starts from the member's version, on top of the place as it is now. */
 const proposal = $derived(
 	current ? applyPlacePatch(current, shown as PlacePatch) : (shown as Partial<PlaceDetails>),
@@ -106,7 +103,7 @@ function onkey(e: KeyboardEvent) {
 </PageHeader>
 
 <LoadedView of={loaded} errorTitle="Couldn't open this suggestion" shape="detail">
-	{#snippet children({ suggestion: s, categories, tags })}
+	{#snippet children({ suggestion: s })}
 	<div class="space-y-4 {deciding ? 'pb-20' : ''}">
 		<SuggestionByline suggestion={s} />
 		{#if s.note}<Note><Markdown text={s.note} /></Note>{/if}
@@ -114,8 +111,6 @@ function onkey(e: KeyboardEvent) {
 
 		{#if editing}
 			<PlaceForm
-				{categories}
-				{tags}
 				baseline={current ?? undefined}
 				initial={proposal}
 				defaultCenter={{ lat: s.community.lat, lng: s.community.lng }}
@@ -129,14 +124,14 @@ function onkey(e: KeyboardEvent) {
 			</PlaceForm>
 		{:else}
 			{#if s.type === 'REPORT_CLOSED'}<Note><Markdown text={(s.payload as { reason: string }).reason} /></Note>
-			{:else}<PlaceDiff after={shown} before={change?.before ?? current} {categories} {tags} {category} />{/if}
+			{:else}<PlaceDiff after={shown} before={change?.before ?? current} {category} />{/if}
 
 			{#if s.status !== 'PENDING'}
 				{#if s.reviewNote}<div><h2 class="mb-1.5 text-sm font-medium">Note to the member</h2><Note><Markdown text={s.reviewNote} /></Note></div>{/if}
 				{#if s.appliedPayload}
 					<div>
 						<h2 class="mb-1.5 text-sm font-medium">What the member sent</h2>
-						<PlaceDiff after={s.payload as Record<string, unknown>} {categories} {tags} {category} />
+						<PlaceDiff after={s.payload as Record<string, unknown>} {category} />
 					</div>
 				{/if}
 			{/if}

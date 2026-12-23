@@ -11,5 +11,4 @@ export * from './repositories/place-events.ts';
 export * from './repositories/places.ts';
 export * from './repositories/rate-limits.ts';
 export * from './repositories/suggestions.ts';
-export * from './repositories/taxonomy.ts';
 export * from './repositories/users.ts';

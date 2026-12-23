@@ -2,7 +2,7 @@
 // Everything known about a place, to read. The public page and the staff page show the same thing.
 import { isWebUrl, openStatus } from '@tercero/shared';
 import type { StaffPlace } from '$lib/api/types.ts';
-import { Badge, Markdown, TextLink } from '$ui';
+import { Markdown, TextLink } from '$ui';
 import FactList from './FactList.svelte';
 import { factRows } from './fact-rows.ts';
 import HoursList from './HoursList.svelte';
@@ -10,10 +10,16 @@ import StillMap from './StillMap.svelte';
 
 type Info = Pick<
 	StaffPlace,
-	'name' | 'description' | 'website' | 'phone' | 'hours' | 'attributes' | 'lat' | 'lng'
+	| 'name'
+	| 'description'
+	| 'website'
+	| 'phone'
+	| 'hours'
+	| 'attributes'
+	| 'lat'
+	| 'lng'
+	| 'categorySlug'
 > & {
-	tags: { slug: string; name: string }[];
-	category: { slug: string; icon: string };
 	community: { timezone: string };
 };
 let {
@@ -31,12 +37,6 @@ const opening = $derived(openStatus(place.hours, new Date(), place.community.tim
 
 {#if place.description}<div class="text-[15px] leading-relaxed"><Markdown text={place.description} /></div>{/if}
 
-{#if place.tags.length}
-	<div class="flex flex-wrap gap-2">
-		{#each place.tags as t (t.slug)}<Badge tone="brand">{t.name}</Badge>{/each}
-	</div>
-{/if}
-
 {#if place.hours || factRows(place.attributes).length}
 	<HoursList hours={place.hours} timezone={place.community.timezone} {opening} {suggestHref} />
 	<FactList facts={place.attributes} {suggestHref} />
@@ -44,7 +44,7 @@ const opening = $derived(openStatus(place.hours, new Date(), place.community.tim
 	<p class="text-sm text-ink-muted">Nobody has added the hours or details yet. {#if suggestHref}<TextLink href={suggestHref}>Add them</TextLink>{/if}</p>
 {/if}
 
-<StillMap at={{ lat: place.lat, lng: place.lng }} category={place.category} label="Map of {place.name}" />
+<StillMap at={{ lat: place.lat, lng: place.lng }} category={place.categorySlug} label="Map of {place.name}" />
 
 {#if website || place.phone}
 	<div class="flex flex-wrap gap-x-5 text-sm">

@@ -1,7 +1,7 @@
 # Deploying
 
 From nothing to a live site on the free tier. About an hour, most of it account setup. Nothing here needs manual SQL:
-the build applies migrations and category data. For Docker, see the end. Every setting is in
+the build applies migrations. For Docker, see the end. Every setting is in
 [configuration](configuration.md).
 
 The web app and the API are two Vercel Services in one project, on one domain. Vercel calls Services a beta. If it fails,
@@ -56,7 +56,7 @@ stop a bad production start or build are listed in [configuration](configuration
 
 ## 5. Deploy
 Trigger a production deploy (push to `main`, or *Redeploy*). The API build runs `scripts/migrate-on-deploy.sh`: it
-applies migrations and adds the categories to a new database. Preview deploys skip that step. Read the build log for
+applies migrations. Preview deploys skip that step. Read the build log for
 `migrate-on-deploy` to confirm it ran.
 
 ## 6. First run

@@ -2,18 +2,12 @@
 // the compiler fail here when a name has no icon. Browse icons at https://lucide.dev/icons.
 
 import Accessibility from '@lucide/svelte/icons/accessibility';
-import Activity from '@lucide/svelte/icons/activity';
-import Armchair from '@lucide/svelte/icons/armchair';
 import ArrowLeft from '@lucide/svelte/icons/arrow-left';
-import ArrowRight from '@lucide/svelte/icons/arrow-right';
-import Bell from '@lucide/svelte/icons/bell';
 import Bike from '@lucide/svelte/icons/bike';
 import BookOpen from '@lucide/svelte/icons/book-open';
 import Bookmark from '@lucide/svelte/icons/bookmark';
 import Building2 from '@lucide/svelte/icons/building-2';
-import Bus from '@lucide/svelte/icons/bus';
 import Camera from '@lucide/svelte/icons/camera';
-import Car from '@lucide/svelte/icons/car';
 import Check from '@lucide/svelte/icons/check';
 import ChevronDown from '@lucide/svelte/icons/chevron-down';
 import ChevronLeft from '@lucide/svelte/icons/chevron-left';
@@ -22,15 +16,16 @@ import CircleCheck from '@lucide/svelte/icons/circle-check';
 import Clock from '@lucide/svelte/icons/clock';
 import Coffee from '@lucide/svelte/icons/coffee';
 import Coins from '@lucide/svelte/icons/coins';
-import CupSoda from '@lucide/svelte/icons/cup-soda';
 import Dice5 from '@lucide/svelte/icons/dice-5';
 import Download from '@lucide/svelte/icons/download';
+import Drama from '@lucide/svelte/icons/drama';
 import ExternalLink from '@lucide/svelte/icons/external-link';
 import Flag from '@lucide/svelte/icons/flag';
 import Funnel from '@lucide/svelte/icons/funnel';
 import GitMerge from '@lucide/svelte/icons/git-merge';
 import Heart from '@lucide/svelte/icons/heart';
 import History from '@lucide/svelte/icons/history';
+import IceCreamCone from '@lucide/svelte/icons/ice-cream-cone';
 import Landmark from '@lucide/svelte/icons/landmark';
 import Laptop from '@lucide/svelte/icons/laptop';
 import List from '@lucide/svelte/icons/list';
@@ -39,8 +34,8 @@ import Locate from '@lucide/svelte/icons/locate';
 import MapIcon from '@lucide/svelte/icons/map';
 import MapPin from '@lucide/svelte/icons/map-pin';
 import Mountain from '@lucide/svelte/icons/mountain';
-import Music from '@lucide/svelte/icons/music';
 import Navigation from '@lucide/svelte/icons/navigation';
+import Palette from '@lucide/svelte/icons/palette';
 import Pencil from '@lucide/svelte/icons/pencil';
 import Plug from '@lucide/svelte/icons/plug';
 import Plus from '@lucide/svelte/icons/plus';
@@ -52,11 +47,10 @@ import SquarePlus from '@lucide/svelte/icons/square-plus';
 import Sun from '@lucide/svelte/icons/sun';
 import Toilet from '@lucide/svelte/icons/toilet';
 import TreePine from '@lucide/svelte/icons/tree-pine';
-import Trophy from '@lucide/svelte/icons/trophy';
 import User from '@lucide/svelte/icons/user';
 import Users from '@lucide/svelte/icons/users';
+import Utensils from '@lucide/svelte/icons/utensils';
 import Volleyball from '@lucide/svelte/icons/volleyball';
-import Volume2 from '@lucide/svelte/icons/volume-2';
 import Wifi from '@lucide/svelte/icons/wifi';
 import WifiOff from '@lucide/svelte/icons/wifi-off';
 import Wine from '@lucide/svelte/icons/wine';
@@ -69,18 +63,12 @@ export const icons: Record<IconName, Component<{ class?: string }>> = {
 	filter: Funnel,
 	mountain: Mountain,
 	bike: Bike,
-	car: Car,
-	music: Music,
 	wifi: Wifi,
 	restroom: Toilet,
 	plug: Plug,
 	coins: Coins,
-	volume: Volume2,
-	chair: Armchair,
 	sun: Sun,
-	cup: CupSoda,
 	accessible: Accessibility,
-	bus: Bus,
 	clock: Clock,
 	pin: MapPin,
 	heart: Heart,
@@ -98,14 +86,11 @@ export const icons: Record<IconName, Component<{ class?: string }>> = {
 	'square-plus': SquarePlus,
 	directions: Navigation,
 	locate: Locate,
-	bell: Bell,
 	flag: Flag,
 	'check-circle': CircleCheck,
 	merge: GitMerge,
 	download: Download,
 	history: History,
-	trophy: Trophy,
-	activity: Activity,
 	'wifi-off': WifiOff,
 	external: ExternalLink,
 	'chevron-down': ChevronDown,
@@ -124,7 +109,10 @@ export const icons: Record<IconName, Component<{ class?: string }>> = {
 	ball: Volleyball,
 	building: Building2,
 	glass: Wine,
+	utensils: Utensils,
+	'ice-cream': IceCreamCone,
+	palette: Palette,
+	drama: Drama,
 	'arrow-left': ArrowLeft,
-	'arrow-right': ArrowRight,
 	spinner: LoaderCircle,
 };

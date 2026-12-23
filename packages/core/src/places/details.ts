@@ -1,4 +1,5 @@
 import {
+	categoryOf,
 	type PlaceDetails,
 	type PlacePatch,
 	type PlaceTextField,
@@ -12,8 +13,7 @@ type PlaceWithRelations = Pick<PlaceDetails, PlaceTextField> & {
 	lng: number;
 	attributes: unknown;
 	hours: unknown;
-	category: { slug: string };
-	tags: { tag: { slug: string } }[];
+	categorySlug: string;
 };
 
 /** A stored place in the same shape members submit (placeDetailsSchema). Used for diffs and history. */
@@ -23,11 +23,10 @@ export function toDetails(p: PlaceWithRelations): PlaceDetails {
 			PlaceDetails,
 			PlaceTextField
 		>),
-		categorySlug: p.category.slug,
+		categorySlug: categoryOf(p.categorySlug).slug,
 		location: { lat: p.lat, lng: p.lng },
 		attributes: parseFacts(p.attributes),
 		hours: parseHours(p.hours),
-		tagSlugs: p.tags.map((t) => t.tag.slug),
 	};
 }
 

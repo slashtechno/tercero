@@ -7,10 +7,8 @@ export type PlaceSummary = Data<PlacesApi['$get']>['items'][number];
 export type Pin = Data<PlacesApi['pins']['$get']>['pins'][number];
 export type Community = Data<Api['public']['communities']['$get']>[number];
 export type CommunityPage = Data<Api['public']['communities'][':slug']['$get']>;
-export type Category = Data<Api['public']['categories']['$get']>[number];
 /** The filters that match at least one place in a city. */
 export type FilterOptions = Data<Api['public']['communities'][':slug']['filters']['$get']>;
-export type Tag = Data<Api['public']['tags']['$get']>[number];
 /** Something the signed-in person did for a place: a suggestion, or a direct change as staff. */
 export type Contribution = Data<Api['me']['contributions']['$get']>['items'][number];
 export type Suggestion = Extract<Contribution, { kind: 'SUGGESTION' }>['suggestion'];

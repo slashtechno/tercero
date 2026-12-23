@@ -16,7 +16,7 @@ place holds, what readers see, and what else changes when a place changes.
   *Show my location* on the map. The last two open the closest city that has places (`features/map/near-me.svelte.ts`) and then
   sort by distance. The exact position stays on the device; the API gets it rounded to about 100 m.
 - **Back from a place** keeps the list, how far it was scrolled, the map's view and the open card (SvelteKit `snapshot`).
-- **Pins** (`PlaceMap`): each place is a pin with its category's pictogram and colour (`MapPin`, `categoryColor`). Close pins merge into numbered clusters
+- **Pins** (`PlaceMap`): each place is a pin with its category's pictogram and colour (`MapPin`). Close pins merge into numbered clusters
   (`leaflet.markercluster`, inside the Leaflet provider only). Tapping a pin opens a preview card; the map moves only when
   the card would cover the pin (`MapView.reveal`). The close button, Escape or a tap on empty map closes it. The base map
   is inverted in dark mode (`app.css`). Touch screens hide Leaflet's zoom buttons.
@@ -39,20 +39,20 @@ place holds, what readers see, and what else changes when a place changes.
 - **Freshness:** "Last confirmed 3 months ago" and "by N people recently". Past a year it warns that details may be
   out of date. *I was here, still accurate* is a one-tap check-in. It is limited to once per window per place.
 - **A removed place** is only visible to staff, who can publish it again. Its link says that it may have closed or been removed, like the link of a place that never existed.
-- **Staff** (*Staff → Places*): find a place by name, status, category or tag, then read its details, changes, suggestions
+- **Staff** (*Staff → Places*): find a place by name, status or category, then read its details, changes, suggestions
   and photos. The page opens for reading; *Edit* is a button, and removing and merging are under *More*. *Export CSV* saves the city on screen.
 - **Admin → Cities** lists the ones with work waiting first. Each shows its places and what they are missing: hours, an
   address, or a confirmation in the last year.
 
 ## How it works
-- **Fields.** A place has fixed columns (name, address, location, hours, website, phone, tags) and an `attributes`
+- **Fields.** A place has fixed columns (name, address, location, hours, website, phone) and an `attributes`
   object of **facts**. `packages/shared/src/registries/fact-defs.ts` lists them by topic, and drives validation, the edit
   form, the place page, the filters, the suggestion diff and the CSV columns. A fact is true or unknown. One with a `no` in the
   list ("No Wi-Fi") can also be false; for the others a stored false reads as unknown. A fact marked
   `opinion` ("Quiet") is a matter of taste, and shows like any other. "It depends" goes in the note. Each
   topic also has one note, in people's own words ("2 hour limit"). Only facts can be filtered on.
-- **Categories** are database rows. A new database starts with the ones in `registries/categories.ts`; from then on admins manage them in *Admin → Categories and tags*. A rename keeps the slug, so links
-  and stored suggestions keep working.
+- **Categories** are the list in `packages/shared/src/registries/categories.ts`: name, icon, colour and order.
+  A place stores the slug, so a rename there changes the name everywhere. [How to add one](development.md).
 - **Location.** The pin is the location, and the address describes it. In the form, one search (business name, address
   or city) or a tap on the map moves the pin, and the address is looked up from there (`LocationPicker`, `lib/map`).
   *Edit address* corrects it, for example to add a floor; moving the pin more than a few steps looks it up again. When nothing is

@@ -13,7 +13,6 @@ describe.skipIf(!process.env.DATABASE_URL)('mcp', async () => {
 	const [member, moderator] = [`mcp-member-${stamp}`, `mcp-mod-${stamp}`];
 	let placeId = '';
 	let communityId = '';
-	let categoryId = '';
 
 	const post = (user: string | null, method: string, params: object = {}) =>
 		app.request('/staff/mcp', {
@@ -40,11 +39,9 @@ describe.skipIf(!process.env.DATABASE_URL)('mcp', async () => {
 		const community = await db.community.create({
 			data: { slug, name: slug, timezone: 'UTC', ...at },
 		});
-		const category = await db.category.create({ data: { slug, name: slug, icon: 'pin' } });
 		communityId = community.id;
-		categoryId = category.id;
 		const place = await db.place.create({
-			data: { slug, name: 'MCP Café', communityId, categoryId, ...at },
+			data: { slug, name: 'MCP Café', communityId, categorySlug: 'cafe', ...at },
 		});
 		placeId = place.id;
 	});
@@ -52,7 +49,6 @@ describe.skipIf(!process.env.DATABASE_URL)('mcp', async () => {
 		await db.suggestion.deleteMany({ where: { communityId } });
 		await db.place.deleteMany({ where: { communityId } });
 		await db.community.delete({ where: { id: communityId } });
-		await db.category.delete({ where: { id: categoryId } });
 		await db.user.deleteMany({ where: { authSubject: { in: [member, moderator] } } });
 	});
 

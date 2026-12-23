@@ -6,9 +6,6 @@ when a row is deleted. Repositories (`packages/db/src/repositories`) are the onl
 ```mermaid
 erDiagram
   Community ||--o{ Place : contains
-  Category ||--o{ Place : classifies
-  Place ||--o{ PlaceTag : has
-  Tag ||--o{ PlaceTag : has
   Place ||--o{ PlaceImage : has
   User ||--o{ PlaceImage : uploads
   User ||--o{ Favorite : has
@@ -27,9 +24,8 @@ erDiagram
 ## What happens on delete
 | Delete this | Effect |
 |---|---|
-| a place | Its images, tags, favorites, suggestions, check-ins and history go with it. `core.deletePlace` then removes the stored files. Duplicates merged into it are deleted too, so their old links stop working. Notifications about it stay in people's inboxes. |
+| a place | Its images, favorites, suggestions, check-ins and history go with it. `core.deletePlace` then removes the stored files. Duplicates merged into it are deleted too, so their old links stop working. Notifications about it stay in people's inboxes. |
 | a city | Refused (409, with a count) while it has places or waiting suggestions. Suggestions that were decided go with it. |
-| a category | Refused while any place uses it. Re-categorize first. |
 | a user | Not removed. `core.deleteAccount` scrubs the row and deletes favorites, check-ins and notifications. Content they made stays, shown under "Former member". |
 | a suggestion | Place history rows keep their data and lose the link. |
 
@@ -40,6 +36,8 @@ erDiagram
 - **Facts** are in `Place.attributes` (JSONB), one flat object checked against `fact-defs.ts`: a fact's key holds true or
   false, a topic's key holds its note, and a missing key means unknown. Adding one needs no migration. Filters compare JSON
   paths, which is fine for a few cities. Add a GIN index above about 50,000 places.
+- **Category.** `Place.categorySlug` names an entry of `registries/categories.ts`. There is no table, and the API refuses other slugs. A slug
+  that has left the list reads as *Other*.
 - **Status.** A place is `PUBLISHED` or `REMOVED` (it closed, or should not be listed; only staff see it). There is no draft: unpublished proposals are `Suggestion` rows.
 - **Suggestions.** `Suggestion.type` fixes the shape of `payload` (`suggestionInputSchema`). `applyPayload` in
   `packages/core/src/suggestions/service.ts` has one `case` per type. `appliedPayload` holds a moderator's corrected version;

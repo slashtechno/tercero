@@ -7,7 +7,6 @@ import {
 	placesPublic,
 	similarPlacesPublic,
 } from '../features/places/public.routes.ts';
-import { taxonomyPublic } from '../features/taxonomy/public.routes.ts';
 import { accountNotices } from '../features/users/public.routes.ts';
 import type { AppEnv } from '../http/context.ts';
 
@@ -18,7 +17,6 @@ export const publicTier = new Hono<AppEnv>()
 	.route('/places', placesPublic)
 	.route('/communities/:communitySlug/places', placePublic)
 	.route('/communities/:communitySlug/similar-places', similarPlacesPublic)
-	.route('/', taxonomyPublic)
 	.route('/files', filesPublic)
 	.route('/mcp-sign-in', mcpSignIn)
 	.route('/account-notices', accountNotices);

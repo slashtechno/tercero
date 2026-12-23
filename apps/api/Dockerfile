@@ -17,4 +17,4 @@ EXPOSE 8787
 HEALTHCHECK --interval=30s --start-period=30s --retries=5 \
 	CMD ["bun", "-e", "fetch('http://localhost:8787/public/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
 # Apply pending migrations, then serve.
-CMD ["sh", "-c", "bun run db:bootstrap && exec bun apps/api/src/serve.ts"]
+CMD ["sh", "-c", "bun run db:deploy && exec bun apps/api/src/serve.ts"]

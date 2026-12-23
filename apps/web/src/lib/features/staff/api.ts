@@ -1,4 +1,10 @@
-import type { PlaceDetails, PlaceEventKind, PlacePatch, PlaceStatus } from '@tercero/shared';
+import type {
+	CategorySlug,
+	PlaceDetails,
+	PlaceEventKind,
+	PlacePatch,
+	PlaceStatus,
+} from '@tercero/shared';
 import type { InferRequestType } from 'hono/client';
 import { PUBLIC_API_BASE_URL } from '$env/static/public';
 import { api, unwrap } from '$lib/api/client.ts';
@@ -28,8 +34,7 @@ export const staffApi = {
 		filter: {
 			communityId?: string;
 			q?: string;
-			category?: string;
-			tag?: string;
+			category?: CategorySlug;
 			status?: PlaceStatus;
 		},
 		cursor?: string,

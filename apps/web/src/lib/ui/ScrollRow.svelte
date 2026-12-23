@@ -24,7 +24,7 @@ function measure() {
 	atStart = scroller.scrollLeft <= 1;
 	atEnd = scroller.scrollLeft + scroller.clientWidth >= scroller.scrollWidth - 1;
 }
-// Re-measure when the row or its content changes size (categories arrive, the window resizes).
+// Re-measure when the row or its content changes size (items arrive, the window resizes).
 $effect(() => {
 	measure();
 	const watch = new ResizeObserver(measure);

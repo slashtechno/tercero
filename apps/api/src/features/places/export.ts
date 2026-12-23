@@ -24,8 +24,7 @@ type Row = {
 	hours: unknown;
 	verifiedAt: Date | null;
 	createdAt: Date;
-	category: { slug: string };
-	tags: { tag: { slug: string } }[];
+	categorySlug: string;
 };
 
 function hoursText(raw: unknown) {
@@ -42,14 +41,13 @@ export function placesCsv(rows: Row[]) {
 		{ header: 'id', value: (r) => r.id },
 		{ header: 'slug', value: (r) => r.slug },
 		{ header: 'name', value: (r) => r.name },
-		{ header: 'category', value: (r) => r.category.slug },
+		{ header: 'category', value: (r) => r.categorySlug },
 		{ header: 'status', value: (r) => r.status },
 		{ header: 'address', value: (r) => r.address },
 		{ header: 'lat', value: (r) => r.lat },
 		{ header: 'lng', value: (r) => r.lng },
 		{ header: 'website', value: (r) => r.website },
 		{ header: 'phone', value: (r) => r.phone },
-		{ header: 'tags', value: (r) => r.tags.map((t) => t.tag.slug).join(' ') },
 		{ header: 'hours', value: (r) => hoursText(r.hours) },
 		...factKeys.map(({ key }) => ({
 			header: key,

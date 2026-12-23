@@ -7,7 +7,7 @@ import { afterNavigate, beforeNavigate, goto, onNavigate } from '$app/navigation
 import { page, updated } from '$app/state';
 import { inbox } from '$features/notifications/inbox.svelte.ts';
 import AppFooter from '$features/shell/AppFooter.svelte';
-import AppNav from '$features/shell/AppNav.svelte';
+import AppNav, { type Tab } from '$features/shell/AppNav.svelte';
 import InstallGuide from '$features/shell/InstallGuide.svelte';
 import { waiting } from '$features/staff/waiting.svelte.ts';
 import { AuthProvider, session } from '$lib/auth';
@@ -85,7 +85,7 @@ const landing = $derived(path === '/');
 const city = $derived(page.route.id === CITY);
 /** Every other page is one narrow column. */
 const wide = $derived(landing || city);
-const tabs = $derived([
+const tabs = $derived<Tab[]>([
 	{ href: '/c', label: 'Places', icon: 'map', active: landing || under('/c', '/add') },
 	{ href: '/saved', label: 'Saved', icon: 'heart', active: under('/saved') },
 	{
@@ -101,13 +101,15 @@ const tabs = $derived([
 				{
 					href: '/staff',
 					label: 'Staff',
-					icon: 'shield',
+					icon: 'shield' as const,
 					badge: waiting.total,
 					active: under('/staff', '/admin'),
 				},
 			]
 		: []),
-	...(install.available ? [{ label: 'Install', icon: 'download', onclick: install.ask }] : []),
+	...(install.available
+		? [{ label: 'Install', icon: 'download' as const, onclick: install.ask }]
+		: []),
 ]);
 </script>
 

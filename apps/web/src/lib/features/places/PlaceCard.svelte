@@ -1,7 +1,7 @@
 <script lang="ts">
 // One row in a place list: photo (or category tile), name and distance, whether it is open, and what it has.
 // What nobody knows yet is left out: "unknown" on every row would only be noise.
-import { quickFacts } from '@tercero/shared';
+import { categoryOf, quickFacts } from '@tercero/shared';
 import type { PlaceSummary } from '$lib/api/types.ts';
 import { distanceText } from '$lib/format/distance.ts';
 import { Icon, PlaceTile, SafeImage } from '$ui';
@@ -37,7 +37,7 @@ const distance = $derived(place.distanceKm == null ? null : distanceText(place.d
 	{#if cover && !coverBroken}
 		<SafeImage src={cover.url} alt="" class="size-14 shrink-0 rounded-control object-cover" loading="lazy" onfail={() => (coverBroken = true)} />
 	{:else}
-		<PlaceTile category={place.category} />
+		<PlaceTile category={place.categorySlug} />
 	{/if}
 	<span class="min-w-0 flex-1 text-sm">
 		<span class="flex items-baseline justify-between gap-3">
@@ -46,7 +46,7 @@ const distance = $derived(place.distanceKm == null ? null : distanceText(place.d
 		</span>
 		<span class="block truncate text-ink-muted">
 			{#if place.status !== 'PUBLISHED'}<span class="font-medium text-warn">Removed</span>{' · '}
-			{:else if place.opening}<OpeningText opening={place.opening} />{' · '}{/if}{place.category.name}{#if showCommunity && place.community?.name}{' · '}{place.community.name}{/if}
+			{:else if place.opening}<OpeningText opening={place.opening} />{' · '}{/if}{categoryOf(place.categorySlug).name}{#if showCommunity && place.community?.name}{' · '}{place.community.name}{/if}
 		</span>
 		{#if facts.length}
 			<span class="mt-0.5 flex flex-wrap gap-x-3 text-ink-muted">
