@@ -11,7 +11,7 @@ place holds, what readers see, and what else changes when a place changes.
   fills the screen and `?view=list` swaps it for the list. From `lg` up both show side by side, and pointing at a row marks
   its pin. *Filters*, beside the search, opens a sheet and shows how many are on. They offer only what some place in this city has (`filterOptions`, `packages/core/src/places/filter-options.ts`).
   When nothing matches, the screen names the closest city that has a match. *Add a place* is at the end of the list, and where nothing is found.
-- **Choosing a city** (`CityChooser`, on the landing page and behind the city's name): the cities with the most places. When there are more, a search box finds the rest.
+- **Choosing a city** (`CityChooser`, on the landing page and behind the city's name): the cities with the most places. When there are more, a search box finds the rest and a line says how many are shown.
 - **Changing city:** move the map there, press the city's name and choose one, type its name in the search, or use *Near me* on the landing page or
   *Show my location* on the map. The last two open the closest city that has places (`features/map/near-me.svelte.ts`) and then
   sort by distance. The exact position stays on the device; the API gets it rounded to about 100 m.
