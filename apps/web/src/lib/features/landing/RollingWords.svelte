@@ -7,8 +7,9 @@ import { fly } from 'svelte/transition';
 const { words, end = '' }: { words: string[]; end?: string } = $props();
 let turn = $state(0);
 
+// Quick enough that someone who only glances at the line sees it move.
 $effect(() => {
-	const timer = setInterval(() => turn++, 2000);
+	const timer = setInterval(() => turn++, 1300);
 	return () => clearInterval(timer);
 });
 </script>
@@ -16,6 +17,6 @@ $effect(() => {
 <span class="sr-only motion-reduce:not-sr-only">{words.join(', ')}{end}</span>
 <span aria-hidden="true" class="inline-grid overflow-hidden whitespace-nowrap align-bottom motion-reduce:hidden">
 	{#key turn}
-		<span class="col-start-1 row-start-1" in:fly={{ y: '100%', duration: 400 }} out:fly={{ y: '-100%', duration: 400 }}>{words[turn % words.length]}{end}</span>
+		<span class="col-start-1 row-start-1" in:fly={{ y: '100%', duration: 300 }} out:fly={{ y: '-100%', duration: 300 }}>{words[turn % words.length]}{end}</span>
 	{/key}
 </span>
