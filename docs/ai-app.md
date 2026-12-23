@@ -29,7 +29,9 @@ claude mcp add --transport http tercero-dev http://localhost:8787/staff/mcp --he
   queue under your name, marked as sent with an AI app ([suggestions-and-review](suggestions-and-review.md)).
 - **Not** approve, edit or publish. The app also reads websites, and a page could try to give it orders, so a person decides.
 
-What it finds about a waiting suggestion it tells you in the chat. You decide on the Staff page.
+When it sends a suggestion, it gets the warnings a reviewer will see, such as another waiting suggestion for the same thing
+(`suggestionChecks`). What no tool can send it tells you in the chat: what it finds about a waiting suggestion, a mistake in
+a city's details, a missing category. You decide on the Staff page, or change it in *Admin*.
 
 ## How it works
 - **Tools:** `apps/api/src/features/mcp/tools.ts` lists every tool, and the instructions the app gets. Tools call the same

@@ -122,6 +122,11 @@ describe.skipIf(!process.env.DATABASE_URL)('mcp', async () => {
 			content: [{ text: 'The place already says this' }],
 		});
 
+		const again = await tool('suggest_change', { placeId, change, source });
+		expect(JSON.parse(again.content[0].text).reviewerWarnings).toEqual([
+			{ kind: 'also_suggested', suggestionId },
+		]);
+
 		const waiting = await tool('list_waiting_suggestions', { cityId: communityId });
 		expect(waiting.content[0].text).toContain(suggestionId);
 		expect(waiting.content[0].text).not.toMatch(/submittedBy|"note"/);
