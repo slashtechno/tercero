@@ -150,7 +150,7 @@ function onkey(e: KeyboardEvent) {
 				<span class="flex-1"></span>
 				<Button variant="secondary" title="Reject (R)" disabled={busy.now} onclick={() => (rejecting = true)}>Reject</Button>
 				{#if s.type !== 'REPORT_CLOSED'}<Button variant="secondary" disabled={busy.now} onclick={() => (editing = true)}><span>Edit{' '}<span class="max-sm:sr-only">and approve</span></span></Button>{/if}
-				<Button title="Approve (A)" loading={busy.on('APPROVED')} disabled={busy.now} onclick={() => decide('APPROVED')}>{s.type === 'REPORT_CLOSED' ? 'Mark closed' : 'Approve'}</Button>
+				<Button title="Approve (A)" loading={busy.on('APPROVED')} disabled={busy.now} onclick={() => decide('APPROVED')}>{s.type === 'REPORT_CLOSED' ? 'Remove the place' : 'Approve'}</Button>
 			</div>
 		</div>
 		<RejectSheet bind:open={rejecting} bind:note busy={busy.now} onreject={() => decide('REJECTED')} />

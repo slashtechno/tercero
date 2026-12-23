@@ -45,7 +45,7 @@ const distance = $derived(place.distanceKm == null ? null : distanceText(place.d
 			{#if distance}<span class="shrink-0 tabular-nums text-ink-muted">{distance}</span>{/if}
 		</span>
 		<span class="block truncate text-ink-muted">
-			{#if place.status !== 'PUBLISHED'}<span class="font-medium text-warn">{place.status === 'CLOSED' ? 'Closed for good' : 'Archived'}</span>{' · '}
+			{#if place.status !== 'PUBLISHED'}<span class="font-medium text-warn">Removed</span>{' · '}
 			{:else if place.opening}<OpeningText opening={place.opening} />{' · '}{/if}{place.category.name}{#if showCommunity && place.community?.name}{' · '}{place.community.name}{/if}
 		</span>
 		{#if facts.length}

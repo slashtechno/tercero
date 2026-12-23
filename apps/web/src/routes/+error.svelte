@@ -10,13 +10,15 @@ import { Button, EmptyState } from '$ui';
 const offline = typeof navigator !== 'undefined' && !navigator.onLine;
 const notFound = $derived(page.status === 404);
 const title = $derived(
-	offline ? 'You’re offline' : notFound ? 'Not found' : 'Something went wrong',
+	offline ? 'You’re offline' : notFound ? 'Nothing here' : 'Something went wrong',
 );
 const body = $derived(
 	offline
 		? 'This page isn’t saved for offline use yet. Reconnect and try again.'
 		: notFound
-			? 'This page doesn’t exist, or it has moved.'
+			? page.params.place
+				? 'This place may have closed or been removed.'
+				: 'This page doesn’t exist, or it has moved.'
 			: 'Please try again in a moment.',
 );
 

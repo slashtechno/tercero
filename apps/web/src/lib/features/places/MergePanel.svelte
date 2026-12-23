@@ -12,10 +12,10 @@ let { placeId, communityId, name }: { placeId: string; communityId: string; name
 	$props();
 let q = $state('');
 const busy = new Busy();
-// Archived places are not valid targets.
+// Removed places are not valid targets.
 const found = new Paged<PlaceSummary>(async (cursor) => {
 	const page = await staffApi.places({ communityId, q: q.trim() }, cursor);
-	const items = page.items.filter((p) => p.id !== placeId && p.status !== 'ARCHIVED');
+	const items = page.items.filter((p) => p.id !== placeId && p.status !== 'REMOVED');
 	return { ...page, items };
 });
 const typed = $derived(q.trim().length > 1);
@@ -27,7 +27,7 @@ $effect(() => {
 async function merge(target: PlaceSummary) {
 	const yes = await confirmAction({
 		title: `Merge ${name} into ${target.name}?`,
-		body: `${target.name} keeps the photos and saves of both. ${name} is archived and its link opens ${target.name}. You can't undo this.`,
+		body: `${target.name} keeps the photos and saves of both. ${name} is removed and its link opens ${target.name}. You can't undo this.`,
 		action: 'Merge',
 		tone: 'danger',
 	});

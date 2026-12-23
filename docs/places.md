@@ -38,9 +38,9 @@ place holds, what readers see, and what else changes when a place changes.
 - **Footer** (`AppFooter`): every page says where the information comes from.
 - **Freshness:** "Last confirmed 3 months ago" and "by N people recently". Past a year it warns that details may be
   out of date. *I was here, still accurate* is a one-tap check-in. It is limited to once per window per place.
-- **Status badges:** a `CLOSED` place stays reachable with a badge but leaves lists. A `HIDDEN` place is hidden.
+- **A removed place** is only visible to staff, who can publish it again. Its link says that it may have closed or been removed, like the link of a place that never existed.
 - **Staff** (*Staff → Places*): find a place by name, status, category or tag, then read its details, changes, suggestions
-  and photos. The page opens for reading; *Edit* is a button, and closing, hiding and merging are under *More*. *Export CSV* saves the city on screen.
+  and photos. The page opens for reading; *Edit* is a button, and removing and merging are under *More*. *Export CSV* saves the city on screen.
 - **Admin → Cities** lists the ones with work waiting first. Each shows its places and what they are missing: hours, an
   address, or a confirmation in the last year.
 
@@ -67,10 +67,10 @@ place holds, what readers see, and what else changes when a place changes.
 - **Search and lists** (`packages/core/src/places/list.ts`): *Open now* reads each place in its own city's time zone. `q` uses a generated Postgres `tsvector` column with
   prefix matching and accent folding. `listPlaces` says what the order is. Pages use
   keyset cursors, so inserts between pages never skip or repeat a row.
-- **Status.** `PUBLISHED`, `CLOSED`, `HIDDEN`; staff move a place between them. Every change writes a `PlaceEvent`
+- **Status.** `PUBLISHED` or `REMOVED`; staff move a place between them. Every change writes a `PlaceEvent`
   (created, updated with before/after, status changed, merged). Staff see them under *Changes*.
 - **Merge.** Staff merge a duplicate into the place that stays. Photos, favorites, check-ins, suggestions and tags move
-  over. The duplicate becomes `HIDDEN` with `mergedIntoId` set, and its old URL redirects. A merged place is final:
+  over. The duplicate becomes `REMOVED` with `mergedIntoId` set, and its old URL redirects. A merged place is final:
   `assertNotMerged` blocks edits, status changes, further merges, suggestions and photos on it.
 - **Check-in** (`packages/core/src/places/check-in.ts`): stores a row and sets `verifiedAt`. `CHECK_IN_WINDOW_HOURS`
   and `CHECK_IN_RECENT_DAYS` set the limits. Only `PUBLISHED` places accept one.

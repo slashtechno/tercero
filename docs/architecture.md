@@ -105,7 +105,7 @@ Each term names one thing.
 | review | A moderator's decision on a suggestion or a photo. |
 | check | Something a reviewer should know before deciding. See [suggestions-and-review](suggestions-and-review.md#before-you-decide). |
 | check-in | A member's "still accurate" confirmation of a place. Refreshes `verifiedAt`. |
-| merge | Staff move a duplicate place into another. The duplicate is archived and final. |
+| merge | Staff move a duplicate place into another. The duplicate is removed and final. |
 | principal | The signed-in caller on one request: `{ userId, role }`. |
 | tier | One of the four route prefixes: `/public`, `/me`, `/staff`, `/admin`. |
 | seam | A typed interface with swappable `providers/` (auth, storage, notify, map). |

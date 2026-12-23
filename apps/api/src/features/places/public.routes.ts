@@ -39,7 +39,8 @@ export const similarPlacesPublic = new Hono<AppEnv>().get(
 		const ctx = c.get('ctx');
 		const community = await communityBySlugOr404(ctx, param(c, 'communitySlug'));
 		const { name, ...location } = c.req.valid('query');
-		return c.json(await findLikelyDuplicates(ctx, community.id, { name, location }));
+		const similar = await findLikelyDuplicates(ctx, community.id, { name, location });
+		return c.json(similar.filter((p) => p.status === 'PUBLISHED'));
 	},
 );
 
@@ -51,7 +52,7 @@ export const placePublic = new Hono<AppEnv>().get('/:placeSlug', async (c) => {
 	// Merged duplicates answer 404 with the new slug so old links (and the web load) can redirect.
 	if (place?.mergedInto)
 		throw new DomainError('NOT_FOUND', 'Place was merged', { movedTo: place.mergedInto.slug });
-	if (!place || place.status === 'ARCHIVED') throw new DomainError('NOT_FOUND', 'Place not found');
+	if (!place || place.status === 'REMOVED') throw new DomainError('NOT_FOUND', 'Place not found');
 	const principal = c.get('principal');
 	const favorited = principal
 		? await ctx.repos.favorites.isFavorite(principal.userId, place.id)

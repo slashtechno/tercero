@@ -14,13 +14,13 @@ import type { PlaceEventDetail } from '../places/events.ts';
  * the review page lists them, and a bulk approval leaves a suggestion that has any. The web words them (`check-text.ts`).
  */
 export type SuggestionCheck =
-	| { kind: 'listed'; placeId: string; name: string; distanceKm: number }
+	| { kind: 'listed'; placeId: string; name: string; distanceKm: number; removed: boolean }
 	| { kind: 'also_suggested'; suggestionId: string }
 	| { kind: 'no_address' }
 	| { kind: 'link_in_description' }
 	| { kind: 'changed_since'; at: Date }
 	| { kind: 'moved_far'; distanceKm: number }
-	| { kind: 'already_closed' }
+	| { kind: 'already_removed' }
 	| { kind: 'recent_check_in'; at: Date };
 
 /** A pin that moves further than this may point at another place. */
@@ -50,7 +50,7 @@ function looksSame(a: Spot, b: Spot) {
 	return x.includes(y) || y.includes(x);
 }
 
-/** Listed places (open or closed, not archived) that look like the same place as a new one, nearest first. */
+/** Places that look like the same place as a new one, nearest first. Removed ones too: a closed café must not come back. */
 export async function findLikelyDuplicates(ctx: Ctx, communityId: string, details: Spot) {
 	const nearby = await ctx.repos.places.nearby(communityId, details.location, NEAR_KM);
 	return nearby
@@ -72,6 +72,7 @@ async function newPlaceChecks(ctx: Ctx, s: Suggestion): Promise<SuggestionCheck[
 		placeId: p.id,
 		name: p.name,
 		distanceKm: p.distanceKm,
+		removed: p.status === 'REMOVED',
 	}));
 	for (const other of waiting)
 		if (looksSame(details, other.payload as PlaceDetails))
@@ -115,7 +116,7 @@ async function closureChecks(ctx: Ctx, s: Suggestion, placeId: string): Promise<
 		ctx.repos.suggestions.listOtherPending(s),
 	]);
 	const checks: SuggestionCheck[] = [];
-	if (place?.status === 'CLOSED') checks.push({ kind: 'already_closed' });
+	if (place?.status === 'REMOVED') checks.push({ kind: 'already_removed' });
 	if (checkIn && Date.now() - checkIn.createdAt.getTime() < RECENT_CHECK_IN_MS)
 		checks.push({ kind: 'recent_check_in', at: checkIn.createdAt });
 	for (const other of waiting) checks.push({ kind: 'also_suggested', suggestionId: other.id });

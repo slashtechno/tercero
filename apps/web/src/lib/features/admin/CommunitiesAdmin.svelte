@@ -86,12 +86,12 @@ const toInput = (c: AdminCommunity): CommunityInput => ({
 </div>
 <List>
 	{#each byWaiting(list) as c (c.id)}
-		{@const hidden = c._count.places - c.published}
+		{@const removed = c._count.places - c.published}
 		<li class="px-3 py-2.5 text-sm">
 			<div class="flex items-start justify-between gap-3">
 				<div class="min-w-0 space-y-0.5">
 					<p class="flex flex-wrap items-center gap-x-2 font-medium">{c.name}{#if c._count.suggestions}<a href="/staff?communityId={c.id}"><Badge tone="warn">{plural(c._count.suggestions, 'suggestion')} waiting</Badge></a>{/if}</p>
-					<p class="text-ink-muted"><TextLink href="/staff?tab=places&communityId={c.id}">{plural(c.published, 'place')}</TextLink>{#if hidden}{' '}and {hidden} closed or archived{/if}</p>
+					<p class="text-ink-muted"><TextLink href="/staff?tab=places&communityId={c.id}">{plural(c.published, 'place')}</TextLink>{#if removed}{' '}and {removed} removed{/if}</p>
 					{#if gaps(c)}<p class="text-ink-muted">{gaps(c)}</p>{/if}
 				</div>
 				<Menu

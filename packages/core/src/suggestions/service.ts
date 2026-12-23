@@ -65,7 +65,7 @@ async function applyPayload(
 			await patchPlace(ctx, parsed.placeId, parsed.payload, actor);
 			return parsed.placeId;
 		case 'REPORT_CLOSED':
-			await setPlaceStatus(ctx, parsed.placeId, 'CLOSED', actor);
+			await setPlaceStatus(ctx, parsed.placeId, 'REMOVED', actor);
 			return parsed.placeId;
 	}
 }

@@ -9,7 +9,7 @@ import {
 import { weeklyHoursSchema } from '../time/hours.ts';
 import { idSchema, latLngSchema, paginationSchema, slugSchema } from './common.ts';
 
-export const placeStatuses = ['PUBLISHED', 'ARCHIVED', 'CLOSED'] as const;
+export const placeStatuses = ['PUBLISHED', 'REMOVED'] as const;
 export type PlaceStatus = (typeof placeStatuses)[number];
 
 /** True for absolute http(s) URLs only; the web renders a place's website as a link only when this holds. */

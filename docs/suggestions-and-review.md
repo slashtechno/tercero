@@ -45,14 +45,14 @@ informs; a person always decides.
 |---|---|
 | `NEW_PLACE` | creates the place in that city |
 | `UPDATE_PLACE` | patches only the fields the member changed |
-| `REPORT_CLOSED` | sets the place to `CLOSED` |
+| `REPORT_CLOSED` | sets the place to `REMOVED` |
 
 `PENDING` becomes `APPROVED`, `REJECTED` (the member withdrew it: `WITHDRAWN`). A decision is final (the table is `packages/core/src/transitions.ts`). A member
 cannot edit a suggestion after sending it: they withdraw it and send a new one.
 
 ## How it works
 - **Submit** (`submitSuggestion`, `packages/core/src/suggestions/service.ts`): rejects a place that is merged or
-  archived.
+  removed.
 - **Review** (`reviewSuggestion`): *claims* the row first with one conditional write, so two reviewers or a double
   click cannot apply it twice. It then applies the payload by type (`applyPayload`). Both happen in one transaction, so when applying fails the
   suggestion is still pending. Then it calls `notify`.
@@ -63,7 +63,7 @@ cannot edit a suggestion after sending it: they withdraw it and send a new one.
 - **Bulk** (`reviewSuggestions`): up to `BULK_REVIEW_LIMIT` ids; each succeeds or fails alone.
 - **Duplicates** (`findLikelyDuplicates`): places in the same city within `NEAR_KM` where one name is the
   other or contains it. Distance alone never counts, because shops downtown are metres apart. A new place is compared with
-  listed places and with other waiting ones.
+  listed and removed places, and with other waiting ones.
 - **Staff edits** (*Staff → Places*, merge) are not suggestions. Every change, theirs and approved ones, is a
   `PlaceEvent` ([places](places.md)), and *Changes*, a place's *Changes* tab and a person's page all read that one log.
 

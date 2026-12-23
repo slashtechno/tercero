@@ -14,7 +14,7 @@ import { me } from '$lib/auth/me.svelte.ts';
 import { placeJsonLd } from '$lib/seo/place-schema.ts';
 import Seo from '$lib/seo/Seo.svelte';
 import { absoluteUrl, pageTitle } from '$lib/seo/site.ts';
-import { Badge, Button, Icon, PageHeader, PlaceTile } from '$ui';
+import { Button, Icon, PageHeader, PlaceTile } from '$ui';
 
 const { data } = $props();
 const place = $derived(data.place);
@@ -41,8 +41,6 @@ const summary = $derived(
 <PageHeader title={place.name} subtitle="{place.category.name}{place.address ? ` · ${place.address}` : ''}" back={base} backLabel={data.community.name}>
 	{#snippet lead()}<PlaceTile category={place.category} size="lg" />{/snippet}
 </PageHeader>
-
-{#if place.status === 'CLOSED'}<div class="mb-3"><Badge tone="danger">Closed for good</Badge></div>{/if}
 
 <ImageGallery images={place.images} />
 

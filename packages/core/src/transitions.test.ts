@@ -4,9 +4,8 @@ import { expect, it } from 'vitest';
 import { assertMove, moves } from './transitions.ts';
 
 it('allows listed moves and refuses the rest', () => {
-	expect(() => assertMove('place', 'PUBLISHED', 'CLOSED')).not.toThrow();
-	expect(() => assertMove('place', 'ARCHIVED', 'PUBLISHED')).not.toThrow();
-	expect(() => assertMove('place', 'ARCHIVED', 'CLOSED')).toThrow('cannot become');
+	expect(() => assertMove('place', 'PUBLISHED', 'REMOVED')).not.toThrow();
+	expect(() => assertMove('place', 'REMOVED', 'PUBLISHED')).not.toThrow();
 	expect(() => assertMove('image', 'APPROVED', 'APPROVED', 'photo')).toThrow('photo');
 	expect(() => assertMove('image', 'PENDING', 'APPROVED')).not.toThrow();
 	expect(() => assertMove('suggestion', 'APPROVED', 'APPROVED')).toThrow();

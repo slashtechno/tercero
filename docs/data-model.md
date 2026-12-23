@@ -40,7 +40,7 @@ erDiagram
 - **Facts** are in `Place.attributes` (JSONB), one flat object checked against `fact-defs.ts`: a fact's key holds true or
   false, a topic's key holds its note, and a missing key means unknown. Adding one needs no migration. Filters compare JSON
   paths, which is fine for a few cities. Add a GIN index above about 50,000 places.
-- **Status.** A place is `PUBLISHED`, `CLOSED` or `ARCHIVED`. There is no draft: unpublished proposals are `Suggestion` rows.
+- **Status.** A place is `PUBLISHED` or `REMOVED` (it closed, or should not be listed; only staff see it). There is no draft: unpublished proposals are `Suggestion` rows.
 - **Suggestions.** `Suggestion.type` fixes the shape of `payload` (`suggestionInputSchema`). `applyPayload` in
   `packages/core/src/suggestions/service.ts` has one `case` per type. `appliedPayload` holds a moderator's corrected version;
   null means it was applied as sent.

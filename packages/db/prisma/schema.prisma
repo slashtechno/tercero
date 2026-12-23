@@ -104,8 +104,7 @@ model Tag {
 
 enum PlaceStatus {
   PUBLISHED
-  ARCHIVED
-  CLOSED
+  REMOVED
 }
 
 model Place {
@@ -127,7 +126,7 @@ model Place {
   status       PlaceStatus              @default(PUBLISHED)
   /// Last time a human confirmed the data (approved change, staff edit, or check-in).
   verifiedAt   DateTime?
-  /// Set when staff merged this duplicate into another place; the source is ARCHIVED and links redirect.
+  /// Set when staff merged this duplicate into another place; the source is REMOVED and links redirect.
   mergedIntoId String?
   createdById  String?
   createdAt    DateTime                 @default(now())

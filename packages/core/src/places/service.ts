@@ -52,8 +52,8 @@ async function resolveDetails(ctx: Ctx, input: Partial<PlaceDetails>) {
 }
 
 /**
- * Place lifecycle: PUBLISHED, CLOSED and ARCHIVED move freely, with one exception. A merged place (`mergedIntoId`
- * set) is final. It stays ARCHIVED, so it cannot be edited, republished, merged again, or receive suggestions or photos.
+ * Place lifecycle: PUBLISHED or REMOVED, and back, with one exception. A merged place (`mergedIntoId`
+ * set) is final. It stays REMOVED, so it cannot be edited, republished, merged again, or receive suggestions or photos.
  */
 export function assertNotMerged(place: { mergedIntoId: string | null }) {
 	if (place.mergedIntoId)
@@ -66,11 +66,11 @@ export async function placeOr404(ctx: Ctx, placeId: string) {
 	return place;
 }
 
-/** A place that can receive new content (a suggestion or a photo): it exists, is not merged, and is not archived. */
+/** A place that can receive new content (a suggestion or a photo): it exists, is not merged, and is not removed. */
 export async function placeForContent(ctx: Ctx, placeId: string) {
 	const place = await placeOr404(ctx, placeId);
 	assertNotMerged(place);
-	if (place.status === 'ARCHIVED') throw new DomainError('CONFLICT', 'This place is archived');
+	if (place.status === 'REMOVED') throw new DomainError('CONFLICT', 'This place was removed');
 	return place;
 }
 
@@ -152,7 +152,7 @@ export async function deletePlace(ctx: Ctx, placeId: string) {
 
 /**
  * Staff merge of a duplicate (`sourceId`) into the place that stays (`targetId`). Both must be in the same
- * community; the source is archived with a redirect pointer and everything attached moves to the target.
+ * community; the source is removed with a redirect pointer and everything attached moves to the target.
  */
 export async function mergePlaces(ctx: Ctx, sourceId: string, targetId: string, actor: Actor) {
 	if (sourceId === targetId) throw new DomainError('INVALID', 'Cannot merge a place into itself');
@@ -165,8 +165,8 @@ export async function mergePlaces(ctx: Ctx, sourceId: string, targetId: string, 
 	if (source.mergedIntoId) throw new DomainError('CONFLICT', 'Place was already merged');
 	// A merged place cannot be a target: two merged places could point at each other and links would loop.
 	assertNotMerged(target);
-	if (target.status === 'ARCHIVED')
-		throw new DomainError('CONFLICT', 'Cannot merge into an archived place');
+	if (target.status === 'REMOVED')
+		throw new DomainError('CONFLICT', 'Cannot merge into a removed place');
 	await ctx.repos.places.mergeInto(sourceId, targetId);
 	await recordEvent(
 		ctx,

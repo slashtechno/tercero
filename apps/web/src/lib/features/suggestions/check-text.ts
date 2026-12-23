@@ -10,7 +10,7 @@ export function checkText(c: Check): Line {
 	switch (c.kind) {
 		case 'listed':
 			return {
-				text: `Possible duplicate, ${distanceText(c.distanceKm)} away:`,
+				text: `${c.removed ? 'Looks like a place that was removed' : 'Possible duplicate'}, ${distanceText(c.distanceKm)} away:`,
 				link: { href: `/staff/places/${c.placeId}`, label: c.name },
 			};
 		case 'also_suggested':
@@ -26,8 +26,8 @@ export function checkText(c: Check): Line {
 			return { text: `Someone changed the same thing ${timeAgo(c.at)}, after this was sent.` };
 		case 'moved_far':
 			return { text: `Moves the pin ${distanceText(c.distanceKm)}. Is it still the same place?` };
-		case 'already_closed':
-			return { text: 'The place is already marked closed.' };
+		case 'already_removed':
+			return { text: 'The place is already removed.' };
 		case 'recent_check_in':
 			return { text: `Someone confirmed this place ${timeAgo(c.at)}.` };
 	}

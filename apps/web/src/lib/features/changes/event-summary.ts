@@ -22,8 +22,7 @@ function edited(after: PlacePatch | undefined) {
 
 const statusText: Record<string, string> = {
 	PUBLISHED: 'Published again',
-	CLOSED: 'Marked closed',
-	ARCHIVED: 'Archived',
+	REMOVED: 'Removed',
 };
 
 /** What happened to a place, in a few words: "Edited Hours, Wi-Fi". */

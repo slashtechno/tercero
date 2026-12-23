@@ -6,11 +6,10 @@ import { DomainError } from './errors.ts';
  * status without calling it. To add a status or a move, edit the table and its test, nothing else.
  */
 export const moves = {
-	/** Merged places are final (`assertNotMerged`). An archived place can only be restored. */
+	/** Merged places are final (`assertNotMerged`). */
 	place: {
-		PUBLISHED: ['CLOSED', 'ARCHIVED'],
-		CLOSED: ['PUBLISHED', 'ARCHIVED'],
-		ARCHIVED: ['PUBLISHED'],
+		PUBLISHED: ['REMOVED'],
+		REMOVED: ['PUBLISHED'],
 	},
 	/** A decision is final. It is claimed in one conditional write, in one transaction with what it changes. */
 	suggestion: {

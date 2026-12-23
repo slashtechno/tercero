@@ -230,3 +230,9 @@ landing page. `/c` alone knows about the last city.
 
 The last city is the one last on screen, not a setting and not a guess from the location. A setting is one more thing to
 keep right, and a guess can be wrong. The city's name is on the screen, and pressing it changes the city.
+
+## 0036 — A place is published or removed <a id="0036"></a>
+There were two ways off the app: *closed*, whose link still showed the place, and *archived*, which only staff could see. Moderators had
+to choose between them and nobody gained from it. Now there is one, *removed*, and the link of a removed place says that
+it may have closed. It stays in the database so that staff can bring it back, and so that a reviewer is told when
+someone suggests a closed place again. *Delete* is for what should never have been there, and only admins can do it.

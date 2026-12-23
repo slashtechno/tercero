@@ -81,10 +81,7 @@ async function setStatus(status: PlaceStatus) {
 		await staffApi.setStatus(id, status);
 		// Show the new status even if the reload below fails.
 		show({ status });
-		toasts.push(
-			'success',
-			{ PUBLISHED: 'Published', CLOSED: 'Marked closed', ARCHIVED: 'Archived' }[status],
-		);
+		toasts.push('success', { PUBLISHED: 'Published', REMOVED: 'Removed' }[status]);
 		await loaded.reload();
 	});
 }
@@ -92,7 +89,7 @@ async function remove() {
 	if (!place) return;
 	const yes = await confirmAction({
 		title: `Delete ${place.name}?`,
-		body: "Everything about it goes too: photos, suggestions, changes, confirmations, members' saves, and duplicates merged into it. You can't undo this. To hide it instead, archive it.",
+		body: "Everything about it goes too: photos, suggestions, changes, confirmations, members' saves, and duplicates merged into it. You can't undo this. To be able to bring it back, remove it from the app instead.",
 		action: 'Delete',
 		tone: 'danger',
 	});
@@ -105,20 +102,16 @@ async function remove() {
 }
 const statusHelp = {
 	PUBLISHED: 'Published. Everyone can see it.',
-	CLOSED: 'Closed for good. Hidden from lists and search, but its link still works.',
-	ARCHIVED: 'Archived. Only staff can see it. Publish it to bring it back.',
+	REMOVED: 'Removed. Only staff can see it. Publish it to bring it back.',
 };
-const canMerge = $derived(place && !place.mergedIntoId && place.status !== 'ARCHIVED');
 const menu = $derived.by(() => {
 	if (!place) return [];
 	const items: ComponentProps<typeof Menu>['items'] = [];
-	const live = !place.mergedIntoId;
-	if (live && place.status === 'PUBLISHED')
-		items.push({ label: 'Mark closed for good', onselect: () => setStatus('CLOSED') });
-	if (live && place.status !== 'ARCHIVED')
-		items.push({ label: 'Archive (hide it)', onselect: () => setStatus('ARCHIVED') });
-	if (canMerge)
-		items.push({ label: 'Merge into another place…', onselect: () => goto(onTab('merge')) });
+	if (place.status === 'PUBLISHED')
+		items.push(
+			{ label: 'Merge into another place…', onselect: () => goto(onTab('merge')) },
+			{ label: 'Remove from the app', onselect: () => setStatus('REMOVED') },
+		);
 	if (hasRole(me.principal, 'ADMIN'))
 		items.push({ label: 'Delete…', onselect: remove, tone: 'danger' });
 	return items;
@@ -128,7 +121,7 @@ const menu = $derived.by(() => {
 <PageHeader title={acting && place ? `${tabs.active === 'edit' ? 'Edit' : 'Merge'} ${place.name}` : (place?.name ?? 'Place')} subtitle={place && !acting ? statusHelp[place.status] : undefined} back={acting ? onTab() : staffBack(page.url, `/staff?tab=places&communityId=${place?.communityId ?? ''}`)}>
 	{#snippet actions()}
 		{#if !acting}
-		{#if place && place.status !== 'ARCHIVED'}<Button size="sm" variant="ghost" href={placeHref(place)}>View page</Button>{/if}
+		{#if place && place.status === 'PUBLISHED'}<Button size="sm" variant="ghost" href={placeHref(place)}>View page</Button>{/if}
 		{#if place && !place.mergedIntoId && place.status !== 'PUBLISHED'}<Button size="sm" disabled={busy.now} onclick={() => setStatus('PUBLISHED')}>Publish</Button>{/if}
 		{#if place && !place.mergedIntoId}<Button size="sm" variant="secondary" href={onTab('edit')}><Icon name="pencil" />Edit</Button>{/if}
 		<Menu items={menu} disabled={busy.now} />

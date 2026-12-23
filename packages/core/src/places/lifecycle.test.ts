@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { deleteCommunity } from '../communities/service.ts';
 import { moderateImage } from '../images/service.ts';
+import { findLikelyDuplicates } from '../suggestions/checks.ts';
 import { reviewSuggestion, submitSuggestion } from '../suggestions/service.ts';
 import { fixture, hasDb, placeInput } from '../test-db.ts';
 import { setUserRole } from '../users/service.ts';
@@ -17,7 +18,7 @@ describe.skipIf(!hasDb)('place lifecycle', () => {
 	});
 	afterAll(() => f.cleanup());
 
-	it('keeps a merged place archived, locked, and out of reach for edits and suggestions', async () => {
+	it('keeps a merged place removed, locked, and out of reach for edits and suggestions', async () => {
 		const [a, b] = [await make('Place A'), await make('Place B')];
 		await mergePlaces(f.ctx, a.id, b.id, actor());
 		await expect(setPlaceStatus(f.ctx, a.id, 'PUBLISHED', actor())).rejects.toMatchObject({
@@ -60,6 +61,16 @@ describe.skipIf(!hasDb)('place lifecycle', () => {
 		const { images } = await mergePlaces(f.ctx, b.id, a.id, actor());
 		expect(images.map((i) => i.storageKey.split('/')[1])).toEqual(['cover', 'late', 'other']);
 		expect(images[0]?.id).toBe(cover.id);
+	});
+
+	it('tells the reviewer when a removed place is suggested again', async () => {
+		const gone = await make('Gone Café');
+		await setPlaceStatus(f.ctx, gone.id, 'REMOVED', actor());
+		const similar = await findLikelyDuplicates(f.ctx, f.community.id, {
+			name: 'Gone Café',
+			location: { lat: 1, lng: 1 },
+		});
+		expect(similar).toMatchObject([{ id: gone.id, status: 'REMOVED' }]);
 	});
 
 	it('deletes a place with everything about it, and nothing else', async () => {

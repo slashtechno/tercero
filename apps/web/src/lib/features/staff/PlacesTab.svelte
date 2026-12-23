@@ -38,8 +38,7 @@ const selects = $derived([
 		any: 'Any status',
 		options: [
 			{ value: 'PUBLISHED', label: 'Published' },
-			{ value: 'CLOSED', label: 'Closed' },
-			{ value: 'ARCHIVED', label: 'Archived' },
+			{ value: 'REMOVED', label: 'Removed' },
 		],
 	},
 	{ key: 'category', any: 'Any category', options: names(taxonomy.value?.categories) },

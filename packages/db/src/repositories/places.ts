@@ -201,7 +201,7 @@ export function placesRepo(db: Db) {
 			});
 		},
 		/**
-		 * Moves everything attached to `sourceId` onto `targetId` in one transaction, then archives the source
+		 * Moves everything attached to `sourceId` onto `targetId` in one transaction, then hides the source
 		 * with a pointer to the target (old links redirect). Tags and favorites are unioned.
 		 */
 		mergeInto(sourceId: string, targetId: string) {
@@ -233,7 +233,7 @@ export function placesRepo(db: Db) {
 				});
 				return tx.place.update({
 					where: { id: sourceId },
-					data: { status: 'ARCHIVED', mergedIntoId: targetId },
+					data: { status: 'REMOVED', mergedIntoId: targetId },
 				});
 			});
 		},
@@ -263,7 +263,7 @@ export function placesRepo(db: Db) {
 			return db.place.findMany({
 				where: {
 					communityId,
-					status: { not: 'ARCHIVED' },
+					mergedIntoId: null,
 					lat: { gte: box.south, lte: box.north },
 					lng: { gte: box.west, lte: box.east },
 				},
