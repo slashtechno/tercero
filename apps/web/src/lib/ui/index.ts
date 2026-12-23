@@ -20,6 +20,8 @@ export { default as ListRow } from './ListRow.svelte';
 export { default as LoadedView } from './LoadedView.svelte';
 export { default as Loading } from './Loading.svelte';
 export { default as LoadMore } from './LoadMore.svelte';
+export { default as Markdown } from './Markdown.svelte';
+export { default as MarkdownInput } from './MarkdownInput.svelte';
 export { default as Menu } from './Menu.svelte';
 export { default as NavProgress } from './NavProgress.svelte';
 export { default as Note } from './Note.svelte';

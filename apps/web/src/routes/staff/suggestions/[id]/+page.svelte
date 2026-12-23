@@ -18,7 +18,7 @@ import SuggestionByline from '$features/suggestions/SuggestionByline.svelte';
 import { suggestionTitle } from '$features/suggestions/title.ts';
 import { Loaded } from '$lib/api/loaded.svelte.ts';
 import { Busy } from '$lib/forms/busy.svelte.ts';
-import { Button, Field, LoadedView, Note, PageHeader, Textarea, toasts } from '$ui';
+import { Button, Field, LoadedView, Markdown, MarkdownInput, Note, PageHeader, toasts } from '$ui';
 
 type Change = { before: Record<string, unknown>; after: Record<string, unknown> };
 
@@ -109,7 +109,7 @@ function onkey(e: KeyboardEvent) {
 	{#snippet children({ suggestion: s, categories, tags })}
 	<div class="space-y-4 {deciding ? 'pb-20' : ''}">
 		<SuggestionByline suggestion={s} />
-		{#if s.note}<Note>“{s.note}”</Note>{/if}
+		{#if s.note}<Note><Markdown text={s.note} /></Note>{/if}
 		<ReviewChecks checks={s.checks} />
 
 		{#if editing}
@@ -124,15 +124,15 @@ function onkey(e: KeyboardEvent) {
 				disabled={busy.now}
 				onsubmit={(details, change) => decide('APPROVED', current ? change : details)}
 			>
-				<Field label="Note to the member (optional)" hint="They see it with your decision."><Textarea bind:value={note} maxlength={500} /></Field>
+				<Field label="Note to the member (optional)" hint="They see it with your decision."><MarkdownInput bind:value={note} maxlength={500} /></Field>
 				<Button variant="ghost" class="w-full" disabled={busy.now} onclick={() => (editing = false)}>Cancel editing</Button>
 			</PlaceForm>
 		{:else}
-			{#if s.type === 'REPORT_CLOSED'}<Note>“{(s.payload as { reason: string }).reason}”</Note>
+			{#if s.type === 'REPORT_CLOSED'}<Note><Markdown text={(s.payload as { reason: string }).reason} /></Note>
 			{:else}<PlaceDiff after={shown} before={change?.before ?? current} {categories} {tags} {category} />{/if}
 
 			{#if s.status !== 'PENDING'}
-				{#if s.reviewNote}<div><h2 class="mb-1.5 text-sm font-medium">Note to the member</h2><Note>“{s.reviewNote}”</Note></div>{/if}
+				{#if s.reviewNote}<div><h2 class="mb-1.5 text-sm font-medium">Note to the member</h2><Note><Markdown text={s.reviewNote} /></Note></div>{/if}
 				{#if s.appliedPayload}
 					<div>
 						<h2 class="mb-1.5 text-sm font-medium">What the member sent</h2>

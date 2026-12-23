@@ -9,7 +9,7 @@ import { me } from '$lib/auth/me.svelte.ts';
 import { Busy } from '$lib/forms/busy.svelte.ts';
 import Seo from '$lib/seo/Seo.svelte';
 import { pageTitle } from '$lib/seo/site.ts';
-import { Button, Field, PageHeader, Tabs, Textarea } from '$ui';
+import { Button, Field, MarkdownInput, PageHeader, Tabs } from '$ui';
 
 const { data } = $props();
 const place = $derived(data.place);
@@ -48,7 +48,7 @@ async function submitClosed(e: SubmitEvent) {
 		<PlaceEditor {place} categories={data.categories} tags={data.tags} ondone={done} />
 	</div>
 	<form onsubmit={submitClosed} class="space-y-4" class:hidden={tab !== 'closed'}>
-		<Field label="What happened?"><Textarea bind:value={reason} required minlength={3} maxlength={500} placeholder="Permanently closed, moved, became a private space…" /></Field>
+		<Field label="What happened?"><MarkdownInput bind:value={reason} required minlength={3} maxlength={500} placeholder="Permanently closed, moved, became a private space…" /></Field>
 		<Button type="submit" loading={busy.now} class="w-full">Report closed</Button>
 	</form>
 	</Tabs>

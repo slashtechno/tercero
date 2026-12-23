@@ -6,7 +6,7 @@ import { staffApi } from '$features/staff/api.ts';
 import { sendSuggestion } from '$features/suggestions/send.ts';
 import type { Category, Tag } from '$lib/api/types.ts';
 import { me } from '$lib/auth/me.svelte.ts';
-import { Field, Textarea, toasts } from '$ui';
+import { Field, MarkdownInput, toasts } from '$ui';
 import { toDetails } from './details.ts';
 import PlaceForm from './PlaceForm.svelte';
 
@@ -47,5 +47,5 @@ async function suggest(_: PlaceDetails, payload: PlacePatch) {
 	onsubmit={canSave ? save : suggest}
 	onsuggest={canSave ? suggest : undefined}
 >
-	{#if !canSave}<Field label="Note for moderators (optional)"><Textarea bind:value={note} maxlength={500} placeholder="Where did you see this? A photo, the website, a visit…" /></Field>{/if}
+	{#if !canSave}<Field label="Note for moderators (optional)"><MarkdownInput bind:value={note} maxlength={500} placeholder="Where did you see this? A photo, the website, a visit…" /></Field>{/if}
 </PlaceForm>

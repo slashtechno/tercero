@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { plainText } from '../text/markdown.ts';
 import { suggestionTypeLabels, suggestionTypes } from './suggestion-types.ts';
 
 /**
@@ -44,7 +45,7 @@ export function renderNotification(n: NotificationInput): RenderedNotification {
 		case 'suggestion_reviewed':
 			return {
 				title: `Your suggestion was ${verdict}${n.payload.edited ? ' with changes' : ''}`,
-				body: `${suggestionTypeLabels[n.payload.type]}: ${p.placeName}${n.payload.reviewNote ? `. Note: ${n.payload.reviewNote}` : ''}`,
+				body: `${suggestionTypeLabels[n.payload.type]}: ${p.placeName}${n.payload.reviewNote ? `. Note: ${plainText(n.payload.reviewNote)}` : ''}`,
 				path,
 			};
 		case 'image_reviewed':

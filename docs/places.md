@@ -34,12 +34,13 @@ place holds, what readers see, and what else changes when a place changes.
 - **Place page:** what is known, one row per topic. Moderators get *Edit* where everyone else gets *Suggest a change*, and *Manage*, which opens the place in *Staff*. It also has a still map with one pin, photos, hours,
   directions, *Save*, share, *Add photo* and *Suggest a change*. Hours show grouped ("Mon–Fri 8 AM–6 PM"), with
   holiday exceptions.
+- **Formatting:** descriptions and notes are Markdown with bold, italics, lists and quotes. `Markdown.svelte` draws them, and `MarkdownInput` is the text box with the *Formatting* help. Links, images and HTML show as typed. Where only words fit (link previews, emails, lists), use `plainText` (`packages/shared/src/text/markdown.ts`).
 - **Footer** (`AppFooter`): every page says where the information comes from.
 - **Freshness:** "Last confirmed 3 months ago" and "by N people recently". Past a year it warns that details may be
   out of date. *I was here, still accurate* is a one-tap check-in. It is limited to once per window per place.
-- **Status badges:** a `CLOSED` place stays reachable with a badge but leaves lists. An `ARCHIVED` place is hidden.
+- **Status badges:** a `CLOSED` place stays reachable with a badge but leaves lists. A `HIDDEN` place is hidden.
 - **Staff** (*Staff → Places*): find a place by name, status, category or tag, then read its details, changes, suggestions
-  and photos. The page opens for reading; *Edit* is a button, and closing, archiving and merging are under *More*. *Export CSV* saves the city on screen.
+  and photos. The page opens for reading; *Edit* is a button, and closing, hiding and merging are under *More*. *Export CSV* saves the city on screen.
 - **Admin → Cities** lists the ones with work waiting first. Each shows its places and what they are missing: hours, an
   address, or a confirmation in the last year.
 
@@ -66,10 +67,10 @@ place holds, what readers see, and what else changes when a place changes.
 - **Search and lists** (`packages/core/src/places/list.ts`): *Open now* reads each place in its own city's time zone. `q` uses a generated Postgres `tsvector` column with
   prefix matching and accent folding. `listPlaces` says what the order is. Pages use
   keyset cursors, so inserts between pages never skip or repeat a row.
-- **Status.** `PUBLISHED`, `CLOSED`, `ARCHIVED`; staff move a place between them. Every change writes a `PlaceEvent`
+- **Status.** `PUBLISHED`, `CLOSED`, `HIDDEN`; staff move a place between them. Every change writes a `PlaceEvent`
   (created, updated with before/after, status changed, merged). Staff see them under *Changes*.
 - **Merge.** Staff merge a duplicate into the place that stays. Photos, favorites, check-ins, suggestions and tags move
-  over. The duplicate becomes `ARCHIVED` with `mergedIntoId` set, and its old URL redirects. A merged place is final:
+  over. The duplicate becomes `HIDDEN` with `mergedIntoId` set, and its old URL redirects. A merged place is final:
   `assertNotMerged` blocks edits, status changes, further merges, suggestions and photos on it.
 - **Check-in** (`packages/core/src/places/check-in.ts`): stores a row and sets `verifiedAt`. `CHECK_IN_WINDOW_HOURS`
   and `CHECK_IN_RECENT_DAYS` set the limits. Only `PUBLISHED` places accept one.

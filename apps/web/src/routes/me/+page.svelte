@@ -18,7 +18,7 @@ import { me } from '$lib/auth/me.svelte.ts';
 import Seo from '$lib/seo/Seo.svelte';
 import { pageTitle } from '$lib/seo/site.ts';
 import { urlTab } from '$lib/url/params.svelte.ts';
-import { Avatar, Button, confirmAction, Loading, PagedList, PageHeader, Tabs } from '$ui';
+import { Avatar, Button, confirmAction, Loading, Markdown, PagedList, PageHeader, Tabs } from '$ui';
 
 const name = $derived(me.user?.displayName ?? session.displayName ?? 'You');
 const tabs = urlTab('contributions');
@@ -86,7 +86,7 @@ async function withdraw(id: string) {
 					<SuggestionCard suggestion={s} href={s.place ? placeHref({ slug: s.place.slug, community: s.community }) : undefined}>
 						{#snippet end()}{#if s.status === 'PENDING'}<Button size="sm" variant="ghost" loading={withdrawing === s.id} onclick={() => withdraw(s.id)}>Withdraw</Button>{/if}{/snippet}
 					</SuggestionCard>
-					{#if s.reviewNote}<p class="px-3 pb-3 text-sm text-ink-muted">Moderator: “{s.reviewNote}”</p>{/if}
+					{#if s.reviewNote}<div class="px-3 pb-3 text-sm"><p class="text-ink-muted">Note from the moderator</p><Markdown text={s.reviewNote} /></div>{/if}
 				{/if}
 			{/snippet}
 		</PagedList>

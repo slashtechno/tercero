@@ -1,5 +1,6 @@
 <script lang="ts">
 import { hasRole } from '@tercero/authz';
+import { plainText } from '@tercero/shared';
 import { invalidate } from '$app/navigation';
 import { PUBLIC_WEB_ORIGIN } from '$env/static/public';
 import ImageGallery from '$features/images/ImageGallery.svelte';
@@ -30,7 +31,7 @@ $effect(() => {
 });
 const staff = $derived(hasRole(me.principal, 'MODERATOR'));
 const summary = $derived(
-	place.description ||
+	plainText(place.description) ||
 		`${place.name}, a ${place.category.name.toLowerCase()} in ${data.community.name}`,
 );
 </script>

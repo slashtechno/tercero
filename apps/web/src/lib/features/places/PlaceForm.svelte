@@ -22,10 +22,10 @@ import {
 	confirmAction,
 	Field,
 	Input,
+	MarkdownInput,
 	Section,
 	Sections,
 	Select,
-	Textarea,
 } from '$ui';
 import FactFields from './FactFields.svelte';
 import HoursFields from './HoursFields.svelte';
@@ -207,7 +207,7 @@ const otherErrors = $derived(
 			<Section title="What is it like?" status={factCount ? plural(factCount, 'answer') : ''}><FactFields bind:value={attributes} /></Section>
 			<Section title="Opening hours" status={hours ? formatHours(hours) : ''}><HoursFields bind:value={hours} {timezone} /></Section>
 			<Section title="Description" status={description}>
-				<Field label="What makes this a good place to spend time?" error={form.errors.description}><Textarea bind:value={description} /></Field>
+				<Field label="What makes this a good place to spend time?" error={form.errors.description}><MarkdownInput bind:value={description} /></Field>
 			</Section>
 			<Section title="Contact" status={[phone, website].filter(Boolean).join(', ')}>
 				<div class="grid gap-4 sm:grid-cols-2">

@@ -14,7 +14,7 @@ import { distanceText } from '$lib/format/distance.ts';
 import { listText } from '$lib/format/text.ts';
 import Seo from '$lib/seo/Seo.svelte';
 import { pageTitle } from '$lib/seo/site.ts';
-import { confirmAction, Field, Note, PageHeader, Textarea, TextLink, toasts } from '$ui';
+import { confirmAction, Field, MarkdownInput, Note, PageHeader, TextLink, toasts } from '$ui';
 
 const { data } = $props();
 let note = $state('');
@@ -98,6 +98,6 @@ async function suggest(details: PlaceDetails) {
 		{#snippet notice()}
 			{#if listed && city}<Note>Already on the map, {distanceText(listed.distanceKm)} from your pin: <TextLink href={placeHref({ ...listed, community: city })} target="_blank">{listed.name}</TextLink>. If yours is a different place, carry on.</Note>{/if}
 		{/snippet}
-		{#if !canPublish}<Field label="Note for moderators (optional)"><Textarea bind:value={note} maxlength={500} placeholder="How do you know this place?" /></Field>{/if}
+		{#if !canPublish}<Field label="Note for moderators (optional)"><MarkdownInput bind:value={note} maxlength={500} placeholder="How do you know this place?" /></Field>{/if}
 	</PlaceForm>
 </RequireRole>

@@ -1,4 +1,4 @@
-import { type Weekday, type WeeklyHours, weekdays } from '@tercero/shared';
+import { plainText, type Weekday, type WeeklyHours, weekdays } from '@tercero/shared';
 import type { DayOfWeek, LocalBusiness, WithContext } from 'schema-dts';
 
 const dayNames: Record<Weekday, DayOfWeek> = {
@@ -31,7 +31,7 @@ export function placeJsonLd(place: PlaceInput, url: string) {
 		'@id': url,
 		url,
 		name: place.name,
-		...(place.description && { description: place.description }),
+		...(place.description && { description: plainText(place.description) }),
 		...(place.address && { address: place.address }),
 		geo: { '@type': 'GeoCoordinates', latitude: place.lat, longitude: place.lng },
 		...(place.website && { sameAs: place.website }),

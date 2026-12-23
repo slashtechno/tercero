@@ -2,7 +2,7 @@
 // Everything known about a place, to read. The public page and the staff page show the same thing.
 import { isWebUrl, openStatus } from '@tercero/shared';
 import type { StaffPlace } from '$lib/api/types.ts';
-import { Badge, TextLink } from '$ui';
+import { Badge, Markdown, TextLink } from '$ui';
 import FactList from './FactList.svelte';
 import { factRows } from './fact-rows.ts';
 import HoursList from './HoursList.svelte';
@@ -29,7 +29,7 @@ const website = $derived(isWebUrl(place.website) ? place.website : '');
 const opening = $derived(openStatus(place.hours, new Date(), place.community.timezone));
 </script>
 
-{#if place.description}<p class="text-[15px] leading-relaxed">{place.description}</p>{/if}
+{#if place.description}<div class="text-[15px] leading-relaxed"><Markdown text={place.description} /></div>{/if}
 
 {#if place.tags.length}
 	<div class="flex flex-wrap gap-2">
