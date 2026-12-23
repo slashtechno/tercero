@@ -204,6 +204,10 @@ test('search engines get tags, structured data, robots and a sitemap', async ({
 	await page.goto('/sign-in');
 	await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
 
+	const missing = await request.get('/c/no-such-city');
+	expect(missing.status()).toBe(404);
+	expect(await missing.text()).toContain('<title>Nothing here');
+
 	expect(await (await request.get('/robots.txt')).text()).toMatch(
 		/Disallow: \/staff[\s\S]*Sitemap: .*\/sitemap\.xml/,
 	);

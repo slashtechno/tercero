@@ -8,4 +8,6 @@ applyWebBuildEnv();
 
 export default defineConfig({
 	plugins: [tailwindcss(), sveltekit()],
+	// Joins small files. A page needs all of its scripts: when one is lost on a bad connection, an error replaces the page.
+	build: { rollupOptions: { output: { experimentalMinChunkSize: 10000 } } },
 });

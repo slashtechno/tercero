@@ -3,7 +3,7 @@
 ## What people see
 - A search result or a shared link shows the page title, a short description, and for a place its first photo.
 - Place pages can show hours, address and phone in search results.
-- Private pages and the suggest forms stay out of search through `privatePaths` in `lib/seo/crawl.ts` (robots.txt). They render only in the browser, so a `noindex` tag alone would not reach crawlers. Error pages carry `noindex`.
+- Private pages and the suggest forms stay out of search through `privatePaths` in `lib/seo/crawl.ts` (robots.txt). They render only in the browser, so a `noindex` tag alone would not reach crawlers. Error pages stay out through their status (404 or 500).
 
 ## How it works
 - `apps/web/src/lib/seo/Seo.svelte` writes every tag through `svelte-meta-tags`: title, description, canonical URL, Open Graph, Twitter card and robots. Each public page renders it once and passes its own title, description, `path` and image.

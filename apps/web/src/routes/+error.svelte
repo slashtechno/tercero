@@ -1,5 +1,6 @@
 <script lang="ts">
 import { onMount } from 'svelte';
+import { browser } from '$app/environment';
 import { invalidateAll } from '$app/navigation';
 import { page } from '$app/state';
 import { home } from '$features/communities/home.ts';
@@ -7,7 +8,7 @@ import Seo from '$lib/seo/Seo.svelte';
 import { pageTitle } from '$lib/seo/site.ts';
 import { Button, EmptyState } from '$ui';
 
-const offline = typeof navigator !== 'undefined' && !navigator.onLine;
+const offline = browser && !navigator.onLine;
 const notFound = $derived(page.status === 404);
 const title = $derived(
 	offline ? 'You’re offline' : notFound ? 'Nothing here' : 'Something went wrong',
@@ -29,7 +30,9 @@ onMount(() => {
 });
 </script>
 
-<Seo title={pageTitle(title)} noindex />
+<!-- No `noindex`: the status (404, 500) already keeps an error out of search. This page also shows when a script of a good
+     page fails to load, and then the tag would hide that page. -->
+<Seo title={pageTitle(title)} />
 
 <EmptyState {title} {body}>
 	<div class="flex justify-center gap-2">
