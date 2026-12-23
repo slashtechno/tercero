@@ -7,7 +7,6 @@ import NotificationList from '$features/notifications/NotificationList.svelte';
 import { placeHref } from '$features/places/href.ts';
 import Appearance from '$features/profile/Appearance.svelte';
 import DeleteAccount from '$features/profile/DeleteAccount.svelte';
-import InstallApp from '$features/profile/InstallApp.svelte';
 import ProfileSettings from '$features/profile/ProfileSettings.svelte';
 import SignInAccount from '$features/profile/SignInAccount.svelte';
 import SuggestionCard from '$features/suggestions/SuggestionCard.svelte';
@@ -67,10 +66,7 @@ async function withdraw(id: string) {
 	<Loading />
 {:else if !session.signedIn}
 	<SignInGate reason="account" />
-	<section class="space-y-8">
-		<Appearance />
-		<InstallApp />
-	</section>
+	<Appearance />
 {:else}
 	<Tabs
 		tabs={[
@@ -100,7 +96,6 @@ async function withdraw(id: string) {
 		<section class="space-y-8">
 			{#if me.user}<ProfileSettings />{:else}<Loading shape="form" rows={3} />{/if}
 			<SignInAccount />
-			<InstallApp />
 			<Appearance />
 			{#if me.user}<DeleteAccount />{/if}
 		</section>

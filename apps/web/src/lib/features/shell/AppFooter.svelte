@@ -7,5 +7,5 @@ let { about = true }: { about?: boolean } = $props();
 </script>
 
 <footer class="border-t border-line py-5 text-sm text-ink-muted">
-	<p>Information is best-effort. It comes from member contributions and public sources.{#if about}{' '}<TextLink href="/welcome">About {brand.name}</TextLink>{/if}</p>
+	<p>Information is best-effort. It comes from member contributions and public sources.{#if about}{' '}<TextLink href="/">About {brand.name}</TextLink>{/if}</p>
 </footer>

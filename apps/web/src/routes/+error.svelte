@@ -20,7 +20,7 @@ const body = $derived(
 			: 'Please try again in a moment.',
 );
 
-// The last city was deleted. Forget it, or `/` would keep leading here.
+// The last city was deleted. Forget it, or the *Places* tab would keep leading here.
 onMount(() => {
 	const city = page.route.id === '/c/[community]/(city)' && page.params.community;
 	if (notFound && city && city === home.get()) home.clear();
@@ -32,6 +32,6 @@ onMount(() => {
 <EmptyState {title} {body}>
 	<div class="flex justify-center gap-2">
 		{#if !notFound}<Button onclick={() => invalidateAll()}>Retry</Button>{/if}
-		<Button variant="secondary" href="/">Home</Button>
+		<Button variant="secondary" href="/c">Home</Button>
 	</div>
 </EmptyState>

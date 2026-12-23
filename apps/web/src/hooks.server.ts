@@ -1,6 +1,6 @@
-import type { Handle, HandleFetch } from '@sveltejs/kit';
+import { type Handle, type HandleFetch, redirect } from '@sveltejs/kit';
 import { PUBLIC_API_BASE_URL } from '$env/static/public';
-import { HOME_COOKIE } from '$features/communities/home.ts';
+import { MEMBER_COOKIE } from '$lib/auth/member-cookie.ts';
 import { PREFS_KEY } from '$lib/prefs-key.ts';
 
 /**
@@ -13,18 +13,13 @@ export const handleFetch: HandleFetch = ({ event, request, fetch }) => {
 	return isApi && url.origin === event.url.origin ? globalThis.fetch(request) : fetch(request);
 };
 
-/** Security headers for every page. The API sets its own. */
 export const handle: Handle = async ({ event, resolve }) => {
-	// A returning visitor opens their city. New visitors and search engines get the landing page.
-	const city = event.url.pathname === '/' && event.cookies.get(HOME_COOKIE);
-	if (city)
-		return new Response(null, {
-			status: 303,
-			headers: { location: `/c/${encodeURIComponent(city)}`, 'cache-control': 'private, no-store' },
-		});
+	// Someone signed in opens the site to use it. Everyone else gets the landing page.
+	if (event.url.pathname === '/' && event.cookies.get(MEMBER_COOKIE)) redirect(303, '/c');
 	const res = await resolve(event, {
 		transformPageChunk: ({ html }) => html.replace('%prefs-key%', PREFS_KEY),
 	});
+	// Security headers for every page. The API sets its own.
 	res.headers.set('X-Content-Type-Options', 'nosniff');
 	res.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
 	res.headers.set('X-Frame-Options', 'SAMEORIGIN');

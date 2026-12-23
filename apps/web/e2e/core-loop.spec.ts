@@ -129,7 +129,7 @@ test('the address decides the city, and moving the map inside it keeps the list'
 	await page.goto('/');
 	await expect(page.getByRole('heading', { name: 'Where are you looking?' })).toBeVisible();
 	await page.goto('/add');
-	await expect(page).toHaveURL('/welcome');
+	await expect(page).toHaveURL('/');
 
 	// The server sends a city's places in the HTML, for search engines.
 	expect(await (await request.get('/c/demo')).text()).toContain('/c/demo/p/dolores-park');
@@ -149,8 +149,8 @@ test('the address decides the city, and moving the map inside it keeps the list'
 	await expect(page).toHaveURL(/\/c\/demo\?q=dolores/);
 	await expect(page.getByText('1 place', { exact: true })).toBeVisible();
 
-	// Opening the app again, or the Places tab, returns to the last city.
-	await page.goto('/');
+	// The Places tab, and the installed app, return to the last city. The landing page stays the landing page.
+	await page.goto('/c');
 	await expect(page).toHaveURL('/c/demo');
 	await page.goto('/saved');
 	await page.getByRole('link', { name: 'Places' }).click();
@@ -162,7 +162,8 @@ test('the address decides the city, and moving the map inside it keeps the list'
 	page.on('request', (r) => asked.push(r.url()));
 	await context.grantPermissions(['geolocation']);
 	await context.setGeolocation({ ...PARK, latitude: PARK.latitude + 0.40004 });
-	await page.goto('/welcome');
+	await page.goto('/');
+	await expect(page).toHaveURL('/');
 	// Pressed again if the page was not interactive yet.
 	await expect(async () => {
 		await page.getByRole('button', { name: 'Near me' }).click();
@@ -177,6 +178,11 @@ test('the address decides the city, and moving the map inside it keeps the list'
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.goto('/c/demo?view=list&q=dolores');
 	await expect(park).toBeVisible();
+
+	// Signed in, the site opens in the last city.
+	await signIn(page, `e2e-member-${stamp}-city`);
+	await page.goto('/');
+	await expect(page).toHaveURL('/c/demo');
 });
 
 test('search engines get tags, structured data, robots and a sitemap', async ({

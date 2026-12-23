@@ -45,9 +45,10 @@ import Pencil from '@lucide/svelte/icons/pencil';
 import Plug from '@lucide/svelte/icons/plug';
 import Plus from '@lucide/svelte/icons/plus';
 import Settings from '@lucide/svelte/icons/settings';
+import Share from '@lucide/svelte/icons/share';
 import Share2 from '@lucide/svelte/icons/share-2';
 import Shield from '@lucide/svelte/icons/shield';
-import Smartphone from '@lucide/svelte/icons/smartphone';
+import SquarePlus from '@lucide/svelte/icons/square-plus';
 import Sun from '@lucide/svelte/icons/sun';
 import Toilet from '@lucide/svelte/icons/toilet';
 import TreePine from '@lucide/svelte/icons/tree-pine';
@@ -93,9 +94,10 @@ export const icons: Record<IconName, Component<{ class?: string }>> = {
 	check: Check,
 	x: X,
 	share: Share2,
+	'share-ios': Share, // what an iPhone shows
+	'square-plus': SquarePlus,
 	directions: Navigation,
 	locate: Locate,
-	smartphone: Smartphone,
 	bell: Bell,
 	flag: Flag,
 	'check-circle': CircleCheck,

@@ -16,7 +16,8 @@ export const GET = () =>
 			name: brand.name,
 			short_name: brand.name,
 			description: brand.description,
-			start_url: '/',
+			id: '/',
+			start_url: '/c', // the last city, not the landing page
 			scope: '/',
 			display: 'standalone',
 			background_color: '#f2f4f1',

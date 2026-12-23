@@ -8,11 +8,13 @@ import { page, updated } from '$app/state';
 import { inbox } from '$features/notifications/inbox.svelte.ts';
 import AppFooter from '$features/shell/AppFooter.svelte';
 import AppNav from '$features/shell/AppNav.svelte';
+import InstallGuide from '$features/shell/InstallGuide.svelte';
 import { waiting } from '$features/staff/waiting.svelte.ts';
 import { AuthProvider, session } from '$lib/auth';
 import { me } from '$lib/auth/me.svelte.ts';
+import { setMemberCookie } from '$lib/auth/member-cookie.ts';
 import { initNativeShell } from '$lib/platform';
-import '$lib/platform/install.svelte.ts'; // the browser offers its install dialog once, soon after the page loads
+import { install } from '$lib/platform/install.svelte.ts';
 import '$lib/preferences.svelte.ts'; // applies the saved theme on every page
 import { ConfirmDialog, NavProgress, OfflineBanner, Toaster, toasts } from '$ui';
 
@@ -46,12 +48,14 @@ onNavigate((nav) => {
 
 onMount(() => {
 	initNativeShell((path) => goto(path));
+	install.start();
 });
 
 // Load the API-side principal whenever auth state settles or changes.
 $effect(() => {
 	const status = session.status;
 	if (status === 'loading') return;
+	setMemberCookie(status === 'signed-in');
 	untrack(() => {
 		me.refresh();
 		if (status === 'signed-in') inbox.refreshCount();
@@ -76,13 +80,13 @@ const onRejection = (e: PromiseRejectionEvent) => toasts.fail(e.reason, 'Somethi
 
 const path = $derived(page.url.pathname);
 const under = (...roots: string[]) => roots.some((r) => path === r || path.startsWith(`${r}/`));
-const landing = $derived(path === '/' || path === '/welcome');
+const landing = $derived(path === '/');
 // A city puts a list and a map side by side, and has the footer in its list.
 const city = $derived(page.route.id === CITY);
 /** Every other page is one narrow column. */
 const wide = $derived(landing || city);
 const tabs = $derived([
-	{ href: '/', label: 'Places', icon: 'map', active: landing || under('/c', '/add') },
+	{ href: '/c', label: 'Places', icon: 'map', active: landing || under('/c', '/add') },
 	{ href: '/saved', label: 'Saved', icon: 'heart', active: under('/saved') },
 	{
 		href: '/me',
@@ -103,6 +107,7 @@ const tabs = $derived([
 				},
 			]
 		: []),
+	...(install.available ? [{ label: 'Install', icon: 'download', onclick: install.ask }] : []),
 ]);
 </script>
 
@@ -120,6 +125,7 @@ const tabs = $derived([
 			{#if !city}<AppFooter about={!landing} />{/if}
 		</div>
 	</div>
+	<InstallGuide />
 	<ConfirmDialog />
 	<Toaster />
 </AuthProvider>

@@ -20,11 +20,13 @@ place holds, what readers see, and what else changes when a place changes.
   (`leaflet.markercluster`, inside the Leaflet provider only). Tapping a pin opens a preview card; the map moves only when
   the card would cover the pin (`MapView.reveal`). The close button, Escape or a tap on empty map closes it. The base map
   is inverted in dark mode (`app.css`). Touch screens hide Leaflet's zoom buttons.
-- **Opening the app:** the tabs are *Places*, *Saved*, *You* and, for staff, *Staff*. A browser that has looked at a city
-  has a cookie (`features/communities/home.ts`), and `/` then opens that city: `hooks.server.ts` redirects a full page
-  load, `routes/+page.ts` does it inside the app. The logo and the *Places* tab lead to `/`.
-- **Landing page** (`/` for new visitors, and `/welcome`): what the app is for, *Near me*, the cities, and the five places confirmed last, in any city. The app never guesses a
-  city, so `/add` also leads here when none is known. `/welcome` shows it to everyone; the footer links it as *About*. If the API is down the page still opens, without the cities.
+- **Opening the app:** the tabs are *Places*, *Saved*, *You*, for staff *Staff*, and *Install* where the browser can ([mobile](mobile.md)). Two addresses decide where people land:
+  - `/c` opens the **last city**: the one whose map and list were last on screen in this browser (`features/communities/home.ts`). Opening a single place does not change it. With no
+    last city it opens the landing page. The *Places* tab, the logo and the installed app all lead to `/c`.
+  - `/` is the landing page. For someone signed in, the server sends it on to `/c` (`hooks.server.ts`, from a cookie that only says "signed in"). *About* in the footer
+    still opens it for them, because a link inside the app does not ask the server; a reload does.
+- **Landing page** (`/`): what the app is for, *Near me*, the cities, and the five places confirmed last, in any city. The app never guesses a
+  city, so `/add` also leads here when none is known. If the API is down the page still opens, without the cities.
 - **Add a place** (`/add`): needs only a location, a name and a category. Picking a search result fills in the address and
   the name. A listed place with a similar name near the pin shows as soon as both are known. Everything else is a row that
   opens to edit it. Changing a place uses the same form (`PlaceForm`). The pin decides the city, and with it the time zone of the hours. Outside every city the form says so and does not send.

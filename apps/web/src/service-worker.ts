@@ -16,9 +16,11 @@ const sw = self as unknown as ServiceWorkerGlobalScope;
 const SHELL = `shell-${version}`;
 const PAGES = `pages-${version}`;
 const shellFiles = new Set([...build, ...files]);
+/** Saved with the app, so it always opens offline: a page without content that leads to the last city. */
+const START = '/c';
 
 sw.addEventListener('install', (event) => {
-	event.waitUntil(caches.open(SHELL).then((c) => c.addAll([...shellFiles])));
+	event.waitUntil(caches.open(SHELL).then((c) => c.addAll([...shellFiles, START])));
 });
 
 sw.addEventListener('activate', (event) => {
@@ -48,28 +50,16 @@ sw.addEventListener('fetch', (event) => {
 					}
 					return res;
 				})
-				.catch(
-					async () =>
-						(url.pathname === '/' ? await lastCity() : undefined) ??
-						(await caches.match(event.request)) ??
-						offlinePage(),
-				),
+				.catch(async () => (await caches.match(event.request)) ?? offlinePage()),
 		);
 	}
 });
-
-/** Online, the server sends `/` to the last city. Offline, this does: to the city page saved last. */
-async function lastCity() {
-	const saved = await (await caches.open(PAGES)).keys();
-	const city = saved.findLast((page) => /^\/c\/[^/]+$/.test(new URL(page.url).pathname));
-	return city && Response.redirect(city.url);
-}
 
 /** Shown for pages never opened online: better than the browser's own error screen. */
 function offlinePage() {
 	const html =
 		'<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
 		`<title>Offline · ${brand.name}</title><p style="font:16px system-ui;padding:2rem;color:#1c1b18">` +
-		'You’re offline and this page isn’t saved yet. <a href="/">Open the home page</a></p>';
+		`You’re offline and this page isn’t saved yet. <a href="${START}">Open your last city</a></p>`;
 	return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8' } });
 }

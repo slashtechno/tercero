@@ -14,6 +14,6 @@ export async function load({ fetch, url }) {
 	]);
 	const slug = url.searchParams.get('city') ?? home.get();
 	const city = communities.find((c) => c.slug === slug);
-	if (!city) redirect(307, '/welcome');
+	if (!city) redirect(307, '/');
 	return { communities, city, ...taxonomy };
 }

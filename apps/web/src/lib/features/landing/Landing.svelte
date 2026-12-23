@@ -1,6 +1,5 @@
 <script lang="ts">
-// The first page for a new visitor, and for anyone whose city we do not know: what the app is for, which city to open,
-// and the places that people confirmed last, to show what is in it.
+// The page at `/`, for anyone not signed in, and behind *About*: what the app is for, which city to open, and the places that people confirmed last, to show what is in it.
 import { brand } from '@tercero/shared';
 import { invalidateAll } from '$app/navigation';
 import CityChooser from '$features/communities/CityChooser.svelte';

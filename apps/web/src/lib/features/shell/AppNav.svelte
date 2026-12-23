@@ -1,12 +1,16 @@
 <script lang="ts">
-// The main navigation: a bar at the bottom on phones, a bar across the top from `md` up. Same links in both.
+// The main navigation: a bar at the bottom on phones, a bar across the top from `md` up. Same tabs in both.
 // A tab that appears late (Staff, once the role loads) fades in and the others glide aside, so nothing jumps.
 import { flip } from 'svelte/animate';
 import { fade } from 'svelte/transition';
 import { Icon } from '$ui';
 import BrandLink from './BrandLink.svelte';
 
-type Tab = { href: string; label: string; icon: string; active: boolean; badge?: number };
+/** A tab leads to a page (`href`) or does something (`onclick`). */
+type Tab = { label: string; icon: string; active?: boolean; badge?: number } & (
+	| { href: string; onclick?: never }
+	| { onclick: () => void; href?: never }
+);
 let { tabs }: { tabs: Tab[] } = $props();
 </script>
 
@@ -14,9 +18,9 @@ let { tabs }: { tabs: Tab[] } = $props();
 	<div class="mx-auto flex max-w-6xl items-center md:h-full md:gap-1 md:px-4">
 		<BrandLink class="mr-auto hidden md:flex" />
 		{#each tabs as t (t.icon)}
-			<a href={t.href} in:fade={{ duration: 200 }} animate:flip={{ duration: 200 }} aria-current={t.active ? 'page' : undefined} class="flex h-(--nav-h) flex-1 flex-col items-center justify-center gap-1 text-xs md:h-9 md:flex-none md:flex-row md:gap-2 md:rounded-control md:px-3 md:text-sm {t.active ? 'font-medium text-brand-ink md:bg-brand-soft' : 'text-ink-muted hover:text-ink'}">
+			<svelte:element this={t.href ? 'a' : 'button'} href={t.href} type={t.href ? undefined : 'button'} onclick={t.onclick} role={t.href ? undefined : 'button'} in:fade={{ duration: 200 }} animate:flip={{ duration: 200 }} aria-current={t.active ? 'page' : undefined} class="flex h-(--nav-h) flex-1 flex-col items-center justify-center gap-1 text-xs md:h-9 md:flex-none md:flex-row md:gap-2 md:rounded-control md:px-3 md:text-sm {t.active ? 'font-medium text-brand-ink md:bg-brand-soft' : 'text-ink-muted hover:text-ink'}">
 				<span class="relative"><Icon name={t.icon} class="size-5 md:size-4" />{#if t.badge}<span class="absolute -right-1 -top-0.5 size-2 rounded-full bg-danger"></span>{/if}</span>{t.label}{#if t.badge}<span class="sr-only">, {t.badge} new</span>{/if}
-			</a>
+			</svelte:element>
 		{/each}
 	</div>
 </nav>

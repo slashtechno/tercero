@@ -41,10 +41,12 @@ Changed the logo? `bun run pwa:icons` regenerates the website's PWA icons (`@vit
 Every `mobile:prepare` regenerates the native icons.
 
 **PWA / offline.** The website is installable. The manifest is a route (`routes/manifest.webmanifest`, built from
-`brand.ts`), and it starts at `/`: the last city this browser looked at, else the landing page, which asks for one. *You → Settings → Install the app* opens the
-browser's own install dialog, or shows the steps where there is none (`lib/platform/install.svelte.ts`). It is left out where the browser cannot install the site.
+`brand.ts`), and it starts at `/c`, the last city (see *Opening the app* in [places](places.md)). The *Install* tab opens the
+browser's own install dialog (`lib/platform/install.svelte.ts`). Safari, and Firefox on Android, have none: there it shows the steps from
+`install-steps.ts`, and other browsers on an iPhone are sent to Safari first. The tab is left out where the browser cannot install the site, and in the installed app.
+When a browser changes its menus, change `install-steps.ts`.
 The page itself cannot be pinch-zoomed, so it feels like an app (the viewport tag and a `gesturestart` script in `app.html`, plus `touch-action` in `app.css`); the map still pinches, and system zoom still works. The app also
-registers SvelteKit's service worker (`apps/web/src/service-worker.ts`) for the app shell. Offline, it opens pages this browser has loaded before, and sends `/` to the city page saved last. The native build skips
+registers SvelteKit's service worker (`apps/web/src/service-worker.ts`) for the app shell. Offline, it opens pages this browser has loaded before, and the app always starts, because `/c` is saved with it. The native build skips
 the service worker; its files are on the device. The app keeps viewed public API responses in localStorage
 (`$lib/api/offline-cache.ts`). It shows an offline banner when the network is gone, on web and native alike.
 Signing out clears that cache. The service-worker caches are versioned per deploy.

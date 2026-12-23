@@ -1,4 +1,5 @@
 <script lang="ts">
+import { home } from '$features/communities/home.ts';
 import CityScreen from '$features/map/CityScreen.svelte';
 import Seo from '$lib/seo/Seo.svelte';
 import { pageTitle } from '$lib/seo/site.ts';
@@ -6,6 +7,7 @@ import { pageTitle } from '$lib/seo/site.ts';
 const { data } = $props();
 const c = $derived(data.community);
 let screen = $state<CityScreen>();
+$effect(() => home.set(c.slug));
 // Back from a place page, the map keeps its view and the open card.
 export const snapshot = {
 	capture: () => screen?.capture(),

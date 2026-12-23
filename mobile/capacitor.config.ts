@@ -9,6 +9,7 @@ const config: CapacitorConfig = {
 	appId: 'app.tercero',
 	appName: 'Tercero',
 	webDir: '../apps/web/build-capacitor',
+	server: { appStartPath: '/c' }, // the last city, like the website's manifest
 	ios: { contentInset: 'automatic' },
 	plugins: {
 		// The web app hides the splash once it has rendered (initNativeShell); this is the fallback.

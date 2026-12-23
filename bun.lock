@@ -57,7 +57,6 @@
         "@tercero/authz": "workspace:*",
         "@tercero/config": "workspace:*",
         "@tercero/shared": "workspace:*",
-        "@types/js-cookie": "^3.0.6",
         "@types/leaflet": "^1.9.20",
         "@types/leaflet.markercluster": "^1.5.6",
         "@types/nprogress": "^0.2.3",
@@ -65,7 +64,6 @@
         "bits-ui": "^2.20.6",
         "diff": "9.0.0",
         "hono": "^4.13.0",
-        "js-cookie": "^3.0.8",
         "leaflet": "^1.9.4",
         "leaflet.markercluster": "^1.5.3",
         "nprogress": "^0.2.0",
@@ -662,8 +660,6 @@
     "@types/fs-extra": ["@types/fs-extra@8.1.5", "", { "dependencies": { "@types/node": "*" } }, "sha512-0dzKcwO+S8s2kuF5Z9oUWatQJj5Uq/iqphEtE3GQJVRRYm/tD1LglU2UnXi2A8jLq5umkGouOXOR9y0n613ZwQ=="],
 
     "@types/geojson": ["@types/geojson@7946.0.16", "", {}, "sha512-6C8nqWur3j98U6+lXDfTUWIfgvZU+EumvpHKcYjujKH7woYyLj2sUmff0tRhrqM7BohUw7Pz3ZB1jj2gW9Fvmg=="],
-
-    "@types/js-cookie": ["@types/js-cookie@3.0.6", "", {}, "sha512-wkw9yd1kEXOPnvEeEV1Go1MmxtBJL0RR79aOTAApecWFVu7w0NNXNqhcWgvw2YgZDYadliXkl14pa3WXw5jlCQ=="],
 
     "@types/leaflet": ["@types/leaflet@1.9.22", "", { "dependencies": { "@types/geojson": "*" } }, "sha512-h3lhECYEKDasG7LFHu+GiHqAvsgLuQvlJvVZzJDGONo3sEL+wUOqSFLnwkZlK0qVxnxbuGFW8iBlJNYs5wgndA=="],
 
