@@ -11,7 +11,8 @@ What to build next, and why people would use the app because of it. Not a change
 5. **When an item ships, delete it** in the same commit, and document the result in the matching `docs/` page.
    Never mark items done. Never keep history here.
 6. **Rejected ideas go to *Not doing*** with one line of reason, so nobody proposes them again. Keep 10 lines at most.
-7. **Owner-only chores** (accounts, keys, a first real deploy) are not features. They live in `docs/deploying.md`.
+7. **Owner-only chores** (accounts, keys, a first real deploy) are not features. Their steps live in `docs/deploying.md`.
+   List one here only when it must happen before launch.
 
 ## Now
 ### Bulk place import
