@@ -82,7 +82,7 @@ const onRejection = (e: PromiseRejectionEvent) => toasts.fail(e.reason, 'Somethi
 
 const path = $derived(page.url.pathname);
 const under = (...roots: string[]) => roots.some((r) => path === r || path.startsWith(`${r}/`));
-const landing = $derived(path === '/');
+const landing = $derived(path === '/' || path === '/about');
 // A city puts a list and a map side by side, and has the footer in its list.
 const city = $derived(page.route.id === CITY);
 /** Every other page is one narrow column. */

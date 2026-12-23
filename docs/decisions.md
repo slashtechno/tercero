@@ -225,7 +225,8 @@ page could try to give it orders.
 ## 0035 — `/` for visitors, `/c` for the last city (replaces the rest of 0030) <a id="0035"></a>
 `/` used to open the last city for anyone who had seen one, so a visitor who came back never saw what the app is for, and a
 second address was needed to show it. Now being signed in decides: a member opens the site to use it, and a visitor gets the
-landing page. `/c` alone knows about the last city.
+landing page. `/c` alone knows about the last city. `/about` shows the landing page to members too, so that each address does
+one thing, whether it is typed, pressed or reloaded.
 
 The last city is the one last on screen, not a setting and not a guess from the location. A setting is one more thing to
 keep right, and a guess can be wrong. The city's name is on the screen, and pressing it changes the city.

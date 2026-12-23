@@ -1,5 +1,5 @@
 <script lang="ts">
-// The page at `/`, for anyone not signed in, and behind *About*: what the app is for, which city to open, and the places that people confirmed last, to show what is in it.
+// The page at `/` (for anyone not signed in) and `/about` (for everyone): what the app is for, which city to open, and the places that people confirmed last, to show what is in it.
 import { brand } from '@tercero/shared';
 import { invalidateAll } from '$app/navigation';
 import CityChooser from '$features/communities/CityChooser.svelte';
@@ -20,6 +20,7 @@ const locating = new Busy();
 const locate = () => locating.run(() => nearMe(communities ?? []));
 </script>
 
+<!-- Both addresses show this page. Search engines keep `/`. -->
 <Seo path="/" />
 
 <div class="grid grid-cols-1 items-start gap-10 py-6 md:grid-cols-2 md:gap-16 md:py-16">

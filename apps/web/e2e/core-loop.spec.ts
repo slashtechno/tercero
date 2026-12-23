@@ -129,7 +129,7 @@ test('the address decides the city, and moving the map inside it keeps the list'
 	await page.goto('/');
 	await expect(page.getByRole('heading', { name: 'Where are you looking?' })).toBeVisible();
 	await page.goto('/add');
-	await expect(page).toHaveURL('/');
+	await expect(page).toHaveURL('/about');
 
 	// The server sends a city's places in the HTML, for search engines.
 	expect(await (await request.get('/c/demo')).text()).toContain('/c/demo/p/dolores-park');
@@ -183,6 +183,13 @@ test('the address decides the city, and moving the map inside it keeps the list'
 	await signIn(page, `e2e-member-${stamp}-city`);
 	await page.goto('/');
 	await expect(page).toHaveURL('/c/demo');
+	// *About* has its own address, so a reload shows the same page.
+	await page.goto('/saved');
+	await page.getByRole('link', { name: /^About/ }).click();
+	await expect(page).toHaveURL('/about');
+	await page.reload();
+	await expect(page).toHaveURL('/about');
+	await expect(page.getByRole('button', { name: 'Near me' })).toBeVisible();
 });
 
 test('search engines get tags, structured data, robots and a sitemap', async ({
