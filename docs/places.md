@@ -1,6 +1,6 @@
-# Places, communities and freshness
+# Places, cities and freshness
 
-A **community** is a city or region; on screen it is called a city. A **place** belongs to one community and one category. This page covers what a
+A **city** can also be a region. The code and the API call it `Community`; people only ever read "city". A **place** belongs to one city and one category. This page covers what a
 place holds, what readers see, and what else changes when a place changes.
 
 ## What users see
@@ -57,7 +57,7 @@ place holds, what readers see, and what else changes when a place changes.
   *Edit address* corrects it, for example to add a floor; moving the pin more than a few steps looks it up again. When nothing is
   found, the old text stays and opens for editing. The address is stored, so
   pages, search and the CSV need no lookup. `bun run db:doctor` counts published places without one.
-- **Hours** are weekly intervals read in the community's time zone, plus `exceptions` (date ranges that replace the
+- **Hours** are weekly intervals read in the city's time zone, plus `exceptions` (date ranges that replace the
   weekly hours; empty means closed). `null` means unknown, which "open now" treats as not open. Logic:
   `packages/shared/src/time/hours.ts`. Saving drops exceptions that already ended. When exceptions overlap, the last one
   in the list wins. The form edits the week as rows of days (`hours-rows.ts`); a day in no row is closed.
@@ -78,7 +78,7 @@ place holds, what readers see, and what else changes when a place changes.
 ## What it touches
 - A change to `fact-defs.ts` changes every screen above and the CSV. Removing an entry hides old stored values;
   nothing is deleted.
-- Deleting a community is refused while it has places or waiting suggestions. Deleting a place (admin only) removes its photos, history,
+- Deleting a city is refused while it has places or waiting suggestions. Deleting a place (admin only) removes its photos, history,
   check-ins and favorites.
 - Approved suggestions create and edit places ([suggestions-and-review](suggestions-and-review.md)).
 - `verifiedAt` changes on approved edits, staff edits and check-ins, and drives the freshness label.

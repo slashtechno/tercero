@@ -11,7 +11,7 @@
 - **Cost:** keep operating cost at $0. Hosting: Vercel free plan. Database: Neon free plan. Photos and backups: any S3-compatible bucket (Garage, R2, B2). Backups run as a GitHub Actions job, so nothing runs on your own machines.
 - **Operations:** deploy must need no manual SQL. Migrations and seed data run by themselves.
 - **Scope:** build what the app will need soon. Leave out far-fetched features.
-- **Language:** write docs, UI text, and errors in plain English. Use short sentences, active voice, and one word for one meaning where that helps the reader. Do not force a sentence into fragments to follow a rule.
+- **Language:** write docs, UI text, and errors in plain English. Use short sentences, active voice, and one word for one meaning where that helps the reader. Do not force a sentence into fragments to follow a rule. Write "city", never "community", which is only a name in the code.
 
 ## Rules that are not obvious from the docs
 - **Stay DRY, also retroactively.** When code or markup repeats, extract a helper or `$ui`/feature component in the same change, and move the older copies onto it. Do not leave a second copy behind.
@@ -27,10 +27,10 @@
 - **Close the gaps before review.** For each new setting or flow, settle: unset, empty, service down (optional means off, not crash), and does the doc match the code.
 - **Statuses move through tables.** A status that changes over time gets one move table in `packages/core/src/transitions.ts`; services call `assertMove` before writing.
 - **Auth is structural.** Routes exist only under `/public`, `/me`, `/staff` (MODERATOR), `/admin` (ADMIN); gates
-  live on the tier router (`tiers.test.ts` enforces). One global role, no per-community permissions
+  live on the tier router (`tiers.test.ts` enforces). One global role, no permissions per city
   (decisions 0008) — don't reintroduce them. Business rules go in `packages/core`, never in handlers.
 - **Intentional CRUD.** Every operation is a row in the matrix in `docs/api.md`; add the row with the endpoint. No raw
-  SQL endpoints, no bulk deletes; deleting referenced taxonomy/communities returns 409; orphans are prevented by FK `onDelete`.
+  SQL endpoints, no bulk deletes; deleting referenced taxonomy or cities returns 409; orphans are prevented by FK `onDelete`.
 - **Modular by default.** Every outside service (storage, auth, email, map tiles, backups, hosting) sits behind
   a typed interface in its own package or file. Callers import the interface, never a vendor. To add a vendor:
   write one file in `providers/`, add one `case` in the factory, add its variables to `packages/config/src/spec.ts`.

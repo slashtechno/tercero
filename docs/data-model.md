@@ -28,7 +28,7 @@ erDiagram
 | Delete this | Effect |
 |---|---|
 | a place | Its images, tags, favorites, suggestions, check-ins and history go with it. `core.deletePlace` then removes the stored files. Places merged into it lose their redirect (their `mergedIntoId` becomes null, so old links 404). |
-| a community | Refused (409, with a count) while it has places or waiting suggestions. Suggestions that were decided go with it. |
+| a city | Refused (409, with a count) while it has places or waiting suggestions. Suggestions that were decided go with it. |
 | a category | Refused while any place uses it. Re-categorize first. |
 | a user | Not removed. `core.deleteAccount` scrubs the row and deletes favorites, check-ins and notifications. Content they made stays, shown under "Former member". |
 | a suggestion | Place history rows keep their data and lose the link. |
@@ -39,7 +39,7 @@ erDiagram
   Visitors see no names.
 - **Facts** are in `Place.attributes` (JSONB), one flat object checked against `fact-defs.ts`: a fact's key holds true or
   false, a topic's key holds its note, and a missing key means unknown. Adding one needs no migration. Filters compare JSON
-  paths, which is fine at community scale. Add a GIN index above about 50,000 places.
+  paths, which is fine for a few cities. Add a GIN index above about 50,000 places.
 - **Status.** A place is `PUBLISHED`, `CLOSED` or `ARCHIVED`. There is no draft: unpublished proposals are `Suggestion` rows.
 - **Suggestions.** `Suggestion.type` fixes the shape of `payload` (`suggestionInputSchema`). `applyPayload` in
   `packages/core/src/suggestions/service.ts` has one `case` per type. `appliedPayload` holds a moderator's corrected version;

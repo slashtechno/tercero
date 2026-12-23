@@ -5,7 +5,7 @@ home and work. Each place shows what matters before you go: if it is free, has r
 access, parking, and bike space, if it is open now, and what the vibe is.
 
 Anyone can browse. Members suggest new places and corrections. Moderators review each suggestion before it goes
-live, and can connect an [AI app](docs/ai-app.md) to help them check. The app serves many communities (cities or regions), and an admin adds a new one in the browser.
+live, and can connect an [AI app](docs/ai-app.md) to help them check. The app serves many cities, and an admin adds a new one in the browser.
 
 Try it locally with [Bun](https://bun.sh) and Postgres: `bun install`, copy `.env.example` to `.env`, then
 `bun run db:migrate && bun run db:seed && bun run dev`. The steps, and the choice of database, are in

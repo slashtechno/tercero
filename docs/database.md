@@ -57,7 +57,7 @@ needs SQL, a screen is missing. For emergencies:
 |---|---|
 | Make someone admin | Sign in once, then *Admin → People*. If you cannot reach that screen: `UPDATE "User" SET role = 'ADMIN' WHERE email = 'you@example.com';` |
 | Find a user's sign-in subject | `SELECT id, email, "authSubject", role FROM "User" WHERE email = '…';` |
-| Count places per community | `SELECT c.name, count(*) FROM "Place" p JOIN "Community" c ON c.id = p."communityId" GROUP BY c.name;` |
+| Count places per city | `SELECT c.name, count(*) FROM "Place" p JOIN "Community" c ON c.id = p."communityId" GROUP BY c.name;` |
 | Delete a place or user | Use the app (*Staff → Places*, *You → Settings → Delete account*). It removes stored files and related rows. Raw `DELETE` leaves files behind. |
 | Reset everything | Delete the Neon branch or database, create a new one, redeploy. The build migrates and seeds categories. |
 

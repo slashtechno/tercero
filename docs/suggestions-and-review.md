@@ -43,7 +43,7 @@ informs; a person always decides.
 ## Types and states
 | Type | Approval does |
 |---|---|
-| `NEW_PLACE` | creates the place in that community |
+| `NEW_PLACE` | creates the place in that city |
 | `UPDATE_PLACE` | patches only the fields the member changed |
 | `REPORT_CLOSED` | sets the place to `CLOSED` |
 
@@ -61,7 +61,7 @@ cannot edit a suggestion after sending it: they withdraw it and send a new one.
 - **An update changes only what it names**, fact by fact (`applyPlacePatch`), so a suggestion that waited does not undo
   newer edits to other fields.
 - **Bulk** (`reviewSuggestions`): up to `BULK_REVIEW_LIMIT` ids; each succeeds or fails alone.
-- **Duplicates** (`findLikelyDuplicates`): places in the same community within `NEAR_KM` where one name is the
+- **Duplicates** (`findLikelyDuplicates`): places in the same city within `NEAR_KM` where one name is the
   other or contains it. Distance alone never counts, because shops downtown are metres apart. A new place is compared with
   listed places and with other waiting ones.
 - **Staff edits** (*Staff → Places*, merge) are not suggestions. Every change, theirs and approved ones, is a

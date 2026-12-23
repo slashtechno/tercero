@@ -1,6 +1,6 @@
 # Roles and sign-in
 
-Everyone is a member, a moderator or an admin. One role covers the whole app. Communities (cities) carry no
+Everyone is a member, a moderator or an admin. One role covers the whole app. Cities carry no
 permissions.
 
 <!-- gen:roles -->
@@ -68,7 +68,7 @@ Every route sits under one of four prefixes, and the prefix carries the check (`
 | `/public` | nothing | browsing; signed-in callers get extras such as saved state |
 | `/me` | signed in | own suggestions, photos, favorites, inbox, settings |
 | `/staff` | moderator or admin | review, edit, close, merge, history, CSV export, [AI apps](ai-app.md) |
-| `/admin` | admin | communities, categories, tags, roles, deletes, maintenance |
+| `/admin` | admin | cities, categories, tags, roles, deletes, maintenance |
 
 Each tier router applies its own gate in `apps/api/src/tiers`: `requireAuth`, plus `requireRole('MODERATOR')` or `requireRole('ADMIN')`. Inside `/me`, handlers only touch what belongs to the caller. No sign-in answers 401. A role that is too low answers 403. `tiers.test.ts` fails if a route is outside the four.
 Handlers never check roles. The web uses `hasRole` to hide buttons, but the API check is the real one.

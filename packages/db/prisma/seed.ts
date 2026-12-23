@@ -9,7 +9,7 @@ const demo = await db.community.upsert({
 	create: {
 		slug: 'demo',
 		name: 'Demo City',
-		description: 'Sample community for local development.',
+		description: 'Sample city for local development.',
 		lat: 37.7749,
 		lng: -122.4194,
 		radiusKm: 30,
@@ -82,5 +82,5 @@ for (const p of demoPlaces) {
 	});
 }
 
-console.log(`seeded the demo community and ${demoPlaces.length} places`);
+console.log(`seeded the demo city and ${demoPlaces.length} places`);
 await db.$disconnect();

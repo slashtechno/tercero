@@ -32,7 +32,7 @@ provider locally, start the optional MinIO container (`--profile s3`).
 | `bun run e2e` | run the browser test of the suggest → approve loop, then delete the test data it made (first time: `bunx playwright install chromium` in `apps/web`) |
 | `bun run db:migrate --name <x>` | create and apply a migration after you change `schema.prisma` |
 | `bun run db:deploy` | apply pending migrations only (CI, production) |
-| `bun run db:seed` | add a demo community and sample places |
+| `bun run db:seed` | add a demo city and sample places |
 | `bun run db:bootstrap` | apply migrations, then add the categories to a new database (what production runs) |
 | `bun run db:grant-admin <name>` | make a user an admin by name |
 | `bun run db:studio` | browse the data in a web UI |

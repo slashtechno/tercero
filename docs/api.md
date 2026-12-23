@@ -7,7 +7,7 @@ The shape of the HTTP API: the four tiers, which operations exist, and the rules
 
 `/public`, `/me`, `/staff` and `/admin`. The gate and the caller for each are in [roles-and-auth](roles-and-auth.md#how-access-is-enforced).
 
-`apps/api/src/tiers.test.ts` fails when a route is outside a tier. Communities have no permissions; a staff list takes
+`apps/api/src/tiers.test.ts` fails when a route is outside a tier. Cities have no permissions; a staff list takes
 `?communityId=` only as a filter. Reversible content work goes to `/staff`. Structure, people and anything irreversible go to `/admin`.
 
 ## Operations (CRUD matrix)
@@ -15,7 +15,7 @@ Every operation is a row here. Add the row when you add the endpoint.
 
 | Entity | Create | Read | Update | Delete |
 |---|---|---|---|---|
-| Community | admin | public; admin `GET /admin/communities` (places, what they are missing, waiting suggestions) | admin (PATCH is partial) | admin; 409 while it has places or waiting suggestions |
+| City (`Community`) | admin | public; admin `GET /admin/communities` (places, what they are missing, waiting suggestions) | admin (PATCH is partial) | admin; 409 while it has places or waiting suggestions |
 | Category / Tag | admin (upsert by slug; icon from the icon registry) | public; `GET /public/communities/:slug/filters` lists the filters worth offering in one city: categories with published places (and counts), facts some place has, and whether any hours are known | admin | admin; 409 while in use |
 | AI app (MCP) | staff `POST /staff/mcp`: every tool call; it can only send suggestions ([how](ai-app.md)) | staff, the same address; `GET /public/mcp-sign-in` tells the app where to sign in | – | – |
 | Place | staff `POST /staff/places` (published at once); members via an approved NEW_PLACE suggestion | public (published, every city; `communityId` narrows): `GET /public/places` is paged, and `GET …/pins` returns every match as a light map pin (same filters, no paging, `truncated` past `MAX_PINS`). `GET /public/communities/:slug/places/:placeSlug` is one place, and `GET /public/communities/:slug/similar-places` finds one that is already listed; staff (every status; `communityId` and `status` filter) | staff PATCH / status / merge | admin hard delete only (cascades; removes storage objects) |
