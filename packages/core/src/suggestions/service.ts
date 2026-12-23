@@ -1,5 +1,6 @@
 import {
 	applyPlacePatch,
+	BULK_REVIEW_LIMIT,
 	diffPlace,
 	type PlacePatch,
 	type SuggestionInput,
@@ -165,9 +166,6 @@ async function assertNothingToCheck(ctx: Ctx, id: string) {
 	if (s && (await suggestionChecks(ctx, s)).length)
 		throw new DomainError('CONFLICT', 'Open it to review: something needs a look');
 }
-
-/** Max suggestions per bulk review request. */
-export const BULK_REVIEW_LIMIT = 50;
 
 /**
  * Reviews several suggestions with the same decision. Each one is independent: a failure (already reviewed,

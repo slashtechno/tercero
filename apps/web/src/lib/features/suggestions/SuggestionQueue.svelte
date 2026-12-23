@@ -1,6 +1,7 @@
 <script lang="ts">
 // Pending suggestions with multi-select for bulk approve/reject. Opening one goes to its review page.
 
+import { BULK_REVIEW_LIMIT } from '@tercero/shared';
 import { page } from '$app/state';
 import { staffApi } from '$features/staff/api.ts';
 import { fromHere } from '$features/staff/back.ts';
@@ -17,6 +18,8 @@ let selected = $state<string[]>([]);
 const busy = new Busy();
 // Only visible items count: a selection made under another community filter must not be acted on.
 const chosen = $derived(selected.filter((id) => list.items.some((s) => s.id === id)));
+
+const all = $derived(list.items.slice(0, BULK_REVIEW_LIMIT).map((s) => s.id));
 
 const toggle = (id: string) =>
 	(selected = selected.includes(id) ? selected.filter((s) => s !== id) : [...selected, id]);
@@ -47,15 +50,18 @@ async function bulk(decision: 'APPROVED' | 'REJECTED') {
 }
 </script>
 
-	{#if chosen.length}
-		<div class="sticky top-2 z-10 mb-3 flex items-center justify-between gap-2 rounded-card border border-line bg-surface p-2 shadow-md">
-			<span class="px-2 text-sm">{chosen.length} selected</span>
-			<div class="flex gap-2">
-				<Button size="sm" variant="danger" loading={busy.on('REJECTED')} disabled={busy.now} onclick={() => bulk('REJECTED')}>Reject</Button>
-				<Button size="sm" loading={busy.on('APPROVED')} disabled={busy.now} onclick={() => bulk('APPROVED')}>Approve</Button>
-			</div>
-		</div>
-	{/if}
+{#if list.items.length}
+	<div class="sticky top-bars z-10 mb-3 flex min-h-14 items-center gap-2 rounded-card border border-line bg-surface pr-2">
+		<label class="flex min-h-11 flex-1 items-center text-sm">
+			<span class="flex w-11 shrink-0 justify-center"><Checkbox checked={chosen.length >= all.length} indeterminate={chosen.length > 0 && chosen.length < all.length} onchange={(e) => (selected = e.currentTarget.checked ? all : [])} /></span>
+			{chosen.length ? `${chosen.length} selected` : 'Select all'}
+		</label>
+		{#if chosen.length}
+			<Button size="sm" variant="danger" loading={busy.on('REJECTED')} disabled={busy.now} onclick={() => bulk('REJECTED')}>Reject</Button>
+			<Button size="sm" loading={busy.on('APPROVED')} disabled={busy.now} onclick={() => bulk('APPROVED')}>Approve</Button>
+		{/if}
+	</div>
+{/if}
 <PagedList {list} divided empty={{ title: 'All caught up', body: 'New suggestions appear here.' }} errorTitle="Couldn't load suggestions">
 	{#snippet row(s)}
 		<div class="flex items-center">

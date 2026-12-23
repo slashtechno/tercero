@@ -13,7 +13,7 @@ Members never edit a place directly. They send a suggestion, a moderator reviews
 **Moderator** (*Staff* tab; a dot shows while anything waits, from `GET /staff/waiting`)
 - *Suggestions* is the queue, oldest first. Each row says what the suggestion does: the fields it changes, the address of
   a new place, or the reason for a closure. With several cities, a picker filters it. The filter and tab live in the URL.
-- Tick rows for bulk approve or reject. A bulk approval leaves every suggestion that has something to check, so nobody
+- Tick rows, or *Select all*, for bulk approve or reject. A bulk approval leaves every suggestion that has something to check, so nobody
   approves a duplicate unread.
 - Open a row to review it: who sent it and how their earlier suggestions were decided, their note, *Before you decide*
   (below), then the change itself. The buttons stay at the bottom of the screen. *Approve* acts at once, *Reject* asks for an optional reason, and

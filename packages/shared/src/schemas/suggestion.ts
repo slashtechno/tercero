@@ -25,6 +25,9 @@ export const suggestionInputSchema = z.discriminatedUnion('type', [
 ]);
 export type SuggestionInput = z.infer<typeof suggestionInputSchema>;
 
+/** Max suggestions per bulk review request. */
+export const BULK_REVIEW_LIMIT = 50;
+
 /** One decision for many suggestions. */
 export const suggestionDecisionSchema = z.object({
 	decision: z.enum(['APPROVED', 'REJECTED']),

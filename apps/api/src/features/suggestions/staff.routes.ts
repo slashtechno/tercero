@@ -1,11 +1,11 @@
 import {
-	BULK_REVIEW_LIMIT,
 	reviewSuggestion,
 	reviewSuggestions,
 	suggestionChecks,
 	suggestionOr404,
 } from '@tercero/core';
 import {
+	BULK_REVIEW_LIMIT,
 	idParam,
 	idSchema,
 	suggestionDecisionSchema,
