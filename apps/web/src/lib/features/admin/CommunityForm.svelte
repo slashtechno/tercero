@@ -58,7 +58,7 @@ const form = createForm<CommunityInput>({
 </script>
 
 <form onsubmit={form.submit} class="space-y-3">
-	<Field label="Name" error={form.errors.name ?? form.errors.slug}><Input bind:value={name} required /></Field>
+	<Field label="Name" hint="One city, or neighboring cities together." error={form.errors.name ?? form.errors.slug}><Input bind:value={name} required /></Field>
 	<Field label="Description" error={form.errors.description} hint="Shown in search results and link previews, not on the city page."><Textarea bind:value={description} /></Field>
 	<Field group label="Center" hint="Search, tap the map or drag the pin. The circle is the area the city covers." error={form.errors['center.lat'] ?? form.errors['center.lng']}>
 		<LocationPicker bind:value={center} radiusKm={radiusKm || undefined} />

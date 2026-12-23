@@ -169,7 +169,7 @@ test('the address decides the city, and moving the map inside it keeps the list'
 		await page.getByRole('button', { name: 'Near me' }).click();
 		await expect(page).toHaveURL(/\/c\/demo$/, { timeout: 3_000 });
 	}).toPass();
-	await expect(page.getByText(/is the closest city/)).toBeVisible();
+	await expect(page.getByText(/The closest are in Demo City/)).toBeVisible();
 	await expect(park).toBeVisible();
 	expect(asked.some((url) => /near=/.test(url))).toBe(true);
 	expect(asked.filter((url) => /near=[^&]*\d\.\d{4}/.test(decodeURIComponent(url)))).toEqual([]);

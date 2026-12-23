@@ -30,7 +30,10 @@ const city = $derived.by(() => {
 const pinError = $derived(
 	city
 		? undefined
-		: `We don't cover this area yet. Cities so far: ${listText(data.communities.slice(0, 5).map((c) => c.name))}.`,
+		: `We don't cover this area yet. Cities so far: ${listText(
+				data.communities.map((c) => c.name),
+				5,
+			)}.`,
 );
 const canPublish = $derived(hasRole(me.principal, 'MODERATOR'));
 

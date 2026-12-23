@@ -1,5 +1,5 @@
 <script lang="ts">
-// Staff: merge this place (a duplicate) into another place in the same community.
+// Staff: merge this place (a duplicate) into another place in the same city.
 
 import { goto } from '$app/navigation';
 import { staffApi } from '$features/staff/api.ts';
@@ -42,7 +42,7 @@ async function merge(target: PlaceSummary) {
 
 <div class="space-y-2">
 	<p class="text-sm text-ink-muted">Is this place listed twice? Find the one to keep.</p>
-	<Input type="search" placeholder="Search this city" aria-label="Search places to keep" bind:value={q} />
+	<Input type="search" placeholder="Search places in this city" aria-label="Search places to keep" bind:value={q} />
 	{#if typed}
 		<PagedList list={found} divided empty={{ title: 'No places match', body: 'Try another name.' }}>
 			{#snippet row(p)}

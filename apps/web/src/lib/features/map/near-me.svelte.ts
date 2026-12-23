@@ -25,6 +25,9 @@ export async function nearMe(communities: Community[]): Promise<boolean> {
 	const { community, distanceKm, inside } = nearest;
 	await goto(`/c/${community.slug}${page.url.search}`, { invalidateAll: true });
 	if (!inside)
-		toasts.push('info', `${community.name} is the closest city, ${distanceText(distanceKm)} away.`);
+		toasts.push(
+			'info',
+			`No places listed where you are yet. The closest are in ${community.name}, ${distanceText(distanceKm)} away.`,
+		);
 	return inside;
 }

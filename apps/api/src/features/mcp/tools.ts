@@ -78,7 +78,11 @@ export function mcpServer(ctx: Ctx, userId: string) {
 
 	server.registerTool(
 		'list_cities',
-		{ ...reads, description: 'The cities, and the categories and tags a place can have.' },
+		{
+			...reads,
+			description:
+				'The cities, and the categories and tags a place can have. One entry can be several neighboring cities.',
+		},
 		() =>
 			answer(async () => {
 				const [cities, categories, tags] = await Promise.all([

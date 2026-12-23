@@ -121,7 +121,8 @@ const find = () =>
 			return;
 		}
 		results = await searchAddress(text, radiusKm ? undefined : value);
-		if (results.length === 0) toasts.push('info', 'Nothing found. Add the city, or tap the map.');
+		if (results.length === 0)
+			toasts.push('info', 'Nothing found. Include the city in your search, or tap the map.');
 	});
 
 const useMyLocation = () =>
