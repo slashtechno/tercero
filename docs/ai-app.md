@@ -7,13 +7,12 @@ search. Tercero only answers its questions, over MCP (the Model Context Protocol
 You need the moderator or admin role, and an app that can add a remote MCP server (often called a custom connector).
 
 1. Once per site: in Clerk, open *Agents → MCP servers*, add `https://<your site>/api/staff/mcp`, and allow public clients to
-   connect. Without this every sign-in from an AI app is refused.
+   connect. Without this every sign-in from an AI app is refused. Then turn on *OAuth applications → Settings → Publish CIMD
+   support*, which lets an app connect without a Client ID, if the app supports it too.
 2. In the AI app, add the same address as a connector. It opens your site's sign-in page. If the app asks for a Client ID
-   instead, do one of these in Clerk, under *OAuth applications*:
-   - **Create a public application for it** (recommended), with the callback URL the app shows and *Include Audience* on. Paste its
-     Client ID into the app.
-   - **Let apps register themselves** (dynamic client registration): *Settings → Client onboarding → Publish DCR support*. No app
-     needs a Client ID then, but anyone on the internet can register an app with your sign-in.
+   instead, create a public application under *OAuth applications* in Clerk, with the callback URL the app shows and *Include
+   Audience* on, and paste its Client ID into the app. Leave *Publish DCR support* off: Clerk has deprecated it, and it lets
+   anyone register an app with your sign-in.
 3. Ask, for example: "Check the waiting suggestions in Princeton against each place's website."
 
 To disconnect it, remove the connector in the AI app. Taking away the moderator role also stops it at once.
