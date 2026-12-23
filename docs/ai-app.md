@@ -8,7 +8,9 @@ You need the moderator or admin role, and an app that can add a remote MCP serve
 
 1. Once per site: in Clerk, open *Agents → MCP servers*, add `https://<your site>/api/staff/mcp`, and allow public clients to
    connect. Without this every sign-in from an AI app is refused.
-2. In the AI app, add the same address as a connector. It opens your site's sign-in page.
+2. In the AI app, add the same address as a connector. It opens your site's sign-in page. If the app asks for a Client ID
+   instead, create a public OAuth application in Clerk with the callback URL the app shows, turn on *Include Audience*, and
+   paste its Client ID into the app.
 3. Ask, for example: "Check the waiting suggestions in Princeton against each place's website."
 
 To disconnect it, remove the connector in the AI app. Taking away the moderator role also stops it at once.
@@ -39,7 +41,7 @@ What it finds about a waiting suggestion it tells you in the chat. You decide on
 ## When something is wrong
 | You see | Cause and fix |
 |---|---|
-| Sign-in works, then the app says it is not authorised | The address in Clerk is missing or is not exactly the one in step 1. |
+| Sign-in works, then the app says it is not authorised | The address in Clerk is missing or is not exactly the one in step 1. With a Client ID: *Include Audience* is off. |
 | 403 | Your account is a member. An admin changes that in *Admin → People*. |
 | The app does not offer to sign in | `AUTH_PROVIDER` is `dev`, which has no sign-in page for apps. |
 
