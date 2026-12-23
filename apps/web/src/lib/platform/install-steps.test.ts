@@ -15,9 +15,7 @@ it('gives steps only for browsers that can install but have no dialog', () => {
 	expect(steps(firefox, true)).toContain('Tap Add app to Home screen');
 });
 
-it('sends other browsers on an iPhone to Safari first', () => {
-	const open = 'Open this page in Safari';
-	expect(steps(`${iphone} Version/26.0 Mobile/15E148 Safari/604.1`, true)[0]).toBe('Tap Share');
-	expect(steps(`${iphone} CriOS/143.0.0.0 Mobile/15E148 Safari/604.1`, true)[0]).toBe(open);
-	expect(steps(`${iphone} Mobile/15E148 Instagram 400.0`, true)[0]).toBe(open);
+it('names Safari first on every iPhone, because some browsers there claim to be Safari', () => {
+	for (const agent of ['Version/26.0 Mobile/15E148 Safari/604.1', 'CriOS/143.0.0.0 Safari/604.1'])
+		expect(steps(`${iphone} ${agent}`, true)[0]).toBe('Open this page in Safari');
 });

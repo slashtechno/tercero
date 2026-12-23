@@ -43,7 +43,7 @@ Every `mobile:prepare` regenerates the native icons.
 **PWA / offline.** The website is installable. The manifest is a route (`routes/manifest.webmanifest`, built from
 `brand.ts`), and it starts at `/c`, the last city (see *Opening the app* in [places](places.md)). The *Install* tab opens the
 browser's own install dialog (`lib/platform/install.svelte.ts`). Safari, and Firefox on Android, have none: there it shows the steps from
-`install-steps.ts`, and other browsers on an iPhone are sent to Safari first. The tab is left out where the browser cannot install the site, and in the installed app.
+`install-steps.ts`, and on an iPhone or iPad these always start with Safari. The tab is left out where the browser cannot install the site, and in the installed app.
 When a browser changes its menus, change `install-steps.ts`.
 The page itself cannot be pinch-zoomed, so it feels like an app (the viewport tag and a `gesturestart` script in `app.html`, plus `touch-action` in `app.css`); the map still pinches, and system zoom still works. The app also
 registers SvelteKit's service worker (`apps/web/src/service-worker.ts`) for the app shell. Offline, it opens pages this browser has loaded before, and the app always starts, because `/c` is saved with it. The native build skips

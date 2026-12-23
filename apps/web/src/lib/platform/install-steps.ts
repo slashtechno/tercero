@@ -7,22 +7,21 @@ export type InstallStep = { icon: IconName; text: string; hint?: string };
 export function installSteps(agent: string, touch: boolean): InstallStep[] {
 	// An iPad says it is a Mac; only the touch screen gives it away.
 	if (/iPhone|iPad/.test(agent) || (/Macintosh/.test(agent) && touch)) {
-		const steps: InstallStep[] = [
+		// Always starts with Safari: some other browsers on an iPhone call themselves Safari, so we cannot tell.
+		return [
 			{
-				icon: 'share-ios',
-				text: 'Tap Share',
-				hint: 'No Share button? Touch and hold the address, or tap the symbol beside it.',
+				icon: 'external',
+				text: 'Open this page in Safari',
+				hint: 'Other browsers may not install it.',
 			},
+			{ icon: 'share-ios', text: 'Tap the menu beside the address, then Share' },
 			{
 				icon: 'square-plus',
 				text: 'Tap Add to Home Screen',
-				hint: 'It can be under View More, at the end of the first list.',
+				hint: 'Scroll down or tap View More to find it.',
 			},
 			{ icon: 'check', text: 'Tap Add' },
 		];
-		// Other browsers put Share elsewhere, and the browser inside another app often cannot install at all.
-		const safari = /Version\/.*Safari/.test(agent);
-		return safari ? steps : [{ icon: 'external', text: 'Open this page in Safari' }, ...steps];
 	}
 	if (/Macintosh.*Version\/.*Safari/.test(agent))
 		return [
