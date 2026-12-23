@@ -31,7 +31,8 @@ claude mcp add --transport http tercero-dev http://localhost:8787/staff/mcp --he
 
 When it sends a suggestion, it gets the warnings a reviewer will see, such as another waiting suggestion for the same thing
 (`suggestionChecks`). What no tool can send it tells you in the chat: what it finds about a waiting suggestion, a mistake in
-a city's details, a missing category. You decide on the Staff page, or change it in *Admin*.
+a city's details, a missing category. You decide on the Staff page, change the city in *Admin*, or
+[add the category](development.md).
 
 ## How it works
 - **Tools:** `apps/api/src/features/mcp/tools.ts` lists every tool, and the instructions the app gets. Tools call the same

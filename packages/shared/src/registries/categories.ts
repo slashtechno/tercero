@@ -43,7 +43,7 @@ export type Category = (typeof categories)[number];
 export type CategorySlug = Category['slug'];
 export const categorySlugs = categories.map((c) => c.slug);
 
-const other = categories[categories.length - 1] as Category;
+const other = categories.find((c) => c.slug === 'other') as Category;
 
 /** The category of a stored slug. One that is no longer in the list (in old history) reads as Other. */
 export const categoryOf = (slug: string | undefined): Category =>

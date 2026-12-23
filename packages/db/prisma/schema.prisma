@@ -82,28 +82,6 @@ model Community {
   suggestions Suggestion[]
 }
 
-// ── Not used any more: the next migration drops these ────────────────────────────────────────────────────────────────
-
-model Category {
-  id        String  @id @default(uuid())
-  slug      String  @unique
-  name      String
-  icon      String  @default("pin")
-  sortOrder Int     @default(0)
-  places    Place[]
-
-  @@ignore
-}
-
-model Tag {
-  id     String     @id @default(uuid())
-  slug   String     @unique
-  name   String
-  places PlaceTag[]
-
-  @@ignore
-}
-
 // ── Places ──────────────────────────────────────────────────────────────────
 
 enum PlaceStatus {
@@ -116,7 +94,6 @@ model Place {
   communityId  String
   /// A slug from registries/categories.ts in @tercero/shared.
   categorySlug String
-  categoryId   String?                  @ignore
   slug         String
   name         String
   description  String                   @default("")
@@ -142,12 +119,10 @@ model Place {
   searchVector Unsupported("tsvector")? @default(dbgenerated("((setweight(to_tsvector('simple'::regconfig, fold_accents(COALESCE(name, ''::text))), 'A'::\"char\") || setweight(to_tsvector('simple'::regconfig, fold_accents(COALESCE(description, ''::text))), 'B'::\"char\")) || setweight(to_tsvector('simple'::regconfig, fold_accents(COALESCE(address, ''::text))), 'C'::\"char\"))"))
 
   community   Community    @relation(fields: [communityId], references: [id], onDelete: Restrict)
-  category    Category?    @relation(fields: [categoryId], references: [id], onDelete: Restrict) @ignore
   createdBy   User?        @relation(fields: [createdById], references: [id], onDelete: SetNull)
   mergedInto  Place?       @relation("PlaceMerge", fields: [mergedIntoId], references: [id], onDelete: Cascade)
   mergedFrom  Place[]      @relation("PlaceMerge")
   images      PlaceImage[]
-  tags        PlaceTag[]   @ignore
   favorites   Favorite[]
   suggestions Suggestion[]
   checkIns    CheckIn[]
@@ -198,17 +173,6 @@ model PlaceEvent {
 
   @@index([placeId, createdAt])
   @@index([createdAt])
-}
-
-model PlaceTag {
-  placeId String
-  tagId   String
-  place   Place  @relation(fields: [placeId], references: [id], onDelete: Cascade)
-  tag     Tag    @relation(fields: [tagId], references: [id], onDelete: Cascade)
-
-  @@id([placeId, tagId])
-  @@index([tagId])
-  @@ignore
 }
 
 enum ImageStatus {
