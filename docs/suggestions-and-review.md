@@ -61,8 +61,9 @@ cannot edit a suggestion after sending it: they withdraw it and send a new one.
 - **An update changes only what it names**, fact by fact (`applyPlacePatch`), so a suggestion that waited does not undo
   newer edits to other fields.
 - **Bulk** (`reviewSuggestions`): up to `BULK_REVIEW_LIMIT` ids; each succeeds or fails alone.
-- **Duplicates** (`findLikelyDuplicates`): listed places in the same community with the same name nearby, or at
-  practically the same spot.
+- **Duplicates** (`findLikelyDuplicates`): places in the same community within `NEAR_KM` where one name is the
+  other or contains it. Distance alone never counts, because shops downtown are metres apart. A new place is compared with
+  listed places and with other waiting ones.
 - **Staff edits** (*Staff → Places*, merge) are not suggestions. Every change, theirs and approved ones, is a
   `PlaceEvent` ([places](places.md)), and *Changes*, a place's *Changes* tab and a person's page all read that one log.
 

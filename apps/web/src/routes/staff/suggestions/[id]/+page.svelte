@@ -42,7 +42,7 @@ const busy = new Busy();
 let editing = $state(false);
 let rejecting = $state(false);
 
-// "Compare" goes from one suggestion to another on this same page. Start over each time: a correction or a note for one
+// A warning can link from one suggestion to another on this same page. Start over each time: a correction or a note for one
 // suggestion must never be sent with another.
 $effect(() => {
 	void id;

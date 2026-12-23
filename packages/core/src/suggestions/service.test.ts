@@ -97,8 +97,9 @@ describe.skipIf(!hasDb)('suggestions service', () => {
 				f.user.id,
 			);
 		// Corner Café is listed at 1, 2 already.
-		const again = await send('corner cafe', 1.001, '1 Main St');
-		const other = await send('Reading Room', 5, '2 Main St');
+		const again = await send('The corner cafe', 1.001, '1 Main St');
+		// Next door to it, about ten metres away.
+		const other = await send('Reading Room', 1.0001, '2 Main St');
 		const kinds = async (id: string) => {
 			const s = await f.ctx.repos.suggestions.findById(id);
 			return s && (await suggestionChecks(f.ctx, s)).map((c) => c.kind);

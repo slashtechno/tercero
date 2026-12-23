@@ -37,15 +37,22 @@ const plainName = (s: string) =>
 		.toLowerCase()
 		.replace(/[^\p{L}\p{N}]/gu, '');
 
-/** The same name within half a kilometre, or any name at practically the same spot. */
+/** New places are compared with places this near. */
+const NEAR_KM = 0.5;
+
+/**
+ * Near each other, and one name is the other or contains it ("Bent Spoon", "The Bent Spoon"). Being near is not enough:
+ * shops downtown are metres apart.
+ */
 function looksSame(a: Spot, b: Spot) {
-	const km = distanceKm(a.location, b.location);
-	return km < 0.05 || (km < 0.5 && plainName(a.name) === plainName(b.name));
+	if (distanceKm(a.location, b.location) > NEAR_KM) return false;
+	const [x, y] = [plainName(a.name), plainName(b.name)];
+	return x.includes(y) || y.includes(x);
 }
 
 /** Listed places (open or closed, not archived) that look like the same place as a new one, nearest first. */
 export async function findLikelyDuplicates(ctx: Ctx, communityId: string, details: Spot) {
-	const nearby = await ctx.repos.places.nearby(communityId, details.location, 0.5);
+	const nearby = await ctx.repos.places.nearby(communityId, details.location, NEAR_KM);
 	return nearby
 		.filter((p) => looksSame(details, { name: p.name, location: p }))
 		.map((p) => ({ ...p, distanceKm: distanceKm(details.location, p) }))

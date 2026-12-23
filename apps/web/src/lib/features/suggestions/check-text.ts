@@ -16,7 +16,7 @@ export function checkText(c: Check): Line {
 		case 'also_suggested':
 			return {
 				text: 'Another waiting suggestion is about the same thing.',
-				link: { href: `/staff/suggestions/${c.suggestionId}`, label: 'Compare' },
+				link: { href: `/staff/suggestions/${c.suggestionId}`, label: 'Open it' },
 			};
 		case 'no_address':
 			return { text: 'No address. “Edit and approve” can look it up from the pin.' };

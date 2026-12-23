@@ -164,7 +164,7 @@ export async function reviewSuggestion(ctx: Ctx, suggestionId: string, review: R
 async function assertNothingToCheck(ctx: Ctx, id: string) {
 	const s = await ctx.repos.suggestions.findById(id);
 	if (s && (await suggestionChecks(ctx, s)).length)
-		throw new DomainError('CONFLICT', 'Open it to review: something needs a look');
+		throw new DomainError('CONFLICT', 'Suggestions with a warning must be opened first.');
 }
 
 /**
