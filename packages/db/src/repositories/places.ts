@@ -32,7 +32,7 @@ export const placeSummarySelect = {
 
 export const placeDetailInclude = {
 	community: { select: { id: true, slug: true, name: true, timezone: true } },
-	mergedInto: { select: { slug: true } },
+	mergedInto: { select: { slug: true, community: { select: { slug: true } } } },
 	images: { where: { status: 'APPROVED' as const }, orderBy: { sortOrder: 'asc' as const } },
 } satisfies Prisma.PlaceInclude;
 
@@ -168,10 +168,17 @@ export function placesRepo(db: Db) {
 			});
 			return db.place.findUniqueOrThrow({ where: { id }, include: placeDetailInclude });
 		},
-		async update(id: string, row: Partial<PlaceRow> & { verifiedAt?: Date }) {
+		/** The suggestions about a place are filed under its city, so they follow it to another one. */
+		async update(id: string, row: Partial<PlaceRow> & { communityId: string; verifiedAt?: Date }) {
+			const { communityId } = row;
 			await db.place.update({
 				where: { id },
-				data: row,
+				data: {
+					...row,
+					suggestions: {
+						updateMany: { where: { communityId: { not: communityId } }, data: { communityId } },
+					},
+				},
 				select: { id: true },
 			});
 			return db.place.findUniqueOrThrow({ where: { id }, include: placeDetailInclude });
@@ -237,17 +244,31 @@ export function placesRepo(db: Db) {
 		delete(id: string) {
 			return db.place.delete({ where: { id } });
 		},
-		/** Candidates for duplicate detection: same community, within a bounding box. */
-		nearby(communityId: string, center: { lat: number; lng: number }, radiusKm: number) {
+		/** Where every place is, in any status. Listed ones first, so they get the plain address in a city they move to. */
+		pinsOfAll() {
+			return db.place.findMany({
+				select: { id: true, name: true, lat: true, lng: true, communityId: true },
+				orderBy: [{ status: 'asc' }, { createdAt: 'asc' }],
+			});
+		},
+		/** Candidates for duplicate detection: within a bounding box, in any city. */
+		nearby(center: { lat: number; lng: number }, radiusKm: number) {
 			const box = boundingBox(center, radiusKm);
 			return db.place.findMany({
 				where: {
-					communityId,
 					mergedIntoId: null,
 					lat: { gte: box.south, lte: box.north },
 					lng: { gte: box.west, lte: box.east },
 				},
-				select: { id: true, name: true, slug: true, lat: true, lng: true, status: true },
+				select: {
+					id: true,
+					name: true,
+					slug: true,
+					lat: true,
+					lng: true,
+					status: true,
+					community: { select: { slug: true } },
+				},
 			});
 		},
 	};

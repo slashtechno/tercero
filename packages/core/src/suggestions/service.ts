@@ -7,10 +7,10 @@ import {
 	suggestionInputSchema,
 	toDetails,
 } from '@tercero/shared';
-import { communityOr404 } from '../communities/service.ts';
 import { type Ctx, scopedCtx } from '../context.ts';
 import { DomainError } from '../errors.ts';
 import { notify } from '../notifications/service.ts';
+import { cityForNewPlace } from '../places/city.ts';
 import type { Actor } from '../places/events.ts';
 import { createPlace, patchPlace, placeForContent, setPlaceStatus } from '../places/service.ts';
 import { assertMove } from '../transitions.ts';
@@ -20,7 +20,7 @@ export async function submitSuggestion(ctx: Ctx, input: SuggestionInput, submitt
 	let communityId: string;
 	let placeId: string | null = null;
 	if (input.type === 'NEW_PLACE') {
-		communityId = (await communityOr404(ctx, input.communityId)).id;
+		communityId = (await cityForNewPlace(ctx, input.payload.location)).id;
 	} else {
 		const place = await placeForContent(ctx, input.placeId);
 		communityId = place.communityId;
@@ -38,7 +38,7 @@ export async function submitSuggestion(ctx: Ctx, input: SuggestionInput, submitt
 
 /**
  * Applies a suggestion's payload. One branch per suggestion type — extend here when adding a type.
- * Returns the resulting placeId (new or existing).
+ * Returns the place, new or existing.
  */
 async function applyPayload(
 	ctx: Ctx,
@@ -46,7 +46,6 @@ async function applyPayload(
 		type: string;
 		payload: unknown;
 		placeId: string | null;
-		communityId: string;
 		submittedById: string | null;
 	},
 	actor: Actor,
@@ -57,16 +56,12 @@ async function applyPayload(
 		payload: s.payload,
 	});
 	switch (parsed.type) {
-		case 'NEW_PLACE': {
-			const place = await createPlace(ctx, s.communityId, parsed.payload, s.submittedById, actor);
-			return place.id;
-		}
+		case 'NEW_PLACE':
+			return createPlace(ctx, parsed.payload, s.submittedById, actor);
 		case 'UPDATE_PLACE':
-			await patchPlace(ctx, parsed.placeId, parsed.payload, actor);
-			return parsed.placeId;
+			return patchPlace(ctx, parsed.placeId, parsed.payload, actor);
 		case 'REPORT_CLOSED':
-			await setPlaceStatus(ctx, parsed.placeId, 'REMOVED', actor);
-			return parsed.placeId;
+			return setPlaceStatus(ctx, parsed.placeId, 'REMOVED', actor);
 	}
 }
 
@@ -93,7 +88,7 @@ async function notifySubmitter(
 			decision: review.decision,
 			reviewNote: review.note,
 			edited,
-			communitySlug: s.community.slug,
+			communitySlug: (place ?? s).community.slug,
 			placeSlug: review.decision === 'APPROVED' ? (place?.slug ?? null) : null,
 			placeName: place?.name ?? (s.payload as { name?: string }).name ?? 'a place',
 		},
@@ -150,12 +145,13 @@ export async function reviewSuggestion(ctx: Ctx, suggestionId: string, review: R
 			{ ...s, payload: corrected ?? s.payload },
 			{ userId: review.reviewedById, suggestionId: s.id },
 		);
-		if (applied !== s.placeId || corrected)
+		if (applied.id !== s.placeId || corrected)
 			await scoped.repos.suggestions.recordApplied(suggestionId, {
-				placeId: applied,
+				placeId: applied.id,
+				communityId: applied.communityId,
 				appliedPayload: corrected,
 			});
-		return applied;
+		return applied.id;
 	});
 	await notifySubmitter(ctx, s, review, placeId, corrected !== undefined);
 	return (await ctx.repos.suggestions.findById(suggestionId)) as StoredSuggestion;

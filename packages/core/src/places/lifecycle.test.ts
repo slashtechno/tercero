@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { deleteCommunity, updateCommunity } from '../communities/service.ts';
+import { updateCommunity } from '../communities/service.ts';
 import { moderateImage } from '../images/service.ts';
 import { findLikelyDuplicates } from '../suggestions/checks.ts';
 import { reviewSuggestion, submitSuggestion } from '../suggestions/service.ts';
-import { fixture, hasDb, placeInput } from '../test-db.ts';
+import { fixture, hasDb, north, placeInput } from '../test-db.ts';
 import { setUserRole } from '../users/service.ts';
 import { createPlace, deletePlace, mergePlaces, patchPlace, setPlaceStatus } from './service.ts';
 
@@ -11,8 +11,7 @@ import { createPlace, deletePlace, mergePlaces, patchPlace, setPlaceStatus } fro
 describe.skipIf(!hasDb)('place lifecycle', () => {
 	let f: Awaited<ReturnType<typeof fixture>>;
 	const actor = () => ({ userId: f.staff.id });
-	const make = (name: string) =>
-		createPlace(f.ctx, f.community.id, placeInput(name), null, actor());
+	const make = (name: string) => createPlace(f.ctx, placeInput(name), null, actor());
 	beforeAll(async () => {
 		f = await fixture(`life${Date.now()}`);
 	});
@@ -77,9 +76,9 @@ describe.skipIf(!hasDb)('place lifecycle', () => {
 	it('tells the reviewer when a removed place is suggested again', async () => {
 		const gone = await make('Gone Café');
 		await setPlaceStatus(f.ctx, gone.id, 'REMOVED', actor());
-		const similar = await findLikelyDuplicates(f.ctx, f.community.id, {
+		const similar = await findLikelyDuplicates(f.ctx, {
 			name: 'Gone Café',
-			location: { lat: 1, lng: 1 },
+			location: north(0),
 		});
 		expect(similar).toMatchObject([{ id: gone.id, status: 'REMOVED' }]);
 	});
@@ -89,7 +88,6 @@ describe.skipIf(!hasDb)('place lifecycle', () => {
 			f.ctx,
 			{
 				type: 'NEW_PLACE',
-				communityId: f.community.id,
 				payload: placeInput('Doomed'),
 				note: '',
 			},
@@ -129,25 +127,6 @@ describe.skipIf(!hasDb)('place lifecycle', () => {
 		expect(left).toEqual([0, 0, 0, 0, 0, 0]);
 		expect(files).toEqual(['doomed']);
 		expect(await f.db.place.count({ where: { id: other.id } })).toBe(1);
-	});
-
-	it('deletes an empty city with its decided suggestions, but not while one waits', async () => {
-		const slug = `empty${Date.now()}`;
-		const city = await f.db.community.create({ data: { slug, name: slug, lat: 0, lng: 0 } });
-		const sent = await submitSuggestion(
-			f.ctx,
-			{
-				type: 'NEW_PLACE',
-				communityId: city.id,
-				payload: placeInput('Nowhere'),
-				note: '',
-			},
-			f.user.id,
-		);
-		await expect(deleteCommunity(f.ctx, city.id)).rejects.toMatchObject({ code: 'CONFLICT' });
-		await f.db.suggestion.update({ where: { id: sent.id }, data: { status: 'REJECTED' } });
-		await deleteCommunity(f.ctx, city.id);
-		expect(await f.db.suggestion.count({ where: { id: sent.id } })).toBe(0);
 	});
 
 	it('does not change the role of a deleted account', async () => {

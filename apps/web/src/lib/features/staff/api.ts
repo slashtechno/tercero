@@ -44,8 +44,7 @@ export const staffApi = {
 		filter: { communityId?: string; placeId?: string; kind?: PlaceEventKind },
 		cursor?: string,
 	) => unwrap(s.places.events.$get({ query: { ...filter, cursor } })),
-	createPlace: (communityId: string, place: PlaceDetails) =>
-		unwrap(s.places.$post({ json: { communityId, place } })),
+	createPlace: (place: PlaceDetails) => unwrap(s.places.$post({ json: place })),
 	deleteImage: (id: string) => unwrap(s.images[':id'].$delete({ param: { id } })),
 	reorderImages: (placeId: string, orderedIds: string[]) =>
 		unwrap(s.images.reorder.$post({ json: { placeId, orderedIds } })),

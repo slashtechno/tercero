@@ -29,29 +29,22 @@ export const placesPublic = new Hono<AppEnv>()
 	// Every match for the map, in one light list.
 	.get('/pins', validate('query', placePinsQuerySchema), async (c) =>
 		c.json(await listPins(c.get('ctx'), c.req.valid('query'))),
-	);
-
-/** Mounted at /public/communities/:communitySlug/similar-places: is the place someone is about to add already listed? */
-export const similarPlacesPublic = new Hono<AppEnv>().get(
-	'/',
-	validate('query', similarPlacesQuerySchema),
-	async (c) => {
-		const ctx = c.get('ctx');
-		const community = await communityBySlugOr404(ctx, param(c, 'communitySlug'));
+	)
+	// Is the place someone is about to add already listed?
+	.get('/similar', validate('query', similarPlacesQuerySchema), async (c) => {
 		const { name, ...location } = c.req.valid('query');
-		const similar = await findLikelyDuplicates(ctx, community.id, { name, location });
+		const similar = await findLikelyDuplicates(c.get('ctx'), { name, location });
 		return c.json(similar.filter((p) => p.status === 'PUBLISHED'));
-	},
-);
+	});
 
 /** Mounted at /public/communities/:communitySlug/places: one place, by its address on the web. */
 export const placePublic = new Hono<AppEnv>().get('/:placeSlug', async (c) => {
 	const ctx = c.get('ctx');
 	const community = await communityBySlugOr404(ctx, param(c, 'communitySlug'));
 	const place = await ctx.repos.places.findBySlug(community.id, c.req.param('placeSlug'));
-	// Merged duplicates answer 404 with the new slug so old links (and the web load) can redirect.
+	// Merged duplicates answer 404 with the place that stays, so old links (and the web load) can redirect.
 	if (place?.mergedInto)
-		throw new DomainError('NOT_FOUND', 'Place was merged', { movedTo: place.mergedInto.slug });
+		throw new DomainError('NOT_FOUND', 'Place was merged', { movedTo: place.mergedInto });
 	if (!place || place.status === 'REMOVED') throw new DomainError('NOT_FOUND', 'Place not found');
 	const principal = c.get('principal');
 	const favorited = principal

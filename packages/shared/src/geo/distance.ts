@@ -43,3 +43,12 @@ export function nearestCommunity<T extends LatLng & { radiusKm: number }>(
 	}
 	return best;
 }
+
+/** The community that a point belongs to: the closest one whose circle holds it. Null outside all of them. */
+export function communityAt<T extends LatLng & { radiusKm: number }>(
+	communities: T[],
+	point: LatLng,
+) {
+	const nearest = nearestCommunity(communities, point);
+	return nearest?.inside ? nearest.community : null;
+}

@@ -2,7 +2,7 @@ import type { AuthProvider, ExternalIdentity } from '@tercero/auth';
 import { getDb } from '@tercero/db';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type Ctx, createCtx } from '../context.ts';
-import { hasDb } from '../test-db.ts';
+import { hasDb, placeInput } from '../test-db.ts';
 import { accountDeletedAtProvider, deleteAccount, resolveCaller } from './service.ts';
 
 /** An auth vendor that records what we ask of it and can be told to fail. */
@@ -113,7 +113,12 @@ describe.skipIf(!hasDb)('account lifecycle', () => {
 		});
 		await db.notification.create({ data: { userId: user.id, kind: 'test', payload: {} } });
 		const pending = await db.suggestion.create({
-			data: { communityId: community.id, type: 'NEW_PLACE', payload: {}, submittedById: user.id },
+			data: {
+				communityId: community.id,
+				type: 'NEW_PLACE',
+				payload: placeInput('Sent'),
+				submittedById: user.id,
+			},
 		});
 
 		await deleteAccount(ctx, user.id);
@@ -144,7 +149,12 @@ describe.skipIf(!hasDb)('account lifecycle', () => {
 		});
 		const author = await signUp();
 		await db.suggestion.create({
-			data: { communityId: community.id, type: 'NEW_PLACE', payload: {}, submittedById: author.id },
+			data: {
+				communityId: community.id,
+				type: 'NEW_PLACE',
+				payload: placeInput('Sent'),
+				submittedById: author.id,
+			},
 		});
 		await deleteAccount(ctx, author.id);
 		await deleteAccount(ctx, author.id);

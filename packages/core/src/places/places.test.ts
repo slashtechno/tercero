@@ -1,13 +1,13 @@
 import { placeListQuerySchema, placePatchSchema, placePinsQuerySchema } from '@tercero/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { reviewSuggestion, reviewSuggestions, submitSuggestion } from '../suggestions/service.ts';
-import { fixture, hasDb, placeInput } from '../test-db.ts';
+import { fixture, hasDb, north, placeInput } from '../test-db.ts';
 import { checkIn } from './check-in.ts';
 import { listPins, listPlaces } from './list.ts';
 import { createPlace, mergePlaces, patchPlace } from './service.ts';
 
 const details = (name: string, extra: object = {}) => ({
-	...placeInput(name, { location: { lat: 10, lng: 10 } }),
+	...placeInput(name),
 	...extra,
 });
 
@@ -20,7 +20,7 @@ describe.skipIf(!hasDb)('place services', () => {
 	const staff = () => ({ userId: f.staff.id });
 
 	it('records only changed fields as an UPDATED event with before/after', async () => {
-		const p = await createPlace(f.ctx, f.community.id, details('Oak Library'), null, staff());
+		const p = await createPlace(f.ctx, details('Oak Library'), null, staff());
 		await patchPlace(f.ctx, p.id, { name: 'Oak Library', phone: '555' }, staff());
 		const { items: events } = await f.ctx.repos.placeEvents.list({ placeId: p.id, limit: 30 });
 		expect(events.map((e) => e.kind)).toEqual(['UPDATED', 'CREATED']);
@@ -30,7 +30,6 @@ describe.skipIf(!hasDb)('place services', () => {
 	it('a patch parsed by placePatchSchema leaves untouched fields alone', async () => {
 		const p = await createPlace(
 			f.ctx,
-			f.community.id,
 			details('Maple Hall', { address: '1 Main St' }),
 			null,
 			staff(),
@@ -42,22 +41,22 @@ describe.skipIf(!hasDb)('place services', () => {
 	});
 
 	it('edits a place whose stored facts hold a value the registry no longer accepts', async () => {
-		const p = await createPlace(f.ctx, f.community.id, details('Ash Annex'), null, staff());
+		const p = await createPlace(f.ctx, details('Ash Annex'), null, staff());
 		await f.db.place.update({ where: { id: p.id }, data: { attributes: { wifi: 'maybe' } } });
 		const updated = await patchPlace(f.ctx, p.id, { phone: '42' }, staff());
 		expect(updated.phone).toBe('42');
 	});
 
 	it('throttles check-ins and refreshes verifiedAt', async () => {
-		const p = await createPlace(f.ctx, f.community.id, details('Pine Park'), null, staff());
+		const p = await createPlace(f.ctx, details('Pine Park'), null, staff());
 		const r = await checkIn(f.ctx, f.user.id, p.id);
 		expect(r.recentCheckIns).toBe(1);
 		await expect(checkIn(f.ctx, f.user.id, p.id)).rejects.toThrow(/already/);
 	});
 
 	it('merges a duplicate: favorites move, source removed with a pointer', async () => {
-		const a = await createPlace(f.ctx, f.community.id, details('Elm Cafe'), null, staff());
-		const b = await createPlace(f.ctx, f.community.id, details('Elm Café'), null, staff());
+		const a = await createPlace(f.ctx, details('Elm Cafe'), null, staff());
+		const b = await createPlace(f.ctx, details('Elm Café'), null, staff());
 		await f.ctx.repos.favorites.add(f.user.id, b.id);
 		await mergePlaces(f.ctx, b.id, a.id, staff());
 		const source = await f.ctx.repos.places.findById(b.id);
@@ -70,7 +69,6 @@ describe.skipIf(!hasDb)('place services', () => {
 	it('searches by prefix and filters open-now', async () => {
 		await createPlace(
 			f.ctx,
-			f.community.id,
 			details('Always Open Diner', {
 				hours: Object.fromEntries(
 					['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].map((d) => [
@@ -110,7 +108,7 @@ describe.skipIf(!hasDb)('place services', () => {
 
 	it('lists the places we know most about first, and the last confirmed first when asked', async () => {
 		const add = (name: string, extra: object) =>
-			createPlace(f.ctx, f.community.id, details(name, extra), null, staff());
+			createPlace(f.ctx, details(name, extra), null, staff());
 		await add('Order Detailed', { attributes: { wifi: true, outlets: false } });
 		await add('Order Bare', {});
 		const names = async (raw: object) => {
@@ -128,12 +126,11 @@ describe.skipIf(!hasDb)('place services', () => {
 				f.ctx,
 				{
 					type: 'NEW_PLACE',
-					communityId: f.community.id,
 					note: '',
 					payload: details(name, {
 						address: '1 Main St',
 						// Away from the other test places, so nothing looks like a duplicate.
-						location: { lat: name.length, lng: 40 },
+						location: north(name.length),
 					}),
 				},
 				f.user.id,

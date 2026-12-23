@@ -9,13 +9,12 @@ import {
 	placeTextFields,
 	pruneExceptions,
 	toDetails,
-	uniqueSlug,
 	weeklyHoursSchema,
 } from '@tercero/shared';
-import { communityOr404 } from '../communities/service.ts';
 import type { Ctx } from '../context.ts';
 import { DomainError } from '../errors.ts';
 import { assertMove } from '../transitions.ts';
+import { cityAt, cityForNewPlace, placeSlug } from './city.ts';
 import { type Actor, recordEvent } from './events.ts';
 
 /** The columns for what `input` names, with its JSON validated. Shared by create, edit and an approved suggestion. */
@@ -57,21 +56,16 @@ export async function placeForContent(ctx: Ctx, placeId: string) {
 	return place;
 }
 
-/** The address of a place follows its name. An old address stops working after a rename. */
-const slugFor = (ctx: Ctx, communityId: string, name: string, id?: string) =>
-	uniqueSlug(name, (slug) => ctx.repos.places.slugTaken(communityId, slug, id));
-
 export async function createPlace(
 	ctx: Ctx,
-	communityId: string,
 	details: PlaceDetails,
 	createdById: string | null,
 	actor: Actor,
 ) {
-	await communityOr404(ctx, communityId);
-	const slug = await slugFor(ctx, communityId, details.name);
+	const city = await cityForNewPlace(ctx, details.location);
+	const slug = await placeSlug(ctx, city.id, details.name);
 	const place = await ctx.repos.places.create(
-		communityId,
+		city.id,
 		{ ...(toColumns(details) as PlaceRow), slug },
 		createdById,
 	);
@@ -104,9 +98,13 @@ export async function patchPlace(ctx: Ctx, placeId: string, patch: PlacePatch, a
 	const change = diffPlace(current, next);
 	const changed = Object.keys(change) as (keyof PlaceDetails)[];
 	const columns = toColumns(Object.fromEntries(changed.map((key) => [key, next[key]])));
-	const slug = await slugFor(ctx, existing.communityId, next.name, placeId);
+	// A pin moved outside every city leaves the place in the one it was in.
+	const city = change.location && (await cityAt(ctx, change.location));
+	const communityId = city?.id ?? existing.communityId;
+	const slug = await placeSlug(ctx, communityId, next.name, placeId);
 	const updated = await ctx.repos.places.update(placeId, {
 		...columns,
+		communityId,
 		slug,
 		verifiedAt: new Date(),
 	});

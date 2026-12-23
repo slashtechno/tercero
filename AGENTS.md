@@ -30,7 +30,7 @@
   live on the tier router (`tiers.test.ts` enforces). One global role, no permissions per city
   (decisions 0008) — don't reintroduce them. Business rules go in `packages/core`, never in handlers.
 - **Intentional CRUD.** Every operation is a row in the matrix in `docs/api.md`; add the row with the endpoint. No raw
-  SQL endpoints, no bulk deletes; deleting a city that is in use returns 409; orphans are prevented by FK `onDelete`.
+  SQL endpoints, no bulk deletes; deleting a city moves its places to the cities that cover them, and returns 409 when one has none; orphans are prevented by FK `onDelete`.
 - **Modular by default.** Every outside service (storage, auth, email, map tiles, backups, hosting) sits behind
   a typed interface in its own package or file. Callers import the interface, never a vendor. To add a vendor:
   write one file in `providers/`, add one `case` in the factory, add its variables to `packages/config/src/spec.ts`.

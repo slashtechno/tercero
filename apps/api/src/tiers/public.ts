@@ -2,11 +2,7 @@ import { Hono } from 'hono';
 import { communitiesPublic } from '../features/communities/public.routes.ts';
 import { filesPublic } from '../features/files/public.routes.ts';
 import { mcpSignIn } from '../features/mcp/sign-in.ts';
-import {
-	placePublic,
-	placesPublic,
-	similarPlacesPublic,
-} from '../features/places/public.routes.ts';
+import { placePublic, placesPublic } from '../features/places/public.routes.ts';
 import { accountNotices } from '../features/users/public.routes.ts';
 import type { AppEnv } from '../http/context.ts';
 
@@ -16,7 +12,6 @@ export const publicTier = new Hono<AppEnv>()
 	.route('/communities', communitiesPublic)
 	.route('/places', placesPublic)
 	.route('/communities/:communitySlug/places', placePublic)
-	.route('/communities/:communitySlug/similar-places', similarPlacesPublic)
 	.route('/files', filesPublic)
 	.route('/mcp-sign-in', mcpSignIn)
 	.route('/account-notices', accountNotices);

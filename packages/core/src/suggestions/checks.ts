@@ -51,8 +51,8 @@ function looksSame(a: Spot, b: Spot) {
 }
 
 /** Places that look like the same place as a new one, nearest first. Removed ones too: a closed café must not come back. */
-export async function findLikelyDuplicates(ctx: Ctx, communityId: string, details: Spot) {
-	const nearby = await ctx.repos.places.nearby(communityId, details.location, NEAR_KM);
+export async function findLikelyDuplicates(ctx: Ctx, details: Spot) {
+	const nearby = await ctx.repos.places.nearby(details.location, NEAR_KM);
 	return nearby
 		.filter((p) => looksSame(details, { name: p.name, location: p }))
 		.map((p) => ({ ...p, distanceKm: distanceKm(details.location, p) }))
@@ -64,7 +64,7 @@ const hasLink = (text: string | undefined) => /https?:\/\/|www\./i.test(text ?? 
 async function newPlaceChecks(ctx: Ctx, s: Suggestion): Promise<SuggestionCheck[]> {
 	const details = s.payload as PlaceDetails;
 	const [listed, waiting] = await Promise.all([
-		findLikelyDuplicates(ctx, s.communityId, details),
+		findLikelyDuplicates(ctx, details),
 		ctx.repos.suggestions.listOtherPending(s),
 	]);
 	const checks: SuggestionCheck[] = listed.map((p) => ({

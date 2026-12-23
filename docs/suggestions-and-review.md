@@ -30,7 +30,7 @@ Members never edit a place directly. They send a suggestion, a moderator reviews
 [connected](ai-app.md) can only do the second. Anyone with the role can approve any suggestion, also their own.
 
 **Already listed?** Before a new place is sent, members and staff are asked to confirm when a listed place looks the same
-(`GET …/similar-places`).
+(`GET /public/places/similar`).
 
 ## Before you decide
 The review page lists what a reviewer cannot see in the suggestion itself, and shows nothing when all is fine. The list
@@ -43,7 +43,7 @@ informs; a person always decides.
 ## Types and states
 | Type | Approval does |
 |---|---|
-| `NEW_PLACE` | creates the place in that city |
+| `NEW_PLACE` | creates the place, in the city its pin is in |
 | `UPDATE_PLACE` | patches only the fields the member changed |
 | `REPORT_CLOSED` | sets the place to `REMOVED` |
 
@@ -61,7 +61,7 @@ cannot edit a suggestion after sending it: they withdraw it and send a new one.
 - **An update changes only what it names**, fact by fact (`applyPlacePatch`), so a suggestion that waited does not undo
   newer edits to other fields.
 - **Bulk** (`reviewSuggestions`): up to `BULK_REVIEW_LIMIT` ids; each succeeds or fails alone.
-- **Duplicates** (`findLikelyDuplicates`): places in the same city within `NEAR_KM` where one name is the
+- **Duplicates** (`findLikelyDuplicates`): places within `NEAR_KM` where one name is the
   other or contains it. Distance alone never counts, because shops downtown are metres apart. A new place is compared with
   listed and removed places, and with other waiting ones.
 - **Staff edits** (*Staff → Places*, merge) are not suggestions. Every change, theirs and approved ones, is a

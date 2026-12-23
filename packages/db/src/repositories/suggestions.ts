@@ -91,9 +91,19 @@ export function suggestionsRepo(db: Db) {
 		/** After an approval: the place it created or changed, and the moderator's version when they corrected it. */
 		recordApplied(
 			id: string,
-			data: { placeId: string | null; appliedPayload?: Prisma.InputJsonValue },
+			data: { placeId: string; communityId: string; appliedPayload?: Prisma.InputJsonValue },
 		) {
 			return db.suggestion.update({ where: { id }, data });
+		},
+		/** Waiting suggestions for a new place, in every city. The pin is in `payload`. */
+		waitingNewPlaces() {
+			return db.suggestion.findMany({
+				where: { status: 'PENDING', type: 'NEW_PLACE' },
+				select: { id: true, communityId: true, payload: true },
+			});
+		},
+		setCity(id: string, communityId: string) {
+			return db.suggestion.update({ where: { id }, data: { communityId }, select: { id: true } });
 		},
 		/** Conditional like claimForReview: false when it was no longer pending. */
 		async withdraw(id: string) {
@@ -114,19 +124,13 @@ export function suggestionsRepo(db: Db) {
 				rows.find((r) => r.status === status)?._count ?? 0;
 			return { approved: count('APPROVED'), rejected: count('REJECTED') };
 		},
-		/** Other waiting suggestions of one type: for one place, or for new places in one community. Oldest first. */
-		listOtherPending(q: {
-			id: string;
-			type: SuggestionType;
-			communityId: string;
-			placeId: string | null;
-		}) {
+		/** Other waiting suggestions of one type: for one place, or for new places anywhere. Oldest first. */
+		listOtherPending(q: { id: string; type: SuggestionType; placeId: string | null }) {
 			return db.suggestion.findMany({
 				where: {
 					id: { not: q.id },
 					status: 'PENDING',
 					type: q.type,
-					communityId: q.communityId,
 					placeId: q.placeId,
 				},
 				select: { id: true, payload: true },

@@ -27,22 +27,28 @@ $effect(() => {
 let editing = $state<string | null>(null);
 let creating = $state(false);
 
+/** Says when a save moved places, so nobody has to look for them. */
+const done = (text: string, moved: number) =>
+	toasts.push('success', moved ? `${text}. ${plural(moved, 'place')} changed city.` : text);
+
 async function create(input: CommunityInput) {
-	await unwrap(api.admin.communities.$post({ json: input }));
-	toasts.push('success', 'City added');
+	const { moved } = await unwrap(api.admin.communities.$post({ json: input }));
+	done('City added', moved);
 	creating = false;
 	await communities.reload();
 }
 async function update(id: string, input: CommunityInput) {
-	await unwrap(api.admin.communities[':id'].$patch({ param: { id }, json: input }));
-	toasts.push('success', 'Saved');
+	const { moved } = await unwrap(
+		api.admin.communities[':id'].$patch({ param: { id }, json: input }),
+	);
+	done('Saved', moved);
 	editing = null;
 	await communities.reload();
 }
 async function remove({ id, name }: AdminCommunity) {
 	const yes = await confirmAction({
 		title: `Delete ${name}?`,
-		body: "Its old suggestions are deleted too. You can't undo it.",
+		body: "Its places and waiting suggestions move to the cities whose area covers them. If any would have no city, nothing is deleted. New places that were suggested here and turned down or withdrawn are deleted. You can't undo it.",
 		action: 'Delete',
 		tone: 'danger',
 	});
@@ -98,7 +104,7 @@ const toInput = (c: AdminCommunity): CommunityInput => ({
 					items={[
 						{ label: 'Edit details', onselect: () => (editing = editing === c.id ? null : c.id) },
 						{ label: 'View page', onselect: () => goto(`/c/${c.slug}`) },
-						...(c._count.places ? [] : [{ label: 'Delete…', onselect: () => remove(c), tone: 'danger' as const }]),
+						{ label: 'Delete…', onselect: () => remove(c), tone: 'danger' as const },
 					]}
 				/>
 			</div>

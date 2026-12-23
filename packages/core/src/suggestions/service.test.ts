@@ -1,7 +1,7 @@
 import type { PlacePatch } from '@tercero/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createPlace, patchPlace } from '../places/service.ts';
-import { fixture, hasDb, placeInput } from '../test-db.ts';
+import { fixture, hasDb, north, placeInput } from '../test-db.ts';
 import { suggestionChecks } from './checks.ts';
 import {
 	reviewSuggestion,
@@ -23,10 +23,9 @@ describe.skipIf(!hasDb)('suggestions service', () => {
 			f.ctx,
 			{
 				type: 'NEW_PLACE',
-				communityId: f.community.id,
 				note: '',
 				payload: placeInput('Corner Café', {
-					location: { lat: 1, lng: 2 },
+					location: north(0),
 					attributes: { wifi: true },
 				}),
 			},
@@ -85,21 +84,20 @@ describe.skipIf(!hasDb)('suggestions service', () => {
 	});
 
 	it('lists what a reviewer should know, and a bulk approval leaves those waiting', async () => {
-		const send = (name: string, lat: number, address: string) =>
+		const send = (name: string, km: number, address: string) =>
 			submitSuggestion(
 				f.ctx,
 				{
 					type: 'NEW_PLACE',
-					communityId: f.community.id,
 					note: '',
-					payload: placeInput(name, { location: { lat, lng: 2 }, address }),
+					payload: placeInput(name, { location: north(km), address }),
 				},
 				f.user.id,
 			);
-		// Corner Café is listed at 1, 2 already.
-		const again = await send('The corner cafe', 1.001, '1 Main St');
+		// Corner Café is listed in the centre already.
+		const again = await send('The corner cafe', 0.1, '1 Main St');
 		// Next door to it, about ten metres away.
-		const other = await send('Reading Room', 1.0001, '2 Main St');
+		const other = await send('Reading Room', 0.01, '2 Main St');
 		const kinds = async (id: string) => {
 			const s = await f.ctx.repos.suggestions.findById(id);
 			return s && (await suggestionChecks(f.ctx, s)).map((c) => c.kind);
@@ -120,8 +118,7 @@ describe.skipIf(!hasDb)('suggestions service', () => {
 	it('warns only about changes to the same field', async () => {
 		const place = await createPlace(
 			f.ctx,
-			f.community.id,
-			placeInput('Overlap Hall', { location: { lat: 8, lng: 8 } }),
+			placeInput('Overlap Hall', { location: north(8) }),
 			f.staff.id,
 			{ userId: f.staff.id },
 		);
@@ -150,9 +147,8 @@ describe.skipIf(!hasDb)('suggestions service', () => {
 			f.ctx,
 			{
 				type: 'NEW_PLACE',
-				communityId: f.community.id,
 				note: '',
-				payload: placeInput('No Such Category', { location: { lat: 9, lng: 9 } }),
+				payload: placeInput('No Such Category', { location: north(9) }),
 			},
 			f.user.id,
 		);
@@ -191,9 +187,8 @@ describe.skipIf(!hasDb)('suggestions service', () => {
 			f.ctx,
 			{
 				type: 'NEW_PLACE',
-				communityId: f.community.id,
 				note: '',
-				payload: placeInput('Race Track Diner', { location: { lat: 3, lng: 4 } }),
+				payload: placeInput('Race Track Diner', { location: north(12) }),
 			},
 			f.user.id,
 		);

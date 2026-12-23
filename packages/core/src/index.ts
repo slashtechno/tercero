@@ -9,6 +9,7 @@ export * from './images/service.ts';
 export * from './maintenance/service.ts';
 export * from './notifications/service.ts';
 export * from './places/check-in.ts';
+export * from './places/city.ts';
 export * from './places/events.ts';
 export * from './places/filter-options.ts';
 export * from './places/list.ts';

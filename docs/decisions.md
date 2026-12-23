@@ -242,3 +242,9 @@ Categories were rows that admins edited, and the list in the code only filled an
 and a new installation could each have other categories, and nothing would say so. The list changes rarely and its icons are in
 the code anyway, so now the code is the only list: a change is a reviewed commit, and every installation has the same one.
 The cost is that a new category needs a deploy. Tags were removed: none was ever made, and facts already say what a place has.
+
+## 0038 — The pin decides the city, and nobody files a place by hand <a id="0038"></a>
+The form worked out the city from the pin, but the API believed whatever city it was sent, and a place kept its first city for good.
+So a moved pin, or a city added next door, left places in the wrong one, and only SQL could split or combine cities. Now the pin is the only
+answer, and changing the cities works the places out again. A tool to move places by hand would have been a second answer that
+could disagree with the first. The cost is that cities are circles, so a place on the border may land on the wrong side.

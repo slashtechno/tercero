@@ -25,7 +25,7 @@ erDiagram
 | Delete this | Effect |
 |---|---|
 | a place | Its images, favorites, suggestions, check-ins and history go with it. `core.deletePlace` then removes the stored files. Duplicates merged into it are deleted too, so their old links stop working. Notifications about it stay in people's inboxes. |
-| a city | Refused (409, with a count) while it has places or waiting suggestions. Suggestions that were decided go with it. |
+| a city | Its places, with their suggestions, and the waiting new places move to the cities that cover them. Refused (409, with a count) when one has none. Decided suggestions without a place go with it. |
 | a user | Not removed. `core.deleteAccount` scrubs the row and deletes favorites, check-ins and notifications. Content they made stays, shown under "Former member". |
 | a suggestion | Place history rows keep their data and lose the link. |
 

@@ -6,7 +6,6 @@ import { placeDetailsSchema, placePatchSchema } from './place.ts';
 export const suggestionInputSchema = z.discriminatedUnion('type', [
 	z.object({
 		type: z.literal('NEW_PLACE'),
-		communityId: idSchema,
 		payload: placeDetailsSchema,
 		note: z.string().trim().max(500).default(''),
 	}),

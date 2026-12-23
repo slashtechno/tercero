@@ -10,11 +10,16 @@ import { type Ctx, createCtx } from './context.ts';
  */
 export const hasDb = Boolean(process.env.DATABASE_URL);
 
+/** Where this test file's city is. The pin decides the city, so files that share a database must be far apart. */
+const here = { lat: Math.random() * 100 - 50, lng: Math.random() * 340 - 170 };
+/** A point this far north of the centre of the test city, whose radius is 25 km. */
+export const north = (km: number) => ({ lat: here.lat + km / 111.2, lng: here.lng });
+
 /** A complete place payload with empty optional fields. `extra` overrides any of them. */
 export const placeInput = (name: string, extra: Partial<PlaceDetails> = {}): PlaceDetails => ({
 	name,
 	categorySlug: 'cafe',
-	location: { lat: 1, lng: 1 },
+	location: here,
 	description: '',
 	address: '',
 	website: '',
@@ -32,7 +37,7 @@ export async function fixture(prefix: string) {
 	});
 	const db = getDb();
 	const community = await db.community.create({
-		data: { slug: `${prefix}-community`, name: `${prefix} town`, lat: 0, lng: 0 },
+		data: { slug: `${prefix}-community`, name: `${prefix} town`, ...here },
 	});
 	const user = await db.user.create({
 		data: {

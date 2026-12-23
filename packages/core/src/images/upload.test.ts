@@ -12,7 +12,7 @@ describe.skipIf(!hasDb)('uploading a photo', () => {
 	let placeId: string;
 	beforeAll(async () => {
 		f = await fixture(`up${Date.now()}`);
-		const place = await createPlace(f.ctx, f.community.id, placeInput('Upload place'), null, {
+		const place = await createPlace(f.ctx, placeInput('Upload place'), null, {
 			userId: f.staff.id,
 		});
 		placeId = place.id;

@@ -1,18 +1,18 @@
 # Places, cities and freshness
 
-A **city** can also be a region. The code and the API call it `Community`; people only ever read "city". A **place** belongs to one city and one category. This page covers what a
+A **city** can also be a region. The code and the API call it `Community`; people only ever read "city". A **place** has one category, and belongs to the city its pin is in. This page covers what a
 place holds, what readers see, and what else changes when a place changes.
 
 ## What users see
 - **City** (`/c/:slug`, the *Places* tab): the main screen (`features/map/CityScreen.svelte`). It lists the city's places beside a
   map. The address holds the city and the filters. The list is
-  always this city's. When the person moves the middle of the map into another city, the page becomes that city and the map stays put (`onview`). The page scrolls the list, and the search and the map stay in place. The map also shows the pins of other cities, and *In other cities* links the
+  always this city's. When the person moves the map to another city, or taps a pin there, the page becomes that city and the map stays put (`openInPlace`). The city in the middle of the map counts. When the middle is in none, the open city stays until it is off screen, and then the closest one on screen opens (`cityInSight`, `features/map/area.ts`). The page scrolls the list, and the search and the map stay in place. The map also shows the pins of other cities, and *In other cities* links the
   closest ones with a match when this city has none. The server sends the places in the HTML, for search engines. On a phone the map
   fills the screen and `?view=list` swaps it for the list. From `lg` up both show side by side, and pointing at a row marks
   its pin. *Filters*, beside the search, opens a sheet and shows how many are on. They offer only what some place in this city has (`filterOptions`, `packages/core/src/places/filter-options.ts`).
   When nothing matches, the screen names the closest city that has a match. *Add a place* is at the end of the list, and where nothing is found.
 - **Choosing a city** (`CityChooser`, on the landing page and behind the city's name): the cities with the most places. When there are more, a search box finds the rest and a line says how many are shown.
-- **Changing city:** move the map there, press the city's name and choose one, type its name in the search, or use *Near me* on the landing page or
+- **Changing city:** move the map there, tap a pin there, press the city's name and choose one, type its name in the search, or use *Near me* on the landing page or
   *Show my location* on the map. The last two open the closest city that has places (`features/map/near-me.svelte.ts`) and then
   sort by distance. The exact position stays on the device; the API gets it rounded to about 100 m.
 - **Back from a place** keeps the list, how far it was scrolled, the map's view and the open card (SvelteKit `snapshot`).
@@ -30,7 +30,7 @@ place holds, what readers see, and what else changes when a place changes.
   city, so `/add` also leads here when none is known. If the API is down the page still opens, without the cities.
 - **Add a place** (`/add`): needs only a location, a name and a category. Picking a search result fills in the address and
   the name. A listed place with a similar name near the pin shows as soon as both are known. Everything else is a row that
-  opens to edit it. Changing a place uses the same form (`PlaceForm`). The pin decides the city, and with it the time zone of the hours. Outside every city the form says so and does not send.
+  opens to edit it. Changing a place uses the same form (`PlaceForm`). The pin decides the city, and with it the time zone of the hours. A new place outside every city cannot be sent, and the form says so.
 - **List row:** a photo, or a tile in the category's colour with its pictogram, the name, when it closes or opens next, up to three facts, and the distance.
 - **Place page:** what is known, one row per topic. Moderators get *Edit* where everyone else gets *Suggest a change*, and *Manage*, which opens the place in *Staff*. It also has a still map with one pin, photos, hours,
   directions, *Save*, share, *Add photo* and *Suggest a change*. Hours show grouped ("Mon–Fri 8 AM–6 PM"), with
@@ -44,6 +44,9 @@ place holds, what readers see, and what else changes when a place changes.
   and photos. The page opens for reading; *Edit* is a button, and removing and merging are under *More*. *Export CSV* saves the city on screen.
 - **Admin → Cities** lists the ones with work waiting first. Each shows its places and what they are missing: hours, an
   address, or a confirmation in the last year.
+  - **Split a city:** add the new one. The places closer to it move there. If the old name covered both, rename it and move its centre too.
+  - **Combine two:** make the area of the one that stays large enough, then delete the other. Its places move over.
+  - After a save, a message says how many places changed city.
 
 ## How it works
 - **Fields.** A place has fixed columns (name, address, location, hours, website, phone) and an `attributes`
@@ -52,8 +55,12 @@ place holds, what readers see, and what else changes when a place changes.
   list ("No Wi-Fi") can also be false; for the others a stored false reads as unknown. A fact marked
   `opinion` ("Quiet") is a matter of taste, and shows like any other. "It depends" goes in the note. Each
   topic also has one note, in people's own words ("2 hour limit"). Only facts can be filtered on.
-- **Addresses.** `/c/oshkosh/p/the-reading-room` is made from the names of the city and the place, each time one is saved (`slugFor`). A second
-  one with the same name gets `-2`. After a rename the old address says *Nothing here*, also in old notifications. Only a merged place redirects.
+- **A place's city** (`packages/core/src/places/city.ts`) is the one whose circle holds the pin, or the closest centre where circles overlap. Nobody
+  chooses it. It is worked out when a place is added or its pin moves, and for every place when a city is added, changed
+  or deleted (`refilePlaces`). Suggestions follow their place. A place that no city covers any more stays in the one it was in.
+  Circles are not legal borders: when a place near the edge lands in the wrong city, adjust the two centres.
+- **Addresses.** `/c/oshkosh/p/the-reading-room` is made from the names of the city and the place, each time one is saved. A second
+  one with the same name gets `-2`. After a rename, or a move to another city, the old address says *Nothing here*, also in old notifications. Only a merged place redirects.
 - **Categories** are the list in `packages/shared/src/registries/categories.ts`: name, icon, colour and order.
   A place stores the slug, so a rename there changes the name everywhere. [How to add one](development.md).
 - **Location.** The pin is the location, and the address describes it. In the form, one search (business name, address
@@ -82,7 +89,7 @@ place holds, what readers see, and what else changes when a place changes.
 ## What it touches
 - A change to `fact-defs.ts` changes every screen above and the CSV. Removing an entry hides old stored values;
   nothing is deleted.
-- Deleting a city is refused while it has places or waiting suggestions. Deleting a place (admins: *Manage* on its page, then *More → Delete*) removes
+- Deleting a city is refused when one of its places or waiting suggestions would be in no city. Deleting a place (admins: *Manage* on its page, then *More → Delete*) removes
   everything about it ([what goes](data-model.md#what-happens-on-delete)).
 - Approved suggestions create and edit places ([suggestions-and-review](suggestions-and-review.md)).
 - `verifiedAt` changes on approved edits, staff edits and check-ins, and drives the freshness label.

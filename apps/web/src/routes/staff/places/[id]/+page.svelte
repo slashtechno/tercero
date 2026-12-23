@@ -127,7 +127,7 @@ const menu = $derived.by(() => {
 
 <LoadedView of={loaded} errorTitle="Couldn't open this place" shape="form">
 	{#snippet children(place)}
-	{#if place.mergedInto}<p class="mb-3 text-sm text-ink-muted">Merged into <TextLink href={placeHref({ ...place.mergedInto, community: place.community })}>{place.mergedInto.slug}</TextLink>.</p>{/if}
+	{#if place.mergedInto}<p class="mb-3 text-sm text-ink-muted">Merged into <TextLink href={placeHref(place.mergedInto)}>{place.mergedInto.slug}</TextLink>.</p>{/if}
 	{#if tabs.active === 'edit'}
 		<PlaceEditor {place} ondone={edited} />
 	{:else if tabs.active === 'merge'}

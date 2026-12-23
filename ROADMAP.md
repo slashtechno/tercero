@@ -54,5 +54,6 @@ What to build next, and why people would use the app because of it. Not a change
 - Screen-reader labels: photo descriptions in the gallery and viewer, and a name and announced results for the location map.
 
 ## Not doing
+- An automated moderator that adds cities. Each city needs places and someone to look after it, so a person decides.
 - Roles per city. One global role is a deliberate limit ([decisions](docs/decisions.md)).
 - Paid map, analytics or email services. The cost target is $0.

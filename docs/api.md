@@ -15,10 +15,10 @@ Every operation is a row here. Add the row when you add the endpoint.
 
 | Entity | Create | Read | Update | Delete |
 |---|---|---|---|---|
-| City (`Community`) | admin | public; admin `GET /admin/communities` (places, what they are missing, waiting suggestions) | admin (PATCH is partial) | admin; 409 while it has places or waiting suggestions |
+| City (`Community`) | admin | public; admin `GET /admin/communities` (places, what they are missing, waiting suggestions) | admin (PATCH is partial). Create and update answer with `moved`: how many places changed city ([why](places.md#how-it-works)) | admin; its places move to the cities that cover them, 409 when one has none |
 | Filters | – | public `GET /public/communities/:slug/filters`: the ones worth offering in one city (categories with published places, facts some place has, and whether any hours are known) | – | – |
 | AI app (MCP) | staff `POST /staff/mcp`: every tool call; it can only send suggestions ([how](ai-app.md)) | staff, the same address; `GET /public/mcp-sign-in` tells the app where to sign in | – | – |
-| Place | staff `POST /staff/places` (published at once); members via an approved NEW_PLACE suggestion | public (published, every city; `communityId` narrows): `GET /public/places` is paged, and `GET …/pins` returns every match as a light map pin (same filters, no paging, `truncated` past `MAX_PINS`). `GET /public/communities/:slug/places/:placeSlug` is one place, and `GET /public/communities/:slug/similar-places` finds one that is already listed; staff (every status; `communityId` and `status` filter) | staff PATCH / status / merge | admin hard delete only (cascades; removes storage objects) |
+| Place | staff `POST /staff/places` (published at once); members via an approved NEW_PLACE suggestion | public (published, every city; `communityId` narrows): `GET /public/places` is paged, and `GET …/pins` returns every match as a light map pin (same filters, no paging, `truncated` past `MAX_PINS`). `GET /public/communities/:slug/places/:placeSlug` is one place, and `GET /public/places/similar` finds one that is already listed; staff (every status; `communityId` and `status` filter) | staff PATCH / status / merge | admin hard delete only (cascades; removes storage objects) |
 | PlaceEvent (history) | core place services only | staff `GET /staff/places/events` (`communityId`, `placeId`, `kind`) | never | cascades with place |
 | PlaceImage | member → `PENDING` | public (approved) | staff approve/reject/reorder | staff; `GET /admin/maintenance/photos` lists records whose file is gone; `GET` / `DELETE /admin/maintenance/files` list and remove stored files no record points at |
 | Suggestion | member | own, with their direct changes: `GET /me/contributions`; staff `GET /staff/suggestions` (`status`, `communityId`, `placeId`, `submittedById`, `reviewedById`), `GET /staff/suggestions/:id` (with checks and the member's record) | staff review (single, with an optional corrected `payload`, or `review-batch`, ≤ 50; atomic: claim, then apply); member withdraw while pending | never (audit trail; cascades with place or community) |
@@ -50,7 +50,7 @@ edits to a suggestion by the member after sending it (withdraw it and send a new
   gives 413 `TOO_LARGE`. The client treats an unknown code as `ERROR`.
 - Place lists have no order to choose, except `sort=recent` (the last confirmed first). With `q` the best match comes first (Postgres full-text search), with `near` the
   closest, and otherwise the places we know most about. `openNow=true` filters on the structured hours. All of it is in `packages/core/src/places/list.ts`.
-- A merged place answers 404 with `details.movedTo` set to the surviving slug. The web redirects.
+- A merged place answers 404 with `details.movedTo` set to the address of the place that stays (`slug` and `community.slug`). The web redirects.
 - Limits that core counts in the database: a member's photos waiting for review (`MAX_PENDING_IMAGES`, 429 `RATE_LIMITED`), the photos of one
   place (`imageLimits`, 409) and one check-in per place in `CHECK_IN_WINDOW_HOURS` (409). A rule that counts first and then writes must run inside
   `withUserLock` (`packages/core/src/guards.ts`). It holds one member's other requests back until the transaction ends.

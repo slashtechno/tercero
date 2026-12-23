@@ -85,8 +85,7 @@ export function mcpServer(ctx: Ctx, userId: string) {
 		'list_cities',
 		{
 			...reads,
-			description:
-				'The cities, and the categories a place can have. One entry can be several neighboring cities.',
+			description: 'The cities, and the categories a place can have.',
 		},
 		() =>
 			answer(async () => {
@@ -181,17 +180,15 @@ export function mcpServer(ctx: Ctx, userId: string) {
 	server.registerTool(
 		'suggest_place',
 		{
-			description: 'Suggest a new place. Look for it with find_places first.',
+			description:
+				'Suggest a new place. Look for it with find_places first. Its location decides the city.',
 			inputSchema: z.object({
-				cityId: idSchema,
 				place: placeDetailsSchema.extend({ hours: hours.default(null) }),
 				source,
 			}),
 		},
-		({ cityId, place, source }) =>
-			answer(() =>
-				send({ type: 'NEW_PLACE', communityId: cityId, payload: place, note: noteFor(source) }),
-			),
+		({ place, source }) =>
+			answer(() => send({ type: 'NEW_PLACE', payload: place, note: noteFor(source) })),
 	);
 	server.registerTool(
 		'report_closed',

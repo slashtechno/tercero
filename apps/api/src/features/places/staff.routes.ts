@@ -10,7 +10,7 @@ import {
 import {
 	idParam,
 	idSchema,
-	placeCreateSchema,
+	placeDetailsSchema,
 	placeEventQuerySchema,
 	placeListQuerySchema,
 	placeMergeSchema,
@@ -59,11 +59,10 @@ export const placesStaff = new Hono<AuthedEnv>()
 			'Content-Disposition': `attachment; filename="${community.slug}-places.csv"`,
 		});
 	})
-	.post('/', validate('json', placeCreateSchema), async (c) => {
+	.post('/', validate('json', placeDetailsSchema), async (c) => {
 		const ctx = c.get('ctx');
 		const { userId } = c.get('principal');
-		const { communityId, place } = c.req.valid('json');
-		const created = await createPlace(ctx, communityId, place, userId, { userId });
+		const created = await createPlace(ctx, c.req.valid('json'), userId, { userId });
 		return c.json(serializePlace(ctx, created), 201);
 	})
 	.get('/:id', validate('param', idParam), async (c) => {
