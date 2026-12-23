@@ -29,16 +29,18 @@ let {
 	children?: Snippet;
 } = $props();
 let query = $state('');
+let noMatch = $state(false);
 const busy = new Busy();
 
 const search = () =>
 	busy.run(async () => {
 		const text = query.trim();
 		if (!text) return;
+		noMatch = false;
 		try {
 			const found = await find(text);
 			results = found ?? [];
-			if (found?.length === 0) toasts.push('info', nothing);
+			noMatch = found?.length === 0;
 		} catch (err) {
 			toasts.fail(err, 'Search failed');
 		}
@@ -71,4 +73,4 @@ function choose(result: GeocodeResult) {
 			<li><button type="button" class="block min-h-11 w-full px-3 py-2 text-left hover:bg-canvas" onclick={() => choose(r)}>{r.label}</button></li>
 		{/each}
 	</ul>
-{/if}
+{:else if noMatch}<p class="mt-2 text-sm text-ink-muted" role="status">{nothing}</p>{/if}

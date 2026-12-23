@@ -5,6 +5,7 @@ import { hasRole } from '@tercero/authz';
 import { onMount, untrack } from 'svelte';
 import { afterNavigate, beforeNavigate, goto, onNavigate } from '$app/navigation';
 import { page, updated } from '$app/state';
+import CityRequest from '$features/communities/CityRequest.svelte';
 import { inbox } from '$features/notifications/inbox.svelte.ts';
 import AppFooter from '$features/shell/AppFooter.svelte';
 import AppNav, { type Tab } from '$features/shell/AppNav.svelte';
@@ -130,6 +131,7 @@ const tabs = $derived<Tab[]>([
 		</div>
 	</div>
 	<InstallGuide />
+	<CityRequest />
 	<ConfirmDialog />
 	<Toaster />
 </AuthProvider>

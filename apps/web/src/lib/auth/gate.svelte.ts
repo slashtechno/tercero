@@ -1,6 +1,6 @@
 import { brand } from '@tercero/shared';
 import { goto, invalidateAll } from '$app/navigation';
-import { page } from '$app/state';
+import { navigating, page } from '$app/state';
 import { signInHref } from './next.ts';
 import { session } from './session.svelte.ts';
 
@@ -54,7 +54,8 @@ function takePending(reason: GateReason): boolean {
  */
 export function gated(reason: GateReason, action: () => Promise<void>): () => Promise<void> {
 	$effect(() => {
-		if (!session.signedIn || !takePending(reason)) return;
+		// Not while the page still changes: the refresh below would interrupt it.
+		if (navigating.to || !session.signedIn || !takePending(reason)) return;
 		action().then(() => invalidateAll());
 	});
 	return async () => {

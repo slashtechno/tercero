@@ -13,7 +13,6 @@ export const privatePaths = [
 	'/sign-in',
 	'/sign-up',
 	'/add',
-	'/request-city',
 	'/c/*/p/*/suggest',
 ];
 

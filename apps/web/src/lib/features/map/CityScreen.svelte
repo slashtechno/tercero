@@ -8,6 +8,7 @@ import { navigating, page } from '$app/state';
 import AskForCity from '$features/communities/AskForCity.svelte';
 import CityChooser from '$features/communities/CityChooser.svelte';
 import CityLink from '$features/communities/CityLink.svelte';
+import { cityRequest } from '$features/communities/city-request.svelte.ts';
 import { citiesNamed } from '$features/communities/named.ts';
 import { placeHref } from '$features/places/href.ts';
 import PlaceCard from '$features/places/PlaceCard.svelte';
@@ -91,6 +92,10 @@ let focus = $state.raw<Viewport | Bounds>(areaOf(city, matches.get(city.slug) ??
 let view: MapSight | null = null;
 let selectedId = $state<string | null>(null);
 let choosing = $state(false);
+// One panel at a time: asking for a city takes the place of the list it was opened from.
+$effect(() => {
+	if (cityRequest.open) choosing = false;
+});
 
 /** The city that the map led to. The map is there already, so opening it must not move the map again. */
 let ledTo: string | null = null;
