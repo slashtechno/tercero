@@ -27,7 +27,7 @@ erDiagram
 ## What happens on delete
 | Delete this | Effect |
 |---|---|
-| a place | Its images, tags, favorites, suggestions, check-ins and history go with it. `core.deletePlace` then removes the stored files. Places merged into it lose their redirect (their `mergedIntoId` becomes null, so old links 404). |
+| a place | Its images, tags, favorites, suggestions, check-ins and history go with it. `core.deletePlace` then removes the stored files. Duplicates merged into it are deleted too, so their old links stop working. Notifications about it stay in people's inboxes. |
 | a city | Refused (409, with a count) while it has places or waiting suggestions. Suggestions that were decided go with it. |
 | a category | Refused while any place uses it. Re-categorize first. |
 | a user | Not removed. `core.deleteAccount` scrubs the row and deletes favorites, check-ins and notifications. Content they made stays, shown under "Former member". |

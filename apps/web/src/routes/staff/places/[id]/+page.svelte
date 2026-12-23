@@ -92,7 +92,7 @@ async function remove() {
 	if (!place) return;
 	const yes = await confirmAction({
 		title: `Delete ${place.name}?`,
-		body: "Its photos, history and saves are deleted too, and you can't undo it. To hide it instead, archive it.",
+		body: "Everything about it goes too: photos, suggestions, changes, confirmations, members' saves, and duplicates merged into it. You can't undo this. To hide it instead, archive it.",
 		action: 'Delete',
 		tone: 'danger',
 	});

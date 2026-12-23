@@ -139,7 +139,7 @@ model Place {
   community   Community    @relation(fields: [communityId], references: [id], onDelete: Restrict)
   category    Category     @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   createdBy   User?        @relation(fields: [createdById], references: [id], onDelete: SetNull)
-  mergedInto  Place?       @relation("PlaceMerge", fields: [mergedIntoId], references: [id], onDelete: SetNull)
+  mergedInto  Place?       @relation("PlaceMerge", fields: [mergedIntoId], references: [id], onDelete: Cascade)
   mergedFrom  Place[]      @relation("PlaceMerge")
   images      PlaceImage[]
   tags        PlaceTag[]

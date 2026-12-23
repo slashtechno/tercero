@@ -28,6 +28,7 @@ $effect(() => {
 	authAtLoad = status;
 	if (refetch) invalidate('app:place');
 });
+const staff = $derived(hasRole(me.principal, 'MODERATOR'));
 const summary = $derived(
 	place.description ||
 		`${place.name}, a ${place.category.name.toLowerCase()} in ${data.community.name}`,
@@ -53,6 +54,7 @@ const summary = $derived(
 
 	<div class="flex flex-wrap gap-2 border-t border-line pt-4">
 		<ImageUploader placeId={place.id} alt={place.name} />
-		<Button variant="secondary" size="sm" href="{path}/suggest"><Icon name="pencil" />{hasRole(me.principal, 'MODERATOR') ? 'Edit' : 'Suggest a change'}</Button>
+		<Button variant="secondary" size="sm" href="{path}/suggest"><Icon name="pencil" />{staff ? 'Edit' : 'Suggest a change'}</Button>
+		{#if staff}<Button variant="secondary" size="sm" href="/staff/places/{place.id}"><Icon name="settings" />Manage</Button>{/if}
 	</div>
 </section>

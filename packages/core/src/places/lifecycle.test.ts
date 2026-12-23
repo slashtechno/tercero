@@ -1,10 +1,10 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { deleteCommunity } from '../communities/service.ts';
 import { moderateImage } from '../images/service.ts';
-import { submitSuggestion } from '../suggestions/service.ts';
+import { reviewSuggestion, submitSuggestion } from '../suggestions/service.ts';
 import { fixture, hasDb, placeInput } from '../test-db.ts';
 import { setUserRole } from '../users/service.ts';
-import { createPlace, mergePlaces, patchPlace, setPlaceStatus } from './service.ts';
+import { createPlace, deletePlace, mergePlaces, patchPlace, setPlaceStatus } from './service.ts';
 
 // The place lifecycle: a merged place is final. See `assertNotMerged` in service.ts.
 describe.skipIf(!hasDb)('place lifecycle', () => {
@@ -60,6 +60,53 @@ describe.skipIf(!hasDb)('place lifecycle', () => {
 		const { images } = await mergePlaces(f.ctx, b.id, a.id, actor());
 		expect(images.map((i) => i.storageKey.split('/')[1])).toEqual(['cover', 'late', 'other']);
 		expect(images[0]?.id).toBe(cover.id);
+	});
+
+	it('deletes a place with everything about it, and nothing else', async () => {
+		const sent = await submitSuggestion(
+			f.ctx,
+			{
+				type: 'NEW_PLACE',
+				communityId: f.community.id,
+				payload: placeInput('Doomed', f.category.slug),
+				note: '',
+			},
+			f.user.id,
+		);
+		await reviewSuggestion(f.ctx, sent.id, {
+			decision: 'APPROVED',
+			note: '',
+			reviewedById: f.staff.id,
+		});
+		const { placeId } = await f.db.suggestion.findUniqueOrThrow({ where: { id: sent.id } });
+		if (!placeId) throw new Error('The approved suggestion has no place');
+		const [duplicate, other] = [await make('Doomed twin'), await make('Bystander')];
+		await mergePlaces(f.ctx, duplicate.id, placeId, actor());
+		await submitSuggestion(
+			f.ctx,
+			{ type: 'REPORT_CLOSED', placeId, payload: { reason: 'x' }, note: '' },
+			f.user.id,
+		);
+		await f.db.favorite.create({ data: { placeId, userId: f.user.id } });
+		await f.db.checkIn.create({ data: { placeId, userId: f.user.id } });
+		await f.db.placeImage.create({ data: { placeId, storageKey: 'doomed', width: 1, height: 1 } });
+
+		const files: string[] = [];
+		const storage = { delete: async (key: string) => void files.push(key) };
+		await deletePlace({ ...f.ctx, storage: storage as unknown as typeof f.ctx.storage }, placeId);
+
+		const where = { placeId };
+		const left = await Promise.all([
+			f.db.suggestion.count({ where }),
+			f.db.placeEvent.count({ where }),
+			f.db.favorite.count({ where }),
+			f.db.checkIn.count({ where }),
+			f.db.placeImage.count({ where }),
+			f.db.place.count({ where: { id: { in: [placeId, duplicate.id] } } }),
+		]);
+		expect(left).toEqual([0, 0, 0, 0, 0, 0]);
+		expect(files).toEqual(['doomed']);
+		expect(await f.db.place.count({ where: { id: other.id } })).toBe(1);
 	});
 
 	it('deletes an empty city with its decided suggestions, but not while one waits', async () => {

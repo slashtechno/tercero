@@ -31,7 +31,7 @@ place holds, what readers see, and what else changes when a place changes.
   the name. A listed place with a similar name near the pin shows as soon as both are known. Everything else is a row that
   opens to edit it. Changing a place uses the same form (`PlaceForm`). The pin decides the city, and with it the time zone of the hours. Outside every city the form says so and does not send.
 - **List row:** a photo, or a tile in the category's colour with its pictogram, the name, when it closes or opens next, up to three facts, and the distance.
-- **Place page:** what is known, one row per topic. Moderators get *Edit* where everyone else gets *Suggest a change*. It also has a still map with one pin, photos, hours,
+- **Place page:** what is known, one row per topic. Moderators get *Edit* where everyone else gets *Suggest a change*, and *Manage*, which opens the place in *Staff*. It also has a still map with one pin, photos, hours,
   directions, *Save*, share, *Add photo* and *Suggest a change*. Hours show grouped ("Mon–Fri 8 AM–6 PM"), with
   holiday exceptions.
 - **Footer** (`AppFooter`): every page says where the information comes from.
@@ -78,8 +78,8 @@ place holds, what readers see, and what else changes when a place changes.
 ## What it touches
 - A change to `fact-defs.ts` changes every screen above and the CSV. Removing an entry hides old stored values;
   nothing is deleted.
-- Deleting a city is refused while it has places or waiting suggestions. Deleting a place (admin only) removes its photos, history,
-  check-ins and favorites.
+- Deleting a city is refused while it has places or waiting suggestions. Deleting a place (admins: *Manage* on its page, then *More → Delete*) removes
+  everything about it ([what goes](data-model.md#what-happens-on-delete)).
 - Approved suggestions create and edit places ([suggestions-and-review](suggestions-and-review.md)).
 - `verifiedAt` changes on approved edits, staff edits and check-ins, and drives the freshness label.
 

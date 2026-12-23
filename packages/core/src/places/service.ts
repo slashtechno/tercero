@@ -137,7 +137,8 @@ export async function setPlaceStatus(ctx: Ctx, placeId: string, status: PlaceSta
 }
 
 /**
- * Hard delete. The records go first, so a storage outage cannot block the delete. A file that fails to delete
+ * Hard delete. The database removes everything that belongs to the place, and the duplicates merged into it (`onDelete:
+ * Cascade` in the schema). The records go first, so a storage outage cannot block the delete. A file that fails to delete
  * stays in the bucket until Admin → Maintenance removes it.
  */
 export async function deletePlace(ctx: Ctx, placeId: string) {
