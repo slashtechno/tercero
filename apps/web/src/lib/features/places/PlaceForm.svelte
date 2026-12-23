@@ -3,7 +3,6 @@
 // A new place starts with where it is, because a search result fills in the name. Everything optional is one row that
 // shows its value and opens to edit it.
 import {
-	categories,
 	diffPlace,
 	type Facts,
 	formatHours,
@@ -27,6 +26,7 @@ import {
 	Sections,
 	Select,
 } from '$ui';
+import { categoryOptions } from './category-options.ts';
 import FactFields from './FactFields.svelte';
 import HoursFields from './HoursFields.svelte';
 import LocationPicker from './LocationPicker.svelte';
@@ -184,7 +184,7 @@ const otherErrors = $derived(
 	<div class="grid gap-5 sm:grid-cols-2">
 		<Field label="Name" error={form.errors.name}><Input bind:value={name} required /></Field>
 		<Field label="Category" error={form.errors.categorySlug}>
-			<Select bind:value={categorySlug} options={categories.map((c) => ({ value: c.slug, label: c.name }))} placeholder="Choose a category" />
+			<Select bind:value={categorySlug} options={categoryOptions} placeholder="Choose a category" />
 		</Field>
 	</div>
 	{@render notice?.()}

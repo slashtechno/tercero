@@ -5,12 +5,12 @@ import {
 	type PlacePatch,
 	type SuggestionInput,
 	suggestionInputSchema,
+	toDetails,
 } from '@tercero/shared';
 import { communityOr404 } from '../communities/service.ts';
 import { type Ctx, scopedCtx } from '../context.ts';
 import { DomainError } from '../errors.ts';
 import { notify } from '../notifications/service.ts';
-import { toDetails } from '../places/details.ts';
 import type { Actor } from '../places/events.ts';
 import { createPlace, patchPlace, placeForContent, setPlaceStatus } from '../places/service.ts';
 import { assertMove } from '../transitions.ts';

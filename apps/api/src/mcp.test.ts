@@ -94,6 +94,16 @@ describe.skipIf(!process.env.DATABASE_URL)('mcp', async () => {
 		]);
 	});
 
+	it('names the categories, and finds places by one', async () => {
+		const { categories } = JSON.parse((await tool('list_cities', {})).content[0].text);
+		expect(categories).toContainEqual({ slug: 'cafe', name: 'Café' });
+		const find = async (category: string) =>
+			JSON.parse((await tool('find_places', { cityId: communityId, category })).content[0].text)
+				.places;
+		expect(await find('cafe')).toMatchObject([{ id: placeId, categorySlug: 'cafe' }]);
+		expect(await find('museum')).toEqual([]);
+	});
+
 	it('sends only what differs, with its source, and leaves the place alone', async () => {
 		const source = { url: 'https://example.com/visit', quote: 'Free Wi-Fi for guests' };
 		const change = { name: 'MCP Café', attributes: { wifi: true } };

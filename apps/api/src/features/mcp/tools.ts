@@ -6,16 +6,18 @@ import {
 	placeForContent,
 	submitSuggestion,
 	suggestionChecks,
-	toDetails,
 } from '@tercero/core';
 import {
 	applyPlacePatch,
+	categories,
 	diffPlace,
 	idSchema,
 	paginationSchema,
 	placeDetailsSchema,
+	placeListQuerySchema,
 	placePatchSchema,
 	type SuggestionInput,
+	toDetails,
 	topics,
 	wholeWeekSchema,
 } from '@tercero/shared';
@@ -83,13 +85,15 @@ export function mcpServer(ctx: Ctx, userId: string) {
 		'list_cities',
 		{
 			...reads,
-			description: 'The cities. One entry can be several neighboring cities.',
+			description:
+				'The cities, and the categories a place can have. One entry can be several neighboring cities.',
 		},
 		() =>
 			answer(async () => {
 				const cities = await ctx.repos.communities.list();
 				return {
 					cities: cities.map((c) => ({ id: c.id, name: c.name, places: c._count.places })),
+					categories: categories.map(({ slug, name }) => ({ slug, name })),
 				};
 			}),
 	);
@@ -97,8 +101,9 @@ export function mcpServer(ctx: Ctx, userId: string) {
 		'find_places',
 		{
 			...reads,
-			description: 'The places listed in a city. `q` searches by name or address.',
-			inputSchema: paginationSchema.extend({ cityId: idSchema, q: z.string().max(80).optional() }),
+			description:
+				'The places listed in a city, with the same filters as the website. `q` searches the name, address and description.',
+			inputSchema: placeListQuerySchema.omit({ communityId: true }).extend({ cityId: idSchema }),
 		},
 		({ cityId, ...query }) =>
 			answer(async () => {

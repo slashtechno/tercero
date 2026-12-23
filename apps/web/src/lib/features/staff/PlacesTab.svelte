@@ -1,7 +1,8 @@
 <script lang="ts">
 // Find any place, in any status. The filters live in the URL, so other screens can link to a filtered list.
-import { categories, categorySlugs, type PlaceStatus, placeStatuses } from '@tercero/shared';
+import { categorySlugs, type PlaceStatus, placeStatuses } from '@tercero/shared';
 import { page } from '$app/state';
+import { categoryOptions } from '$features/places/category-options.ts';
 import PlaceCard from '$features/places/PlaceCard.svelte';
 import { debouncedReload, Paged } from '$lib/api/paged.svelte.ts';
 import type { Community, PlaceSummary } from '$lib/api/types.ts';
@@ -35,7 +36,7 @@ const selects = [
 	{
 		key: 'category',
 		any: 'Any category',
-		options: categories.map((c) => ({ value: c.slug, label: c.name })),
+		options: categoryOptions,
 	},
 ];
 </script>

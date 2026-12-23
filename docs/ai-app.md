@@ -24,7 +24,7 @@ claude mcp add --transport http tercero-dev http://localhost:8787/staff/mcp --he
 ```
 
 ## What it can do
-- **Read** the cities, the listed places and the waiting suggestions. It does not see who sent a suggestion, or their note.
+- **Read** the cities, the categories, the listed places (with the same filters as the website) and the waiting suggestions. It does not see who sent a suggestion, or their note.
 - **Suggest** a new place, a change or a closure, each with a web address and a quote from that page. These land in the review
   queue under your name, marked as sent with an AI app ([suggestions-and-review](suggestions-and-review.md)).
 - **Not** approve, edit or publish. The app also reads websites, and a page could try to give it orders, so a person decides.
@@ -37,6 +37,7 @@ a city's details, a missing category. You decide on the Staff page, change the c
 ## How it works
 - **Tools:** `apps/api/src/features/mcp/tools.ts` lists every tool, and the instructions the app gets. Tools call the same
   functions in `packages/core` as the website, so the same rules apply. Each request stands alone; nothing is kept between them.
+  The fields come from the same schemas as the form, so a new category, fact or filter reaches the app by itself.
 - **Sign-in:** the first call has no token and answers 401. That answer names the permissions to ask for
   (name and email) and `/public/mcp-sign-in`, which tells the app where to sign in (`apps/api/src/features/mcp/sign-in.ts`). It needs a sign-in provider with OAuth (`oauthIssuer`), which Clerk is.
 - **The token works at this address only.** The rest of the API refuses it, so the app cannot act as you there

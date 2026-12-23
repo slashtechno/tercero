@@ -1,12 +1,11 @@
 <script lang="ts">
 // The form to change a listed place. A moderator saves the change or sends it for review. Everyone else sends it.
 import { hasRole } from '@tercero/authz';
-import type { PlaceDetails, PlacePatch } from '@tercero/shared';
+import { type PlaceDetails, type PlacePatch, toDetails } from '@tercero/shared';
 import { staffApi } from '$features/staff/api.ts';
 import { sendSuggestion } from '$features/suggestions/send.ts';
 import { me } from '$lib/auth/me.svelte.ts';
 import { Field, MarkdownInput, toasts } from '$ui';
-import { toDetails } from './details.ts';
 import PlaceForm from './PlaceForm.svelte';
 
 let {

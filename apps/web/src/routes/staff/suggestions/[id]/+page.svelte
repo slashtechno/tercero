@@ -1,10 +1,9 @@
 <script lang="ts">
-import { applyPlacePatch, type PlaceDetails, type PlacePatch } from '@tercero/shared';
+import { applyPlacePatch, type PlaceDetails, type PlacePatch, toDetails } from '@tercero/shared';
 import { untrack } from 'svelte';
 import { goto } from '$app/navigation';
 import { page } from '$app/state';
 import PlaceDiff from '$features/changes/PlaceDiff.svelte';
-import { toDetails } from '$features/places/details.ts';
 import PlaceForm from '$features/places/PlaceForm.svelte';
 import { staffApi } from '$features/staff/api.ts';
 import { fromHere, staffBack } from '$features/staff/back.ts';

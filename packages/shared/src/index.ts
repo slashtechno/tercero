@@ -21,6 +21,7 @@ export * from './schemas/community.ts';
 export * from './schemas/image.ts';
 export * from './schemas/notification.ts';
 export * from './schemas/place.ts';
+export * from './schemas/place-details.ts';
 export * from './schemas/suggestion.ts';
 export * from './schemas/user.ts';
 export * from './text/display-name.ts';

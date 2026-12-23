@@ -8,6 +8,7 @@ import {
 	type PlaceStatus,
 	placeTextFields,
 	pruneExceptions,
+	toDetails,
 	uniqueSlug,
 	weeklyHoursSchema,
 } from '@tercero/shared';
@@ -15,7 +16,6 @@ import { communityOr404 } from '../communities/service.ts';
 import type { Ctx } from '../context.ts';
 import { DomainError } from '../errors.ts';
 import { assertMove } from '../transitions.ts';
-import { toDetails, valuesBefore } from './details.ts';
 import { type Actor, recordEvent } from './events.ts';
 
 /** The columns for what `input` names, with its JSON validated. Shared by create, edit and an approved suggestion. */
@@ -78,6 +78,18 @@ export async function createPlace(
 	await ctx.repos.places.markVerified(place.id);
 	await recordEvent(ctx, place.id, 'CREATED', { after: details }, actor);
 	return place;
+}
+
+/** The old values of exactly the fields and facts that `patch` changes, for history. */
+function valuesBefore(current: PlaceDetails, patch: PlacePatch): Record<string, unknown> {
+	const { attributes, ...fields } = patch;
+	const before: Record<string, unknown> = {};
+	for (const key of Object.keys(fields) as (keyof typeof fields)[]) before[key] = current[key];
+	if (attributes)
+		before.attributes = Object.fromEntries(
+			Object.keys(attributes).map((key) => [key, current.attributes[key] ?? null]),
+		);
+	return before;
 }
 
 /**

@@ -44,8 +44,9 @@ const withoutNo = new Set(topics.flatMap((t) => t.facts.filter((f) => !f.no).map
 export const factAnswer = <T>(key: string, v: T): T | undefined =>
 	v === false && withoutNo.has(key) ? undefined : v;
 
-const shapeOf = <T>(field: (schema: z.ZodType<boolean | string>) => T) =>
-	Object.fromEntries(factKeys.map((k) => [k.key, field(k.schema)]));
+/** One field per key. The labels go along, so an AI app reads what a key such as `work` means. */
+const shapeOf = <T extends z.ZodType>(field: (schema: z.ZodType<boolean | string>) => T) =>
+	Object.fromEntries(factKeys.map((k) => [k.key, field(k.schema).describe(k.label)]));
 
 /** Reads stored JSON: known keys with a usable value, in screen order. Anything else (a removed fact) is skipped. */
 export function parseFacts(raw: unknown): Facts {

@@ -106,15 +106,18 @@ const factFilterSchema = z.string().refine(isFact, 'Not a known fact');
 export const placeListQuerySchema = paginationSchema.extend({
 	q: z.string().trim().max(80).optional(),
 	category: z.enum(categorySlugs).optional(),
-	/** Facts that must be true, such as `wifi` or `free`. */
-	has: z.array(factFilterSchema).or(factFilterSchema).optional(),
+	has: z
+		.array(factFilterSchema)
+		.or(factFilterSchema)
+		.optional()
+		.describe('Facts that must be true, such as `wifi` or `free`'),
 	near: z
 		.string()
 		.regex(/^-?\d+(\.\d+)?,-?\d+(\.\d+)?$/)
-		.optional(),
+		.optional()
+		.describe('Latitude,longitude. The closest come first'),
 	communityId: idSchema.optional(),
-	/** `recent`: the last confirmed first. */
-	sort: z.enum(['recent']).optional(),
+	sort: z.enum(['recent']).optional().describe('`recent`: the last confirmed first'),
 	/** `true` keeps only places whose known hours say they are open now (unknown hours are excluded). */
 	openNow: z.enum(['true']).optional(),
 });

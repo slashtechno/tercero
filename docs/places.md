@@ -89,6 +89,6 @@ place holds, what readers see, and what else changes when a place changes.
 ## Change it
 - **Add or change a fact:** edit `fact-defs.ts`. A `quick` fact also needs its icon name in `registries/icons.ts` and the Lucide component in `apps/web/src/lib/ui/icons.ts`. No migration.
 - **Add a real column:** `schema.prisma` + migration, then `placeDetailsSchema`, `toDetails` in
-  `packages/core/src/places/details.ts` (so history sees it), `serializePlace`, and the CSV in
+  `packages/shared/src/schemas/place-details.ts` (so the form, history and AI apps see it), `serializePlace`, and the CSV in
   `apps/api/src/features/places/export.ts`.
 - **Change the list or filters:** `places/list.ts` (server), `features/map/filters.ts` and `PlaceFilters.svelte` (web); what is worth offering, `places/filter-options.ts`.
