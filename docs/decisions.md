@@ -252,3 +252,9 @@ could disagree with the first. The cost is that cities are circles, so a place o
 Letting anyone add a city would fill the list with empty ones. Asking shows where people want the app and costs them one search. It needs
 an account: that counts each person once and already has an inbox and an address, so there is no open email box to fill with
 other people's addresses.
+
+## 0040 — Link previews draw their own map from vector tiles <a id="0040"></a>
+A preview is made by the server when a chat app asks for it, with nobody looking at a map. The public OpenStreetMap tile server
+does not clearly allow that, and its finished pictures have labels that are unreadable at chat size. OpenFreeMap gives the shapes
+of water, parks and roads for free, so the card draws them in the app's colours. The cost is a second map service and some drawing
+code. The ready-made SvelteKit packages for such pictures were not used: the one tried may load its engine from a public CDN while it runs.

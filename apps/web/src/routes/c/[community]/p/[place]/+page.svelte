@@ -37,7 +37,7 @@ const summary = $derived(
 );
 </script>
 
-<Seo title={pageTitle(place.name, data.community.name)} description={summary} {path} image={place.images[0]} schema={placeJsonLd(place, absoluteUrl(PUBLIC_WEB_ORIGIN, path))} />
+<Seo title={pageTitle(place.name, data.community.name)} description={summary} {path} image={place.images[0]} card="{path}/share.png" schema={placeJsonLd(place, absoluteUrl(PUBLIC_WEB_ORIGIN, path))} />
 
 <PageHeader title={place.name} subtitle="{category}{place.address ? ` · ${place.address}` : ''}" back={base} backLabel={data.community.name}>
 	{#snippet lead()}<PlaceTile category={place.categorySlug} size="lg" />{/snippet}

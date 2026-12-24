@@ -4,7 +4,7 @@ A member uploads a photo. A moderator approves it. It then shows on the place pa
 
 ## What users see
 - **Place page:** a swipeable row of photos. Tap one for a full-screen view (swipe, arrow keys, Esc). The first photo is
-  also the share preview image. With no photo, or a photo that fails to load, the page shows the category tile.
+  also the [link preview](search-engines.md). With no photo, or a photo that fails to load, the page shows the category tile.
 - **Upload:** *Add photo* on a place page. The browser shrinks the image first. The photo stays hidden until review,
   and the uploader gets an inbox notice with the result.
 - **Moderator:** *Staff → Photos* shows the queue with *Approve* and *Reject*. An approved photo goes after the ones already there. Reject deletes the file and the record, so nothing keeps serving it. Published photos are under *Photos* on the place's staff page: delete one, or make it the cover.

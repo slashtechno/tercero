@@ -4,7 +4,7 @@
 import { brand } from '@tercero/shared';
 import { JsonLd, type JsonLdProps, MetaTags } from 'svelte-meta-tags';
 import { PUBLIC_WEB_ORIGIN } from '$env/static/public';
-import { absoluteUrl, clip, pageTitle } from './site.ts';
+import { absoluteUrl, clip, pageTitle, shareSize } from './site.ts';
 
 type Props = {
 	/** Full title (use `pageTitle(...)`). */
@@ -12,8 +12,10 @@ type Props = {
 	description?: string;
 	/** Path on this site, such as `/c/x/p/y`. Becomes the canonical and share URL. Omit on pages crawlers should skip. */
 	path?: string;
-	/** The picture for link previews, with an absolute URL. Without one, the preview shows the logo. */
+	/** A photo for link previews, with an absolute URL. Without one, the preview shows the page's `card`. */
 	image?: { url: string; alt: string; width: number; height: number };
+	/** Path of a picture this site draws (a `share.png` route). Without one, the preview shows the logo. */
+	card?: string;
 	/** Keep the page out of search results. */
 	noindex?: boolean;
 	/** schema.org data, for example from `placeJsonLd`. */
@@ -24,11 +26,11 @@ const {
 	title = pageTitle(),
 	description = brand.description,
 	path,
+	card,
 	image = {
-		url: absoluteUrl(PUBLIC_WEB_ORIGIN, '/share.png'),
-		alt: `${brand.name} logo`,
-		width: 1200,
-		height: 630,
+		url: absoluteUrl(PUBLIC_WEB_ORIGIN, card ?? '/share.png'),
+		alt: card ? title : `${brand.name} logo`,
+		...shareSize,
 	},
 	noindex = false,
 	schema,

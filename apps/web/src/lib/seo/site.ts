@@ -16,3 +16,6 @@ export function clip(text: string, max = 160): string {
 	const flat = text.replace(/\s+/g, ' ').trim();
 	return flat.length <= max ? flat : `${flat.slice(0, max - 1).trimEnd()}…`;
 }
+
+/** The size of the pictures for shared links, which every app shows whole. `pwa-assets.config.ts` makes the logo this size. */
+export const shareSize = { width: 1200, height: 630 };

@@ -203,7 +203,16 @@ test('search engines get tags, structured data, robots and a sitemap', async ({
 	);
 	await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', /Dolores/);
 	await expect(page.locator('meta[name="twitter:title"]')).toHaveAttribute('content', /Dolores/);
+	await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+		'content',
+		/\/c\/demo\/p\/dolores-park\/share\.png$/,
+	);
 	await expect(page.locator('meta[property="og:image:alt"]')).toHaveAttribute('content', /.+/);
+	for (const path of ['/c/demo', '/c/demo/p/dolores-park']) {
+		const card = await request.get(`${path}/share.png`, { maxRedirects: 0 });
+		expect(card.status()).toBe(200);
+		expect(card.headers()['content-type']).toBe('image/png');
+	}
 	await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /^index/);
 	const ld = JSON.parse(
 		(await page.locator('script[type="application/ld+json"]').first().textContent()) ?? '{}',
