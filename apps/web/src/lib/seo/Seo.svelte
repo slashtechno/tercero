@@ -12,8 +12,8 @@ type Props = {
 	description?: string;
 	/** Path on this site, such as `/c/x/p/y`. Becomes the canonical and share URL. Omit on pages crawlers should skip. */
 	path?: string;
-	/** Absolute image URL for link previews. Without one, the preview shows the logo. */
-	image?: string;
+	/** The picture for link previews, with an absolute URL. Without one, the preview shows the logo. */
+	image?: { url: string; alt: string; width: number; height: number };
 	/** Keep the page out of search results. */
 	noindex?: boolean;
 	/** schema.org data, for example from `placeJsonLd`. */
@@ -24,7 +24,12 @@ const {
 	title = pageTitle(),
 	description = brand.description,
 	path,
-	image = absoluteUrl(PUBLIC_WEB_ORIGIN, '/share.png'),
+	image = {
+		url: absoluteUrl(PUBLIC_WEB_ORIGIN, '/share.png'),
+		alt: `${brand.name} logo`,
+		width: 1200,
+		height: 630,
+	},
 	noindex = false,
 	schema,
 }: Props = $props();
@@ -43,8 +48,8 @@ const text = $derived(clip(description));
 		title,
 		description: text,
 		siteName: brand.name,
-		images: [{ url: image }],
+		images: [image],
 	}}
-	twitter={{ cardType: 'summary_large_image', title, description: text }}
+	twitter={{ cardType: 'summary_large_image' }}
 />
 {#if schema && !noindex}<JsonLd {schema} />{/if}

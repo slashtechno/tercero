@@ -10,7 +10,7 @@ import {
 const background = '#1f4d40';
 const flat = { fit: 'contain', background } as const;
 
-/** The picture for a shared link (`Seo.svelte`). */
+/** The picture for a shared link. `Seo.svelte` states the same size. */
 const share = { width: 1200, height: 630 };
 
 export default defineConfig({

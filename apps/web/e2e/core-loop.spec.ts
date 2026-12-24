@@ -202,6 +202,8 @@ test('search engines get tags, structured data, robots and a sitemap', async ({
 		/\/c\/demo\/p\/dolores-park$/,
 	);
 	await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', /Dolores/);
+	await expect(page.locator('meta[name="twitter:title"]')).toHaveAttribute('content', /Dolores/);
+	await expect(page.locator('meta[property="og:image:alt"]')).toHaveAttribute('content', /.+/);
 	await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /^index/);
 	const ld = JSON.parse(
 		(await page.locator('script[type="application/ld+json"]').first().textContent()) ?? '{}',
