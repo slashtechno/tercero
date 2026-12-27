@@ -36,18 +36,19 @@ provider locally, start the optional MinIO container (`--profile s3`).
 | `bun run db:grant-admin <name>` | make a user an admin by name |
 | `bun run db:studio` | browse the data in a web UI |
 | `bun run db:doctor` | report data problems; `--fix` applies the safe repairs |
+| `bun run screenshots [site]` | retake the pictures in `docs/screenshots` from the live site, or from the address you give; look at them before you commit |
 | `bun run docs:generate` | rewrite the parts of the docs that code declares (env vars, roles) |
 | `bun run api:routes` | list every API route |
 
 Every script is one line in the root `package.json`.
 
 ## Change something
+Each recipe lists every file you touch. If a recipe needs more files than it lists, the seam is wrong; fix the seam.
+
 **Show a distance or a setting.** The API sends distances in km. Show them with `distanceText()` (`lib/format/distance.ts`), which
 uses the person's units. Display settings (units, theme) live in `lib/preferences.svelte.ts`, are saved per device,
 and have controls in `features/profile/Appearance.svelte`. To add one, add a field to the store and a control there.
 Dark colours are the `data-theme` blocks in `app.css`.
-
-Each recipe lists every file you touch. If a recipe needs more files than it lists, the seam is wrong; fix the seam.
 
 **Add or change something people can say about a place (a fact).** Edit `packages/shared/src/registries/fact-defs.ts`.
 Validation, the form, the place page, filters, and the suggestion diff all derive from it. `quick` puts the fact on list
@@ -98,7 +99,7 @@ review flow, or the web shell, also run `bun run e2e`. CI runs both, and the nod
 
 ## Other changes
 - **Swap the sign-in provider.** See [roles-and-auth](roles-and-auth.md#add-or-swap-a-provider) and [decision 0002](decisions.md#0002).
-- **Rename the project.** The web app reads its name from `packages/shared/src/brand.ts` (`name`, `slug`, `tagline`,
+- **Rename the project.** The web app reads its name from `packages/shared/src/brand.ts` (`name`, `slug`, `repository`, `tagline`,
   `description`). A test fails if `apps/web/src` hard-codes the old name. `slug` is also the `tercero://` link scheme and
   the prefix of saved browser state, so changing it signs users out of saved filters. Files that cannot import
   `brand` need a manual edit:
@@ -110,9 +111,6 @@ review flow, or the web shell, also run `bun run e2e`. CI runs both, and the nod
   - `@tercero/` in every `package.json` and import: replace it everywhere, then run `bun install`
   - the README title, then the folder name
   Run `bun run check` at the end. It finds leftovers in the web code and stale generated docs.
-
-## Local database
-See [database](database.md#set-up-locally).
 
 ## When something is wrong
 | You see | Cause and fix |

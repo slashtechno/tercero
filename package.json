@@ -34,6 +34,7 @@
 		"db:grant-admin": "bun run --cwd packages/db grant-admin",
 		"db:clean-e2e": "bun run --cwd packages/db clean-e2e",
 		"e2e": "bun run db:grant-admin e2e-admin --create-dev && { bun run --cwd apps/web e2e; status=$?; bun run db:clean-e2e; exit $status; }",
+		"screenshots": "bun run --cwd apps/web screenshots",
 		"docs:generate": "bun run --cwd tools/docs-gen generate",
 		"docs:check": "bun run --cwd tools/docs-gen check",
 		"mobile:prepare": "bun run mobile:build && bun run --cwd mobile prepare-native",
