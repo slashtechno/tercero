@@ -60,3 +60,6 @@ A wrong opening time or a missing café is fixed [in the app](https://tercero.an
 large. `bun run check` must pass, and [development](docs/development.md#before-you-commit) says which docs go with which change.
 
 Maps and addresses come from [OpenStreetMap](https://www.openstreetmap.org/copyright).
+
+## Licence
+[AGPL-3.0](LICENSE). You may use, change and host Tercero. If you run a changed version for other people, you must offer them its source code.
