@@ -47,7 +47,7 @@ informs; a person always decides.
 | `UPDATE_PLACE` | patches only the fields the member changed |
 | `REPORT_CLOSED` | sets the place to `REMOVED` |
 
-`PENDING` becomes `APPROVED`, `REJECTED` (the member withdrew it: `WITHDRAWN`). A decision is final (the table is `packages/core/src/transitions.ts`). A member
+`PENDING` becomes `APPROVED` or `REJECTED`, or `WITHDRAWN` when the member takes it back. A decision is final (the table is `packages/core/src/transitions.ts`). A member
 cannot edit a suggestion after sending it: they withdraw it and send a new one.
 
 ## How it works

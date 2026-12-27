@@ -4,7 +4,7 @@ What to do after the app is live. Setup is in [deploying](deploying.md).
 
 ## Backups
 
-Backups are optional but worth the ten minutes. Neon keeps only a short restore window of its own. A GitHub Actions job (`.github/workflows/backup.yml`) backs up the database every day. It runs `scripts/backup.sh`:
+Backups are optional and off until you add the secrets below. Until then the job fails every night. Neon keeps only a short restore window of its own. A GitHub Actions job (`.github/workflows/backup.yml`) backs up the database every day. It runs `scripts/backup.sh`:
 `pg_dump`, then an upload to an S3 bucket. Nothing runs on your own machines.
 
 1. Create a **private** bucket for backups. A dump holds emails, so never use the public photo bucket.

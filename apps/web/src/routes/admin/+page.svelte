@@ -1,5 +1,5 @@
 <script lang="ts">
-// Admin console: the owner's "no manual SQL" surface. Each tab is a component in $features/admin and loads its own data.
+// Admin console, so that running a site needs no SQL. Each tab is a component in $features/admin and loads its own data.
 import CommunitiesAdmin from '$features/admin/CommunitiesAdmin.svelte';
 import MaintenanceAdmin from '$features/admin/MaintenanceAdmin.svelte';
 import UsersAdmin from '$features/admin/UsersAdmin.svelte';

@@ -1,4 +1,4 @@
-# AGENTS.md — instructions for AI agents working in this repo
+# Instructions for AI agents working in this repo
 
 > For AI agents, **not** human documentation. Keep it short. The human docs are `README.md` (entry point, with a
 > question → page table) and `docs/` (one file per question or task); read them first and update them as part of any change.
@@ -7,8 +7,8 @@
 - **UX target:** people choose this app over Google Maps to find a third place. Judge each screen by that. Speed, a good map, honest filters, and clear place pages matter most.
 - **UI balance:** show enough to decide, and no more. Keep each screen to one main action. Put rare filters and details behind one control. Use defaults instead of questions. Fewer choices beat more choices.
 - **DX target:** a hobbyist developer can maintain and extend the app without AI. Keep code simple and explicit.
-- **Free reign:** nothing in the current structure, UI, UX, or schema is protected. Rewrite it if the result is simpler or better.
-- **Cost:** keep operating cost at $0. Hosting: Vercel free plan. Database: Neon free plan. Photos and backups: any S3-compatible bucket (Garage, R2, B2). Backups run as a GitHub Actions job, so nothing runs on your own machines.
+- **Free rein:** nothing in the current structure, UI, UX, or schema is protected. Rewrite it if the result is simpler or better.
+- **Cost:** keep operating cost at $0. Hosting: Vercel free plan. Database: Neon free plan. Photos and backups: any S3-compatible bucket (Garage, R2, B2). Backups run as a GitHub Actions job.
 - **Operations:** deploy must need no manual SQL. Migrations and seed data run by themselves.
 - **Scope:** build what the app will need soon. Leave out far-fetched features.
 - **Language:** write docs, UI text, and errors in plain English. Use short sentences, active voice, and one word for one meaning where that helps the reader. Do not force a sentence into fragments to follow a rule. Write "city", never "community", which is only a name in the code.
@@ -28,7 +28,7 @@
 - **Statuses move through tables.** A status that changes over time gets one move table in `packages/core/src/transitions.ts`; services call `assertMove` before writing.
 - **Auth is structural.** Routes exist only under `/public`, `/me`, `/staff` (MODERATOR), `/admin` (ADMIN); gates
   live on the tier router (`tiers.test.ts` enforces). One global role, no permissions per city
-  (decisions 0008) — don't reintroduce them. Business rules go in `packages/core`, never in handlers.
+  (decision 0008). Don't reintroduce them. Business rules go in `packages/core`, never in handlers.
 - **Intentional CRUD.** Every operation is a row in the matrix in `docs/api.md`; add the row with the endpoint. No raw
   SQL endpoints, no bulk deletes; deleting a city moves its places to the cities that cover them, and returns 409 when one has none; orphans are prevented by FK `onDelete`.
 - **Modular by default.** Every outside service (storage, auth, email, map tiles, backups, hosting) sits behind

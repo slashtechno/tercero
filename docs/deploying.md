@@ -79,18 +79,19 @@ Push to `main`. The build applies new migrations. To roll back, redeploy the pre
 undone: write a new one. If a deploy fails after a migration ran, fix forward.
 
 ## Move Clerk to production
-For a site that runs on a Clerk *development* instance (`pk_test_` keys). Check Clerk's current
-[guide](https://clerk.com/docs/guides/development/deployment/production) as you go. Clerk gives everyone a new id, and people
-[get their account back](roles-and-auth.md#how-sign-in-works) when they sign up again with the same email.
+For a site that runs on a Clerk *development* instance (`pk_test_` keys). Clerk's own
+[guide](https://clerk.com/docs/guides/development/deployment/production) has the current screens. Clerk gives everyone a new id, and people
+[get their account back](roles-and-auth.md#how-sign-in-works) when they sign in again with the same email, so there are no users to export.
 
 1. In *Admin → People*, check that every active account has a current email and that no two share one. If not, those people
    start as new members instead of getting their account back.
-2. In Clerk, turn off what the free plan does not include in production (passkeys, two-step sign-in).
-3. Create the production instance from the development one, for the site's own domain. If the site is on a subdomain and Clerk
-   asks, choose *Secondary*: Clerk then uses `clerk.<subdomain>` and leaves the main domain alone.
-4. Add the DNS records from Clerk's *Domains* page. In Cloudflare, set them to *DNS only*. Wait until Clerk has verified them.
-5. Compare the new instance with [Clerk settings](roles-and-auth.md#clerk-settings). Social logins need your own credentials.
-   For [AI apps](ai-app.md), check the address under *MCP servers*, *Publish CIMD support*, and any OAuth application.
+2. In the Clerk dashboard, turn off what the free plan does not include in production: passkeys and two-step sign-in.
+3. Open the *Development* menu at the top, choose *Create production instance*, and clone the development settings. Enter the
+   site's own domain. If the site is on a subdomain and Clerk asks, choose *Secondary*, so the main domain is left alone.
+4. Add the DNS records from Clerk's *Domains* page. In Cloudflare, set them to *DNS only*, or the check fails. When Clerk has
+   verified them, press *Deploy certificates* on the dashboard's home page.
+5. Compare the new instance with [Clerk settings](roles-and-auth.md#clerk-settings). Clerk does not copy social logins, integrations
+   or paths. For [AI apps](ai-app.md), check the address under *MCP servers*, *Publish CIMD support*, and any OAuth application.
    Add the webhook again: it has a new signing secret.
 6. In Vercel, for **Production** only, set `CLERK_SECRET_KEY`, `CLERK_PUBLISHABLE_KEY` and `PUBLIC_CLERK_PUBLISHABLE_KEY` to the
    new keys and `CLERK_WEBHOOK_SIGNING_SECRET` to the new secret, then redeploy. Use one Clerk instance per database: two would keep taking accounts from each other.

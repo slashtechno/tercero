@@ -1,13 +1,13 @@
 # Mobile app
 
 The iOS and Android app is the website in a native shell (Capacitor). There is no separate mobile code. Build it with
-the GitHub workflow, or locally if you have Xcode or the Android toolchain. Nobody edits Xcode or Android Studio files.
+the GitHub workflow, or locally if you have Xcode or the Android toolchain.
 
-**How it works.** There is no separate mobile codebase. `bun run mobile:build` compiles the SvelteKit app into
+**How it works.** `bun run mobile:build` compiles the SvelteKit app into
 plain HTML/JS (`apps/web/build-capacitor`). Capacitor wraps that folder in a native shell: an Xcode project (iOS)
 or a Gradle project (Android). Its only screen is a full-size web view. The web view loads the bundle from disk
-and calls your API over HTTPS. "Compiling the app" has three steps. Build the web bundle. `cap sync` copies it into
-the native project. The native toolchain then compiles the shell.
+and calls your API over HTTPS. A build has three steps: build the web
+bundle, copy it into the native project (`cap sync`), and compile the shell with the native toolchain.
 
 | Platform | Toolchain | What you get | How to install it |
 |---|---|---|---|
@@ -57,4 +57,4 @@ Signing out clears that cache. The service-worker caches are versioned per deplo
 - Universal/app links: `https://` links need a verified domain file.
 
 Keep it working. Do not add `+page.server.ts` or form actions. The API allows Capacitor origins
-(`middleware/cors.ts`). Clerk OAuth providers need a custom URL scheme redirect; email/password works as-is.
+(`middleware/cors.ts`). Clerk OAuth providers need a custom URL scheme redirect; email codes work as they are.

@@ -39,7 +39,7 @@ place holds, what readers see, and what else changes when a place changes.
   directions, *Save*, share, *Add photo* and *Suggest a change*. Hours show grouped ("Mon–Fri 8 AM–6 PM"), with
   holiday exceptions.
 - **Formatting:** descriptions and notes are Markdown with bold, italics, lists and quotes. `Markdown.svelte` draws them, and `MarkdownInput` is the text box with the *Formatting* help. Links, images and HTML show as typed. Where only words fit (link previews, emails, lists), use `plainText` (`packages/shared/src/text/markdown.ts`).
-- **Footer** (`AppFooter`): every page says where the information comes from.
+- **Footer** (`AppFooter`): every page says where the information comes from, and links to the source code (`brand.repository`).
 - **Freshness:** "Last confirmed 3 months ago" and "by N people recently". Past a year it warns that details may be
   out of date. *I was here, still accurate* is a one-tap check-in. It is limited to once per window per place.
 - **A removed place** is only visible to staff, who can publish it again. Its link says that it may have closed or been removed, like the link of a place that never existed.
