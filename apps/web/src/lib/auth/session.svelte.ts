@@ -2,7 +2,8 @@
  * The auth seam for the web app. Feature code reads `session` and calls `signOut()`;
  * it never imports Clerk. Providers (providers/*) push state into this store.
  */
-export type AuthStatus = 'loading' | 'signed-out' | 'signed-in';
+/** `unavailable`: the provider did not load, so nobody can sign in. */
+export type AuthStatus = 'loading' | 'unavailable' | 'signed-out' | 'signed-in';
 
 class Session {
 	status = $state<AuthStatus>('loading');

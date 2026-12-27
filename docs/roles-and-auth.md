@@ -32,6 +32,9 @@ permissions.
 shows `SignInGate`. Each reason and its words are one line in `gateReasons`. The unfinished action waits in the tab's session
 storage, not in the URL, so a shared link can never save or confirm something for the person who opens it.
 
+When the provider does not load in the browser, `session.status` is `unavailable`: browsing works, and the places that ask for an
+account say that sign-in is not working.
+
 `AUTH_PROVIDER` selects the provider (`packages/auth/src/factory.ts`).
 
 | Provider | Use | How a request proves who it is |

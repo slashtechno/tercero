@@ -4,6 +4,7 @@ import { page } from '$app/state';
 import { Button, EmptyState } from '$ui';
 import { type GateReason, gateReasons } from './gate.svelte.ts';
 import { signInHref } from './next.ts';
+import SignInUnavailable from './SignInUnavailable.svelte';
 import { session } from './session.svelte.ts';
 
 let { reason }: { reason: GateReason } = $props();
@@ -11,4 +12,6 @@ let { reason }: { reason: GateReason } = $props();
 
 {#if session.status === 'signed-out'}
 	<EmptyState {...gateReasons[reason]}><Button href={signInHref(page.url, reason)}>Sign in</Button></EmptyState>
+{:else if session.status === 'unavailable'}
+	<SignInUnavailable />
 {/if}

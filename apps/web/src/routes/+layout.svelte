@@ -11,7 +11,7 @@ import AppFooter from '$features/shell/AppFooter.svelte';
 import AppNav, { type Tab } from '$features/shell/AppNav.svelte';
 import InstallGuide from '$features/shell/InstallGuide.svelte';
 import { waiting } from '$features/staff/waiting.svelte.ts';
-import { AuthProvider, session } from '$lib/auth';
+import { AuthProvider, authUi, session } from '$lib/auth';
 import { me } from '$lib/auth/me.svelte.ts';
 import { setMemberCookie } from '$lib/auth/member-cookie.ts';
 import { initNativeShell } from '$lib/platform';
@@ -58,7 +58,8 @@ onMount(() => {
 $effect(() => {
 	const status = session.status;
 	if (status === 'loading') return;
-	setMemberCookie(status === 'signed-in');
+	// When the provider did not load, the person may still have an account, so the cookie stays as it was.
+	if (status !== 'unavailable') setMemberCookie(status === 'signed-in');
 	untrack(() => {
 		me.refresh();
 		if (status === 'signed-in') inbox.refreshCount();
@@ -79,7 +80,10 @@ const onVisible = () => {
 	updated.check().catch(() => {});
 };
 // The one error surface for actions that fail without their own handling.
-const onRejection = (e: PromiseRejectionEvent) => toasts.fail(e.reason, 'Something went wrong.');
+const onRejection = (e: PromiseRejectionEvent) => {
+	if (authUi.isLoadFailure(e.reason)) session.status = 'unavailable';
+	else toasts.fail(e.reason, 'Something went wrong.');
+};
 
 const path = $derived(page.url.pathname);
 const under = (...roots: string[]) => roots.some((r) => path === r || path.startsWith(`${r}/`));
