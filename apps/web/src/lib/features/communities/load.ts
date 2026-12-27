@@ -8,14 +8,17 @@ export const loadCommunities = (fetch: typeof globalThis.fetch) =>
 const EXAMPLES = 5;
 
 /**
- * Every city, and the places that people confirmed last, whichever city they are in. The landing page still opens when the
- * API is down: `communities` is null then, and the page offers a retry.
+ * Every city, and recently confirmed places: the last one of each city, biggest city first, then others to fill the list.
+ * The landing page still opens when the API is down: `communities` is null then, and the page offers a retry.
  */
 export async function loadLanding(fetch: typeof globalThis.fetch) {
-	const query = { sort: 'recent' as const, limit: String(EXAMPLES) };
-	const [communities, places] = await Promise.all([
+	const query = { sort: 'recent' as const, limit: '100' };
+	const [communities, page] = await Promise.all([
 		loadCommunities(fetch).catch(() => null),
 		unwrap(createApi(fetch).public.places.$get({ query })).catch(() => null),
 	]);
-	return { communities, places: places?.items ?? [] };
+	const recent = page?.items ?? [];
+	const biggest = (communities ?? []).toSorted((a, b) => b._count.places - a._count.places);
+	const onePerCity = biggest.flatMap((c) => recent.find((p) => p.community.slug === c.slug) ?? []);
+	return { communities, places: [...new Set([...onePerCity, ...recent])].slice(0, EXAMPLES) };
 }
