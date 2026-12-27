@@ -8,7 +8,7 @@
 	},
 	"scripts": {
 		"generate": "prisma generate",
-		"migrate": "prisma migrate dev",
+		"migrate": "prisma generate && prisma migrate dev",
 		"deploy": "prisma migrate deploy",
 		"studio": "prisma studio",
 		"seed": "bun --env-file=../../.env run prisma/seed.ts",
