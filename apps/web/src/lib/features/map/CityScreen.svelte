@@ -8,8 +8,8 @@ import { navigating, page } from '$app/state';
 import AskForCity from '$features/communities/AskForCity.svelte';
 import CityChooser from '$features/communities/CityChooser.svelte';
 import CityLink from '$features/communities/CityLink.svelte';
-import { cityRequest } from '$features/communities/city-request.svelte.ts';
 import { citiesNamed } from '$features/communities/named.ts';
+import { REQUEST_PARAM } from '$features/communities/request-link.ts';
 import { placeHref } from '$features/places/href.ts';
 import PlaceCard from '$features/places/PlaceCard.svelte';
 import PlaceFilters from '$features/places/PlaceFilters.svelte';
@@ -94,7 +94,7 @@ let selectedId = $state<string | null>(null);
 let choosing = $state(false);
 // One panel at a time: asking for a city takes the place of the list it was opened from.
 $effect(() => {
-	if (cityRequest.open) choosing = false;
+	if (page.url.searchParams.has(REQUEST_PARAM)) choosing = false;
 });
 
 /** The city that the map led to. The map is there already, so opening it must not move the map again. */

@@ -85,7 +85,7 @@ For a site that runs on a Clerk *development* instance (`pk_test_` keys). Clerk'
 
 1. In *Admin → People*, check that every active account has a current email and that no two share one. If not, those people
    start as new members instead of getting their account back.
-2. In the Clerk dashboard, turn off what the free plan does not include in production: passkeys and two-step sign-in.
+2. In the Clerk dashboard, turn off what your plan does not include in production. On the free plan that is passkeys and two-step sign-in.
 3. Open the *Development* menu at the top, choose *Create production instance*, and clone the development settings. Enter the
    site's own domain. If the site is on a subdomain and Clerk asks, choose *Secondary*, so the main domain is left alone.
 4. Add the DNS records from Clerk's *Domains* page. In Cloudflare, set them to *DNS only*, or the check fails. When Clerk has

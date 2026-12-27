@@ -120,6 +120,20 @@ test('a visitor saves a place: sign in, and it is saved', async ({ page }) => {
 	await expect(page.getByRole('link', { name: /Dolores/ })).toBeVisible();
 });
 
+test('the link to ask for a city says why, and opens the search after sign-in', async ({
+	page,
+}) => {
+	await page.goto('/request-city');
+	const dialog = page.getByRole('dialog', { name: 'Ask for a city' });
+	await dialog.getByRole('link', { name: 'Sign in' }).click();
+	await page.getByRole('textbox', { name: 'Name' }).fill(`e2e-member-${stamp}-ask`);
+	await page.getByRole('button', { name: 'Continue' }).click();
+	await expect(dialog.getByRole('searchbox')).toBeVisible();
+	await dialog.getByRole('button', { name: 'Close' }).click();
+	await expect(dialog).toBeHidden();
+	await expect(page).not.toHaveURL(/request-city/);
+});
+
 test('the address decides the city, and moving the map inside it keeps the list', async ({
 	page,
 	request,

@@ -12,7 +12,7 @@ place holds, what readers see, and what else changes when a place changes.
   its pin. *Filters*, beside the search, opens a sheet and shows how many are on. They offer only what some place in this city has (`filterOptions`, `packages/core/src/places/filter-options.ts`).
   When nothing matches, the screen names the closest city that has a match. *Add a place* is at the end of the list, and where nothing is found.
 - **Choosing a city** (`CityChooser`, on the landing page and behind the city's name): the cities with the most places. When there are more, a search box finds the rest and a line says how many are shown.
-- **Asking for a city** (a dialog, `CityRequest`, opened from under the list of cities, where a search finds nothing in any city, and from *Add a place* outside every city): a member searches for a city and taps it. One that is
+- **Asking for a city** (a dialog, `CityRequest`, with the link `/request-city` to share. It is open while the address has `?request-city`. In the app it opens from under the list of cities, where a search finds nothing in any city, and from *Add a place* outside every city): someone signs in, searches for a city and taps it. One that is
   here already opens. *Admin → Cities* lists what people asked for, most wanted first; *Add* opens the form with the name and the centre filled in, and *Dismiss* deletes the
   requests. When a saved city covers a request, the request is deleted and the member gets a [message](email.md) (`packages/core/src/communities/requests.ts`).
 - **Changing city:** move the map there, tap a pin there, press the city's name and choose one, type its name in the search, or use *Near me* on the landing page or
@@ -29,7 +29,7 @@ place holds, what readers see, and what else changes when a place changes.
   - `/` is the landing page. For someone signed in, the server sends it on to `/c` (`hooks.server.ts`, from a cookie that only says "signed in").
     A link inside the app does not ask the server, so never link to `/`.
   - `/about` always shows the landing page. *About* in the footer leads here.
-- **Landing page** (`/` and `/about`): what the app is for, *Near me*, the cities, and the five places confirmed last, in any city. The app never guesses a
+- **Landing page** (`/` and `/about`): what the app is for, *Near me*, the cities, and five recently confirmed places: the last one of each city, biggest city first. The app never guesses a
   city, so `/add` also leads here when none is known. If the API is down the page still opens, without the cities.
 - **Add a place** (`/add`): needs only a location, a name and a category. Picking a search result fills in the address and
   the name. A listed place with a similar name near the pin shows as soon as both are known. Everything else is a row that
