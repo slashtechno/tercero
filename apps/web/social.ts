@@ -1,34 +1,17 @@
+// A quick, one-off script for launch pictures. Do not use it as an example for other scripts.
 // Draws an Instagram story and post around a picture of the live app, into scratch/social (not in git).
-// Usage, from the repo root: bun apps/web/social.ts [city] [how many cities to name on the story, 0 for none]
-// For example: bun apps/web/social.ts "Fox Crossing" 3
+// Usage, from the repo root: bun apps/web/social.ts [city in the picture] [how many cities to name on the story, 0 for none]
 import { mkdir, readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { brand, distanceKm, slugify } from '@tercero/shared';
-import { browser, phone, shoot, site } from './shoot.ts';
+import { brand, slugify } from '@tercero/shared';
+import { browser, phone, shoot } from './shoot.ts';
 
-type City = { slug: string; name: string; lat: number; lng: number };
+// Neighbours come last, so a small number names places that are far apart. Add new cities by hand.
+const cities = ['Princeton, NJ', 'Oshkosh, WI', 'Appleton, WI', 'Neenah, WI', 'Menasha, WI'];
 
-const [cityName = 'Princeton', count = '2'] = process.argv.slice(2);
-if (!/^\d+$/.test(count)) throw new Error(`"${count}" is not a number of cities`);
-const cities: City[] = await (await fetch(`${site}/api/public/communities`)).json();
-const city = cities.find((c) => c.slug === slugify(cityName));
-if (!city)
-	throw new Error(`No city "${cityName}". There is ${cities.map((c) => c.name).join(', ')}`);
-
-/** The city in the picture, then each time the city farthest from those already named, so neighbours come last. */
-function citiesToName(first: City, howMany: number) {
-	const named = [first];
-	const gap = (c: City) => Math.min(...named.map((n) => distanceKm(c, n)));
-	while (named.length < Math.min(howMany, cities.length)) {
-		const [farthest] = cities.filter((c) => !named.includes(c)).sort((a, b) => gap(b) - gap(a));
-		if (farthest) named.push(farthest);
-	}
-	return named.slice(0, howMany).map((c) => c.name);
-}
-const names = citiesToName(city, Number(count));
-if (names.length && names.length < cities.length) names.push('more');
-// British English, because it has no comma before "and".
-const subtitle = new Intl.ListFormat('en-GB').format(names);
+const [city = 'Princeton', count = '2'] = process.argv.slice(2);
+const named = cities.slice(0, Number(count));
+const subtitle = named.join(named.length > 2 ? ' · ' : ' and ');
 
 const root = resolve(import.meta.dirname, '../..');
 const outDir = resolve(root, 'scratch/social');
@@ -54,7 +37,7 @@ await mkdir(outDir, { recursive: true });
 for (const [name, { height, top, appTop, line }] of Object.entries(formats)) {
 	// The app is drawn at twice its size, down to 80 px from the edge, so all of it shows, with the credit for the map.
 	const viewport = { width: 390, height: (height - appTop - 80) / 2 };
-	const app = (await shoot(`/c/${city.slug}`, { ...phone, viewport })).toString('base64');
+	const app = (await shoot(`/c/${slugify(city)}`, { ...phone, viewport })).toString('base64');
 	const page = await browser.newPage({ viewport: { width: 1080, height } });
 	await page.setContent(`<style>
 		@font-face { font-family: Brand; src: url(data:font/woff2;base64,${font}); font-weight: 200 800 }
