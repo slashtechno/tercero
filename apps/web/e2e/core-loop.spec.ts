@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test';
+import { type Browser, type BrowserContext, expect, type Page, test } from '@playwright/test';
 
 /**
  * The flows that must never break: member suggests a place → staff approves → it is public, and staff publish in one step.
@@ -9,6 +9,23 @@ const placeName = `E2E Café ${stamp}`;
 
 /** Dolores Park, in the demo city of the seed data. */
 const PARK = { latitude: 37.7596, longitude: -122.4269 };
+
+/** Errors that no code caught, on any page of the running test. A person sees each one as a red message. */
+const uncaught: string[] = [];
+const watch = (context: BrowserContext) =>
+	context.on('weberror', (e) => uncaught.push(e.error().stack ?? e.error().message));
+test.beforeEach(({ context }) => {
+	uncaught.length = 0;
+	watch(context);
+});
+test.afterEach(() => expect(uncaught).toEqual([]));
+
+/** A page for one more person, with their own sign-in. */
+const newPerson = async (browser: Browser) => {
+	const context = await browser.newContext();
+	watch(context);
+	return context.newPage();
+};
 
 const signIn = async (page: Page, name: string) => {
 	await page.goto('/sign-in');
@@ -26,7 +43,7 @@ const sendUnplaced = async (page: Page, button: string) => {
 };
 
 test('suggest → correct and approve → published', async ({ browser }) => {
-	const member = await (await browser.newContext()).newPage();
+	const member = await newPerson(browser);
 	await signIn(member, `e2e-member-${stamp}-a`);
 	await member.goto('/add?city=demo');
 	await member.getByRole('textbox', { name: 'Name' }).fill(placeName);
@@ -44,7 +61,7 @@ test('suggest → correct and approve → published', async ({ browser }) => {
 	await sendUnplaced(member, 'Send for review');
 	await expect(member).toHaveURL('/c/demo');
 
-	const admin = await (await browser.newContext()).newPage();
+	const admin = await newPerson(browser);
 	await signIn(admin, 'e2e-admin');
 	await admin.goto('/staff');
 	await admin.getByRole('link', { name: new RegExp(placeName) }).click();

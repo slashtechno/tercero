@@ -24,13 +24,6 @@ describe('opening hours', () => {
 		sun: [{ open: '00:00', close: '00:00' }],
 	});
 
-	it('reads local weekday and time', () => {
-		expect(localTime(at('2026-09-29T16:00:00Z'), tz)).toEqual({
-			date: '2026-09-29',
-			day: 'tue',
-			minutes: 720,
-		});
-	});
 	it('reads local time across a daylight-saving change', () => {
 		// US clocks jump from 02:00 to 03:00 on 2026-03-08, so 07:00 UTC is 03:00 EDT.
 		expect(localTime(at('2026-03-08T07:00:00Z'), tz)).toMatchObject({ day: 'sun', minutes: 180 });

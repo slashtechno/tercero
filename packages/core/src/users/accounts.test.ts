@@ -3,7 +3,7 @@ import { getDb } from '@tercero/db';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type Ctx, createCtx } from '../context.ts';
 import { hasDb, placeInput } from '../test-db.ts';
-import { accountDeletedAtProvider, deleteAccount, resolveCaller } from './service.ts';
+import { accountDeletedAtProvider, deleteAccount, resolveCaller, setUserRole } from './service.ts';
 
 /** An auth vendor that records what we ask of it and can be told to fail. */
 function fakeAuth() {
@@ -248,10 +248,16 @@ describe.skipIf(!hasDb)('account lifecycle', () => {
 		});
 	});
 
-	it('refuses to delete the last admin', async () => {
+	it('refuses to delete or demote the last admin, until there is another', async () => {
 		const user = await signUp();
 		await db.user.update({ where: { id: user.id }, data: { role: 'ADMIN' } });
 		await expect(deleteAccount(ctx, user.id)).rejects.toThrow(/last admin/);
-		expect((await db.user.findUniqueOrThrow({ where: { id: user.id } })).deletedAt).toBeNull();
+		await expect(setUserRole(ctx, user.id, 'MEMBER')).rejects.toThrow(/last admin/);
+		expect(await db.user.findUniqueOrThrow({ where: { id: user.id } })).toMatchObject({
+			deletedAt: null,
+			role: 'ADMIN',
+		});
+		vi.spyOn(ctx.repos.users, 'countAdmins').mockResolvedValue(2);
+		expect((await setUserRole(ctx, user.id, 'MEMBER')).role).toBe('MEMBER');
 	});
 });

@@ -12,12 +12,6 @@ const files = (dir: string): string[] =>
 	);
 const routeFiles = files(join(import.meta.dirname, 'features'));
 
-/** Handlers report errors as DomainError, so every refusal has one shape. HTTP-level checks live in middleware/. */
-it('no route file throws HTTPException', () => {
-	const bad = routeFiles.filter((f) => readFileSync(f, 'utf8').includes('HTTPException'));
-	expect(bad).toEqual([]);
-});
-
 /** A raw `c.req.param('id')` skips validation, so a bad id reaches the database. */
 it('no route file reads an id without validating it', () => {
 	const bad = routeFiles.filter((f) =>

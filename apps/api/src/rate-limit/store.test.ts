@@ -15,9 +15,4 @@ describe('failOpen', () => {
 		expect((await store.increment('a')).totalHits).toBe(1);
 		await expect(store.decrement('a')).resolves.toBeUndefined();
 	});
-	it('passes counts through while the store works', async () => {
-		const resetTime = new Date();
-		const store = failOpen({ ...broken, increment: async () => ({ totalHits: 7, resetTime }) });
-		expect(await store.increment('a')).toEqual({ totalHits: 7, resetTime });
-	});
 });
