@@ -1,7 +1,8 @@
 // Takes a picture of a page of a running site. `screenshots.ts` and `social.ts` use it. The site is the argument that starts with `http`.
 import { type BrowserContextOptions, chromium, type Page } from '@playwright/test';
 
-const site = process.argv.find((arg) => arg.startsWith('http')) ?? 'https://tercero.angad.me';
+export const site =
+	process.argv.find((arg) => arg.startsWith('http')) ?? 'https://tercero.angad.me';
 
 export const phone = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
 

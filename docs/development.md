@@ -43,7 +43,8 @@ Every script is one line in the root `package.json`.
 
 Two scripts take pictures of the live site and are run by file, because few people need them:
 - `bun apps/web/screenshots.ts` retakes `docs/screenshots`. Look at the pictures before you commit them.
-- `bun apps/web/social.ts Oshkosh` draws an Instagram story and post of a city into `scratch/social`, which is not in git.
+- `bun apps/web/social.ts Oshkosh 2` draws an Instagram story and post of a city into `scratch/social`, which is not in git. The
+  number is how many cities the story names (0 for none).
 
 ## Change something
 Each recipe lists every file you touch. If a recipe needs more files than it lists, the seam is wrong; fix the seam.
