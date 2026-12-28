@@ -51,9 +51,9 @@ onNavigate((nav) => {
 });
 
 // Runs for the first page too. A change of the query alone (the map, the search box) is the same page.
-// The route comes from `page`, because `to.route.id` is empty on the first page.
+// On the first page SvelteKit leaves `to.route.id` empty, and `from.url` too where `ssr` is off, whatever their types say.
 afterNavigate(({ from, to }) => {
-	if (!page.route.id || from?.url.pathname === to?.url.pathname) return;
+	if (!page.route.id || from?.url?.pathname === to?.url.pathname) return;
 	trackView({ path: page.url.pathname, route: page.route.id });
 });
 
