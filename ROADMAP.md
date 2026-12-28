@@ -50,7 +50,7 @@ What to build next, and why people would use the app because of it. Not a change
 - Content-Security-Policy, in report-only mode first (Clerk injects scripts).
 - Accessibility checks in CI (`pa11y-ci`).
 - A monthly restore test of the newest backup into a scratch Neon branch.
-- A short privacy page (strictly necessary cookies only, no analytics).
+- A short privacy page (strictly necessary cookies only, anonymous page counts).
 - Screen-reader labels: photo descriptions in the gallery and viewer, and a name and announced results for the location map.
 
 ## Not doing

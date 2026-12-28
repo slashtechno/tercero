@@ -263,6 +263,14 @@ export const configSpec = [
 		usedBy: ['web', 'web-build'],
 	},
 	{
+		key: 'PUBLIC_ANALYTICS_PROVIDER',
+		group: 'Web',
+		description:
+			'Counts page views. `vercel`: Vercel Web Analytics, which must also be enabled in the Vercel project. Unset: nothing is counted. Leave it unset for Docker and the mobile build.',
+		example: 'vercel',
+		usedBy: ['web', 'web-build'],
+	},
+	{
 		key: 'PUBLIC_BUILD_TARGET',
 		group: 'Web',
 		description:

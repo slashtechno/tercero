@@ -26,6 +26,16 @@ gunzip -c tercero-<date>.sql.gz | psql -v ON_ERROR_STOP=1 "$DATABASE_URL"
 ```
 A test restore matched every row count, and the generated search column came back. Run this once before you need it.
 
+## Visits
+*Which pages, places and cities do people open?* In Vercel, open the project's *Analytics* tab. The list of pages shows each
+place and city by its address, `/c/<city>/p/<place>` and `/c/<city>`. The city's number counts its own page only, not its places.
+
+It is off until you press *Enable* on that tab, set `PUBLIC_ANALYTICS_PROVIDER=vercel` and redeploy. The free plan has a monthly
+limit and stops counting for a while after it, with no charge. Ad blockers hide some visitors.
+
+What is sent is decided in `apps/web/src/lib/analytics`: the address without its query, so no searches or map positions,
+and nothing from staff pages. To use another service, write one file in its `providers/` folder and name it in `index.ts`.
+
 ## Drift checks
 The app can disagree with the outside world: an account deleted in Clerk whose notice never arrived, a photo file removed from the
 bucket, or a file with no photo record. Run *Admin → Maintenance* now and then, and after editing either dashboard by

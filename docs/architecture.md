@@ -48,7 +48,7 @@ flowchart LR
 - **`packages/shared` does no I/O.** It holds schemas, registries and pure helpers, so the web and the API both import it.
 - **Seams hold vendors.** `auth`, `storage` and `notify` each have `providers/` (one file per vendor) and a
   `factory.ts` that picks one from config. Vendor SDKs are imported only inside `providers/`. The map on the web
-  (`lib/map`) and web sign-in (`lib/auth/providers`) follow the same shape. <a id="seams"></a>
+  (`lib/map`), web sign-in (`lib/auth/providers`) and page counts (`lib/analytics`) follow the same shape. <a id="seams"></a>
 - **The API has four prefixes and no others.** See [roles-and-auth](roles-and-auth.md#how-access-is-enforced).
 
 ## Request flow (API)

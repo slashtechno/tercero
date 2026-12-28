@@ -11,6 +11,7 @@ import AppFooter from '$features/shell/AppFooter.svelte';
 import AppNav, { type Tab } from '$features/shell/AppNav.svelte';
 import InstallGuide from '$features/shell/InstallGuide.svelte';
 import { waiting } from '$features/staff/waiting.svelte.ts';
+import { trackView } from '$lib/analytics';
 import { AuthProvider, authUi, session } from '$lib/auth';
 import { me } from '$lib/auth/me.svelte.ts';
 import { setMemberCookie } from '$lib/auth/member-cookie.ts';
@@ -47,6 +48,13 @@ onNavigate((nav) => {
 		});
 		crossfade.ready.catch(() => {});
 	});
+});
+
+// Runs for the first page too. A change of the query alone (the map, the search box) is the same page.
+// The route comes from `page`, because `to.route.id` is empty on the first page.
+afterNavigate(({ from, to }) => {
+	if (!page.route.id || from?.url.pathname === to?.url.pathname) return;
+	trackView({ path: page.url.pathname, route: page.route.id });
 });
 
 onMount(() => {

@@ -1,6 +1,6 @@
 // Leaflet implementation of the map seam. Only this file may import `leaflet`.
 import type * as Leaflet from 'leaflet';
-import { optionalPublic } from '../env.ts';
+import { optionalPublic } from '$lib/optional-public.ts';
 import type { LatLng, MapMarker, MapProvider, MapSight } from '../types.ts';
 
 // The tile server is configuration. The default server allows light use only.

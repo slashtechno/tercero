@@ -81,7 +81,7 @@ inputs. Add the row to the CRUD matrix in [api](api.md). On web, add a `Data<Api
 the `case` to `applyPayload` in `packages/core/src/suggestions/service.ts`. Copy
 `routes/add/+page.svelte` for the form. Add the Prisma enum value and run `bun run db:migrate --name …`.
 
-**Add a vendor (storage, auth, email, map).** Write one file in the seam's `providers/` folder. Add one `case` to
+**Add a vendor (storage, auth, email, map, analytics).** Write one file in the seam's `providers/` folder. Add one `case` to
 the seam's factory. Add its variables to `packages/config/src/spec.ts`. Callers do not change.
 
 ## Before you commit

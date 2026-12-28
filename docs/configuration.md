@@ -69,6 +69,7 @@ Docker, set the same names in the platform.
 | `PUBLIC_MAP_TILE_URL` | no | — | web, web-build | Map tile URL template, for example `https://tiles.example.com/{z}/{x}/{y}.png`. Unset uses the public OpenStreetMap server, which is for light use only. Set a tile service before real traffic. |
 | `PUBLIC_MAP_ATTRIBUTION` | no | — | web, web-build | HTML credit line for the tile service. Required by most services. Pair it with `PUBLIC_MAP_TILE_URL`. |
 | `PUBLIC_GEOCODER_URL` | no | — | web, web-build | Address-search service (Nominatim API) behind the city and place location pickers. Unset uses the public OpenStreetMap server, which allows about one request per second. Set your own before real traffic. |
+| `PUBLIC_ANALYTICS_PROVIDER` | no | — | web, web-build | Counts page views. `vercel`: Vercel Web Analytics, which must also be enabled in the Vercel project. Unset: nothing is counted. Leave it unset for Docker and the mobile build. |
 | `PUBLIC_BUILD_TARGET` | no | `vercel` | web, web-build | Runtime hint; `capacitor` turns SSR off. Defaults to `BUILD_TARGET`, so set only that. |
 | `BUILD_TARGET` | no | `vercel` | web-build | Adapter: `vercel`, `node` (Docker) or `capacitor` (static SPA for the native app). |
 

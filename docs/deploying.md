@@ -49,6 +49,7 @@ Set every row marked **yes**, and every row marked *when* whose condition you me
 - `ADMIN_EMAILS`: your email. That account becomes admin on first sign-in;
 - `STORAGE_PROVIDER=s3` and the six `S3_*` values, or leave storage unset to run without photos;
 - `PUBLIC_MAP_TILE_URL`, `PUBLIC_MAP_ATTRIBUTION` and `PUBLIC_GEOCODER_URL`, before real traffic (the public OpenStreetMap servers allow light use only);
+- `PUBLIC_ANALYTICS_PROVIDER=vercel` to count visits (optional, see [operations](operations.md#visits));
 - for email only: `EMAIL_PROVIDER=resend`, `RESEND_API_KEY` and `EMAIL_FROM` on your verified domain.
 
 If you set `PUBLIC_WEB_ORIGIN` or `API_CORS_ORIGINS` yourself, use the origin without a trailing slash. The checks that

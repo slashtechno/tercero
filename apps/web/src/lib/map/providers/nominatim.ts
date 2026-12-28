@@ -1,5 +1,5 @@
 // Nominatim (OpenStreetMap) implementation of the address-search seam. Only this file knows its URL shape.
-import { optionalPublic } from '../env.ts';
+import { optionalPublic } from '$lib/optional-public.ts';
 import type { GeocodeResult, Geocoder } from '../geocode.ts';
 
 const base = optionalPublic('PUBLIC_GEOCODER_URL') ?? 'https://nominatim.openstreetmap.org';
