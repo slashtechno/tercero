@@ -10,8 +10,6 @@
 		"typecheck": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --threshold error",
 		"start": "node build/index.js",
 		"e2e": "playwright test",
-		"screenshots": "bun screenshots.ts",
-		"social": "bun social.ts",
 		"pwa:icons": "pwa-assets-generator --config pwa-assets.config.ts && mv ../../mobile/assets/*.png static/ && rm -f ../../mobile/assets/favicon.ico"
 	},
 	"devDependencies": {

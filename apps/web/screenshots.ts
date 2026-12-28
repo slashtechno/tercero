@@ -1,5 +1,5 @@
 // Takes the pictures in docs/screenshots (the README shows them) from the public pages of a running site.
-// Usage, from the repo root: bun run screenshots [site]. It only reads, and needs no account.
+// Usage, from the repo root: bun apps/web/screenshots.ts [site]. It only reads, and needs no account.
 import { mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import type { Page } from '@playwright/test';

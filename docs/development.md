@@ -36,12 +36,14 @@ provider locally, start the optional MinIO container (`--profile s3`).
 | `bun run db:grant-admin <name>` | make a user an admin by name |
 | `bun run db:studio` | browse the data in a web UI |
 | `bun run db:doctor` | report data problems; `--fix` applies the safe repairs |
-| `bun run screenshots [site]` | retake the pictures in `docs/screenshots` from the live site, or from the address you give; look at them before you commit |
-| `bun run social [city] [site]` | draw an Instagram story and post of a city (Princeton if you name none) from the live site into `scratch/social`, which is not in git |
 | `bun run docs:generate` | rewrite the parts of the docs that code declares (env vars, roles) |
 | `bun run api:routes` | list every API route |
 
 Every script is one line in the root `package.json`.
+
+Two scripts take pictures of the live site and are run by file, because few people need them:
+- `bun apps/web/screenshots.ts` retakes `docs/screenshots`. Look at the pictures before you commit them.
+- `bun apps/web/social.ts Oshkosh` draws an Instagram story and post of a city into `scratch/social`, which is not in git.
 
 ## Change something
 Each recipe lists every file you touch. If a recipe needs more files than it lists, the seam is wrong; fix the seam.

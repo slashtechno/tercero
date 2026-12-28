@@ -1,5 +1,5 @@
 // Draws an Instagram story and post around a picture of the live app, into scratch/social (not in git).
-// Usage, from the repo root: bun run social [city] [site], for example: bun run social "Fox Crossing"
+// Usage, from the repo root: bun apps/web/social.ts [city] [site], for example: bun apps/web/social.ts "Fox Crossing"
 import { mkdir, readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { brand, slugify } from '@tercero/shared';
