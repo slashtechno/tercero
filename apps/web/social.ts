@@ -26,11 +26,11 @@ const font = await readFile(
 
 /**
  * `top` is where the text starts and `appTop` where the picture of the app starts. On a story, Instagram covers about
- * 250 px at the top, and the gap above the app is for the link sticker. A post has no link, so it shows the address.
+ * 250 px at the top, and the gap above the app is for the link sticker.
  */
 const formats = {
-	'story.png': { height: 1920, top: 260, appTop: 740, line: subtitle },
-	'post.png': { height: 1350, top: 70, appTop: 430, line: 'tercero.angad.me' },
+	'story.png': { height: 1920, top: 260, appTop: 800, line: subtitle },
+	'post.png': { height: 1350, top: 70, appTop: 430, line: '' },
 };
 
 await mkdir(outDir, { recursive: true });
@@ -47,9 +47,11 @@ for (const [name, { height, top, appTop, line }] of Object.entries(formats)) {
 		.name svg { width: 84px }
 		h1 { margin: 20px 0 0; font-size: 100px; line-height: 1.1; font-weight: 650; letter-spacing: -0.03em }
 		p { margin: 16px 0 0; font-size: 40px; color: #dcebe5 }
+		p:empty { display: none }
+		b { color: #fff; font-weight: 600 }
 		img { position: absolute; top: ${appTop}px; left: 150px; width: 780px; border-radius: 48px }
 	</style>
-	<header><div class="name">${logo}${brand.name}</div><h1>${brand.tagline}</h1><p>${line}</p></header>
+	<header><div class="name">${logo}${brand.name}</div><h1>${brand.tagline}</h1><p>${line}</p><p><b>tercero.angad.me</b></p></header>
 	<img src="data:image/png;base64,${app}">`);
 	await page.evaluate(() => document.fonts.ready);
 	await page.screenshot({ path: resolve(outDir, name) });
