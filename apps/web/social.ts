@@ -1,10 +1,11 @@
 // Draws an Instagram story and post around a picture of the live app, into scratch/social (not in git).
-// Usage, from the repo root: bun run social [site]
+// Usage, from the repo root: bun run social [city] [site], for example: bun run social "Fox Crossing"
 import { mkdir, readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { brand } from '@tercero/shared';
+import { brand, slugify } from '@tercero/shared';
 import { browser, phone, shoot } from './shoot.ts';
 
+const city = slugify(process.argv.slice(2).find((arg) => !arg.startsWith('http')) ?? 'Princeton');
 const root = resolve(import.meta.dirname, '../..');
 const outDir = resolve(root, 'scratch/social');
 const logo = await readFile(resolve(root, 'mobile/assets/logo.svg'), 'utf8');
@@ -29,7 +30,7 @@ await mkdir(outDir, { recursive: true });
 for (const [name, { height, top, appTop, line }] of Object.entries(formats)) {
 	// The app is drawn at twice its size, down to 80 px from the edge, so all of it shows, with the credit for the map.
 	const viewport = { width: 390, height: (height - appTop - 80) / 2 };
-	const app = (await shoot('/c/princeton', { ...phone, viewport })).toString('base64');
+	const app = (await shoot(`/c/${city}`, { ...phone, viewport })).toString('base64');
 	const page = await browser.newPage({ viewport: { width: 1080, height } });
 	await page.setContent(`<style>
 		@font-face { font-family: Brand; src: url(data:font/woff2;base64,${font}); font-weight: 200 800 }

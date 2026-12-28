@@ -37,7 +37,7 @@ provider locally, start the optional MinIO container (`--profile s3`).
 | `bun run db:studio` | browse the data in a web UI |
 | `bun run db:doctor` | report data problems; `--fix` applies the safe repairs |
 | `bun run screenshots [site]` | retake the pictures in `docs/screenshots` from the live site, or from the address you give; look at them before you commit |
-| `bun run social [site]` | draw an Instagram story and post from the live site into `scratch/social`, which is not in git |
+| `bun run social [city] [site]` | draw an Instagram story and post of a city (Princeton if you name none) from the live site into `scratch/social`, which is not in git |
 | `bun run docs:generate` | rewrite the parts of the docs that code declares (env vars, roles) |
 | `bun run api:routes` | list every API route |
 

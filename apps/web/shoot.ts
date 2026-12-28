@@ -1,7 +1,7 @@
-// Takes a picture of a page of a running site. `screenshots.ts` and `social.ts` use it. The site is their first argument.
+// Takes a picture of a page of a running site. `screenshots.ts` and `social.ts` use it. The site is the argument that starts with `http`.
 import { type BrowserContextOptions, chromium, type Page } from '@playwright/test';
 
-const site = process.argv[2] ?? 'https://tercero.angad.me';
+const site = process.argv.find((arg) => arg.startsWith('http')) ?? 'https://tercero.angad.me';
 
 export const phone = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
 
@@ -30,7 +30,8 @@ export async function shoot(
 		serviceWorkers: 'block',
 	});
 	const page = await context.newPage();
-	await page.goto(site + path);
+	const answer = await page.goto(site + path);
+	if (!answer?.ok()) throw new Error(`${site}${path} answered ${answer?.status()}`);
 	await page.locator('.leaflet-tile-loaded').first().waitFor();
 	await act?.(page);
 	await page.waitForFunction(settled);
