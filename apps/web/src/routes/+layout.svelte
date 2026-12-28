@@ -40,11 +40,12 @@ onNavigate((nav) => {
 	const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 	if (!document.startViewTransition || sameScreen(nav) || calm) return;
 	return new Promise((resolve) => {
-		document.startViewTransition(async () => {
+		// Both promises reject when a newer navigation replaces this one. Nothing failed: the newer one has its own crossfade.
+		const crossfade = document.startViewTransition(async () => {
 			resolve();
-			// Rejects when a newer navigation replaces this one. Nothing failed: the newer one has its own crossfade.
 			await nav.complete.catch(() => {});
 		});
+		crossfade.ready.catch(() => {});
 	});
 });
 
